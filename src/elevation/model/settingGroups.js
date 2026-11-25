@@ -18,7 +18,7 @@ export const SETTING_GROUPS = [
       'squareLegWidth', 'squareLegDepth',
       'legPanelReveal', 'legPanelTopClearance', 'legPanelBottomClearance',
       'legPanelReturnDepth',
-      'furnitureBaseScribe', 'woodTopScribe', 'woodTopCorner',
+      'scribe', 'woodTopCorner',
     ],
   },
   {

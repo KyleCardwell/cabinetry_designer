@@ -165,22 +165,22 @@ describe('wood top scribe (FX4)', () => {
   ] })] });
   connectWallStops(stopped, stopped.walls[0]);
 
-  it('adds half an inch at each wall edge without changing drawn dimensions', () => {
-    expect(DEFAULT_SETTINGS.woodTopScribe).toBe(0.5);
+  it('adds the team scribe at each wall edge (RP3)', () => {
+    expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
     const before = structuredClone(stopped);
     const [group] = woodTopGroups(stopped, settings);
     expect(group).toMatchObject({ width: 96, depth: 25.625, thickness: 1.5,
       orderedWidth: 97, orderedDepth: 26.125, scribe: { left: true, right: true, back: true } });
-    const older = { ...settings };
-    delete older.woodTopScribe;
-    expect(woodTopGroups(stopped, older)).toEqual([group]);
-    expect(woodTopGroups(stopped, { ...settings, woodTopScribe: 1 })[0])
+    const defaults = { ...settings };
+    delete defaults.scribe;
+    expect(woodTopGroups(stopped, defaults)).toEqual([group]);
+    expect(woodTopGroups(stopped, { ...settings, scribe: 1 })[0])
       .toMatchObject({ orderedWidth: 98, orderedDepth: 26.625 });
     expect(stopped).toEqual(before);
   });
 
-  it('honors zero scribe while retaining the wall contact flags', () => {
-    expect(woodTopGroups(stopped, { ...settings, woodTopScribe: 0 })[0]).toMatchObject({
+  it('honors zero team scribe while retaining wall contact flags (RP3)', () => {
+    expect(woodTopGroups(stopped, { ...settings, scribe: 0 })[0]).toMatchObject({
       orderedWidth: 96, orderedDepth: 25.625, scribe: { left: true, right: true, back: true },
     });
   });

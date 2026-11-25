@@ -55,13 +55,19 @@ it('registers wood top corners with Miter default and inheritance through room s
 });
 
 describe('settings registry (DB1)', () => {
-  it('covers exactly 175 settings leaves, with 122 room settings and 15 team-only settings after PT2 a', () => {
+  it('registers 174 settings leaves with one half-inch Scribe default (RP3)', () => {
     const settings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS)
       .filter(([key]) => ![...LIBRARY_KEYS, ...PREF_KEYS].includes(key)));
     const keys = SETTINGS_REGISTRY.map(({ key }) => key);
     expect(keys.toSorted()).toEqual(leaves(settings).toSorted());
-    expect(new Set(keys).size).toBe(175);
-    expect(SETTINGS_REGISTRY.filter(({ key }) => allowedAt(key, 'room'))).toHaveLength(122);
+    expect(new Set(keys).size).toBe(174);
+    expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
+    expect(registryEntry('scribe')).toMatchObject({ label: 'Scribe', kind: 'number' });
+    for (const key of ['furnitureBaseScribe', 'woodTopScribe']) {
+      expect(DEFAULT_SETTINGS).not.toHaveProperty(key);
+      expect(registryEntry(key)).toBeUndefined();
+    }
+    expect(SETTINGS_REGISTRY.filter(({ key }) => allowedAt(key, 'room'))).toHaveLength(121);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'team')).toHaveLength(15);
   });
 

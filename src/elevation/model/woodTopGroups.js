@@ -89,7 +89,7 @@ function groupSize(entries, key, settings) {
     right: entries.some((entry) => same(entry.end, end) && entry.rightScribe),
     back: faces.length === 1 && first.wall.thickness > 0 && entries.every(({ band }) => band.back >= 0),
   };
-  const allowance = settings.woodTopScribe ?? DEFAULT_SETTINGS.woodTopScribe;
+  const allowance = settings.scribe ?? DEFAULT_SETTINGS.scribe;
   return { key, runIds: [...new Set(entries.map(({ run }) => run.id))], faces,
     bandRefs: entries.map(bandRef),
     width: end - start, depth, thickness: first.thickness, start, end,

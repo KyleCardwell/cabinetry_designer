@@ -53,7 +53,7 @@ function groupSize(entries, settings) {
   const first = entries[0];
   const start = Math.min(...entries.map((entry) => entry.start));
   const end = Math.max(...entries.map((entry) => entry.end));
-  const scribe = settings.furnitureBaseScribe ?? DEFAULT_SETTINGS.furnitureBaseScribe;
+  const scribe = settings.scribe ?? DEFAULT_SETTINGS.scribe;
   const faces = WALL_SIDES.flatMap((side) => {
     const onFace = entries.filter((entry) => entry.wall.side === side);
     return onFace.length ? [{ wallId: first.wall.id, side, runIds: [...new Set(onFace.map(({ run }) => run.id))] }] : [];

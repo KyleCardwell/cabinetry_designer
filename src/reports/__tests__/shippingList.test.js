@@ -150,7 +150,7 @@ describe('wood tops on the shipping list (FX4)', () => {
 });
 
 describe('ordered wood top size (FX4)', () => {
-  it('prints ordered dimensions without a scribe note and honors zero scribe', () => {
+  it('prints ordered wood top dimensions with team scribe and honors zero (RP3)', () => {
     const s = { ...DEFAULT_SETTINGS, runFlex: 0 };
     const r = buildRoom({ walls: [buildWall({ id: 'w', x2: 96, thickness: 4.5, runs: [
       buildRun({ id: 'base', top: 'wood', width: 96, autoCount: false,
@@ -161,7 +161,7 @@ describe('ordered wood top size (FX4)', () => {
     expect(row(r, 'wood_top:base', s)).toMatchObject({
       description: 'Wood Top', size: '97 x 26 1/8 x 1 1/2', notes: [],
     });
-    expect(row(r, 'wood_top:base', { ...s, woodTopScribe: 0 })).toMatchObject({
+    expect(row(r, 'wood_top:base', { ...s, scribe: 0 })).toMatchObject({
       size: '96 x 25 5/8 x 1 1/2', notes: [],
     });
   });
@@ -1554,13 +1554,13 @@ describe('panel, filler and base notes (RP2)', () => {
       notes: ['do not sand edges', 'add 3/4" square nosing, mitered (1 9/16" thick)'] });
   });
 
-  it('keeps base scribes in the size with no scribe notes (anchor 9, Kyle 2026-10-23)', () => {
+  it('prints furniture base dimensions with team scribe and honors zero (RP3)', () => {
     const r = room([run('run', undefined, { anchors: { left: true, right: false } })], {
       profile: { ...settings.defaultProfile, baseKind: 'furniture_base', furnitureBaseProud: 0 },
     });
     connectWallStops(r, r.walls[0], ['start']);
     expect(row(syncRoom(r, settings), 'furniture_base:run')).toMatchObject({ size: '18 1/2 x 4 1/2 x 24 7/8', notes: [] });
-    const s = { ...settings, furnitureBaseScribe: 0 };
+    const s = { ...settings, scribe: 0 };
     expect(row(r, 'furniture_base:run', s)).toMatchObject({ size: '18 x 4 x 24 7/8', notes: [] });
   });
 

@@ -116,20 +116,20 @@ describe('SPEC-50.7 step 495 furniture base groups', () => {
       .toMatchObject({ x1: 14.1875, x2: 80.8125, depth: 13.6875 });
   });
 
-  it('uses the touch tolerance, merges equal-depth spans, and honors zero and custom scribe', () => {
-    expect(DEFAULT_SETTINGS.furnitureBaseScribe).toBe(0.5);
+  it('merges equal-depth spans within tolerance and sizes bases between two walls with team scribe (RP3)', () => {
+    expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
     const stored = room([wall('A', [run('L', { x: 0, width: 30, anchors: { left: true } }),
-      run('R', { x: 30, width: 36 })])]);
-    connectWallStops(stored, stored.walls[0], ['start']);
+      run('R', { x: 30, width: 36, anchors: { right: true } })], { x2: 66 })]);
+    connectWallStops(stored, stored.walls[0]);
     const resolved = syncRoom(stored, settings);
     resolved.walls[0].runs[1].x = 30 + 0.0000005;
-    const result = furnitureBaseGroups(resolved, { ...settings, furnitureBaseScribe: 0 });
+    const result = furnitureBaseGroups(resolved, { ...settings, scribe: 0 });
     expect(result).toHaveLength(1);
     expect(result[0].orderedWidth).toBe(result[0].width);
-    expect(result[0].orderedHeight).toBe(4);
+    expect(result[0].orderedHeight).toBe(result[0].height);
     expect(result[0].steps).toHaveLength(1);
-    const custom = furnitureBaseGroups(resolved, { ...settings, furnitureBaseScribe: 1 });
-    expect(custom[0].orderedWidth).toBe(custom[0].width + 1);
+    const custom = furnitureBaseGroups(resolved, { ...settings, scribe: 1 });
+    expect(custom[0].orderedWidth).toBe(custom[0].width + 2);
     expect(custom[0].orderedHeight).toBe(5);
     resolved.walls[0].runs[1].x = 30.000002;
     expect(furnitureBaseGroups(resolved, settings)).toHaveLength(2);
@@ -141,7 +141,7 @@ describe('SPEC-50.7 step 495 furniture base groups', () => {
     const [group] = furnitureBaseGroups(room([wall('A', [recessed])]), settings);
     expect(group).toMatchObject({ width: 36, orderedWidth: 37, orderedHeight: 4.5, depth: 19.6875 });
     const noScribeSetting = { ...settings };
-    delete noScribeSetting.furnitureBaseScribe;
+    delete noScribeSetting.scribe;
     expect(furnitureBaseGroups(room([wall('A', [recessed])]), noScribeSetting)[0]).toEqual(group);
   });
 
