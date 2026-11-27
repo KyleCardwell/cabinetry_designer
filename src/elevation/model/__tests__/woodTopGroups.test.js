@@ -197,8 +197,8 @@ describe('wood top scribe (FX4)', () => {
     expect(group.orderedDepth).toBe(26.125);
   });
 
-  it('maps back-face end flags into front coordinates and scribes only group outside ends', () => {
-    const stored = room({ walls: [wall({ id: 'w', x2: 96, runs: [
+  it('maps back-face contacts into front coordinates and scribes only group outside ends (RP3)', () => {
+    const stored = room({ walls: [wall({ id: 'w', x2: 96, flipped: true, runs: [
       run({ ...wood, id: 'L', width: 48, wallSide: 'back', anchors: { left: true, right: true },
         items: [auto('L')] }),
       run({ ...wood, id: 'R', x: 48, width: 48, wallSide: 'back', items: [auto('R')] }),
@@ -211,12 +211,12 @@ describe('wood top scribe (FX4)', () => {
     expect(group.orderedWidth).toBe(group.width + 0.5);
   });
 
-  it('does not scribe open wall ends, back overhangs or both-face tops on a thick wall', () => {
+  it('scribes a back overhang embedded in the wall and leaves open ends and two-face backs unscribed (RP3)', () => {
     const stored = room({ walls: [wall({ x2: 96, runs: [run({ ...wood, width: 96,
       anchors: { left: true, right: true }, topOverhang: { back: 3 }, items: [auto('C')] })] })] });
     const [group] = woodTopGroups(stored, settings);
-    expect(group).toMatchObject({ width: 97.5, orderedWidth: 97.5, depth: 28.625, orderedDepth: 28.625,
-      scribe: { left: false, right: false, back: false } });
+    expect(group).toMatchObject({ width: 97.5, orderedWidth: 97.5, depth: 28.625, orderedDepth: 29.125,
+      scribe: { left: false, right: false, back: true } });
     const thickIsland = structuredClone(island);
     thickIsland.walls[0].thickness = 4.5;
     const [top] = woodTopGroups(thickIsland, settings);
@@ -224,21 +224,36 @@ describe('wood top scribe (FX4)', () => {
     expect(top.scribe).toEqual({ left: false, right: false, back: false });
   });
 
-  it('scribes square ends only at the run’s own recess sides', () => {
+  it('scribes square ends at recess contacts (RP3)', () => {
     const stored = room({ walls: [wall({ runs: [run({ ...wood, x: 30, width: 36,
       _plane: { recessId: 'recess', offset: -30 },
       anchors: { left: { to: 'recess', recessId: 'recess' }, right: { to: 'recess', recessId: 'recess' } },
-      items: [auto('C')] })] })] });
+      items: [auto('C')] })], recesses: [{ id: 'recess', kind: 'recess', offsetFrom: 'left',
+      offset: 30, width: 36, depth: 30, bottom: 0, height: null }] })] });
     expect(woodTopGroups(stored, settings)[0]).toMatchObject({ width: 36, orderedWidth: 37,
-      scribe: { left: true, right: true, back: false } });
+      scribe: { left: true, right: true, back: true } });
     stored.walls[0].runs[0].anchors.left.recessId = 'other';
-    expect(woodTopGroups(stored, settings)[0].scribe.left).toBe(false);
+    expect(woodTopGroups(stored, settings)[0].scribe.left).toBe(true);
     stored.walls[0].runs[0].anchors.left.recessId = 'recess';
     stored.walls[0].runs[0]._plane.offset = -6;
     const [returned] = woodTopGroups(stored, settings);
-    expect(returned.scribe).toEqual({ left: false, right: false, back: false });
+    expect(returned.scribe).toEqual({ left: false, right: false, back: true });
     expect(returned.orderedWidth).toBe(returned.width);
   });
+});
+
+it.each(['wall back', 'projection end'])('sizes a wood top touching the %s (RP3)', (contact) => {
+  const stored = room({ walls: [wall({ id: 'w', runs: [run({ ...wood, id: 'base', x: 30, width: 30,
+    items: [auto('C')],
+    ...(contact === 'projection end' ? {
+      anchors: { right: { to: 'recess', recessId: 'projection', edge: 'left' } },
+      ends: { left: { type: 'none' }, right: { type: 'filler' } },
+    } : {}),
+  })], recesses: contact === 'projection end' ? [{ id: 'projection', kind: 'projection',
+    offsetFrom: 'left', offset: 60, width: 30, depth: 30, bottom: 0, height: null }] : [] })] });
+  const [group] = woodTopGroups(syncRoom(stored, settings), settings);
+  expect(group.orderedDepth).toBe(26.125);
+  expect(group.orderedWidth).toBe(group.width + (contact === 'projection end' ? 0.5 : 0));
 });
 
 describe('mitered wood top corners (PT2)', () => {
@@ -386,8 +401,8 @@ it.each([
       faces: [{ wallId: '2e7a1a97-e9f7-4490-9f38-2e6d7f913630', side: 'front', runIds: ['72daa65d-b2af-4907-82ec-b1c56159ff50'], x1: 25, x2: 54}],
       bandRefs: [{ wallId: '2e7a1a97-e9f7-4490-9f38-2e6d7f913630', side: 'front', bandId: '72daa65d-b2af-4907-82ec-b1c56159ff50:countertop' }],
       width: 29, depth: 25.875, thickness: 1.5, start: 25, end: 54,
-      orderedWidth: 29, orderedDepth: 26.375,
-      scribe: { left: false, right: false, back: true }, miters: { left: false, right: false },
+      orderedWidth: 29.5, orderedDepth: 26.375,
+      scribe: { left: false, right: true, back: true }, miters: { left: false, right: false },
       wallId: '2e7a1a97-e9f7-4490-9f38-2e6d7f913630', segment: false,
     },
     {

@@ -2,12 +2,13 @@ import { buildCacheFor } from './buildCache.js';
 import { bandPaths } from './bandPaths.js';
 import { endEdgeX, frontContour } from './bandEnds.js';
 import { DEFAULT_SETTINGS } from './constants.js';
-import { frontDepth } from './corners.js';
+import { frontDepth, runBackOffset } from './corners.js';
 import { runBase } from './furnitureBase.js';
 import { wallLength } from './geometry.js';
 import { compareRuns } from './parts.js';
-import { isOpenWallEnd, runBaseSegments } from './runBands.js';
+import { runBaseSegments } from './runBands.js';
 import { runScene } from './runScene.js';
+import { edgeScribe } from './scribe.js';
 import { wallNumbers } from './topology.js';
 import { WALL_SIDES, wallEndPanelAt, wallSideView } from './wallSides.js';
 
@@ -31,11 +32,17 @@ function baseEntries(room, wall, run, settings) {
       const reachesEnd = index === 0 ? same(start, run.x) : same(segmentEnd, run.x + run.width);
       const panel = reachesEnd && run.anchors?.[side] === true && wallEndPanelAt(room, wall, side, settings);
       if (panel) x += (index === 0 ? -1 : 1) * panel.width;
-      const anchor = run.anchors?.[side];
-      const squareStop = reachesEnd && (end.type === 'square' || end.returnLength != null) && (Boolean(scene.panelBySide[side])
-        || (anchor === true && !isOpenWallEnd(room, wall, run, side, settings)) || anchor?.to === 'wall'
-        || (anchor?.to === 'recess' && run._plane?.recessId === anchor.recessId));
-      return { x, scribe: squareStop };
+      const squareStop = reachesEnd && (end.type === 'square' || end.returnLength != null);
+      return { x, squareStop, panelStop: squareStop && Boolean(scene.panelBySide[side]) };
+    });
+    const allowance = settings.scribe ?? DEFAULT_SETTINGS.scribe;
+    const contact = edgeScribe(room, { ...settings, scribe: allowance }, {
+      wallId: wall.id, side: wall.side, start: bandEnds[0].x, end: bandEnds[1].x,
+      back: runBackOffset(run), front: frontDepth(run, settings) + base.proud,
+      bottom: 0, top: base.height, visible: 'front',
+    });
+    bandEnds.forEach((end, index) => {
+      end.scribe = end.squareStop ? end.panelStop ? allowance : contact[index === 0 ? 'left' : 'right'] : 0;
     });
     const mapX = (x) => wall.side === 'back' ? wall.length - x : x;
     const [left, right] = wall.side === 'back' ? bandEnds.toReversed() : bandEnds;
@@ -80,8 +87,9 @@ function groupSize(entries, settings) {
   return { key: first.key, runIds: [...new Set(entries.map(({ run }) => run.id))],
     bandIds: entries.map(({ bandId }) => bandId),
     height: first.height, orderedHeight: first.height + scribe, width: end - start,
-    orderedWidth: end - start + scribe * (Number(entries.some((entry) => same(entry.start, start) && entry.leftScribe))
-      + Number(entries.some((entry) => same(entry.end, end) && entry.rightScribe))),
+    orderedWidth: end - start
+      + Math.max(0, ...entries.filter((entry) => same(entry.start, start)).map((entry) => entry.leftScribe))
+      + Math.max(0, ...entries.filter((entry) => same(entry.end, end)).map((entry) => entry.rightScribe)),
     depth: depths.reduce((sum, depth) => sum + depth, 0) + (faces.length === 2 ? first.wall.thickness ?? 0 : 0),
     steps, faces };
 }

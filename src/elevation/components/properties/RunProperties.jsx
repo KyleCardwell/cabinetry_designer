@@ -72,7 +72,7 @@ export function RunFurnitureBaseSection({ room, wall, run, settings }) {
           <p className="text-xs text-gray-500">(+{formatInchesInput(bottomScribe)} scribe bottom)</p>
         )}
         {widthScribe > 1e-6 && (
-          <p className="text-xs text-gray-500">(+{formatInchesInput(bottomScribe)} scribe left/right) at square stops</p>
+          <p className="text-xs text-gray-500">(+{formatInchesInput(widthScribe)} scribe left/right) at square stops</p>
         )}
         <PartNumberField
           roomId={room.id}

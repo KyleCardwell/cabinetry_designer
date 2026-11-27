@@ -90,14 +90,14 @@ describe('SPEC-50.10 step 506 bases at waterfall ends', () => {
     }
   });
 
-  it('preserves blocked-end scribe and ignores non-countertop waterfall picks', () => {
+  it('omits scribe without wall contact and ignores non-countertop waterfall picks (RP3)', () => {
     for (const props of [{ anchors: { left: { to: 'wall' } } }, { top: 'crown' }, { top: 'none' }]) {
       for (const profile of [{}, furniture]) {
         const picked = setup({ ...props, topOverhang: { left: 12 }, waterfall: { left: { baseToLeg: true } } }, profile);
         const unpicked = setup({ ...props, topOverhang: { left: 12 }, waterfall: undefined }, profile);
         expect(picked).toMatchObject({ bands: unpicked.bands, groups: unpicked.groups });
         if (props.anchors && profile === furniture) {
-          expect(picked.groups[0]).toMatchObject({ width: 36.8125, orderedWidth: 37.3125 });
+          expect(picked.groups[0]).toMatchObject({ width: 36.8125, orderedWidth: 36.8125 });
         }
       }
     }

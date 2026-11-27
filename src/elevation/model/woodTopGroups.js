@@ -5,7 +5,8 @@ import { DEFAULT_SETTINGS } from './constants.js';
 import { elevationToPlan, lineIntersection, planPointToWallX, wallLength } from './geometry.js';
 import { compareRuns } from './parts.js';
 import { resolveProfile } from './profile.js';
-import { isOpenWallEnd, waterfallEnds } from './runBands.js';
+import { waterfallEnds } from './runBands.js';
+import { edgeScribe } from './scribe.js';
 import { runTop } from './tops.js';
 import { wallNumbers } from './topology.js';
 import { WALL_SIDES, wallSideFrame, wallSideView } from './wallSides.js';
@@ -36,15 +37,9 @@ function topEntries(room, source, side, settings, members, pathEnds) {
       const scribe = ['left', 'right'].map((endSide, index) => {
         const reachesEnd = index === 0 ? same(band.x, run.x)
           : same(band.x + band.width, run.x + run.width);
-        const anchor = run.anchors?.[endSide];
-        // A wall-end anchor can be pushed inward to a taller return's face (Room 9).
-        const atWallEnd = index === 0 ? same(run.x, 0) : same(run.x + run.width, wall.length);
         const endType = member && pathEnds.get(pathEndKey(member, path, endSide))?.type;
         // Only die-in and square path rules map to square countertop ends.
-        return reachesEnd && ['die-in', 'square'].includes(endType)
-          && ((anchor === true && atWallEnd && !isOpenWallEnd(room, wall, run, endSide, settings))
-            || anchor?.to === 'wall'
-            || (anchor?.to === 'recess' && run._plane?.recessId === anchor.recessId));
+        return reachesEnd && ['die-in', 'square'].includes(endType);
       });
       return { run, wall, band, path, member, segment: Boolean(segment),
         key: `wood_top:${segment ? band.id : run.id}`,
@@ -69,7 +64,7 @@ function bandRef(entry) {
   return { wallId: entry.wall.id, side: entry.wall.side, bandId: entry.band.id };
 }
 
-function groupSize(entries, key, settings) {
+function groupSize(room, entries, key, settings) {
   const first = entries[0];
   const start = Math.min(...entries.map((entry) => entry.start));
   const end = Math.max(...entries.map((entry) => entry.end));
@@ -84,17 +79,38 @@ function groupSize(entries, key, settings) {
     .filter((entry) => entry.wall.side === side).map(({ band }) => band.front)));
   const depth = faces.length === 2 ? fronts[0] + fronts[1] + (first.wall.thickness ?? 0)
     : fronts[0] - Math.min(...entries.map(({ band }) => band.back));
-  const scribe = {
-    left: entries.some((entry) => same(entry.start, start) && entry.leftScribe),
-    right: entries.some((entry) => same(entry.end, end) && entry.rightScribe),
-    back: faces.length === 1 && first.wall.thickness > 0 && entries.every(({ band }) => band.back >= 0),
-  };
   const allowance = settings.scribe ?? DEFAULT_SETTINGS.scribe;
+  const using = { ...settings, scribe: allowance };
+  const back = Math.min(...entries.map(({ band }) => band.back));
+  const amounts = { left: 0, right: 0, back: 0 };
+  const scribe = { left: false, right: false, back: false };
+  for (const entry of entries) {
+    const reversed = entry.wall.side === 'back';
+    const range = { wallId: entry.wall.id, side: entry.wall.side,
+      start: reversed ? entry.wall.length - entry.end : entry.start,
+      end: reversed ? entry.wall.length - entry.start : entry.end,
+      back: entry.band.back, front: entry.band.front,
+      bottom: entry.surface - entry.thickness, top: entry.surface, visible: 'top' };
+    const contact = edgeScribe(room, using, range);
+    const flags = allowance === 0
+      ? edgeScribe(room, { ...using, scribe: DEFAULT_SETTINGS.scribe }, range) : contact;
+    const eligible = {
+      left: same(entry.start, start) && entry.leftScribe,
+      right: same(entry.end, end) && entry.rightScribe,
+      back: faces.length === 1 && same(entry.band.back, back),
+    };
+    for (const edge of ['left', 'right', 'back']) {
+      if (!eligible[edge]) continue;
+      const local = reversed && edge !== 'back' ? edge === 'left' ? 'right' : 'left' : edge;
+      amounts[edge] = Math.max(amounts[edge], contact[local]);
+      scribe[edge] ||= flags[local] > 0;
+    }
+  }
   return { key, runIds: [...new Set(entries.map(({ run }) => run.id))], faces,
     bandRefs: entries.map(bandRef),
     width: end - start, depth, thickness: first.thickness, start, end,
-    orderedWidth: end - start + allowance * (Number(scribe.left) + Number(scribe.right)),
-    orderedDepth: depth + allowance * Number(scribe.back), scribe,
+    orderedWidth: end - start + amounts.left + amounts.right,
+    orderedDepth: depth + amounts.back, scribe,
     miters: {
       left: entries.some((entry) => same(entry.start, start) && entry.leftMiter),
       right: entries.some((entry) => same(entry.end, end) && entry.rightMiter),
@@ -112,7 +128,7 @@ export function woodTopGroups(room, settings = DEFAULT_SETTINGS) {
     () => buildWoodTopGroups(room, settings));
 }
 
-function groupsFromEntries(walls, settings, links) {
+function groupsFromEntries(room, walls, settings, links) {
   const counts = new Map();
   return walls.flatMap((entries) => {
     const remaining = new Set(entries);
@@ -130,7 +146,7 @@ function groupsFromEntries(walls, settings, links) {
       const members = new Set(connected);
       const count = (counts.get(first.key) ?? 0) + 1;
       counts.set(first.key, count);
-      groups.push(groupSize(entries.filter((entry) => members.has(entry)),
+      groups.push(groupSize(room, entries.filter((entry) => members.has(entry)),
         `${first.key}${count > 1 ? `:${count}` : ''}`, settings));
     }
     return groups;
@@ -219,5 +235,5 @@ function buildWoodTopGroups(room, settings) {
     }
     return Boolean(joins.get(a.member)?.has(b.member)) || against(a, b) || against(b, a);
   };
-  return groupsFromEntries(walls, settings, links);
+  return groupsFromEntries(room, walls, settings, links);
 }
