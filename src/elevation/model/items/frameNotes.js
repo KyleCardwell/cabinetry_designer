@@ -111,7 +111,7 @@ const uniformWidth = (members) => members.length > 0
   && members.every((member) => sameWidth(member.width, members[0].width));
 
 /** Explain differing widths using the first applicable construction rule. */
-export function frameReasons(room, wall, run, scene, region, entries, settings, standards) {
+export function frameReasons(room, wall, run, scene, region, entries, settings, standards, scribe = {}) {
   const edge = (rect, side) => rect.x + (side === 'right' ? rect.width : 0);
   const atEdge = (piece, side) => Math.abs(edge(piece, side) - edge(region, side)) <= EPSILON;
   const pieces = scene.cells.pieces;
@@ -164,7 +164,17 @@ export function frameReasons(room, wall, run, scene, region, entries, settings, 
   return entries.map((entry) => {
     const width = STILE_ROLES.has(entry.role) ? entry.width : entry.height;
     const reason = !sameWidth(width, standards[entry.role]) && reasonFor(entry);
-    return reason ? { ...entry, reason } : entry;
+    const edge = { 'left-stile': 'left', 'right-stile': 'right',
+      'bottom-rail': 'bottom', 'top-rail': 'top' }[entry.role];
+    // A notched bay's rail can be inset from the range's actual building edge.
+    const onBoundary = edge === 'bottom' ? Math.abs(entry.z - region.z) <= EPSILON
+      : edge === 'top' ? Math.abs(entry.z + entry.height - region.z - region.height) <= EPSILON : true;
+    const amount = onBoundary ? scribe[edge] ?? 0 : 0;
+    const reasons = [reason, amount > 0 ? 'scribe' : null].filter(Boolean).join(', ');
+    return { ...entry,
+      ...(amount > 0 ? { [STILE_ROLES.has(entry.role) ? 'width' : 'height']: width + amount } : {}),
+      ...(reasons ? { reason: reasons } : {}),
+    };
   });
 }
 
@@ -185,7 +195,8 @@ export function frameNotes(entries, standards, { bead = 0, numberOf = () => null
     ...entry,
     width: STILE_ROLES.has(entry.role) ? entry.width : entry.height,
   }));
-  const differing = members.filter((member) => !sameWidth(member.width, standards[member.role]));
+  const differing = members.filter((member) => member.reason?.split(', ').includes('scribe')
+    || !sameWidth(member.width, standards[member.role]));
   if (differing.length === 0) return notes;
 
   if (!differing.some((member) => member.reason)) {

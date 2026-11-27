@@ -70,6 +70,7 @@ function cabinetNotes(part, context, { room, settings }) {
   if (part.kind !== 'cabinet') return {};
   const { scene, leaf, rabbets, run, wall, piece } = context;
   const box = boxConstruction(leaf, run, wall);
+  const bottomScribe = context.scribe().bottom;
   const fullTop = box.top === 'between' || box.top === 'overlay';
   const base = listedTypeId(run, piece) === CABINET_TYPE_IDS.BASE;
   const layout = scene.faceLayouts.get(part.key);
@@ -148,6 +149,7 @@ function cabinetNotes(part, context, { room, settings }) {
       ? `deck up ${formatInch(deckRise + sheetThickness(settings) / 2)} (with supports)` : null,
     2: reveals.length ? `RV's (${reveals.join(', ')})` : null,
     2.5: [
+      bottomScribe > 0 ? `${formatInch(bottomScribe)} bottom scribe included` : null,
       box.bottom === 'none' ? 'no deck' : null,
       box.bottom === 'spreaders' ? 'bottom spreaders' : null,
       { inset: '3/4" inset back', applied: '1/4" applied back', none: 'no back' }[box.back],
@@ -183,14 +185,15 @@ export const cabinetItems = {
   },
   size(part, context, { room, settings }) {
     const { wall, run, scene } = context;
+    const height = part.height + context.scribe().bottom;
     const corner = scene.faceLayouts.get(part.key)?.corner;
     if (corner) {
       const { legA, legB } = cornerEnd(room, wall, run, corner.side, settings, scene.result);
-      return formatSize(legA, part.height, legB);
+      return formatSize(legA, height, legB);
     }
     const rect = context.rectangle();
     const depth = rect.front - rect.back;
-    return formatSize(part.width, part.height, depth);
+    return formatSize(part.width, height, depth);
   },
   notes: cabinetNotes,
 };

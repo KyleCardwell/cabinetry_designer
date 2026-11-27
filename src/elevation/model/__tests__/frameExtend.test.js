@@ -51,8 +51,8 @@ describe('extended face frame ends', () => {
       }
     } else if (check === 'shipping') {
       const row = shippingList(room, settings).rows.find(({ key }) => key === region.id);
-      expect(row.size).toBe('40 3/4 x 102 x 13/16');
-      expect(row.notes.some((note) => note.includes('4 3/4" left stile'))).toBe(true);
+      expect(row.size).toBe('41 1/4 x 102 1/2 x 13/16');
+      expect(row.notes).toContain('5 1/4" left stile (filler, scribe)');
     } else {
       expect(scene.frames.warnings.filter(({ code }) => code === 'frame-not-rectangle')).toEqual([]);
     }

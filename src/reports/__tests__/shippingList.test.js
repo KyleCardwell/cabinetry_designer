@@ -230,7 +230,7 @@ describe('shipping shoe shelf notes (IN13b)', () => {
   it('prints shoe-only base sections without nosing text', () => {
     for (const nosing of ['none', 'hardwood', 'folded']) {
       const r = fixture({ shelves: { shoe: 2 } }, {}, { shelves: { nosing } });
-      expect(row(r, 'cab', s).notes).toEqual(['full top', '2 shoe shelves', 'hl']);
+      expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '2 shoe shelves', 'hl']);
     }
   });
 
@@ -238,19 +238,19 @@ describe('shipping shoe shelf notes (IN13b)', () => {
   // Keep the exact anchor expectation visible until the spec's conflicting case is resolved.
   it.fails('anchor 3: expects only a singular shoe shelf in the base despite the auto flat shelf', () => {
     const r = fixture({ shelves: { shoe: 1 } });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', '1 shoe shelf', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '1 shoe shelf', 'hl']);
   });
 
   it('prints the auto flat count before four shoe shelves in an 84-inch base', () => {
     const r = fixture({ shelves: { shoe: 4 } }, { height: 84 });
     const before = structuredClone({ r, s });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', '4 as', '4 shoe shelves', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '4 as', '4 shoe shelves', 'hl']);
     expect({ r, s }).toEqual(before);
   });
 
   it('keeps glass material on the typed flat shelf only', () => {
     const r = fixture({ shelves: { glass: true, count: 1, shoe: 2 } });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', '1 as (1/4" glass)', '2 shoe shelves', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '1 as (1/4" glass)', '2 shoe shelves', 'hl']);
   });
 
   it('adds third-row line bore for shoe-only sections unless line bore is manually off', () => {
@@ -260,7 +260,7 @@ describe('shipping shoe shelf notes (IN13b)', () => {
     ]) {
       const r = fixture({ shelves: { count: 0, shoe: 2 }, accessories: [{ accessoryId: 'FR' }], ...flags },
         { cabinetTypeId: 3, height: 84 });
-      expect(row(r, 'cab', s).notes).toEqual([...notes, 'hl']);
+      expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', ...notes, 'hl']);
     }
   });
 
@@ -286,18 +286,18 @@ describe('shipping accessory notes (IN13a)', () => {
   it('puts third-row line bore immediately after shelves and prints the ordered rod length', () => {
     const r = fixture({ shelves: { count: 2 }, accessories: [{ accessoryId: 'FR' }] });
     const before = structuredClone({ r, s });
-    expect(row(r, 'cab', s).notes).toEqual(['2 as', '3rd row lb', 'fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', '2 as', '3rd row lb', 'fixed rod - 22 1/4"', 'hl']);
     expect({ r, s }).toEqual(before);
   });
 
   it('prints rod quantity and length with NLB and no third row when there are no shelves', () => {
     const r = fixture({ shelves: { count: 0 }, accessories: [{ accessoryId: 'FR', qty: 2 }] });
-    expect(row(r, 'cab', s).notes).toEqual(['NLB', '2 fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', 'NLB', '2 fixed rod - 22 1/4"', 'hl']);
   });
 
   it('omits the third row when line bore is manually disabled', () => {
     const r = fixture({ shelves: { count: 2 }, lineBore: false, accessories: [{ accessoryId: 'FR' }] });
-    expect(row(r, 'cab', s).notes).toEqual(['NLB', '2 as', 'fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', 'NLB', '2 as', 'fixed rod - 22 1/4"', 'hl']);
   });
 
   it('keeps shelves, third row and rod length together inside the named top section', () => {
@@ -310,7 +310,7 @@ describe('shipping accessory notes (IN13a)', () => {
 
   it('prints a placed hook without length or position', () => {
     const r = fixture({ shelves: { count: 2 }, accessories: [{ accessoryId: 'HK', fromBottom: 60 }] });
-    expect(row(r, 'cab', s).notes).toEqual(['2 as', 'robe hook', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', '2 as', 'robe hook', 'hl']);
   });
 });
 
@@ -513,6 +513,7 @@ describe('interior shipping notes (IN10)', () => {
       const banding = cabinetStyleId === 14 ? ', no banding' : '';
       expect(row(r).notes).toEqual([
         ...(cabinetStyleId === 14 ? ['INSET FACE FRAME BOX', 'deck up 1 1/8" (with supports)'] : []),
+        '1/2" bottom scribe included',
         `fs up ${formatInch(interior.dividers[0].fromBottom)} oc${banding}`,
         `Top Sec (${data.shelves.get('cab').get('r.0').count} as)`,
         `Btm Sec (${data.shelves.get('cab').get('r.1').count} as)`, 'hl',
@@ -992,7 +993,7 @@ describe('box construction notes (IN1b)', () => {
   it('prints tall spreaders before an applied back', () => {
     const r = fixture({ box: { top: 'spreaders', back: 'applied' } },
       { cabinetTypeId: 3, z: 0, height: 84 });
-    expect(row(r).notes).toEqual(['top spreaders', '1/4" applied back', 'NPH (No Doors)', '6 as']);
+    expect(row(r).notes).toEqual(['top spreaders', '1/2" bottom scribe included', '1/4" applied back', 'NPH (No Doors)', '6 as']);
   });
 
   it('orders individual overlays and finishes between Boxes and reveals, with free text last', () => {
