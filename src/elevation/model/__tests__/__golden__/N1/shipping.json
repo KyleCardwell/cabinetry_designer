@@ -128,7 +128,8 @@
       "key": "383587d4-58b4-48b8-a7c5-86ceff8994e7:right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 12,
       "size": "13 3/8 x 34 1/2 x 13/16"
@@ -138,7 +139,8 @@
       "key": "b8ef9fc0-298f-4d36-a109-8a0f8f0d5cb0:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 13,
       "size": "13 3/8 x 36 x 13/16"
@@ -184,7 +186,8 @@
       "key": "8153f75d-cec6-4810-8399-b87b67672212:inside-right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 17,
       "size": "25 3/8 x 30 1/2 x 3/4"
@@ -206,7 +209,8 @@
       "key": "9c55a7f8-ec7e-4ab7-89b7-c8dca90554a2:inside-left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 19,
       "size": "25 3/8 x 30 1/2 x 13/16"
@@ -234,7 +238,8 @@
       "key": "d70e9740-bc18-402f-8e62-1faa8cf3c5f3:inside-right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 22,
       "size": "13 3/8 x 36 1/8 x 3/4"
@@ -256,7 +261,8 @@
       "key": "07c4db13-e28b-4e6e-a716-c5e66eaf9116:inside-left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 24,
       "size": "13 3/8 x 36 1/8 x 13/16"
@@ -331,7 +337,8 @@
       "key": "9f141e5b-1477-49d2-a43a-c98453942f76:right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 31,
       "size": "26 3/8 x 86 x 13/16"
@@ -341,7 +348,8 @@
       "key": "c563f110-7776-4741-ae87-8ed9ad0fccc0:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 32,
       "size": "25 3/8 x 30 1/2 x 13/16"
@@ -373,7 +381,8 @@
       "key": "1dd86015-ceda-42cd-b1bc-15da5a7d7389:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 35,
       "size": "25 3/8 x 30 1/2 x 13/16"
@@ -431,7 +440,8 @@
       "key": "14d8d962-114c-4f20-ae0d-ead114857c95:endPanel:end",
       "kind": "wall_end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" BR"
       ],
       "number": 40,
       "size": "13/16 x 35 x 13/16"

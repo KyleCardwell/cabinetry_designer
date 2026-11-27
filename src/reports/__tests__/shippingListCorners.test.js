@@ -66,11 +66,11 @@ describe('corner return-side parts', () => {
       expect(ownerBadges).toEqual([expect.objectContaining({ id: key, x: strip.x, width: strip.width })]);
       expect(returnBadges).toEqual([]);
       expect(items.filter((item) => item.key === key)).toEqual([
-        expect.objectContaining({ kind: 'endPanel', pieceId: key, width: 24, height: 30.5, style }),
+        expect.objectContaining({ kind: 'endPanel', pieceId: key, width: 24.5, height: 30.5, style }),
       ]);
       const lines = order.pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines))
         .filter(({ number }) => number === part.number);
-      expect(lines).toEqual([expect.objectContaining({ number: part.number, qty: 1, width: 24, height: 30.5 })]);
+      expect(lines).toEqual([expect.objectContaining({ number: part.number, qty: 1, width: 24.5, height: 30.5 })]);
     } else {
       thickness = settings.fillerThickness;
       const strip = cornerReturnLegs(room, returnWall, settings).find(({ columnId }) => columnId === BASE).returnPanel;

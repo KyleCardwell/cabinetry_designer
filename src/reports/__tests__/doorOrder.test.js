@@ -22,14 +22,14 @@ describe('inside panel door orders (IE1)', () => {
     expect(panels.map(({ pieceId }) => pieceId)).toEqual([
       'r:left', 'a:inside-right', 'c:inside-left', 'r:right',
     ]);
-    for (const [key, number] of [['a:inside-right', 3], ['c:inside-left', 6]]) {
+    for (const [key, number, edge] of [['a:inside-right', 3, 'RS'], ['c:inside-left', 6, 'LS']]) {
       expect(panels.find(({ pieceId }) => pieceId === key)).toMatchObject({
-        style: { id: 'default' }, design: { construction: 'five_piece' }, width: 24.8125,
-        height: 60.125, notes: ['do not sand edges'],
+        style: { id: 'default' }, design: { construction: 'five_piece' }, width: 25.3125,
+        height: 60.125, notes: ['do not sand edges', `3 1/2" ${edge}`],
       });
       expect(result.pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines)))
-        .toContainEqual({ number, qty: 1, width: 24.8125, height: 60.125,
-          size: '24 13/16 x 60 1/8', notes: 'do not sand edges' });
+        .toContainEqual({ number, qty: 1, width: 25.3125, height: 60.125,
+          size: '25 5/16 x 60 1/8', notes: `do not sand edges - 3 1/2" ${edge}` });
     }
     expect(result.warnings).toEqual([]);
     expect(room).toEqual(before);
@@ -120,7 +120,7 @@ describe('door order form data', () => {
         { at: 8, width: 4, source: 'part', overall: 5 }, { at: 8, width: 4, source: 'part', overall: 5 },
       ]);
       expect(item.notes).toEqual([
-        ...(item.kind === 'endPanel' ? ['do not sand edges'] : []),
+        ...(item.kind === 'endPanel' ? ['do not sand edges', '3 1/2" RS'] : []),
         '3 1/4" MR up 15" oc (4 1/4" w/ molding)',
         '4" MS 8" oc from left, BR to MR1 (5" w/ molding)', '4" MS 8" oc from left, MR1 to TR (5" w/ molding)',
       ]);
@@ -176,7 +176,7 @@ describe('door order form data', () => {
     ]);
   });
 
-  it('uses installed drawer sizes and the end panel depth from the drawing', () => {
+  it('orders installed drawers and scribed end panels (RP3)', () => {
     const r = room([run('run', undefined, {
       width: 18.8125,
       ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
@@ -194,7 +194,7 @@ describe('door order form data', () => {
         { number: numbers.get('cab'), qty: 1, width: 17.875, height: 5.875, size: '17 7/8 x 5 7/8', notes: '1 7/8" TR & BR' },
       ] },
       { id: 'doors', title: 'Doors', lines: [
-        { number: numbers.get('run:right'), qty: 1, width: 24.875, height: 30.5, size: '24 7/8 x 30 1/2', notes: 'do not sand edges' },
+        { number: numbers.get('run:right'), qty: 1, width: 25.375, height: 30.5, size: '25 3/8 x 30 1/2', notes: 'do not sand edges - 3 1/2" RS' },
       ] },
     ]);
     expect(r).toEqual(before);
@@ -233,7 +233,7 @@ describe('door order form data', () => {
     expect(doorOrder(r, settings)).toEqual({ pages: [], warnings: [] });
     r.walls[0].runs.find(({ id }) => id === 'joined').ends.left.styleId = 'default';
     expect(lines(doorOrder(syncRoom(r, settings), settings))).toEqual([
-      expect.objectContaining({ qty: 1, size: '24 7/8 x 30 1/2', notes: 'do not sand edges' }),
+      expect.objectContaining({ qty: 1, size: '25 3/8 x 30 1/2', notes: 'do not sand edges - 3 1/2" LS' }),
     ]);
   });
 
@@ -355,11 +355,12 @@ describe('door order form data', () => {
     const numbers = partNumbers(r, settings).byKey;
     expect(order.warnings).toEqual([]);
     expect(lines(order).map(({ number, notes, qty }) => [number, notes, qty])).toEqual(
-      ['wall:endPanel:end', 'back'].map((key) => [numbers.get(key), 'do not sand edges', 1])
+      ['wall:endPanel:end', 'back'].map((key) => [numbers.get(key),
+        `do not sand edges${key === 'wall:endPanel:end' ? ' - 3 1/2" BR' : ''}`, 1])
         .sort((a, b) => a[0] - b[0]),
     );
     expect(lines(order).find(({ number }) => number === numbers.get('wall:endPanel:end')))
-      .toMatchObject({ size: '13/16 x 34 1/2' });
+      .toMatchObject({ size: '13/16 x 35' });
   });
 
   it('prints profile names and missing picks, with asymmetric style notes', () => {
@@ -415,7 +416,7 @@ describe('vendor items (RP2)', () => {
     expect(result.items.filter(({ kind }) => kind === 'face').every(({ key, pieceId }) => key === 'cab' && pieceId === 'cab')).toBe(true);
     expect(result.items.find(({ key }) => key === 'run:right')).toMatchObject({
       pieceId: 'run:right', kind: 'endPanel', style, design: DOOR_DESIGNS[0],
-      width: 24.875, height: 30.5, type: 'doors', notes: ['do not sand edges', '3 1/2" LS (scribe)'],
+      width: 25.375, height: 30.5, type: 'doors', notes: ['do not sand edges', '3 1/2" LS & RS'],
     });
     expect(r).toEqual(before);
   });
@@ -423,7 +424,7 @@ describe('vendor items (RP2)', () => {
   it('orders a side panel cell depth by height rather than its elevation thickness', () => {
     const r = room([run('run', { id: 'side', kind: 'panel', styleId: 'default' }, { width: 1.5625 })]);
     expect(lines(doorOrder(r, settings))).toEqual([
-      expect.objectContaining({ size: '24 7/8 x 30 1/2', notes: 'do not sand edges' }),
+      expect.objectContaining({ size: '25 3/8 x 30 1/2', notes: 'do not sand edges - 3 1/2" LS' }),
     ]);
     expect(doorLines(r, settings).items[0].sizes.opening).toEqual({ width: 18.875, height: 24.5 });
   });
@@ -431,7 +432,7 @@ describe('vendor items (RP2)', () => {
   it('orders a top panel cell width by depth and sizes its rails from the face', () => {
     const r = room([run('run', { id: 'top', kind: 'panel', styleId: 'default' }, { width: 18, height: 0.75 })]);
     expect(lines(doorOrder(r, settings))).toEqual([
-      expect.objectContaining({ size: '18 x 24', notes: 'do not sand edges' }),
+      expect.objectContaining({ size: '18 x 24 1/2', notes: 'do not sand edges - 3 1/2" TR' }),
     ]);
     expect(doorLines(r, settings).items[0]).toMatchObject({
       type: 'doors', sizes: { construction: 'five_piece', opening: { width: 12, height: 18 } },

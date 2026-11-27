@@ -169,19 +169,19 @@
             },
             {
               "height": 34.625,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 12,
               "qty": 1,
-              "size": "12 7/8 x 34 5/8",
-              "width": 12.875
+              "size": "13 3/8 x 34 5/8",
+              "width": 13.375
             },
             {
               "height": 36.125,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 13,
               "qty": 1,
-              "size": "12 7/8 x 36 1/8",
-              "width": 12.875
+              "size": "13 3/8 x 36 1/8",
+              "width": 13.375
             },
             {
               "height": 36,
@@ -209,19 +209,19 @@
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 17,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 19,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 36,
@@ -233,11 +233,11 @@
             },
             {
               "height": 36.125,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 22,
               "qty": 1,
-              "size": "12 7/8 x 36 1/8",
-              "width": 12.875
+              "size": "13 3/8 x 36 1/8",
+              "width": 13.375
             },
             {
               "height": 36,
@@ -249,11 +249,11 @@
             },
             {
               "height": 36.125,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 24,
               "qty": 1,
-              "size": "12 7/8 x 36 1/8",
-              "width": 12.875
+              "size": "13 3/8 x 36 1/8",
+              "width": 13.375
             },
             {
               "height": 85.75,
@@ -289,19 +289,19 @@
             },
             {
               "height": 86,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 31,
               "qty": 1,
-              "size": "25 7/8 x 86",
-              "width": 25.875
+              "size": "26 3/8 x 86",
+              "width": 26.375
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 32,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.125,
@@ -321,11 +321,11 @@
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 35,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.5,
@@ -336,11 +336,11 @@
               "width": 46.625
             },
             {
-              "height": 34.5,
-              "notes": "do not sand edges",
+              "height": 35,
+              "notes": "do not sand edges - 3 1/2\" BR",
               "number": 40,
               "qty": 1,
-              "size": "13/16 x 34 1/2",
+              "size": "13/16 x 35",
               "width": 0.8125
             }
           ],

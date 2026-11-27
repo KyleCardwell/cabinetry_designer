@@ -1532,7 +1532,7 @@ describe('panel, filler and base notes (RP2)', () => {
     const r = room([run('run', undefined, { width: 18.75, ends: { ...ends(), right: {
       type: 'end_panel', width: null, sizes: { stiles: { left: 3.5 }, notes: { left: 'scribe' } },
     } } })], { reportParts: { 'run:right': { note: 'last' } } });
-    const notes = ['do not sand edges', '3 1/2" LS (scribe)'];
+    const notes = ['do not sand edges', '3 1/2" LS & RS'];
     expect(doorLines(r, settings).items.find(({ key }) => key === 'run:right').notes).toEqual(notes);
     expect(row(r, 'run:right').notes).toEqual([...notes, 'last']);
     // A cabinet's vendor face notes never leak into its shipping row.
@@ -1551,7 +1551,7 @@ describe('panel, filler and base notes (RP2)', () => {
   it('adds nosing to a thick side panel and prints the style thickness', () => {
     const r = room([run('run', [{ id: 'side', kind: 'panel', width: 1.5625, styleId: 'default' }, cabinet()], { width: 19.5625 })]);
     expect(row(r, 'side')).toMatchObject({ size: '25 3/8 x 30 1/2 x 13/16',
-      notes: ['do not sand edges', 'add 3/4" square nosing, mitered (1 9/16" thick)'] });
+      notes: ['do not sand edges', '3 1/2" LS', 'add 3/4" square nosing, mitered (1 9/16" thick)'] });
   });
 
   it('prints furniture base dimensions with team scribe and honors zero (RP3)', () => {
@@ -1576,9 +1576,9 @@ describe('panel, filler and base notes (RP2)', () => {
       tFiller: 'seams', ends: ends('end_panel'),
       bottom: [{ id: 'rail', kind: 'light_rail', height: 1.5, doors: 'flush' }],
     })]);
-    expect(row(r, 'run:left').notes).toEqual(['L-shape', 'chip detail bottom 1/8"', 'do not sand edges']);
+    expect(row(r, 'run:left').notes).toEqual(['L-shape', 'chip detail bottom 1/8"', 'do not sand edges', '3 1/2" LS']);
     r.walls[0].runs[0].ends.left.extend = { down: { to: 'floor' } };
-    expect(row(syncRoom(r, settings), 'run:left').notes).toEqual(['L-shape', 'do not sand edges']);
+    expect(row(syncRoom(r, settings), 'run:left').notes).toEqual(['L-shape', 'do not sand edges', '3 1/2" LS']);
   });
 });
 

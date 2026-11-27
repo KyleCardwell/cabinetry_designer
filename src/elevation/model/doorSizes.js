@@ -15,9 +15,10 @@ export function midDefaults(style, design, offsets) {
   };
 }
 
-/** Final frame sizes for an installed part, including the short-face rule (SPEC-46). */
+/** Frame sizes, with optional order-only edge additions after the installed short-face rule. */
 export function partSizes(style, design, { width, height, coreHeight = height, sizes = {} },
-  mid = midDefaults(style, design), { mirror } = {}) {
+  mid = midDefaults(style, design), { mirror, edgeAdds = {} } = {}) {
+  const { left: addLeft = 0, right: addRight = 0, top: addTop = 0, bottom: addBottom = 0 } = edgeAdds;
   if (coreHeight < style.shortFace.slabBelow - 1e-9) {
     return {
       construction: 'slab', slab: design.construction === 'slab' ? 'design' : 'rule',
@@ -25,12 +26,14 @@ export function partSizes(style, design, { width, height, coreHeight = height, s
     };
   }
 
+  const orderedWidth = width + addLeft + addRight;
+  const orderedHeight = height + addTop + addBottom;
   if (design.construction === 'slab') {
     // Slab moldings split at centers, including when the stored layout has typed mid widths.
     const zeroWidth = (node) => node?.split ? {
       ...node, mids: undefined, children: node.children.map(zeroWidth),
     } : node;
-    const layout = resolveMidLayout(zeroWidth(sizes.layout), { x: 0, z: 0, width, height },
+    const layout = resolveMidLayout(zeroWidth(sizes.layout), { x: 0, z: 0, width: orderedWidth, height: orderedHeight },
       { rail: 0, stile: 0, over: 0, source: { rail: 'flat', stile: 'flat' } }, { mirror });
     return {
       construction: 'slab', slab: 'design', molding: true, designId: design.id,
@@ -38,7 +41,14 @@ export function partSizes(style, design, { width, height, coreHeight = height, s
       midStiles: layout.mids.filter(({ kind }) => kind === 'stile'),
       panels: layout.panels,
       layoutWarnings: layout.warnings,
-      opening: { width, height },
+      opening: { width: orderedWidth, height: orderedHeight },
+      // The form does not print these offsets; retain the construction offsets per edge in the order data.
+      ...(Object.values(edgeAdds).some((amount) => amount > 0) ? {
+        moldings: (style.appliedMoldings ?? []).map(({ offset = 0 }, index) => ({ index, offsets: {
+          left: offset + addLeft, right: offset + addRight,
+          top: offset + addTop, bottom: offset + addBottom,
+        } })),
+      } : {}),
     };
   }
 
@@ -50,14 +60,14 @@ export function partSizes(style, design, { width, height, coreHeight = height, s
     style.rails[side],
     Math.max(minRail, down(other == null ? (height - minPanel) / 2 : height - minPanel - other)),
   );
-  const top = rail('top', typedTop, typedBottom);
-  const bottom = rail('bottom', typedBottom, typedTop);
+  const top = rail('top', typedTop, typedBottom) + addTop;
+  const bottom = rail('bottom', typedBottom, typedTop) + addBottom;
   const railSource = (side, typed, value) => typed != null
     ? 'part'
     : Math.abs(value - style.rails[side]) <= 1e-9 ? 'style' : 'rule';
-  const left = sizes.stiles?.left ?? style.stiles.left;
-  const right = sizes.stiles?.right ?? style.stiles.right;
-  const opening = { width: width - left - right, height: height - top - bottom };
+  const left = (sizes.stiles?.left ?? style.stiles.left) + addLeft;
+  const right = (sizes.stiles?.right ?? style.stiles.right) + addRight;
+  const opening = { width: orderedWidth - left - right, height: orderedHeight - top - bottom };
   const layout = resolveMidLayout(sizes.layout, { x: left, z: bottom, ...opening }, {
     rail: mid.rail, stile: mid.stile, over: mid.over,
     source: {
@@ -77,8 +87,8 @@ export function partSizes(style, design, { width, height, coreHeight = height, s
     layoutWarnings: layout.warnings,
     opening,
     sources: {
-      top: railSource('top', typedTop, top),
-      bottom: railSource('bottom', typedBottom, bottom),
+      top: railSource('top', typedTop, top - addTop),
+      bottom: railSource('bottom', typedBottom, bottom - addBottom),
       left: sizes.stiles?.left != null ? 'part' : 'style',
       right: sizes.stiles?.right != null ? 'part' : 'style',
     },

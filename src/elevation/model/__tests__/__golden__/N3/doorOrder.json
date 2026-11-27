@@ -65,11 +65,11 @@
           "lines": [
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 1,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.125,
@@ -81,19 +81,19 @@
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 5,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
-              "height": 28.625,
-              "notes": "do not sand edges",
+              "height": 29.125,
+              "notes": "do not sand edges - 3 1/2\" TR - 3 1/2\" LS",
               "number": 6,
               "qty": 1,
-              "size": "12 7/8 x 28 5/8",
-              "width": 12.875
+              "size": "13 3/8 x 29 1/8",
+              "width": 13.375
             },
             {
               "height": 28.5,
@@ -112,20 +112,20 @@
               "width": 16.875
             },
             {
-              "height": 28.625,
-              "notes": "do not sand edges",
+              "height": 29.125,
+              "notes": "do not sand edges - 3 1/2\" TR - 3 1/2\" RS",
               "number": 10,
               "qty": 1,
-              "size": "12 7/8 x 28 5/8",
-              "width": 12.875
+              "size": "13 3/8 x 29 1/8",
+              "width": 13.375
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 11,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.125,
@@ -137,19 +137,19 @@
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 13,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 22.625,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 14,
               "qty": 1,
-              "size": "24 7/8 x 22 5/8",
-              "width": 24.875
+              "size": "25 3/8 x 22 5/8",
+              "width": 25.375
             },
             {
               "height": 22.375,
@@ -169,11 +169,11 @@
             },
             {
               "height": 30.5,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 18,
               "qty": 1,
-              "size": "24 7/8 x 30 1/2",
-              "width": 24.875
+              "size": "25 3/8 x 30 1/2",
+              "width": 25.375
             },
             {
               "height": 30.125,

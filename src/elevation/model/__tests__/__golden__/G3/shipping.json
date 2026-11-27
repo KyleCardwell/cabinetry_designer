@@ -59,7 +59,8 @@
       "key": "bcdd4e78-0d52-40d0-9f5d-2901e590e98a:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 6,
       "size": "24 1/2 x 42 x 13/16"
@@ -87,7 +88,8 @@
       "key": "bcdd4e78-0d52-40d0-9f5d-2901e590e98a:right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 9,
       "size": "24 1/2 x 42 x 13/16"

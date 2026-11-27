@@ -81,11 +81,11 @@
             },
             {
               "height": 78,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" LS",
               "number": 6,
               "qty": 1,
-              "size": "24 x 78",
-              "width": 24
+              "size": "24 1/2 x 78",
+              "width": 24.5
             },
             {
               "height": 41.25,
@@ -97,11 +97,11 @@
             },
             {
               "height": 78,
-              "notes": "do not sand edges",
+              "notes": "do not sand edges - 3 1/2\" RS",
               "number": 9,
               "qty": 1,
-              "size": "24 x 78",
-              "width": 24
+              "size": "24 1/2 x 78",
+              "width": 24.5
             }
           ],
           "title": "Doors"

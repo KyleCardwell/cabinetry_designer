@@ -6,7 +6,8 @@
       "key": "a42e9a57-a98f-47f0-b6b4-9076b513db6e:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 1,
       "size": "25 1/2 x 86 x 13/16"
@@ -189,7 +190,8 @@
       "key": "64da569f-6c94-408d-809a-37c6e1f9755f:endPanel:end",
       "kind": "wall_end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" BR"
       ],
       "number": 18,
       "size": "13/16 x 35 x 13/16"

@@ -270,7 +270,8 @@
       "key": "15ece89c-d986-45fa-acf2-cc9dc131c305:right",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" RS"
       ],
       "number": 25,
       "size": "25 3/8 x 86 x 13/16"
@@ -302,7 +303,8 @@
       "key": "32064fcd-99dc-4edc-8b34-7e467bf6ce06:left",
       "kind": "end_panel",
       "notes": [
-        "do not sand edges"
+        "do not sand edges",
+        "3 1/2\" LS"
       ],
       "number": 28,
       "size": "25 3/8 x 86 x 13/16"
