@@ -30,11 +30,14 @@ export const endPieceItems = {
     return description;
   },
   size(part, context, { room, settings }) {
+    const scribe = context.scribe();
+    const returned = context.scribe(':left', ':right', ':return');
+    const heightScribe = Math.max(scribe.bottom, returned.bottom) + Math.max(scribe.top, returned.top);
     if (part.source === 'corner_return') {
       const { wall, run, corner, style } = context;
       return part.kind === 'end_panel'
-        ? formatSize(corner.depthB, run.height, orderedThickness(corner.returnSide.width, style))
-        : formatSize(corner.returnSide.width, run.height, runFillerThickness(room, wall, run, settings));
+        ? formatSize(corner.depthB + scribe.left + scribe.right, run.height + heightScribe, orderedThickness(corner.returnSide.width, style))
+        : formatSize(corner.returnSide.width + scribe.back + scribe.front, run.height + heightScribe, runFillerThickness(room, wall, run, settings));
     }
     const { wall, run, scene, piece, end, blindPanel, style } = context;
     // End parts retain box heights in the numbered list; order the extra open-below overhang too.
@@ -42,13 +45,13 @@ export const endPieceItems = {
       ? openBelowDrops(room, run, scene.cells, settings)(piece) : 0;
     const height = openDrop > 0
       ? scene.drawnPieces.find(({ id }) => id === piece.id).height : part.height;
-    if (blindPanel) return formatSize(part.width, height,
+    if (blindPanel) return formatSize(part.width + scribe.back + scribe.front, height + heightScribe,
       orderedThickness(runEndThickness(room, wall, run, settings)[end], style));
     if (part.kind === 'filler') {
       const tee = scene.tees.some((tee) => tee.id === part.key || tee.pieceId === part.key);
       const thickness = tee ? settings.teeThickness + settings.fillerReturnDepth - settings.fillerReturnTongue
         : fillerOrderedDepth(room, wall, run, piece, settings);
-      return formatSize(part.width, height, thickness);
+      return formatSize(part.width + scribe.left + scribe.right, height + heightScribe, thickness + returned.back);
     }
     const rect = context.rectangle();
     const depth = rect.front - rect.back;
@@ -58,13 +61,14 @@ export const endPieceItems = {
           ?.some((joint) => joint.panelId === part.key));
         // A leg-covered butt keeps the mitered panel's ordered depth behind the frame.
         const orderedDepth = butted ? depth - runFrame(room, run, settings).thickness : depth;
-        return formatSize(orderedDepth,
-          height, orderedThickness(runEndThickness(room, wall, run, settings)[end], style));
+        return formatSize(orderedDepth + scribe.back + scribe.front,
+          height + heightScribe, orderedThickness(runEndThickness(room, wall, run, settings)[end], style));
       }
       case 'panel': {
         const orientation = panelOrientation(piece);
-        const sizes = orientation === 'side' ? [depth, part.height, part.width]
-          : orientation === 'top' ? [part.width, depth, part.height] : [part.width, part.height, depth];
+        const sizes = orientation === 'side' ? [depth + scribe.back + scribe.front, part.height + heightScribe, part.width]
+          : orientation === 'top' ? [part.width + scribe.left + scribe.right, depth + scribe.back + scribe.front, part.height]
+            : [part.width + scribe.left + scribe.right, part.height + heightScribe, depth];
         sizes[2] = orderedThickness(sizes[2], style);
         return formatSize(...sizes);
       }

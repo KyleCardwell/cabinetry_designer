@@ -10,7 +10,11 @@ export const wallPanelItems = {
   size(part, context, { room, settings }) {
     const { wall, endpoint, style } = context;
     const width = context.fit.hi === undefined ? part.width : context.fit.hi - context.fit.lo;
-    return formatSize(width, part.height, context.fit.returns?.length ? context.fit.returnDepth
+    const scribe = context.scribe();
+    const returned = context.scribe(':return-front', ':return-back');
+    return formatSize(width + scribe.back + scribe.front,
+      part.height + Math.max(scribe.bottom, returned.bottom) + Math.max(scribe.top, returned.top),
+      context.fit.returns?.length ? context.fit.returnDepth + (endpoint === 'start' ? returned.right : returned.left)
       : orderedThickness(wallPanelThickness(room, wall, settings)[endpoint], style));
   },
   notes(part, context, { room, settings }) {

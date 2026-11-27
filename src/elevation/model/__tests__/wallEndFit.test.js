@@ -52,7 +52,7 @@ describe('wall end panel fit (SH7.6)', () => {
       { x: 0.25, y: 3.5 }, { x: 1.0625, y: 3.5 },
       { x: 1.0625, y: 21.875 }, { x: 0.25, y: 21.875 },
     ]);
-    expect(shipped(synced)).toMatchObject({ description: 'Wall End Panel', size: '18 3/8 x 34 1/2 x 13/16' });
+    expect(shipped(synced)).toMatchObject({ description: 'Wall End Panel', size: '18 3/8 x 35 x 13/16' });
     expect(syncRoom(synced, settings)).toEqual(synced);
     expect(input).toEqual(before);
   });
@@ -66,7 +66,7 @@ describe('wall end panel fit (SH7.6)', () => {
     expect(wallEndFit(synced, w, 'start', settings).lo).toBe(-26.375);
     expect(r.x).toBe(3.5);
     expect(96 - w.runs[1].x - w.runs[1].width).toBe(3.5);
-    expect(shipped(synced).size).toBe('48 1/4 x 34 1/2 x 13/16');
+    expect(shipped(synced).size).toBe('48 1/4 x 35 x 13/16');
   });
 
   it('propagates top and bottom clearances to drawing, picking, numbering and reports', () => {
@@ -195,7 +195,7 @@ describe('wall end panel returns (SH7.6)', () => {
       coversBoxEdges: false, opaque: false,
     })));
     expect(shippingList(synced, settings).rows.filter(({ kind }) => kind === 'wall_end_panel'))
-      .toMatchObject([{ key: 'w:endPanel:start', notes: expect.arrayContaining(['C-shape']), size: '18 3/8 x 34 1/2 x 4 1/2' }]);
+      .toMatchObject([{ key: 'w:endPanel:start', notes: expect.arrayContaining(['C-shape']), size: '18 3/8 x 35 x 4 1/2' }]);
     expect(roomParts(synced, settings).filter(({ kind }) => kind === 'wall_end_panel')).toHaveLength(1);
     expect([...partNumbers(synced, settings).byKey.keys()].filter((key) => key.startsWith('w:endPanel:')))
       .toEqual(['w:endPanel:start']);
@@ -209,7 +209,7 @@ describe('wall end panel returns (SH7.6)', () => {
       expect(panel.returns).toHaveLength(1);
       expect(panel.returns[0].edge).toBe(edge);
       expect(r.x).toBe(4.75);
-      expect(shipped(synced)).toMatchObject({ notes: expect.arrayContaining(['L-shape']), size: '18 3/8 x 34 1/2 x 4 1/2' });
+      expect(shipped(synced)).toMatchObject({ notes: expect.arrayContaining(['L-shape']), size: '18 3/8 x 35 x 4 1/2' });
     }
   });
 
@@ -223,7 +223,7 @@ describe('wall end panel returns (SH7.6)', () => {
       expect(r.x).toBe(3.5);
       expect(wallParts(synced, w, 'front', settings)).toHaveLength(1);
       expect(planParts(synced, settings).filter(({ kind }) => kind === 'wall_end_panel')).toHaveLength(1);
-      expect(shipped(synced).size).toBe('18 3/8 x 34 1/2 x 13/16');
+      expect(shipped(synced).size).toBe('18 3/8 x 35 x 13/16');
       expect(shipped(synced).notes).not.toEqual(expect.arrayContaining(['C-shape']));
       expect(shipped(synced).notes).not.toEqual(expect.arrayContaining(['L-shape']));
     }
@@ -334,7 +334,7 @@ describe('wall end panel returns (SH7.6)', () => {
     { ...settings, legPanelReturnDepth: 6 });
     expect(r.x).toBe(5.25);
     expect(panel.returns).toEqual([{ edge: 'front', start: 1.5, end: 5.25, back: 20.625, front: 21.875 }]);
-    expect(shipped(synced).size).toBe('18 3/8 x 34 1/2 x 5');
+    expect(shipped(synced).size).toBe('18 3/8 x 35 x 5');
     for (const changes of [{ fit: undefined }, { panel: { returns: 'both', bottom: 100 } },
       { faces: { front: { ...E, back: { ...S, y: -18.5 } } } }]) {
       const result = inspect(room({ walls: [wall({ ...W,

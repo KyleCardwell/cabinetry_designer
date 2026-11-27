@@ -247,7 +247,7 @@ exports[`SH7.2 step b leg fill parts > anchor 4: preserves parts, part numbers a
         "kind": "leg",
         "notes": [],
         "number": 3,
-        "size": "3 1/2 x 34 1/2 x 3 1/2",
+        "size": "3 1/2 x 35 x 3 1/2",
       },
       {
         "description": "Leg",
@@ -255,7 +255,7 @@ exports[`SH7.2 step b leg fill parts > anchor 4: preserves parts, part numbers a
         "kind": "leg",
         "notes": [],
         "number": 4,
-        "size": "3 1/2 x 34 1/2 x 3 1/2",
+        "size": "3 1/2 x 35 x 3 1/2",
       },
       {
         "description": "Leg",
@@ -263,7 +263,7 @@ exports[`SH7.2 step b leg fill parts > anchor 4: preserves parts, part numbers a
         "kind": "leg",
         "notes": [],
         "number": 5,
-        "size": "3 1/2 x 34 1/2 x 3 1/2",
+        "size": "3 1/2 x 35 x 3 1/2",
       },
       {
         "description": "Leg",
@@ -271,7 +271,7 @@ exports[`SH7.2 step b leg fill parts > anchor 4: preserves parts, part numbers a
         "kind": "leg",
         "notes": [],
         "number": 6,
-        "size": "3 1/2 x 34 1/2 x 3 1/2",
+        "size": "3 1/2 x 35 x 3 1/2",
       },
       {
         "description": "Toe Kick",

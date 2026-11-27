@@ -10,6 +10,7 @@ import {
 } from '../panelThickness.js';
 import { resolveWall } from '../room.js';
 import { runScene } from '../runScene.js';
+import { partScribe } from '../scribe.js';
 import { wallInteriorData } from '../shelves.js';
 import { teeFillers } from '../tees.js';
 import { wallEndFit } from '../wallEndFit.js';
@@ -28,7 +29,8 @@ export function itemFacts(room, settings) {
   let bases;
   let tops;
   let moldings;
-  return (part) => {
+  let scribes;
+  const factsFor = (part) => {
     if (part.kind === 'molding') {
       moldings ??= shippingMoldings(room, settings);
       return { molding: moldings[part.molding] };
@@ -110,4 +112,14 @@ export function itemFacts(room, settings) {
       },
     };
   };
+  return (part) => ({
+    ...factsFor(part),
+    // Resolve once per room, only when a size producer asks for contact amounts.
+    scribe: (...suffixes) => {
+      scribes ??= partScribe(room, settings);
+      const contacts = (suffixes.length ? suffixes : ['']).map((suffix) => scribes.get(part.key + suffix));
+      return Object.fromEntries(['left', 'right', 'back', 'front', 'bottom', 'top']
+        .map((edge) => [edge, Math.max(0, ...contacts.map((amounts) => amounts?.[edge] ?? 0))]));
+    },
+  });
 }

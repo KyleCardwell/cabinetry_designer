@@ -80,7 +80,7 @@ describe('step panel pieces (ST3)', () => {
     expect(defaultPick(pickStack(room, wall, S, { x: 30.65625, z: 33.5 })))
       .toMatchObject({ kind: 'piece', selection: { runId: 'r', pieceId: 'A:step-right-top' } });
     expect(shippingList(room, S).rows.find((row) => row.key === 'A:step-right-top')).toMatchObject({
-      number: 2, kind: 'end_panel', description: 'Base End Panel', size: '24 13/16 x 2 x 13/16',
+      number: 2, kind: 'end_panel', description: 'Base End Panel', size: '25 5/16 x 2 x 13/16',
     });
   });
 

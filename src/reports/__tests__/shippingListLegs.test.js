@@ -34,7 +34,7 @@ describe('leg parts and shipping list (SH7)', () => {
     );
     expect(shippingList(r, settings).rows.filter(({ kind }) => kind === 'leg')).toEqual(
       cornerIds.map((key, i) => ({ key, number: i + 2, kind: 'leg', description: 'Leg', notes: [],
-        size: '3 1/2 x 34 1/2 x 3 1/2' })),
+        size: '3 1/2 x 35 x 3 1/2' })),
     );
   });
 
@@ -49,14 +49,14 @@ describe('leg parts and shipping list (SH7)', () => {
   it('lists the stretched LEG at height 30 using its placed height', () => {
     const r = room({ walls: [wall({ runs: [{ ...R, legs: [{ ...legs[0], height: 30 }] }] })] });
     expect(shippingList(r, settings).rows.find(({ key }) => key === 'LF'))
-      .toMatchObject({ number: 2, description: 'Leg', size: '3 1/2 x 30 x 3 1/2' });
+      .toMatchObject({ number: 2, description: 'Leg', size: '3 1/2 x 30 1/2 x 3 1/2' });
     // Too-small and fixed-height picks must also report the actual shape height.
     const ownHeight = room({ walls: [wall({ runs: [{ ...R, legs: [
       { ...legs[0], height: 'feet' }, { ...legs[1], shapeId: 'foot' },
     ] }] })] });
     expect(shippingList(ownHeight, settings).rows.filter(({ kind }) => kind === 'leg')
       .map(({ description, size }) => [description, size]))
-      .toEqual([['Foot', '3 1/2 x 34 1/2 x 3 1/2'], ['Leg', '2 1/2 x 4 x 2 1/2']]);
+      .toEqual([['Foot', '3 1/2 x 34 1/2 x 3 1/2'], ['Leg', '2 1/2 x 4 1/2 x 2 1/2']]);
   });
 
   it('applies report overrides, omits missing/no-height legs and renumbers the others', () => {
@@ -65,9 +65,9 @@ describe('leg parts and shipping list (SH7)', () => {
     reportParts: { LF: { name: 'Turned leg', note: 'protect finish' } } });
     expect(shippingList(r, settings).rows.filter(({ kind }) => kind === 'leg')).toEqual([
       { key: 'LF', number: 2, kind: 'leg', description: 'Turned leg', notes: ['protect finish'],
-        size: '3 1/2 x 34 1/2 x 3 1/2' },
-      { key: 'RF', number: 3, kind: 'leg', description: 'Leg', notes: [], size: '3 1/2 x 34 1/2 x 3 1/2' },
-      { key: 'RB', number: 4, kind: 'leg', description: 'Leg', notes: [], size: '3 1/2 x 34 1/2 x 3 1/2' },
+        size: '3 1/2 x 35 x 3 1/2' },
+      { key: 'RF', number: 3, kind: 'leg', description: 'Leg', notes: [], size: '3 1/2 x 35 x 3 1/2' },
+      { key: 'RB', number: 4, kind: 'leg', description: 'Leg', notes: [], size: '3 1/2 x 35 x 3 1/2' },
     ]);
     const overridden = { ...r, partNumberOverrides: { LF: 12, LB: 3 } };
     expect(shippingList(overridden, settings).rows.filter(({ kind }) => kind === 'leg')

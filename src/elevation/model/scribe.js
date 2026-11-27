@@ -1,5 +1,7 @@
 import { activeBuildCache, withBuildCache } from './buildCache.js';
 import { panelOrientation } from './cells.js';
+import { runBackOffset } from './corners.js';
+import { elevationParts } from './elevationParts.js';
 import { elevationToPlan, wallFrame } from './geometry.js';
 import { runLegFills } from './legFills.js';
 import { runLegs } from './legs.js';
@@ -251,14 +253,35 @@ export function partScribe(room, settings) {
         const addRange = (range, kind) => {
           const piece = frameById.get(range.key) ?? byId.get(range.key) ?? byId.get(range.key.split(':')[0]);
           const orientation = panelOrientation(piece);
-          const visible = kind === 'end_panel' || orientation === 'side' ? outerFace(range, pieces, run)
-            : orientation === 'top' ? 'top' : 'front';
+          const corner = range.key.endsWith(':return') ? faceLayouts.get(range.key.slice(0, -7))?.corner : null;
+          const visible = corner ? kind === 'end_panel' ? 'front' : corner.dir > 0 ? 'right' : 'left'
+            : kind === 'end_panel' || orientation === 'side' ? outerFace(range, pieces, run)
+              : orientation === 'top' ? 'top' : 'front';
           add(range.key, { ...base, bottom: piece?.z ?? base.bottom,
             top: piece ? piece.z + piece.height : base.top, ...range, visible });
         };
         for (const box of plan.boxes) if (!box.dashed) addRange(box, 'cabinet');
         for (const face of plan.faces) if (['filler', 'end_panel', 'panel', 'frame'].includes(face.kind)) addRange(face, face.kind);
         for (const ret of plan.returns) addRange(ret, 'filler');
+        // Stacked panels hidden by the topmost plan face still have an ordered rectangle.
+        if (cells.pieces.some((p) => p.kind === 'panel' && !result.has(p.id))) {
+          for (const p of elevationParts(room, stored, side, settings)) {
+            if (p.runId === run.id && p.kind === 'panel' && !result.has(p.id)) addRange({
+              key: p.id, start: p.x, end: p.x + p.width, back: p.back, front: p.front,
+              bottom: p.z, top: p.z + p.height,
+            }, 'panel');
+          }
+        }
+        // Horizontal tees are omitted from the plan view, including their return band.
+        for (const tee of scene.tees.filter((t) => t.orientation === 'horizontal')) {
+          const back = run.depth + runBackOffset(run);
+          const range = { ...base, start: tee.x, end: tee.x + tee.width, back,
+            front: back + settings.teeThickness, bottom: tee.z, top: tee.z + tee.height };
+          add(tee.id, range);
+          if (settings.fillerReturnDepth > 0) add(`${tee.id}:return`, { ...range,
+            back: back + settings.fillerReturnTongue - settings.fillerReturnDepth,
+            front: back + settings.fillerReturnTongue, bottom: tee.ret.start, top: tee.ret.end });
+        }
         for (const fill of runLegFills(room, wall, run, settings)) {
           const { bounds, id, back, front, face, ret, returns = [] } = fill;
           const range = { ...base, start: bounds.x, end: bounds.x + bounds.width,

@@ -207,7 +207,7 @@ describe('shipping inside panels (IE1)', () => {
         const panel = row(r, key);
         const runEnd = row(r, end);
         expect(panel).toMatchObject({ description: runEnd.description, size: runEnd.size, notes: runEnd.notes });
-        expect(panel.size).toBe(`24 7/8 x 30 1/2 x ${styleId === 'sheet' ? '3/4' : '13/16'}`);
+        expect(panel.size).toBe(`25 3/8 x 30 1/2 x ${styleId === 'sheet' ? '3/4' : '13/16'}`);
         expect(panel.description).toBe(`${styleId === 'sheet' ? 'Shop-built ' : ''}Base End Panel`);
       }
       r.reportParts = { 'c:inside-left': { shopBuilt: true } };
@@ -1324,7 +1324,7 @@ describe('shipping list rows (RP2)', () => {
 
   it('orders a free end by depth and accepts the explicit Shop-built flag', () => {
     const r = room([run('run', undefined, { width: 18.75, ends: ends('none', 'end_panel') })]);
-    expect(row(r, 'run:right')).toMatchObject({ description: 'Base End Panel', size: '24 7/8 x 30 1/2 x 13/16' });
+    expect(row(r, 'run:right')).toMatchObject({ description: 'Base End Panel', size: '25 3/8 x 30 1/2 x 13/16' });
     r.reportParts = { 'run:right': { shopBuilt: true } };
     expect(row(r, 'run:right').description).toBe('Shop-built Base End Panel');
   });
@@ -1335,14 +1335,14 @@ describe('shipping list rows (RP2)', () => {
         anchors: { left: { to: 'follow', runId: 'other', side: 'right', offset: 0 }, right: false } }),
       run('other', [cabinet('other-cab')], { x: 60 }),
     ]);
-    expect(row(r, 'run:left')).toMatchObject({ description: 'Shop-built Base End Panel', size: '24 7/8 x 30 1/2 x 3/4' });
+    expect(row(r, 'run:left')).toMatchObject({ description: 'Shop-built Base End Panel', size: '25 3/8 x 30 1/2 x 3/4' });
     r.walls[0].runs.find(({ id }) => id === 'run').ends.left.styleId = 'default';
     expect(row(syncRoom(r, settings), 'run:left').description).toBe('Base End Panel');
   });
 
   it('prints a flush side cell with the drawing depth and its resolved style', () => {
     const r = room([run('run', [{ id: 'panel', kind: 'panel', width: 0.75, styleId: 'default' }, cabinet()], { width: 18.75 })]);
-    expect(row(r, 'panel')).toMatchObject({ description: 'Base Side Panel', size: '24 7/8 x 30 1/2 x 3/4' });
+    expect(row(r, 'panel')).toMatchObject({ description: 'Base Side Panel', size: '25 3/8 x 30 1/2 x 3/4' });
     r.walls[0].runs[0].grid.cells[0].node.styleId = 'sheet';
     expect(row(syncRoom(r, settings), 'panel').description).toBe('Shop-built Base Side Panel');
   });
@@ -1350,7 +1350,7 @@ describe('shipping list rows (RP2)', () => {
   it('prints a wall end panel using its part width, top and resolved thickness', () => {
     const r = room([run('run', undefined, { z: 6, anchors: { left: true, right: false } })], {},
       { endPanels: { start: { width: 25 }, end: null } });
-    expect(row(r, 'wall:endPanel:start')).toMatchObject({ description: 'Wall End Panel', size: '25 x 36 1/2 x 13/16' });
+    expect(row(r, 'wall:endPanel:start')).toMatchObject({ description: 'Wall End Panel', size: '25 x 37 x 13/16' });
   });
 
   it('uses ordered furniture base dimensions', () => {
@@ -1454,8 +1454,8 @@ describe('shipping list rows (RP2)', () => {
       run('panels', [{ id: 'panels', kind: 'cabinet', grid }], { width: 18 }),
       run('shelves', [{ id: 'shelves', kind: 'shelves', shelves: { count: 2, back: true } }], { x: 60 }),
     ]);
-    expect(row(r, 'top')).toMatchObject({ description: 'Shop-built Base Top Panel', size: '18 x 24 x 3/4' });
-    expect(row(r, 'bottom')).toMatchObject({ description: 'Shop-built Base Bottom Panel', size: '18 x 24 x 3/4' });
+    expect(row(r, 'top')).toMatchObject({ description: 'Shop-built Base Top Panel', size: '18 x 24 1/2 x 3/4' });
+    expect(row(r, 'bottom')).toMatchObject({ description: 'Shop-built Base Bottom Panel', size: '18 x 24 1/2 x 3/4' });
     expect(row(r, 'back')).toMatchObject({ description: 'Base Back Panel', size: '18 x 29 x 3/4' });
     expect(row(r, 'shelves:back')).toMatchObject({ description: 'Shop-built Shelf Back Panel', size: '18 x 30 1/2 x 3/4' });
     expect(row(r, 'shelves:shelf-1')).toMatchObject({ description: 'Floating Shelf', size: '18 x 23 1/4 x 1 1/2' });
@@ -1550,7 +1550,7 @@ describe('panel, filler and base notes (RP2)', () => {
 
   it('adds nosing to a thick side panel and prints the style thickness', () => {
     const r = room([run('run', [{ id: 'side', kind: 'panel', width: 1.5625, styleId: 'default' }, cabinet()], { width: 19.5625 })]);
-    expect(row(r, 'side')).toMatchObject({ size: '24 7/8 x 30 1/2 x 13/16',
+    expect(row(r, 'side')).toMatchObject({ size: '25 3/8 x 30 1/2 x 13/16',
       notes: ['do not sand edges', 'add 3/4" square nosing, mitered (1 9/16" thick)'] });
   });
 

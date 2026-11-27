@@ -39,7 +39,7 @@
         "L-shape"
       ],
       "number": 4,
-      "size": "1 9/16 x 30 1/2 x 3 3/16"
+      "size": "2 1/16 x 30 1/2 x 3 3/16"
     },
     {
       "description": "Wood Top",
@@ -60,7 +60,7 @@
         "L-shape"
       ],
       "number": 6,
-      "size": "1 9/16 x 30 1/2 x 3 3/16"
+      "size": "2 1/16 x 30 1/2 x 3 3/16"
     },
     {
       "description": "Base",
@@ -137,7 +137,7 @@
         "return up 1/8\""
       ],
       "number": 13,
-      "size": "1 9/16 x 36 x 3 3/16"
+      "size": "2 1/16 x 36 x 3 3/16"
     },
     {
       "description": "Upper Filler",
@@ -148,7 +148,7 @@
         "return up 1/8\""
       ],
       "number": 14,
-      "size": "1 3/4 x 36 x 3 3/16"
+      "size": "2 1/4 x 36 x 3 3/16"
     },
     {
       "description": "Upper",
@@ -168,7 +168,7 @@
       "kind": "end_panel",
       "notes": [],
       "number": 16,
-      "size": "12 7/8 x 36 x 3/4"
+      "size": "13 3/8 x 36 x 3/4"
     },
     {
       "description": "Upper",
@@ -466,7 +466,7 @@
         "do not sand edges"
       ],
       "number": 43,
-      "size": "24 7/8 x 86 x 13/16"
+      "size": "25 3/8 x 86 x 13/16"
     },
     {
       "description": "Upper End Panel",
@@ -476,7 +476,7 @@
         "do not sand edges"
       ],
       "number": 44,
-      "size": "15 x 35 1/4 x 13/16"
+      "size": "15 1/2 x 35 1/4 x 13/16"
     },
     {
       "description": "Upper",
@@ -532,7 +532,7 @@
         "do not sand edges"
       ],
       "number": 49,
-      "size": "24 x 30 1/2 x 13/16"
+      "size": "24 1/2 x 30 1/2 x 13/16"
     },
     {
       "description": "Base",

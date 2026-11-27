@@ -80,7 +80,7 @@ describe('corner return-side parts', () => {
       expect(items.filter((item) => item.key === key)).toEqual([]);
     }
     expect(row).toMatchObject({ number: part.number, description: anchor.description,
-      size: formatSize(anchor.width, 30.5, thickness) });
+      size: formatSize(anchor.width + (anchor.kind === 'end_panel' ? 0.5 : 0), 30.5, thickness) });
     expect(row.notes.join(', ')).not.toMatch(/[TLU]-shape/);
     expect(order.warnings.filter(({ code }) => code === 'report-part-unnumbered')).toEqual([]);
   });

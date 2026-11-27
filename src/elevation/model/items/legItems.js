@@ -12,13 +12,18 @@ export const legItems = {
     }
   },
   size(part, context) {
+    const scribe = context.scribe();
     if (part.kind === 'leg_panel' || part.kind === 'leg_filler') {
       const { depth, bounds, thickness, orderedDepth, returns, returnDepth } = context.fill;
-      return part.kind === 'leg_filler' ? formatSize(bounds.width, bounds.height, orderedDepth)
-        : formatSize(depth, bounds.height, returns?.length ? returnDepth : thickness);
+      const returned = context.scribe(':return', ':return-front', ':return-back');
+      const height = bounds.height + Math.max(scribe.bottom, returned.bottom) + Math.max(scribe.top, returned.top);
+      return part.kind === 'leg_filler'
+        ? formatSize(bounds.width + scribe.left + scribe.right, height, orderedDepth + returned.back)
+        : formatSize(depth + scribe.back + scribe.front, height,
+          returns?.length ? returnDepth + returned[context.fill.side === 'left' ? 'right' : 'left'] : thickness);
     }
     const { w, h, d } = context.leg.size;
-    return formatSize(w, h, d);
+    return formatSize(w, h + (context.leg.leg.height === 'feet' ? 0 : scribe.bottom), d);
   },
   notes(part, context) {
     const groups = {};

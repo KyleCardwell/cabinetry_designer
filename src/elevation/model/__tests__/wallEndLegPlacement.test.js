@@ -189,6 +189,6 @@ describe('wall end placement and room (SH7.6)', () => {
     const number = partNumbers(synced, settings).byKey.get(id);
     expect(number).toBeDefined();
     expect(shippingList(synced, settings).rows.find((row) => row.key === id))
-      .toMatchObject({ kind: 'leg', number, description: 'Leg', size: '3 1/2 x 34 1/2 x 3 1/2' });
+      .toMatchObject({ kind: 'leg', number, description: 'Leg', size: '3 1/2 x 35 x 3 1/2' });
   });
 });

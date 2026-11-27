@@ -17,7 +17,7 @@ describe('leg fill shipping list (SH7.2)', () => {
     const part = roomParts(input, settings).find(({ key }) => key === 'run-1:endleg:left-front:fill');
     const row = shippingList(input, settings).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill');
     expect(row).toMatchObject({ key: 'run-1:endleg:left-front:fill', kind: 'leg_panel',
-      description: 'Base End Panel', size: formatSize(18.375, 34.5, 0.8125), notes: [] });
+      description: 'Base End Panel', size: formatSize(18.375, 35, 0.8125), notes: [] });
     expect(shippingDescription(input, settings, part)).toBe('Base End Panel');
     const shopBuilt = { ...input, reportParts: { 'run-1:endleg:left-front:fill': { shopBuilt: true, note: 'protect finish' } } };
     expect(shippingList(shopBuilt, settings).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill'))
@@ -52,7 +52,7 @@ describe('leg fill shipping list (SH7.3)', () => {
         .toMatchObject([{ key: 'run-1:endleg:left-front:fill', kind: 'leg_panel' }]);
       expect(shippingList(input, settings).rows.filter(({ key }) => key.startsWith('run-1:endleg:left-front:fill')))
         .toMatchObject([{ key: 'run-1:endleg:left-front:fill', kind: 'leg_panel', description: 'Base End Panel',
-          size: formatSize(18.375, 34.5, depth), notes }]);
+          size: formatSize(18.375, 35, depth), notes }]);
     }
   });
 
@@ -63,7 +63,7 @@ describe('leg fill shipping list (SH7.3)', () => {
         legs: undefined, ends: noEnds, endLegs: { ...fourEndLegs, left: { ...E, fit: 'between', panel } },
       })] })], reportParts: { 'run-1:endleg:left-front:fill': { shopBuilt: true, note: 'protect finish' } } });
       expect(shippingList(input, { ...settings, legPanelReturnDepth: 6 }).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill'))
-        .toMatchObject({ description: 'Shop-built Base End Panel', size: formatSize(18.375, 34.5, depth),
+        .toMatchObject({ description: 'Shop-built Base End Panel', size: formatSize(18.375, 35, depth),
           notes: ['C-shape', 'protect finish'] });
     }
   });
