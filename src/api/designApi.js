@@ -52,6 +52,19 @@ const VERSION_COLUMNS = 'version_id, room_id, seq, label, note, document, schema
 
 export function createDesignApi(client) {
   return {
+    /** The team's SVG file text for drawing sheets. → { ok, svg: string | null } */
+    async loadTeamLogo(teamId) {
+      const reply = await run(() => client.from('teams')
+        .select('logo_path').eq('team_id', teamId).maybeSingle());
+      if (!reply.ok) return reply;
+      const path = reply.data?.logo_path;
+      if (typeof path !== 'string' || !/\.svg$/i.test(path)) return { ok: true, svg: null };
+      const logo = await run(async () => {
+        const { data, error } = await client.storage.from('team-files').download(`${teamId}/${path}`);
+        return error ? { error } : { data: await data.text() };
+      });
+      return logo.ok ? { ok: true, svg: logo.data } : logo;
+    },
     /** → { ok, row: { settings, version, updated_at } | null } */
     async loadTeamSettings(teamId) {
       const reply = await run(() => client.from('design_team_settings')

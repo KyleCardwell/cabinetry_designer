@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDesignApi } from '../designApi.js';
 
 /** A chainable fake of the bits of supabase-js the API uses; records every call. */
-function fakeClient({ rpc = {}, tables = {} } = {}) {
+function fakeClient({ rpc = {}, tables = {}, downloads = {} } = {}) {
   const calls = [];
   const builder = (table) => {
     const chain = [];
@@ -23,6 +23,14 @@ function fakeClient({ rpc = {}, tables = {} } = {}) {
   return {
     calls,
     from: (table) => builder(table),
+    storage: {
+      from: (bucket) => ({
+        download: async (path) => {
+          calls.push({ bucket, path });
+          return downloads[path];
+        },
+      }),
+    },
     rpc: async (name, args) => {
       calls.push({ rpc: name, args });
       const result = rpc[name];
@@ -33,6 +41,22 @@ function fakeClient({ rpc = {}, tables = {} } = {}) {
 }
 
 describe('designApi', () => {
+  it.each([
+    { path: 'logo.svg', svg: '<svg …/>', behaviour: 'downloads the team SVG logo' },
+    { path: 'logo.PNG', svg: null, behaviour: 'skips a raster team logo' },
+    { path: null, svg: null, behaviour: 'skips a missing team logo' },
+  ])('$behaviour (SL2)', async ({ path, svg }) => {
+    const client = fakeClient({
+      tables: { teams: { data: { logo_path: path }, error: null } },
+      downloads: { 't1/logo.svg': { data: new Blob([svg]), error: null } },
+    });
+    expect(await createDesignApi(client).loadTeamLogo('t1')).toEqual({ ok: true, svg });
+    expect(client.calls).toEqual([
+      { table: 'teams', chain: [['select', 'logo_path'], ['eq', 'team_id', 't1'], ['maybeSingle']] },
+      ...(svg === null ? [] : [{ bucket: 'team-files', path: 't1/logo.svg' }]),
+    ]);
+  });
+
   it('lists live pulls in order and passes save arguments, defaults and conflicts through (HP3b)', async () => {
     let listed = { data: [{ pull_id: 'p' }], error: null };
     let saved = { data: { ok: true, pull_id: 'p', version: 3, updated_at: 't' }, error: null };

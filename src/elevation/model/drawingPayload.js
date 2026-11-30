@@ -28,7 +28,7 @@ import { paperSize } from './drawingScale.js';
 export const DRAWING_PAYLOAD_VERSION = 1;
 
 /** Arch D title-block values for the open project and room (SL1). */
-export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq }) {
+export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq, logoSvg }) {
   if (paperSize(settings) !== 'archD') return undefined;
   const cloudRoom = source === 'cloud' || source === 'version';
   const openProject = cloudRoom ? project : null;
@@ -42,6 +42,7 @@ export function drawingSheet(settings, { project, date, versions = [], source, i
       .filter(({ seq }) => source !== 'version' || seq <= issuedSeq)
       .sort((a, b) => a.seq - b.seq)
       .map(({ label }) => label) : [],
+    ...(typeof logoSvg === 'string' && logoSvg.length > 0 && logoSvg.length <= 500000 ? { logoSvg } : {}),
   };
 }
 

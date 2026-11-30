@@ -6,11 +6,12 @@ import { toDrawingPayload, drawingZipName, drawingSheet } from '../model/drawing
 import { paperSize } from '../model/drawingScale.js';
 import { drawingRevision } from '../model/roomVersions.js';
 import { setMessage } from '../store/elevationSlice.js';
-import { loadRoomVersions } from '../store/cloudThunks.js';
+import { loadRoomVersions, withDesignApi } from '../store/cloudThunks.js';
 
 export default function ExportDxfButton() {
   const dispatch = useDispatch();
   const { rooms, activeRoomId, source, cloud } = useSelector((state) => state.elevation);
+  const teamId = useSelector((state) => state.auth?.teamId);
   const settings = useSelector(selectSettings);
   const room = rooms.find((candidate) => candidate.id === activeRoomId) ?? null;
   const [busy, setBusy] = useState(false);
@@ -29,18 +30,21 @@ export default function ExportDxfButton() {
     setBusy(true);
     try {
       let versions = [];
-      if (paperSize(settings) === 'archD' && (source === 'cloud' || source === 'version')) {
-        try {
-          const reply = await dispatch(loadRoomVersions(cloud?.room?.id));
-          if (reply.ok) versions = reply.versions;
-        } catch {
-          // Revision history is optional; a failed load must not prevent export.
-        }
+      let logoSvg = null;
+      if (paperSize(settings) === 'archD') {
+        // Both are optional; either load can fail without preventing export.
+        const [history, logo] = await Promise.allSettled([
+          source === 'cloud' || source === 'version'
+            ? dispatch(loadRoomVersions(cloud?.room?.id)) : null,
+          teamId ? dispatch(withDesignApi((api) => api.loadTeamLogo(teamId))) : null,
+        ]);
+        if (history.status === 'fulfilled' && history.value?.ok) versions = history.value.versions;
+        if (logo.status === 'fulfilled' && logo.value?.ok) logoSvg = logo.value.svg;
       }
       const payload = toDrawingPayload(room, settings, {
         revision: drawingRevision(source, cloud?.room),
         sheet: drawingSheet(settings, {
-          project: cloud?.project, date: new Date(), versions, source, issuedSeq: cloud?.room?.issued?.seq,
+          project: cloud?.project, date: new Date(), versions, source, issuedSeq: cloud?.room?.issued?.seq, logoSvg,
         }),
       });
       if (payload.elevations.length === 0) {

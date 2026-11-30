@@ -36,7 +36,20 @@ it.each([
     paperSize: 'ledger', source: 'cloud', project, versions, date: new Date(2026, 10, 5),
     expected: undefined,
   },
-])('$behaviour (SL1)', ({ paperSize, expected, ...values }) => {
+  {
+    behaviour: 'sends the SVG logo on an Arch D sheet', round: 'SL2',
+    paperSize: 'archD', source: 'cloud', project, versions, date: new Date(2026, 10, 5), logoSvg: '<svg/>',
+    expected: { ...title, revisions: ['BR 11/5/26', 'KC 11/24/26'], logoSvg: '<svg/>' },
+  },
+  ...[
+    { logoSvg: null, behaviour: 'omits a null logo from an Arch D sheet' },
+    { logoSvg: 'x'.repeat(500001), behaviour: 'omits an oversized logo from an Arch D sheet' },
+  ].map((values) => ({
+    ...values, round: 'SL2',
+    paperSize: 'archD', source: 'cloud', project, versions, date: new Date(2026, 10, 5),
+    expected: { ...title, revisions: ['BR 11/5/26', 'KC 11/24/26'] },
+  })),
+].map((values) => ({ round: 'SL1', ...values })))('$behaviour ($round)', ({ paperSize, expected, ...values }) => {
   const settings = { ...DEFAULT_SETTINGS, paperSize };
   const sheet = drawingSheet(settings, values);
   expect(sheet).toEqual(expected);
