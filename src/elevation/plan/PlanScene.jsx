@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Group, Line } from 'react-konva';
 import { CABINET_TYPE_IDS, KIND_COLORS } from '../model/constants.js';
 import { elevationToPlan } from '../model/geometry.js';
@@ -9,7 +9,7 @@ import PlanClearances from './PlanClearances.jsx';
 import PlanOpening from './PlanOpening.jsx';
 import PlanRecess, { PlanRecessDepth } from './PlanRecess.jsx';
 import PlanWallShape, { PlanWallDimensions } from './PlanWallShape.jsx';
-import PlanRunFootprint, { PlanRunDepth } from './PlanRunFootprint.jsx';
+import PlanRunFootprint, { PlanCollisionLabel, PlanRunDepth } from './PlanRunFootprint.jsx';
 import PlanTops from './PlanTops.jsx';
 import PlanTopOverhangs from './PlanTopOverhangs.jsx';
 import { PLAN_DIM_FONT_SIZE } from './constants.js';
@@ -47,6 +47,10 @@ export default function PlanScene({
     });
     return { depthPositions, depthLabels };
   }, [room, settings, scale, factor]);
+  const [hoveredRunId, setHoveredRunId] = useState(null);
+  const onHoverChange = (runId, on) => setHoveredRunId((current) => (on ? runId : current === runId ? null : current));
+  const hoveredCollision = hoveredRunId && collisionMessages.has(hoveredRunId)
+    ? orderedFootprints.find(({ run }) => run.id === hoveredRunId) : null;
   const firstUpper = orderedFootprints.findIndex(({ run }) => (
     run.cabinetTypeId === CABINET_TYPE_IDS.UPPER
   ));
@@ -62,7 +66,7 @@ export default function PlanScene({
       run={run}
       settings={settings}
       collision={collisionMessages.has(run.id)}
-      collisionMessage={collisionMessages.get(run.id)}
+      onHoverChange={onHoverChange}
       selected={selection.runId === run.id}
       selectable={tool === 'select' && !entry}
       scale={scale}
@@ -207,6 +211,16 @@ export default function PlanScene({
         <PlanTopOverhangs room={room} settings={settings} scale={scale} text={text} />
         <PlanClearances dimensions={clearances} scale={scale} text={text} />
       </Group>
+      {hoveredCollision && (
+        <PlanCollisionLabel
+          frame={hoveredCollision.frame}
+          run={hoveredCollision.run}
+          settings={settings}
+          message={collisionMessages.get(hoveredCollision.run.id)}
+          scale={scale}
+          text={text}
+        />
+      )}
     </>
   );
 }

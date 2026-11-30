@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Group, Label, Line, Tag, Text } from 'react-konva';
 import { CURSORS, useCursorKeys } from '../canvas/cursor.js';
 import { gappedLine } from '../canvas/gappedLine.js';
@@ -90,21 +89,18 @@ export default function PlanRunFootprint({
   run,
   settings,
   collision,
-  collisionMessage,
+  onHoverChange,
   selected,
   selectable,
   scale,
-  text,
   onSelect,
   onContextMenu,
   cursor,
 }) {
-  const factor = text?.label ?? 1;
-  const [hovered, setHovered] = useState(false);
   const cursorKeys = useCursorKeys(cursor);
   const layout = splitRun(run, settings, splitOptionsForRun(room, wall, run, settings));
   const faceLayouts = runFaceLayouts(room, wall, run, settings, layout);
-  const { span, boxes, faces, returns, waterfallLegs = [] } = planRunPieces(
+  const { boxes, faces, returns, waterfallLegs = [] } = planRunPieces(
     room,
     wall,
     run,
@@ -115,7 +111,6 @@ export default function PlanRunFootprint({
   const upper = run.cabinetTypeId === CABINET_TYPE_IDS.UPPER;
   const color = CABINET_TYPE_COLORS[run.cabinetTypeId] ?? KIND_COLORS.cabinet;
   const outline = collision ? '#ef4444' : selected ? '#f8fafc' : color;
-  const collisionAnchor = elevationToPlan(frame, (span.start + span.end) / 2, 0);
 
   return (
     <Group
@@ -125,11 +120,11 @@ export default function PlanRunFootprint({
         onContextMenu?.(event);
       }}
       onMouseEnter={() => {
-        setHovered(true);
+        onHoverChange?.(run.id, true);
         cursorKeys.request(run.id, CURSORS.select);
       }}
       onMouseLeave={() => {
-        setHovered(false);
+        onHoverChange?.(run.id, false);
         cursorKeys.release(run.id);
       }}
       onClick={(event) => {
@@ -229,33 +224,37 @@ export default function PlanRunFootprint({
           event.cancelBubble = true;
           onSelect(event, { runId: run.id, wallId: wall.id });
         }} />
-      {collision && hovered && collisionMessage && (
-        <Label
-          x={collisionAnchor.x}
-          y={collisionAnchor.y - 5 / scale}
-          opacity={0.98}
-          listening={false}
-        >
-          <Tag
-            fill="#020617"
-            stroke="#ef4444"
-            strokeWidth={1 / scale}
-            cornerRadius={3 / scale}
-            pointerDirection="down"
-            pointerWidth={7 / scale}
-            pointerHeight={5 / scale}
-          />
-          <Text
-            width={230 * factor / scale}
-            text={collisionMessage}
-            align="center"
-            fill="#fecaca"
-            fontSize={11 * factor / scale}
-            padding={6 * factor / scale}
-          />
-        </Label>
-      )}
     </Group>
+  );
+}
+
+/**
+ * A colliding run's message, drawn by PlanScene after every other layer so an upper over a base can't
+ * hide it; it points at the run's front edge, the part of a base still visible in front of an upper.
+ */
+export function PlanCollisionLabel({ frame, run, settings, message, scale, text }) {
+  const factor = text?.label ?? 1;
+  const anchor = elevationToPlan(frame, run.x + run.width / 2, frontDepth(run, settings));
+  return (
+    <Label x={anchor.x} y={anchor.y - 5 / scale} opacity={0.98} listening={false}>
+      <Tag
+        fill="#020617"
+        stroke="#ef4444"
+        strokeWidth={1 / scale}
+        cornerRadius={3 / scale}
+        pointerDirection="down"
+        pointerWidth={7 / scale}
+        pointerHeight={5 / scale}
+      />
+      <Text
+        width={230 * factor / scale}
+        text={message}
+        align="center"
+        fill="#fecaca"
+        fontSize={11 * factor / scale}
+        padding={6 * factor / scale}
+      />
+    </Label>
   );
 }
 

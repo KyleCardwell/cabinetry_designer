@@ -424,10 +424,14 @@ export function resolveHorizontal(run, length, leftDatum, rightDatum, settings =
   let { x, width } = run;
   const left = Boolean(run.anchors?.left);
   const right = Boolean(run.anchors?.right);
-  const leftX = typeof leftDatum === 'number' ? leftDatum : leftDatum?.x ?? 0;
+  // A corner datum (also a landed wall's) is a clearance from the neighbour's footprint: snap it to the
+  // 1/16 grid away from the corner, never into it (a 135° face frame corner needs 10.278", not 10 1/4).
+  const away = (datum, x, up) => (['corner', 'wall'].includes(datum?.type)
+    ? (up ? Math.ceil(x * 16 - 1e-6) : Math.floor(x * 16 + 1e-6)) / 16 : x);
+  const leftX = typeof leftDatum === 'number' ? leftDatum : away(leftDatum, leftDatum?.x ?? 0, true);
   const rightX = typeof rightDatum === 'number'
     ? length - rightDatum
-    : rightDatum?.x ?? length;
+    : away(rightDatum, rightDatum?.x ?? length, false);
 
   if (left && right) {
     x = leftX;
