@@ -8,7 +8,7 @@ import { wallLabel } from './topology.js';
 import { formatInches } from './units.js';
 import { wallExtent } from './wallExtent.js';
 
-const COLLECTIONS = ['parts', 'dimensions', 'marks', 'doorDetails', 'partNumbers', 'swingMarks', 'pulls', 'interiors', 'glassMarks', 'shapes'];
+const COLLECTIONS = ['parts', 'dimensions', 'marks', 'doorDetails', 'partNumbers', 'swingMarks', 'pulls', 'interiors', 'glassMarks', 'shapes', 'notes'];
 const X_FIELDS = new Set(['x', 'x1', 'x2', 'textX']);
 const shiftPoint = ([x, ...rest], dx) => [x + dx, ...rest];
 
@@ -84,6 +84,7 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
   if (!records.interiors.length) delete records.interiors;
   if (!records.glassMarks.length) delete records.glassMarks;
   if (!records.shapes.length) delete records.shapes;
+  if (!records.notes.length) delete records.notes;
   const hiddenEdges = seamHiddenEdges(combined, records.parts, soffitJoins);
   return {
     ...lead,

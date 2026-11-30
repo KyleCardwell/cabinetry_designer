@@ -20,6 +20,12 @@ const PRINTED_FRAME_RULES = new Set(['rule:top-overlap', 'rule:stacked-seam']);
 // A floor box under another in a tall run is a base up to this height, a tall above it (Kyle 2026-10-23).
 const STACKED_BASE_MAX_HEIGHT = 36.5;
 
+/** Shipping-list and drawing text for a cabinet's nonstandard box material. */
+export function boxMaterialNote(room, partId, settings) {
+  const boxes = room.reportParts?.[partId]?.boxes;
+  return boxes && boxes !== settings.report?.boxMaterial ? `${boxes} BOX` : null;
+}
+
 /** Single doors and action pairs need shop instructions; pair halves share a path. */
 export function hingeNote(faces = []) {
   const doors = faces.filter((face) => face.type === 'door'
@@ -102,7 +108,6 @@ function cabinetNotes(part, context, { room, settings }) {
     rollouts: data.rollouts.get(part.key), accessories: data.accessories.get(part.key),
     boxes: drawerData?.boxes ?? [], roomSlideId, settings,
     faces, slideNames, depths, accessoryTags }) : null;
-  const boxes = room.reportParts?.[part.key]?.boxes;
   const style = resolveStyle(settings, room, run, leaf);
   const standard = layout && !isInsetStyle(style)
     ? typeStandardReveals(style, run.cabinetTypeId, settings) : null;
@@ -138,7 +143,7 @@ function cabinetNotes(part, context, { room, settings }) {
   return {
     0.5: style.cabinetStyleId !== resolveStyle(settings, room).cabinetStyleId
       ? `${CABINET_STYLE_LABELS[style.cabinetStyleId].toUpperCase()} BOX` : null,
-    1: boxes && boxes !== settings.report?.boxMaterial ? `${boxes} BOX` : null,
+    1: boxMaterialNote(room, part.key, settings),
     1.5: [
       base && fullTop ? 'full top' : null,
       !base && box.top === 'spreaders' ? 'top spreaders' : null,

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { drawingSheet, toDrawingPayload } from '../drawingPayload.js';
+import { drawingSheet, sheetSpec, toDrawingPayload } from '../drawingPayload.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
-import { room } from '../../../test/builders.js';
+import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
+import { syncRoom } from '../room.js';
+import { room, wall, run, auto } from '../../../test/builders.js';
 
 const project = { name: 'Tingey ', address: '2010 E Walker Ln, Holladay, UT 84117' };
 const versions = [
@@ -14,6 +17,31 @@ const title = {
   date: '11/05/26',
   page: '1',
 };
+
+it.each([{ wood: 'Maple', wireBrushed: true, finish: '', boxMaterial: 'Prefinished maple ply' }])(
+  'sends effective room materials and resolved door profiles in the sheet spec (SL4)', (report) => {
+    const { profiles } = JSON.parse(readFileSync(new URL('./fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
+    const settings = {
+      ...DEFAULT_SETTINGS, report: { ...DEFAULT_SETTINGS.report, ...report },
+      doorDesigns: [...DOOR_DESIGNS, { ...DOOR_DESIGNS[0], id: '110', code: '110' }],
+      sectionProfiles: [{ ...profiles.find(({ id }) => id === 'am1'), id: 'ogee', name: 'Ogee', kind: 'door_outside' }],
+    };
+    const design = syncRoom(room({
+      doorStyleId: 'style-a',
+      doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'style-a', label: 'A', designId: '110',
+        profiles: { outside: 'ogee', inside: null, panel: null } }],
+      walls: [wall({ runs: [run({ width: 30, items: [{ ...auto('cab'), face: { type: 'door' } }] })] })],
+    }), settings);
+    const spec = sheetSpec(design, settings);
+    expect(spec).toEqual({
+      wood: 'Maple - WIRE BRUSHED', finish: '',
+      doorDetail: ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'],
+      interiors: 'Prefinished maple ply', drawers: 'Baltic Birch',
+    });
+    const sheet = drawingSheet(settings, { date: new Date(2026, 10, 30), spec });
+    expect(toDrawingPayload(design, settings, { sheet }).sheet.spec).toEqual(spec);
+  },
+);
 
 it.each([
   {

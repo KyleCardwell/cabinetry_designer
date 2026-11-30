@@ -10,7 +10,7 @@ import { combinedCornerShapes, cornerParts } from '../cornerParts.js';
 import { combinedViewOf } from '../combinedElevations.js';
 import { shiftPayloadRecord } from '../combinedPayload.js';
 import { run } from '../../store/__tests__/helpers/sliceFixtures.js';
-import { wall as buildWall, room as buildRoom, opening } from '../../../test/builders.js';
+import { wall as buildWall, room as buildRoom, opening, auto } from '../../../test/builders.js';
 import { elevationDimensions } from '../elevationDimensions.js';
 import { elevationMarks } from '../elevationMarks.js';
 import { elevationDoorDetails } from '../elevationDoorDetails.js';
@@ -31,6 +31,49 @@ import * as showThroughModule from '../showThrough.js';
 import { roomWith } from './helpers/showThroughRoom.js';
 import { notchedFrameRoom, notchedFrameSettings } from './fixtures/notchedFrame.js';
 import { topSegmentRoom, topSegmentSettings } from './fixtures/topSegments.js';
+
+it.each([{ boxes: 'Maple', boxMaterial: 'Prefinished maple ply' }])(
+  'places odd box-material notes on individual and combined elevations (SL4)', ({ boxes, boxMaterial }) => {
+    const config = { ...DEFAULT_SETTINGS, plotScale: 24,
+      report: { ...DEFAULT_SETTINGS.report, boxMaterial } };
+    const design = syncRoom(buildRoom({
+      walls: [
+        buildWall({ id: 'A', x1: 0, x2: 60,
+          runs: [run({ id: 'a', x: 10, width: 30, items: [auto('cab-a')] })] }),
+        buildWall({ id: 'B', x1: 60, x2: 120,
+          runs: [run({ id: 'b', x: 10, width: 30, items: [auto('cab-b')] })] }),
+        buildWall({ id: 'C', x1: 120, x2: 180,
+          runs: [run({ id: 'c', x: 10, width: 30, items: [auto('cab-c')] })] }),
+      ],
+      wallOrder: ['A', 'B', 'C'],
+      reportParts: { 'cab-a': { boxes }, 'cab-b': { boxes }, 'cab-c': { boxes: boxMaterial } },
+    }), config);
+    const payload = toDrawingPayload(design, config);
+    for (const [index, partId] of ['cab-a', 'cab-b'].entries()) {
+      const elevation = payload.elevations[index];
+      const part = elevation.parts.find(({ id }) => id === partId);
+      expect(elevation.notes).toEqual([{
+        partId, text: 'Maple BOX', x: part.x + part.width / 2,
+        z: part.z + 4.5, maxWidth: part.width - 3,
+      }]);
+    }
+    expect(payload.elevations[2]).not.toHaveProperty('notes');
+    const withoutOverrides = syncRoom({ ...design, reportParts: {} }, config);
+    expect(toDrawingPayload(withoutOverrides, config).elevations.every((elevation) => !('notes' in elevation))).toBe(true);
+    const combined = syncRoom({ ...design,
+      combinedElevations: [{ id: 'group', on: true, faces: ['A', 'B'] }],
+    }, config);
+    const elevation = toDrawingPayload(combined, config).elevations.find(({ faces }) => faces);
+    expect(elevation.notes).toHaveLength(2);
+    for (const note of elevation.notes) {
+      const part = elevation.parts.find(({ id }) => id === note.partId);
+      expect(note).toEqual({
+        partId: part.id, text: 'Maple BOX', x: part.x + part.width / 2,
+        z: part.z + 4.5, maxWidth: part.width - 3,
+      });
+    }
+  },
+);
 
 describe('ST6 step b step dimension payload', () => {
   it('exports both internal dimensions from a box segment through the existing dimensions field', () => {

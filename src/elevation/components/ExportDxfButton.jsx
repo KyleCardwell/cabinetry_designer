@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { drawingErrorMessage, requestRoomDrawings, saveBlob } from '../../api/drawings.js';
-import { toDrawingPayload, drawingZipName, drawingSheet } from '../model/drawingPayload.js';
+import { toDrawingPayload, drawingZipName, drawingSheet, sheetSpec } from '../model/drawingPayload.js';
 import { paperSize } from '../model/drawingScale.js';
 import { drawingRevision } from '../model/roomVersions.js';
 import { setMessage } from '../store/elevationSlice.js';
@@ -45,6 +45,7 @@ export default function ExportDxfButton() {
         revision: drawingRevision(source, cloud?.room),
         sheet: drawingSheet(settings, {
           project: cloud?.project, date: new Date(), versions, source, issuedSeq: cloud?.room?.issued?.seq, logoSvg,
+          spec: sheetSpec(room, settings),
         }),
       });
       if (payload.elevations.length === 0) {

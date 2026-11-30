@@ -23,12 +23,45 @@ import { runLegFills } from './legFills.js';
 import { runScene } from './runScene.js';
 import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
 import { cornerLegPayload } from './cornerLegPayload.js';
-import { paperSize } from './drawingScale.js';
+import { paperSize, plotScale } from './drawingScale.js';
+import { DEFAULT_SETTINGS } from './constants.js';
+import { teamDoorStyle } from './doorStyles.js';
+import { boxMaterialNote } from './items/cabinetItems.js';
+import { doorOrder } from '../../reports/doorOrder.js';
 
 export const DRAWING_PAYLOAD_VERSION = 1;
 
+/** Spec-box values from the room's effective settings and installed door order. */
+export function sheetSpec(room, settings) {
+  const report = settings.report ?? {};
+  const styles = new Map();
+  for (const page of doorOrder(room, settings).pages) {
+    const first = styles.get(page.styleId);
+    if (!first || (first.type === 'slab' && page.type !== 'slab')) styles.set(page.styleId, page);
+  }
+  const doorDetail = [...styles.values()].map(({ styleId, header }) => {
+    const style = styleId === 'default' ? teamDoorStyle(settings)
+      : room.doorStyles.find(({ id }) => id === styleId);
+    const parts = [
+      `${header.edgeProfile} EDGE`,
+      header.insideProfile && `${header.insideProfile} INSIDE`,
+      header.panelProfile && `${header.panelProfile} PANEL`,
+      header.appliedMoldings && `${header.appliedMoldings} APPLIED`,
+    ].filter(Boolean);
+    return `${style.label}: ${header.style} - ${parts.join(', ')}`;
+  });
+  return {
+    wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
+    finish: report.finish ?? '',
+    doorDetail,
+    interiors: report.boxMaterial ?? '',
+    drawers: (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
+      .replace(/ Ply$/i, ''),
+  };
+}
+
 /** Arch D title-block values for the open project and room (SL1). */
-export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq, logoSvg }) {
+export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq, logoSvg, spec }) {
   if (paperSize(settings) !== 'archD') return undefined;
   const cloudRoom = source === 'cloud' || source === 'version';
   const openProject = cloudRoom ? project : null;
@@ -43,6 +76,7 @@ export function drawingSheet(settings, { project, date, versions = [], source, i
       .sort((a, b) => a.seq - b.seq)
       .map(({ label }) => label) : [],
     ...(typeof logoSvg === 'string' && logoSvg.length > 0 && logoSvg.length <= 500000 ? { logoSvg } : {}),
+    ...(spec ? { spec } : {}),
   };
 }
 
@@ -187,6 +221,14 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
   const {
     view, parts, doorDetails, swingMarks, pulls, interiors, shapes, glassMarks: marks,
   } = faceDrawing(room, wall, side, settings, options);
+  const scale = plotScale(settings);
+  const notes = parts.filter(({ kind }) => kind === 'cabinet').flatMap((part) => {
+    const text = boxMaterialNote(room, part.id, settings);
+    return text ? [{
+      partId: part.id, text, x: part.x + part.width / 2,
+      z: part.z + 3 / 16 * scale, maxWidth: part.width - 1 / 8 * scale,
+    }] : [];
+  });
 
   return {
     key,
@@ -207,6 +249,7 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     ...(interiors.length ? { interiors } : {}),
     ...(shapes.length ? { shapes } : {}),
     ...(marks.length ? { glassMarks: marks } : {}),
+    ...(notes.length ? { notes } : {}),
   };
 }
 
