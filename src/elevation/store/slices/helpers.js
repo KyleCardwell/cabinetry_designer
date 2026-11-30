@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid';
 import { current, isDraft } from '@reduxjs/toolkit';
 import { DEFAULT_SETTINGS, PINNABLE_KINDS } from '../../model/constants.js';
+import { runBelowBox } from '../../model/bottoms.js';
 import { effectiveSettings } from '../../model/effectiveSettings.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../model/doorStyles.js';
 import { BUILT_IN_PULLS } from '../../model/pulls.js';
@@ -213,6 +214,30 @@ export function syncRoomAt(state, roomIndex) {
   const room = state.rooms[roomIndex];
   const settings = settingsFor(state, room);
   state.rooms[roomIndex] = syncRoom(room, isDraft(settings) ? current(settings) : settings);
+}
+
+/**
+ * Apply a change that can alter what hangs below a run's box (face frame drop, parts below), then
+ * sync. A manual-height run not stacked on another keeps its lowest edge where it was: the box moves
+ * up (or down) and gets shorter (or taller) by the change, so a face frame upper's typed bottom is
+ * the frame's bottom, as for auto runs (Kyle 2026-11-27).
+ */
+export function keepManualBottoms(state, roomIndex, mutate) {
+  const manual = (run) => run.heightMode === 'manual' && !run.stack?.below;
+  const before = new Map(state.rooms[roomIndex].walls.flatMap((wall) => wall.runs)
+    .filter(manual).map((run) => [run.id, runBelowBox(run)]));
+  mutate();
+  syncRoomAt(state, roomIndex);
+  let moved = false;
+  for (const run of state.rooms[roomIndex].walls.flatMap((wall) => wall.runs)) {
+    if (!before.has(run.id) || !manual(run)) continue;
+    const change = runBelowBox(run) - before.get(run.id);
+    if (Math.abs(change) <= 1e-9) continue;
+    run.z += change;
+    run.height -= change;
+    moved = true;
+  }
+  if (moved) syncRoomAt(state, roomIndex);
 }
 
 export function setCompensatedWalls(state, roomIndex, walls) {

@@ -223,9 +223,9 @@ export function wallBadgeGroups(room, wall, settings) {
         key: `end-panels:${run.id}`,
         pieces: endPanels,
       },
-      ...scene.cornerPanels.map(({ columnId, x, width }) => ({
+      ...scene.cornerPanels.map(({ columnId, x, width, z, height }) => ({
         key: `${columnId}:return`,
-        pieces: [{ id: `${columnId}:return`, x, width, z: run.z, height: run.height }],
+        pieces: [{ id: `${columnId}:return`, x, width, z, height }],
       })),
       {
         key: `legs:${run.id}`,

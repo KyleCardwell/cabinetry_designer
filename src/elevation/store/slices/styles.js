@@ -1,5 +1,5 @@
 import { current } from '@reduxjs/toolkit';
-import { isBottomPart, runBelowBox } from '../../model/bottoms.js';
+import { isBottomPart } from '../../model/bottoms.js';
 import { setFaceDrawerBox as patchFaceDrawerBox } from '../../model/faceTree.js';
 import { gridLeaves } from '../../model/grid.js';
 import {
@@ -11,6 +11,7 @@ import {
 import {
   roomIndexFor,
   roomFor,
+  keepManualBottoms,
   runLocation,
   syncRoomAt,
   STYLE_FIELD_KEYS,
@@ -45,52 +46,44 @@ export const styleReducers = {
     const room = roomFor(state, action.payload.roomId);
     const style = cleanPartial(action.payload.style, STYLE_FIELD_KEYS);
     if (!room || !isStyle(style)) return;
-    if (style) room.style = style;
-    else delete room.style;
-    syncRoomAt(state, roomIndexFor(state, action.payload.roomId));
+    keepManualBottoms(state, roomIndexFor(state, action.payload.roomId), () => {
+      if (style) room.style = style;
+      else delete room.style;
+    });
   },
   setRunStyle(state, action) {
     const location = runLocation(state, action.payload);
     const style = cleanPartial(action.payload.style, STYLE_FIELD_KEYS);
     if (!location || !isStyle(style)) return;
-    if (style) location.run.style = style;
-    else delete location.run.style;
-    syncRoomAt(state, location.roomIndex);
+    keepManualBottoms(state, location.roomIndex, () => {
+      if (style) location.run.style = style;
+      else delete location.run.style;
+    });
   },
   setRunFaceOptions(state, action) {
     const location = runLocation(state, action.payload);
     if (!location) return;
     const allowed = { upperBottom: UPPER_BOTTOM_OPTIONS, top: RUN_TOP_OPTIONS };
-    for (const [key, options] of Object.entries(allowed)) {
-      const value = action.payload[key];
-      if (value === null) delete location.run[key];
-      else if (options.includes(value)) location.run[key] = value;
-    }
-    if (typeof action.payload.hanging === 'boolean') {
-      if (action.payload.hanging) location.run.hanging = true;
-      else delete location.run.hanging;
-    }
-    syncRoomAt(state, location.roomIndex);
+    keepManualBottoms(state, location.roomIndex, () => {
+      for (const [key, options] of Object.entries(allowed)) {
+        const value = action.payload[key];
+        if (value === null) delete location.run[key];
+        else if (options.includes(value)) location.run[key] = value;
+      }
+      if (typeof action.payload.hanging === 'boolean') {
+        if (action.payload.hanging) location.run.hanging = true;
+        else delete location.run.hanging;
+      }
+    });
   },
   setRunBottom(state, action) {
     const location = runLocation(state, action.payload);
     const { bottom } = action.payload;
     if (!location || !Array.isArray(bottom) || !bottom.every(isBottomPart)) return;
-    const keepBottom = location.run.heightMode === 'manual' && !location.run.stack?.below;
-    const before = keepBottom ? runBelowBox(location.run) : 0;
-    if (bottom.length === 0) delete location.run.bottom;
-    else location.run.bottom = bottom.map((part) => ({ ...part }));
-    syncRoomAt(state, location.roomIndex);
-    if (keepBottom) {
-      const { run } = runLocation(state, action.payload);
-      const after = runBelowBox(run);
-      const change = after - before;
-      if (Math.abs(change) > 1e-9) {
-        run.z += change;
-        run.height -= change;
-        syncRoomAt(state, location.roomIndex);
-      }
-    }
+    keepManualBottoms(state, location.roomIndex, () => {
+      if (bottom.length === 0) delete location.run.bottom;
+      else location.run.bottom = bottom.map((part) => ({ ...part }));
+    });
   },
   setItemStyle(state, action) {
     const location = runLocation(state, action.payload);

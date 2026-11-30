@@ -434,9 +434,9 @@ function RunGroup({
           key={panel.key}
           {...wallRectToScreen({
             x: panel.x,
-            z: run.z,
+            z: panel.z,
             width: panel.width,
-            height: run.height,
+            height: panel.height,
           }, transform)}
           fill={ELEVATION_BG}
           opacity={0.82}

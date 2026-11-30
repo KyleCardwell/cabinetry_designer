@@ -116,7 +116,7 @@ describe('corner face boxes and scene (CC3)', () => {
     expect(covered.subLabels.get('cc')).toBe('Corner 45');
     pen.runs = [];
     const exposed = runScene(peninsulaRoom, host, hostRun, DEFAULT_SETTINGS);
-    expect(exposed.cornerPanels).toEqual([
+    expect(exposed.cornerPanels).toMatchObject([
       { key: 'corner-panel:right', side: 'right', x: pivot + 12, width: 24, columnId: 'cc' },
     ]);
     expect(exposed.subLabels.get('cc')).toBe('Corner 45');
@@ -172,7 +172,7 @@ describe('corner face boxes and scene (CC3)', () => {
 
   it('step b anchor 1: exposes the 90 return panel and labels the full-width column', () => {
     const scene = runScene(subject, ownerWall, owner, DEFAULT_SETTINGS);
-    expect(scene.cornerPanels).toEqual([
+    expect(scene.cornerPanels).toMatchObject([
       { key: 'corner-panel:left', side: 'left', x: 0, width: 24, columnId: 'cc' },
     ]);
     expect(scene.subLabels.get('cc')).toBe('Corner 90');
@@ -196,7 +196,7 @@ describe('corner face boxes and scene (CC3)', () => {
     returnWall.runs = [run({ id: 'return', z: 0, x: 0, width: 100,
       anchors: { left: false, right: true }, ends: { right: { type: 'none' } },
     })];
-    expect(runScene(subject, ownerWall, owner, DEFAULT_SETTINGS).cornerPanels).toEqual([
+    expect(runScene(subject, ownerWall, owner, DEFAULT_SETTINGS).cornerPanels).toMatchObject([
       { key: 'corner-panel:left', side: 'left', x: 0, width: 24, columnId: 'cc' },
     ]);
   });

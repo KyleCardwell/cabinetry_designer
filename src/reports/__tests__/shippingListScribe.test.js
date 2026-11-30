@@ -29,10 +29,10 @@ it.each([
     key: 'run-1:right', before: [3, 30.5, 3.1875], after: [3, 30.5, 3.1875] },
   ] },
   { name: 'includes floor scribe in a free island wall end panel', cases: [
-    { input: room({ walls: [wall({ thickness: 0, endPanels: { start: { width: 25 }, end: null },
+    { input: room({ walls: [wall({ thickness: 0, endPanels: { start: {}, end: null },
       runs: [run({ x: 0, width: 36, z: 0, height: 34.5, anchors: { left: true, right: false },
         ends: noEnds, items: [auto('cab')] })] })] }),
-    key: 'wall-1:endPanel:start', before: [25, 34.5, 0.8125], after: [25, 35, 0.8125] },
+    key: 'wall-1:endPanel:start', before: [24.875, 34.5, 0.8125], after: [24.875, 35, 0.8125] },
   ] },
   { name: 'adds floor height to legs and their fills while excluding feet', cases: [
     ...['full', 'feet'].map((height) => ({ input: room({ walls: [wall({ runs: [run({ x: 0, width: 36,

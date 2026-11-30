@@ -333,6 +333,22 @@ describe('SPEC-35 parts below reducer', () => {
     state = elevationReducer(state, setRunBottom({ ...at, bottom: [] }));
     expect('bottom' in currentRun(state)).toBe(false);
   });
+
+  it('keeps a manual face frame upper\'s frame bottom when the style changes (Kyle 2026-11-27)', () => {
+    const at = { wallId: 'wall-1', runId: 'run-1' };
+    const roomId = 'room-1';
+    let state = stateWithRun(run({
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 30, depth: 12, heightMode: 'manual',
+      autoCount: false, items: [auto('a')],
+    }));
+    state = elevationReducer(state, setRoomStyle({ roomId, style: { cabinetStyleId: 14 } }));
+    expect(currentRun(state)).toMatchObject({ z: 54.75, height: 29.25 });
+    state = elevationReducer(state, setRunFaceOptions({ ...at, upperBottom: 'flush' }));
+    expect(currentRun(state)).toMatchObject({ z: 54, height: 30 });
+    state = elevationReducer(state, setRunFaceOptions({ ...at, upperBottom: null }));
+    state = elevationReducer(state, setRoomStyle({ roomId, style: null }));
+    expect(currentRun(state)).toMatchObject({ z: 54, height: 30 });
+  });
 });
 
 describe('joined run reducers', () => {

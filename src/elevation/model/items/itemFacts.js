@@ -14,6 +14,7 @@ import { partScribe } from '../scribe.js';
 import { wallInteriorData } from '../shelves.js';
 import { teeFillers } from '../tees.js';
 import { wallEndFit } from '../wallEndFit.js';
+import { wallEndPanels } from '../wallEndPanels.js';
 import { woodTopGroups } from '../woodTopGroups.js';
 import { shippingMoldings } from './bandItems.js';
 
@@ -49,7 +50,8 @@ export function itemFacts(room, settings) {
       const endpoint = part.key.slice(part.key.lastIndexOf(':') + 1);
       const stored = wall.endPanels?.[endpoint];
       const resolved = resolveDoorStyle(room, settings, 'panel', panelLevels(room, wall, null, stored));
-      return { wall, endpoint, style: resolved.style, fit: wallEndFit(room, wall, endpoint, settings) };
+      return { wall, endpoint, style: resolved.style, fit: wallEndFit(room, wall, endpoint, settings),
+        panel: wallEndPanels(room, wall, settings).find((entry) => entry.endpoint === endpoint) };
     }
     const viewKey = `${wall.id}:${part.side ?? 'front'}`;
     if (!views.has(viewKey)) views.set(viewKey, resolveWall(room, wall, part.side ?? 'front'));

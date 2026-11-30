@@ -90,6 +90,7 @@ function buildRunScene(room, wall, run, settings) {
       subLabels.set(entry.endPieceId, `Panel ${formatInches(entry.panel.width)}`);
     }
   }
+  const endBottom = endPieceBottom(run, resolveStyle(settings, room, run), settings);
   const cornerPanels = [];
   for (const [columnId, entry] of faceLayouts) {
     if (!entry.corner) continue;
@@ -109,6 +110,8 @@ function buildRunScene(room, wall, run, settings) {
         key: `corner-panel:${side}`, side,
         x: piece.x + (side === 'right' ? legA - depthB : 0),
         width: depthB, columnId,
+        // Drops below the box to the doors / face frame bottom, like the run's other end panels.
+        z: run.z - endBottom.drop, height: run.height + endBottom.drop,
       });
     }
   }
@@ -124,7 +127,6 @@ function buildRunScene(room, wall, run, settings) {
   for (const entry of blind.entries) {
     if (entry.panel) panelBySide[entry.side] = entry.panel;
   }
-  const endBottom = endPieceBottom(run, resolveStyle(settings, room, run), settings);
   const shelves = cells.pieces.flatMap((piece) => shelfParts(piece, settings));
   const { tees, ells } = teeFillers(room, run, cells, settings);
   const endTees = new Map([

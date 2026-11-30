@@ -9,7 +9,10 @@ export const wallPanelItems = {
   },
   size(part, context, { room, settings }) {
     const { wall, endpoint, style } = context;
-    const width = context.fit.hi === undefined ? part.width : context.fit.hi - context.fit.lo;
+    // Ordered across the wall end: front runs' depth, the wall, and back runs' depth (or the fitted span).
+    const { panel } = context;
+    const width = context.fit.hi === undefined ? panel.front.depth + panel.thickness + panel.back.depth
+      : context.fit.hi - context.fit.lo;
     const scribe = context.scribe();
     const returned = context.scribe(':return-front', ':return-back');
     return formatSize(width + scribe.back + scribe.front,

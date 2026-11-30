@@ -27,8 +27,12 @@ it.each([
   reference.walls[0].runs[0].ends[side].frame = 'miter';
   const panel = rows.find(({ key }) => key === `R:${side}`);
   expect(panel).toBeDefined();
-  expect(panel).toEqual(shippingList(syncRoom(reference, settings), settings).rows
-    .find(({ key }) => key === `R:${side}`));
+  // Butted: the panel stays behind the frame (box depth + scribe); mitered runs through the frame.
+  const mitered = shippingList(syncRoom(reference, settings), settings).rows
+    .find(({ key }) => key === `R:${side}`);
+  expect(panel.size).toBe('24 1/2 x 30 1/2 x 13/16');
+  expect(mitered.size).toBe('25 5/16 x 30 1/2 x 13/16');
+  expect({ ...panel, size: null }).toEqual({ ...mitered, size: null });
 
   if (side === 'left') {
     const view = resolveWall(subject, subject.walls[0]);

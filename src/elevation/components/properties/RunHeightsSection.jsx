@@ -19,6 +19,7 @@ import {
   setRunStackOffset,
   setRunType,
 } from '../../store/elevationSlice.js';
+import { runBelowBox } from '../../model/bottoms.js';
 import { runBase } from '../../model/furnitureBase.js';
 import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
@@ -51,6 +52,8 @@ export default function RunHeightsSection({
   const profileId = run.overrides.furnitureBaseProfileId;
   const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === 'furniture_base' && !entry.archived);
   const unavailable = profileId && !choices.some((entry) => entry.id === profileId);
+  // A face frame run's Z is its frame bottom (below the box by the drop and any parts below).
+  const below = run._frame ? runBelowBox(run) : 0;
   const setBaseOverride = (key, value) => dispatch(setRunOverride({ ...actionBase, key, value }));
 
   const renderHeightField = ({ key, label, type }) => {
@@ -144,13 +147,13 @@ export default function RunHeightsSection({
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2.5">
-            <Field label="Z" tag={stacked ? 'auto' : undefined}>
+            <Field label={below > 0 ? 'Z (frame bottom)' : 'Z'} tag={stacked ? 'auto' : undefined}>
               {stacked ? (
-                <ReadOnlyValue value={run.z} ariaLabel="Run z" />
+                <ReadOnlyValue value={run.z - below} ariaLabel="Run z" />
               ) : (
                 <InchInput
-                  value={run.z}
-                  onCommit={(value) => validateAndDispatch({ z: value })}
+                  value={run.z - below}
+                  onCommit={(value) => validateAndDispatch({ z: value + below })}
                   aria-label="Run z"
                 />
               )}

@@ -1348,10 +1348,10 @@ describe('shipping list rows (RP2)', () => {
     expect(row(syncRoom(r, settings), 'panel').description).toBe('Shop-built Base Side Panel');
   });
 
-  it('prints a wall end panel using its part width, top and resolved thickness', () => {
+  it('prints a wall end panel across the wall end (run depth + wall), its top and resolved thickness', () => {
     const r = room([run('run', undefined, { z: 6, anchors: { left: true, right: false } })], {},
-      { endPanels: { start: { width: 25 }, end: null } });
-    expect(row(r, 'wall:endPanel:start')).toMatchObject({ description: 'Wall End Panel', size: '25 x 37 x 13/16' });
+      { endPanels: { start: {}, end: null } });
+    expect(row(r, 'wall:endPanel:start')).toMatchObject({ description: 'Wall End Panel', size: '29 3/8 x 37 x 13/16' });
   });
 
   it('uses ordered furniture base dimensions', () => {
