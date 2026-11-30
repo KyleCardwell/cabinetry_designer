@@ -8,11 +8,12 @@ import { runBaseProfile as runBase } from './furnitureBase.js';
 import { isCountertop, runMoldings, runTop } from './tops.js';
 import { topOverhangs } from './topOverhang.js';
 import { cabinetReveals, resolveStyle, runTFiller } from './styles.js';
+import { bottomPartSections } from './bottoms.js';
 
 const EPSILON = 1e-6;
 
 /**
- * A run seen from its side (SPEC-42.2): its floor base, box, faces, then its countertop or its top mold and
+ * A run seen from its side (SPEC-42.2): its floor base, box, faces, then the parts below the run (RS2), then its countertop or its top mold and
  * crown, each as { piece, z, height, back, front } with back and front measured from the run's wall face
  * (the plan view's numbers). With a molding profile, outline carries its placed closed loop. Otherwise,
  * the toe kick sits back from the box by its setback, the faces stand off the box (doors and bumper, or the frame), a top runs past the faces by
@@ -56,6 +57,8 @@ export function runSections(room, wall, run, settings) {
   }
   add('box', run.z, run.height, back, boxFront);
   addFaces(room, run, settings, add, boxFront, faces);
+  pieces.push(...bottomPartSections(run, { back, boxFront, faceFront: faces })
+    .filter((piece) => piece.height > EPSILON && piece.front - piece.back > EPSILON));
   if (isCountertop(top.kind)) {
     const overhangs = topOverhangs(room, wall, run, settings);
     const core = faces + overhangs.front;

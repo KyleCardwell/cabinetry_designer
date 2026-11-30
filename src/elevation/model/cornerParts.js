@@ -226,7 +226,7 @@ function buildCornerShapes(room, wall, side, settings,
       const width = Math.max(...xs) - x;
       if (width <= EPSILON) return [];
       return [{
-        id: `${key}:${piece.piece}`,
+        id: `${key}:${piece.piece}${piece.idSuffix ?? ''}`,
         kind: BODY.has(piece.piece) ? (asEnd ? 'profile' : 'section') : piece.piece,
         runId: run.id,
         x, z: piece.z, width, height: piece.height,
@@ -236,7 +236,8 @@ function buildCornerShapes(room, wall, side, settings,
           Math.min(length, Math.max(0, xOf(depth))), z,
         ], xOf(1) < xOf(0)) } : {}),
         // Bands in a section are outlines; seen end-on they are solid and hide this face's parts behind them (D9.1).
-        ...(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd ? {} : { opaque: false }),
+        ...(piece.behind || !(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd)
+          ? { opaque: false } : {}),
         ...(asEnd && piece.piece === 'end_panel'
           ? endPanelDetail(neighborView, run, end, piece, xOf, x, width) : {}),
         // FX5.1 / D9: a returned band's profile lines run across the end.
@@ -327,12 +328,13 @@ function buildCornerShapes(room, wall, side, settings,
             const depths = points.map(depthOf);
             const xOf = (depth) => planPointToWallX(frame, elevationToPlan(neighborFrame, endX, depth));
             return [{
-              id: `${key}:${piece.piece}`,
+              id: `${key}:${piece.piece}${piece.idSuffix ?? ''}`,
               kind: BODY.has(piece.piece) ? 'profile' : piece.piece,
               runId: run.id,
               x: start, z: piece.z, width: finish - start, height: piece.height,
               back: Math.min(...depths), front: Math.max(...depths),
               coversBoxEdges: false,
+              ...(piece.behind ? { opaque: false } : {}),
               ...(piece.outline ? { outline: transformOutline(piece.outline, ([depth, z]) => [
                 Math.min(finish, Math.max(start, xOf(depth))), z,
               ], xOf(1) < xOf(0)) } : {}),

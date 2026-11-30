@@ -8,6 +8,9 @@ export const BOTTOM_PART_DOORS = ['cover', 'flush', 'visible'];
 /** Parts the doors never cover. */
 export const UNCOVERABLE_BOTTOM_PARTS = ['bottom_cap', 'corbels'];
 
+export const LIGHT_RAIL_DEPTH = 3.25;
+export const LIGHT_RAIL_THICKNESS = 0.75;
+
 export const BOTTOM_PART_LABELS = {
   light_rail: 'Light rail',
   light_trough: 'Light trough',
@@ -64,6 +67,40 @@ export function runBottomParts(run) {
   return (run.bottom ?? []).map((part, index) => {
     top -= part.height;
     return { ...part, z: top, ...(run._frame && index < count ? { behind: true } : {}) };
+  });
+}
+
+/** RS2: below-run sections use the doors/front and kind/shape tables in §1. */
+export function bottomPartSections(run, { back, boxFront, faceFront }) {
+  const counts = new Map();
+  return runBottomParts(run).flatMap((part) => {
+    const { kind, z, height, behind } = part;
+    const front = kind === 'bottom_cap' || (!run._frame && part.doors === 'flush')
+      ? faceFront : boxFront;
+    let from;
+    switch (kind) {
+      case 'light_rail': from = front - LIGHT_RAIL_DEPTH; break;
+      case 'light_trough': from = back + 4; break;
+      case 'bottom_cap':
+      case 'panel': from = back; break;
+      default: return [];
+    }
+    const count = (counts.get(kind) ?? 0) + 1;
+    counts.set(kind, count);
+    const top = z + height;
+    return [{
+      piece: kind, z, height, back: from, front,
+      ...(kind === 'light_rail' && height > LIGHT_RAIL_THICKNESS ? { outline: [
+        [front - LIGHT_RAIL_THICKNESS, z, 0],
+        [front, z, 0],
+        [front, top, 0],
+        [from, top, 0],
+        [from, top - LIGHT_RAIL_THICKNESS, 0],
+        [front - LIGHT_RAIL_THICKNESS, top - LIGHT_RAIL_THICKNESS, 0],
+      ] } : {}),
+      ...(behind ? { behind: true } : {}),
+      ...(count > 1 ? { idSuffix: `:${count}` } : {}),
+    }];
   });
 }
 
