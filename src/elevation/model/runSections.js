@@ -19,7 +19,7 @@ const EPSILON = 1e-6;
  * the toe kick sits back from the box by its setback, the faces stand off the box (doors and bumper, or the frame), a top runs past the faces by
  * its overhang or projection, and the top mold stops under the crown. `wall` is the run's resolved face.
  */
-export function runSections(room, wall, run, settings) {
+export function runSections(room, wall, run, settings, { column = null } = {}) {
   const profile = resolveProfile(settings, room, wall);
   const moldings = moldingProfiles(profile, settings, run);
   const depths = bandDepths(settings);
@@ -55,8 +55,8 @@ export function runSections(room, wall, run, settings) {
     addMolding('furniture_base', base.picked, base.height, 0, base.height, faces + base.proud,
       { from: faces, overhang: base.proud });
   }
-  add('box', run.z, run.height, back, boxFront);
-  addFaces(room, run, settings, add, boxFront, faces);
+  add('box', column ? column.box.z : run.z, column ? column.box.height : run.height, back, boxFront);
+  addFaces(room, run, settings, add, boxFront, faces, column);
   pieces.push(...bottomPartSections(run, { back, boxFront, faceFront: faces })
     .filter((piece) => piece.height > EPSILON && piece.front - piece.back > EPSILON));
   if (isCountertop(top.kind)) {
@@ -93,7 +93,14 @@ export function runSections(room, wall, run, settings) {
  * follow the run's edge reveals (1/8" below an upper, down over covered parts below the run, under a
  * stone or wood top) and stand off the box by the bumper. T runs keep the whole strip to the T's face.
  */
-function addFaces(room, run, settings, add, boxFront, faces) {
+function addFaces(room, run, settings, add, boxFront, faces, column) {
+  if (column && column.faces !== undefined) {
+    if (column.faces) {
+      const from = run._frame || runTFiller(run) ? boxFront : boxFront + (settings.bumperThickness ?? 0);
+      add('faces', column.faces.z, column.faces.height, from, faces);
+    }
+    return;
+  }
   const boxTop = run.z + run.height;
   if (run._frame) {
     const drop = run._frame.drop ?? 0;

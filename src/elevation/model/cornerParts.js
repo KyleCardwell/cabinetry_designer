@@ -11,6 +11,7 @@ import { dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js'
 import { landingsOn } from './landings.js';
 import { resolveProfile } from './profile.js';
 import { resolveWall } from './room.js';
+import { endColumnSection } from './returnColumn.js';
 import { runEndView, runSide } from './runSide.js';
 import { buildingPaths } from './pathBuilding.js';
 import { outlineBounds, transformOutline } from './sectionProfileOutline.js';
@@ -215,8 +216,10 @@ function buildCornerShapes(room, wall, side, settings,
     { section = false, bandXOf = () => null } = {}) => {
     const ends = [run.x, run.x + run.width];
     const asEnd = !section && (endView || jogs.has(neighbor.id));
-    const pieces = asEnd ? runEndView(room, neighborView, run, end, settings, { returnEnd: true })
-      : runSide(room, neighborView, run, settings);
+    const column = section ? null : endColumnSection(room, neighborView, run,
+      asEnd ? end : (end === 'left' ? 'right' : 'left'), settings);
+    const pieces = asEnd ? runEndView(room, neighborView, run, end, settings, { returnEnd: true, column })
+      : runSide(room, neighborView, run, settings, { column });
     const parts = pieces.flatMap((piece) => {
       const xOf = bandXOf(piece) ?? endXOf;
       const xs = [xOf(piece.back), xOf(piece.front)].map((x) => Math.min(length, Math.max(0, x)));
@@ -315,7 +318,8 @@ function buildCornerShapes(room, wall, side, settings,
         const end = depthOf(elevationToPlan(neighborFrame, run.x, 0))
           > depthOf(elevationToPlan(neighborFrame, run.x + run.width, 0)) ? 'left' : 'right';
         const endX = end === 'left' ? run.x : run.x + run.width;
-        const pieces = runEndView(room, neighborView, run, end, settings);
+        const column = endColumnSection(room, neighborView, run, end, settings);
+        const pieces = runEndView(room, neighborView, run, end, settings, { column });
         const bodyStart = Math.min(...body.map((point) => planPointToWallX(frame, point)));
         for (const past of ['left', 'right']) {
           const key = `${neighbor.id}:${neighborSide}:${run.id}:${past}`;

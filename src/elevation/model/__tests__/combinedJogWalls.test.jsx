@@ -58,7 +58,7 @@ describe('combined jog walls (DM6)', () => {
       expect(shape.parts.find(({ id }) => id.endsWith(':box')))
         .toMatchObject({ kind: 'profile', x: 96, width: 24, back: 0, front: 97.75 });
       expect(shape.parts.find(({ id }) => id.endsWith(':faces')))
-        .toMatchObject({ kind: 'profile', x: 95.125, width: 0.875, back: 0, front: 97.75 });
+        .toMatchObject({ kind: 'profile', x: 95.125, width: 0.8125, back: 0, front: 97.75 });
       expect(shape.parts.find(({ kind }) => kind === 'end_panel'))
         .toMatchObject({ x: 95.125, width: 24.875 });
       const payload = toDrawingPayload(room, settings).elevations.find(({ faces }) => faces);

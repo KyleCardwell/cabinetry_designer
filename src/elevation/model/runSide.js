@@ -11,8 +11,8 @@ import { wallSideOf } from './wallSides.js';
 const EPSILON = 1e-6;
 
 /** A run's sections for side and end drawings. */
-export function runSide(room, wall, run, settings) {
-  return runSections(room, wall, run, settings);
+export function runSide(room, wall, run, settings, options) {
+  return runSections(room, wall, run, settings, options);
 }
 
 /**
@@ -77,7 +77,7 @@ function lapUnderCrown(pieces, back) {
  * A run seen end-on: returning top bands fill back to the wall, with the visible end panel. `returnEnd` (a
  * return drawn in end view, FX5.1) also returns the furniture base and adds the wall end panel at that end.
  */
-export function runEndView(room, wall, run, end, settings, { returnEnd = false } = {}) {
+export function runEndView(room, wall, run, end, settings, { returnEnd = false, column = null } = {}) {
   if (buildingPaths()) throw new Error('runEndView ran while buildingPaths() is true');
   const scene = runScene(room, wall, run, settings);
   const back = runBackOffset(run);
@@ -86,7 +86,7 @@ export function runEndView(room, wall, run, end, settings, { returnEnd = false }
     countertop: 'countertop', top_mold: 'topMold', crown: 'crown',
     ...(returnEnd ? { furniture_base: 'furnitureBase' } : {}),
   };
-  const pieces = runSide(room, wall, run, settings).map((piece) => {
+  const pieces = runSide(room, wall, run, settings, { column }).map((piece) => {
     const band = bands[piece.piece];
     if (!band) return piece;
     // An insert with a different section reads the main top at the same surface height.
