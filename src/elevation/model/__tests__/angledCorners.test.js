@@ -137,3 +137,30 @@ it('joins angled flex filler faces on one miter edge through the front meeting p
   for (const polygon of polygons) expect(Math.abs(signedArea(polygon))).toBeGreaterThan(0.1);
   expect(Math.abs(signedArea(intersection))).toBeLessThan(1e-8);
 });
+
+it('miters face frame stiles at an angled corner like the flex fillers they replace (GC6.4)', () => {
+  const subject = syncRoom(room({ style: { cabinetStyleId: 15 }, walls: [
+    wall({
+      id: 'A', x1: 0, y1: 0, x2: 120, y2: 0,
+      runs: [run({ id: 'base-A', width: 72, anchors: { right: true } })],
+      connections: { end: { wallId: 'B', endpoint: 'start' } },
+    }),
+    wall({
+      id: 'B', x1: 120, y1: 0, x2: 180, y2: 60,
+      runs: [run({ id: 'base-B', width: 60, anchors: { left: true } })],
+      connections: {
+        start: { wallId: 'A', endpoint: 'end' },
+        end: { wallId: 'C', endpoint: 'start' },
+      },
+    }),
+    wall({
+      id: 'C', x1: 180, y1: 60, x2: 180, y2: 180,
+      connections: { start: { wallId: 'B', endpoint: 'end' } },
+    }),
+  ] }), DEFAULT_SETTINGS);
+  const [a, b] = planSolidParts(subject, DEFAULT_SETTINGS)
+    .filter(({ kind }) => kind === 'frame').map(({ points }) => points);
+  const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-8;
+  // Both strips end on the same two points: the miter through the fronts' meeting point.
+  expect(a.filter((p) => b.some((q) => same(p, q)))).toHaveLength(2);
+});

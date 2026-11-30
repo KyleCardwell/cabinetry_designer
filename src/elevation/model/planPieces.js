@@ -183,8 +183,11 @@ function planFaces(run, settings, pieces, faceLayouts, panels, band, faceBack, f
   });
 }
 
-/** Replace only the corner-side edge of a flex filler face with the angled miter. */
-function miterFillerFaces(room, wall, run, settings, pieces, faces) {
+/**
+ * Replace only the corner-side edge of a flex filler face with the angled miter. In a face frame the
+ * filler is part of its frame strip, so that strip's stile takes the miter instead.
+ */
+function miterFillerFaces(room, wall, run, settings, pieces, faces, frames) {
   const flexFiller = (candidate, side) => candidate.ends?.[side]?.type === 'filler'
     && candidate.ends[side].width == null;
   const cuts = new Map();
@@ -220,31 +223,37 @@ function miterFillerFaces(room, wall, run, settings, pieces, faces) {
     const u = planPointToWallX(frame, meeting);
     const v = depth - runBackOffset(run);
     const piece = pieces.find((piece) => endSideOf(piece) === side && piece.kind === 'filler');
-    if (piece) cuts.set(piece.id, { side, uAt: (offset) => u + (offset - v) * slope });
+    if (!piece) continue;
+    const region = frames.regions.find(({ fillerIds }) => fillerIds.includes(piece.id));
+    // One frame strip can hold the fillers at both ends, so a strip keeps a cut per side.
+    const key = region?.id ?? piece.id;
+    cuts.set(key, [...(cuts.get(key) ?? []), { side, uAt: (offset) => u + (offset - v) * slope }]);
   }
   return faces.map((face) => {
-    const cut = cuts.get(face.key);
-    if (face.kind !== 'filler' || !cut) return face;
-    // Let the back of the bevel reach the line too: a square end at P would leave a notch.
-    const back = cut.uAt(face.back);
-    const front = cut.uAt(face.front);
-    const left = cut.side === 'left';
-    const start = left ? Math.min(face.start, back, front) : face.start;
-    const end = left ? face.end : Math.max(face.end, back, front);
-    const rectangle = [[start, face.back], [end, face.back], [end, face.front], [start, face.front]];
-    const distance = ([u, v]) => (left ? 1 : -1) * (u - cut.uAt(v));
-    const polygon = rectangle.flatMap((p, i) => {
-      const q = rectangle[(i + 1) % rectangle.length];
-      const sp = distance(p);
-      const sq = distance(q);
-      const kept = sp >= -WIDTH_EPSILON ? [p] : [];
-      if ((sp > WIDTH_EPSILON && sq < -WIDTH_EPSILON)
-        || (sp < -WIDTH_EPSILON && sq > WIDTH_EPSILON)) {
-        const t = sp / (sp - sq);
-        kept.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
-      }
-      return kept;
-    });
+    if (!['filler', 'frame'].includes(face.kind) || !cuts.has(face.key)) return face;
+    const polygon = cuts.get(face.key).reduce((outline, cut) => {
+      // Let the back of the bevel reach the line too: a square end at P would leave a notch.
+      const back = cut.uAt(face.back);
+      const front = cut.uAt(face.front);
+      const left = cut.side === 'left';
+      const edge = left ? face.start : face.end;
+      const reach = left ? Math.min(face.start, back, front) : Math.max(face.end, back, front);
+      const rectangle = outline.map(([u, v]) => [Math.abs(u - edge) <= WIDTH_EPSILON ? reach : u, v]);
+      const distance = ([u, v]) => (left ? 1 : -1) * (u - cut.uAt(v));
+      return rectangle.flatMap((p, i) => {
+        const q = rectangle[(i + 1) % rectangle.length];
+        const sp = distance(p);
+        const sq = distance(q);
+        const kept = sp >= -WIDTH_EPSILON ? [p] : [];
+        if ((sp > WIDTH_EPSILON && sq < -WIDTH_EPSILON)
+          || (sp < -WIDTH_EPSILON && sq > WIDTH_EPSILON)) {
+          const t = sp / (sp - sq);
+          kept.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+        }
+        return kept;
+      });
+    }, face.polygon
+      ?? [[face.start, face.back], [face.end, face.back], [face.end, face.front], [face.start, face.front]]);
     return { ...face, polygon };
   });
 }
@@ -508,7 +517,7 @@ export function planRunPieces(room, wall, run, settings, layout, faceLayouts) {
   const corner = cornerPlanPieces(room, wall, run, settings, layout, faceLayouts, teeFaces);
   const cornerBoxes = boxes.map((box) => ({ ...box, ...corner.boxes.get(box.key) }));
   const cornerFaces = miterFillerFaces(room, wall, run, settings, cells.pieces,
-    [...teeFaces.filter(({ key }) => !corner.dropFaceKeys.has(key)), ...corner.faces]);
+    [...teeFaces.filter(({ key }) => !corner.dropFaceKeys.has(key)), ...corner.faces], frames);
   const pieces = [...cornerBoxes, ...cornerFaces, ...endReturns, ...teeReturns, ...waterfallLegs];
   const shift = (piece) => (outset
     ? {
