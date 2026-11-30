@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { drawingErrorMessage, requestRoomDrawings, saveBlob } from '../../api/drawings.js';
-import { toDrawingPayload, drawingZipName } from '../model/drawingPayload.js';
+import { toDrawingPayload, drawingZipName, drawingSheet } from '../model/drawingPayload.js';
+import { paperSize } from '../model/drawingScale.js';
 import { drawingRevision } from '../model/roomVersions.js';
 import { setMessage } from '../store/elevationSlice.js';
+import { loadRoomVersions } from '../store/cloudThunks.js';
 
 export default function ExportDxfButton() {
   const dispatch = useDispatch();
@@ -26,7 +28,21 @@ export default function ExportDxfButton() {
     if (busy || !room) return;
     setBusy(true);
     try {
-      const payload = toDrawingPayload(room, settings, { revision: drawingRevision(source, cloud?.room) });
+      let versions = [];
+      if (paperSize(settings) === 'archD' && (source === 'cloud' || source === 'version')) {
+        try {
+          const reply = await dispatch(loadRoomVersions(cloud?.room?.id));
+          if (reply.ok) versions = reply.versions;
+        } catch {
+          // Revision history is optional; a failed load must not prevent export.
+        }
+      }
+      const payload = toDrawingPayload(room, settings, {
+        revision: drawingRevision(source, cloud?.room),
+        sheet: drawingSheet(settings, {
+          project: cloud?.project, date: new Date(), versions, source, issuedSeq: cloud?.room?.issued?.seq,
+        }),
+      });
       if (payload.elevations.length === 0) {
         showMessage('Nothing to export: no wall has cabinets');
         return;

@@ -23,8 +23,27 @@ import { runLegFills } from './legFills.js';
 import { runScene } from './runScene.js';
 import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
 import { cornerLegPayload } from './cornerLegPayload.js';
+import { paperSize } from './drawingScale.js';
 
 export const DRAWING_PAYLOAD_VERSION = 1;
+
+/** Arch D title-block values for the open project and room (SL1). */
+export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq }) {
+  if (paperSize(settings) !== 'archD') return undefined;
+  const cloudRoom = source === 'cloud' || source === 'version';
+  const openProject = cloudRoom ? project : null;
+  return {
+    jobTitle: openProject ? `${openProject.name.trim().toUpperCase()} RESIDENCE` : '',
+    jobAddress: openProject?.address ?? '',
+    date: [date.getMonth() + 1, date.getDate(), date.getFullYear() % 100]
+      .map((value) => String(value).padStart(2, '0')).join('/'),
+    page: '1',
+    revisions: cloudRoom ? versions
+      .filter(({ seq }) => source !== 'version' || seq <= issuedSeq)
+      .sort((a, b) => a.seq - b.seq)
+      .map(({ label }) => label) : [],
+  };
+}
 
 export function shapeBlockName(name, id) {
   const label = name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
@@ -211,7 +230,7 @@ export function* drawingElevationFaces(room) {
  * markers and labels; 46.4 each face's door details; 50.13 its part number badges; HP2 its swing marks;
  * HP5 its pulls; CE combines every saved group into one elevation; IN14 its visible interiors and glass.
  */
-export function toDrawingPayload(room, settings, { revision } = {}) {
+export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
   return withBuildCache(() => {
     const list = roomPartList(room, settings);
     const withoutTags = (parts) => parts.map(({ itemKey, ...part }) => part); // eslint-disable-line no-unused-vars
@@ -229,6 +248,7 @@ export function toDrawingPayload(room, settings, { revision } = {}) {
       })),
       plotScale: list.plotScale,
       paperSize: list.paperSize,
+      ...(list.paperSize === 'archD' && sheet ? { sheet } : {}),
       plan: { ...list.plan, parts: withoutTags(list.plan.parts) },
     };
   }, room);
