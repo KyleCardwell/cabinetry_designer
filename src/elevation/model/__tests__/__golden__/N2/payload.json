@@ -3177,13 +3177,13 @@
           "back": 0,
           "coversBoxEdges": false,
           "front": 60,
-          "height": 47,
+          "height": 48,
           "id": "left:dab7622f-8e0d-473c-893a-e6d01fb780d5:859d4826-c0ed-4d19-87e9-bd71333b6c20:faces",
           "kind": "section",
           "runId": "859d4826-c0ed-4d19-87e9-bd71333b6c20",
           "width": 0.8125,
           "x": 12,
-          "z": 55
+          "z": 54
         },
         {
           "back": 0,

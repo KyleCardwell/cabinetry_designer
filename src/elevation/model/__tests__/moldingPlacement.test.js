@@ -51,7 +51,7 @@ describe('SPEC-50.2 step 471 molding placement', () => {
     expect(parts).toEqual([]);
     expect(pieces).toEqual([
       { piece: 'box', z: 54, height: 36, back: 0, front: 12 },
-      { piece: 'faces', z: 54, height: 36, back: 12, front: 12.875 },
+      { piece: 'faces', z: 53.875, height: 36, back: 12.0625, front: 12.875 },
     ]);
     expect(cornerShapes(room, wall, 'front', settings)).toEqual([]);
   });

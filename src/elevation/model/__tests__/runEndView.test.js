@@ -59,7 +59,7 @@ describe('run end views (DM6)', () => {
     const shape = cornerShapes(room, room.walls[2], 'front', settings).find(({ runId }) => runId === run.id);
     const part = (piece) => shape.parts.find(({ id }) => id.endsWith(`:${piece}`));
     expect(part('box')).toMatchObject({ kind: 'profile', x: -24, width: 24, z: 4, height: 110 });
-    expect(part('faces')).toMatchObject({ kind: 'profile', x: -24.875, width: 0.875, z: 4, height: 110 });
+    expect(part('faces')).toMatchObject({ kind: 'profile', x: -24.875, width: 0.8125, z: 4.125, height: 109.75 });
     expect(part('crown')).toMatchObject({ x: -29.625, width: 29.625, z: 115.5, height: 4.5 });
     // The crown (from 115 1/2) laps over the top mold's top, so the returned top mold stops under it.
     expect(part('top_mold')).toMatchObject({ x: -25.125, width: 25.125, z: 114, height: 1.5 });

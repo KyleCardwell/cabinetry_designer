@@ -2375,13 +2375,13 @@
           "back": 0,
           "coversBoxEdges": false,
           "front": 95.5,
-          "height": 35,
+          "height": 36,
           "id": "left:e10e98d3-30bd-4ec1-8a67-81d3923598e1:ab0981ca-8621-45ba-a924-dbe318646f67:faces",
           "kind": "section",
           "runId": "ab0981ca-8621-45ba-a924-dbe318646f67",
           "width": 0.8125,
           "x": 12,
-          "z": 55
+          "z": 54
         },
         {
           "back": 0,

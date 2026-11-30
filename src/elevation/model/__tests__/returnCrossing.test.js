@@ -62,7 +62,8 @@ describe('the crossing run is a return on the landed wall (DR5)', () => {
     expect(Math.min(...body.map(({ x }) => x))).toBe(0);
     expect(Math.max(...body.map(({ x, width }) => x + width)))
       .toBeCloseTo(frontDepth(synced.walls[0].runs[0], settings), 6);
-    expect(body.every(({ z, height }) => z === 4 && height === 88)).toBe(true);
+    // RS1: the faces follow the doors' reveals; the box is the cut run's full height.
+    expect(body.filter(({ id }) => id.endsWith(':box')).every(({ z, height }) => z === 4 && height === 88)).toBe(true);
   });
 
   it('shows nothing for a host run that misses the landing', () => {

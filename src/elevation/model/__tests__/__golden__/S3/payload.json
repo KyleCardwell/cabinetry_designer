@@ -1533,13 +1533,13 @@
           "back": 18.8125,
           "coversBoxEdges": false,
           "front": 78.1875,
-          "height": 24.5,
+          "height": 24.25,
           "id": "landing:39d3d505-3350-439c-89ed-fe3dc88d05f0:right:0f8a2992-b035-45af-9dcb-88e9196b28a8:faces",
           "kind": "section",
           "runId": "0f8a2992-b035-45af-9dcb-88e9196b28a8",
-          "width": 0.875,
+          "width": 0.8125,
           "x": 63.625,
-          "z": 4
+          "z": 4.125
         },
         {
           "back": 18.8125,

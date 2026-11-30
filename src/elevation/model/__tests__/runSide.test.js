@@ -23,14 +23,14 @@ describe('SPEC-42.2 a run seen from its side', () => {
     expect(sideOf('G1 Euro kitchen', 0, 'b38f2f11')).toEqual([
       ['toe_kick', 0, 4, 0, 22],
       ['box', 4, 86, 0, 25],
-      ['faces', 4, 86, 25, 25.875],
+      ['faces', 4.125, 85.75, 25.0625, 25.875],
       ['top_mold', 90, 3, 25.375, 26.125],
       ['crown', 91.5, 4.5, 26.125, 28.875],
     ]);
     expect(sideOf('G1 Euro kitchen', 0, 'b822e8ac')).toEqual([
       ['toe_kick', 0, 4, 0, 21],
       ['box', 4, 30.5, 0, 24],
-      ['faces', 4, 30.5, 24, 24.875],
+      ['faces', 4.125, 30.125, 24.0625, 24.875],
       ['countertop', 34.5, 1.5, 0, 25.625],
     ]);
     // An upper has no toe kick.
@@ -50,7 +50,7 @@ describe('SPEC-42.2 a run seen from its side', () => {
     expect(sideOf('G6 Stacked runs', 1, '01a2a0e1')).toEqual([
       ['toe_kick', 0, 4, 8, 29],
       ['box', 4, 30.5, 8, 32],
-      ['faces', 4, 30.5, 32, 32.875],
+      ['faces', 4.125, 30.25, 32.0625, 32.875],
       ['countertop', 34.5, 1.5, 8, 33.625],
     ]);
     expect(sideOf('G5 Recess room', 1, 'e9abb5dc')[1]).toEqual(['box', 4, 30.5, -24, -3]);

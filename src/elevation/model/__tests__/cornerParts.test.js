@@ -46,7 +46,7 @@ describe('end-on returns (DM6)', () => {
     const part = (piece) => shape.parts.find(({ id }) => id.endsWith(`:${piece}`));
     expect(shape.kind).toBe('return');
     expect(part('box')).toMatchObject({ kind: 'profile', x: 0, width: 24, front: 74.0625 });
-    expect(part('faces')).toMatchObject({ kind: 'profile', x: 24, width: 0.875, front: 74.0625 });
+    expect(part('faces')).toMatchObject({ kind: 'profile', x: 24.0625, width: 0.8125, front: 74.0625 });
     expect(shape.parts.some(({ kind }) => kind === 'section')).toBe(false);
     expect(part('end_panel')).toMatchObject({ kind: 'end_panel', x: 0, width: 24.875, front: 74.0625 });
     expect(part('end_panel').opaque).not.toBe(false);
@@ -121,12 +121,12 @@ describe('SPEC-42.2 corner returns', () => {
     expect(shapes[0].parts.map(row)).toEqual([
       ['toe_kick', 'toe_kick', 0, 0, 21, 4, 24.875, 138, false],
       ['box', 'section', 0, 4, 24, 30.5, 24.875, 138, true],
-      ['faces', 'section', 24, 4, 0.875, 30.5, 24.875, 138, true],
+      ['faces', 'section', 24.0625, 4.125, 0.8125, 30.125, 24.875, 138, true],
       ['countertop', 'countertop', 0, 34.5, 25.625, 1.5, 24.875, 138, false],
     ]);
     expect(shapes[1].parts.map(row)).toEqual([
       ['box', 'section', 0, 54, 12, 36, 12.0625, 59.5, true],
-      ['faces', 'section', 12, 54, 0.875, 36, 12.0625, 59.5, true],
+      ['faces', 'section', 12.0625, 53.875, 0.8125, 36, 12.0625, 59.5, true],
       ['top_mold', 'top_mold', 12.375, 90, 0.75, 3, 12.0625, 59.5, false],
       ['crown', 'crown', 13.125, 91.5, 2.75, 4.5, 12.0625, 59.5, false],
     ]);
@@ -147,7 +147,7 @@ describe('SPEC-42.2 corner returns', () => {
     expect(partsOf(room('G3 Bath alcove'), 0).map(row)).toEqual([
       ['toe_kick', 'toe_kick', 12, 0, 18, 4, 0, 72, false],
       ['box', 'section', 9, 4, 21, 30.5, 0, 72, true],
-      ['faces', 'section', 8.125, 4, 0.875, 30.5, 0, 72, true],
+      ['faces', 'section', 8.125, 4.125, 0.8125, 30.125, 0, 72, true],
       ['countertop', 'countertop', 7.375, 34.5, 22.625, 1.5, 0, 72, false],
       ['box', 'section', 6, 36, 24, 42, 0, 72, true],
       ['top_mold', 'top_mold', 5.75, 78, 0.75, 3, 0, 72, false],
@@ -166,7 +166,7 @@ describe('SPEC-42.2 corner returns', () => {
     expect(shapes[0].parts.map(row)).toEqual([
       ['toe_kick', 'toe_kick', 76.5, 0, 18, 4, 0, 24, false],
       ['box', 'section', 76.5, 4, 21, 30.5, 0, 24, true],
-      ['faces', 'section', 97.5, 4, 0.875, 30.5, 0, 24, true],
+      ['faces', 'section', 97.5625, 4.125, 0.8125, 30.125, 0, 24, true],
       ['countertop', 'countertop', 76.5, 34.5, 22.625, 1.5, 0, 24, false],
     ]);
   });

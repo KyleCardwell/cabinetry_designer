@@ -1137,9 +1137,9 @@
           "id": "right:4afd9749-bbe8-4848-8a67-a1d063bdfce8:4a087225-0a3c-4de0-9bdf-6c86d935aa25:faces",
           "kind": "section",
           "runId": "4a087225-0a3c-4de0-9bdf-6c86d935aa25",
-          "width": 0.875,
+          "width": 0.8125,
           "x": 155.125,
-          "z": 54
+          "z": 53.875
         },
         {
           "back": 12.875,
@@ -1240,13 +1240,13 @@
           "back": 24.875,
           "coversBoxEdges": false,
           "front": 120,
-          "height": 30.5,
+          "height": 30.125,
           "id": "right:4afd9749-bbe8-4848-8a67-a1d063bdfce8:4b64d096-54b1-49d9-88e9-39c84bc14bb4:faces",
           "kind": "section",
           "runId": "4b64d096-54b1-49d9-88e9-39c84bc14bb4",
-          "width": 0.875,
+          "width": 0.8125,
           "x": 143.125,
-          "z": 4
+          "z": 4.125
         },
         {
           "back": 24.875,
@@ -2499,13 +2499,13 @@
           "back": 24.875,
           "coversBoxEdges": false,
           "front": 138,
-          "height": 30.5,
+          "height": 30.125,
           "id": "left:cb33d774-f31e-41c1-bbe4-198cbf981619:b822e8ac-1a44-47ca-acec-ecb93caf7b8a:faces",
           "kind": "section",
           "runId": "b822e8ac-1a44-47ca-acec-ecb93caf7b8a",
-          "width": 0.875,
-          "x": 24,
-          "z": 4
+          "width": 0.8125,
+          "x": 24.0625,
+          "z": 4.125
         },
         {
           "back": 24.875,
@@ -2540,9 +2540,9 @@
           "id": "left:cb33d774-f31e-41c1-bbe4-198cbf981619:434f1164-3b6b-4a97-89e7-1c6438c4d95a:faces",
           "kind": "section",
           "runId": "434f1164-3b6b-4a97-89e7-1c6438c4d95a",
-          "width": 0.875,
-          "x": 12,
-          "z": 54
+          "width": 0.8125,
+          "x": 12.0625,
+          "z": 53.875
         },
         {
           "back": 12.0625,
