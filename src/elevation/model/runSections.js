@@ -7,6 +7,7 @@ import { bandDepths } from './bandDepths.js';
 import { runBaseProfile as runBase } from './furnitureBase.js';
 import { isCountertop, runMoldings, runTop } from './tops.js';
 import { topOverhangs } from './topOverhang.js';
+import { cabinetReveals, resolveStyle, runTFiller } from './styles.js';
 
 const EPSILON = 1e-6;
 
@@ -54,7 +55,7 @@ export function runSections(room, wall, run, settings) {
       { from: faces, overhang: base.proud });
   }
   add('box', run.z, run.height, back, boxFront);
-  add('faces', run.z, run.height, boxFront, faces);
+  addFaces(room, run, settings, add, boxFront, faces);
   if (isCountertop(top.kind)) {
     const overhangs = topOverhangs(room, wall, run, settings);
     const core = faces + overhangs.front;
@@ -83,3 +84,24 @@ export function runSections(room, wall, run, settings) {
   return pieces;
 }
 
+
+/**
+ * RS1: the faces as they really stand off the box. A face frame hangs its drop below the box; Euro doors
+ * follow the run's edge reveals (1/8" below an upper, down over covered parts below the run, under a
+ * stone or wood top) and stand off the box by the bumper. T runs keep the whole strip to the T's face.
+ */
+function addFaces(room, run, settings, add, boxFront, faces) {
+  const boxTop = run.z + run.height;
+  if (run._frame) {
+    const drop = run._frame.drop ?? 0;
+    add('faces', run.z - drop, run.height + drop, boxFront, faces);
+    return;
+  }
+  const { values } = cabinetReveals({
+    style: resolveStyle(settings, room, run), cabinetTypeId: run.cabinetTypeId, run, settings,
+  });
+  const bottom = run.z + (values.bottom ?? 0);
+  const top = boxTop - (values.top ?? 0);
+  const from = runTFiller(run) ? boxFront : boxFront + (settings.bumperThickness ?? 0);
+  add('faces', bottom, top - bottom, from, faces);
+}

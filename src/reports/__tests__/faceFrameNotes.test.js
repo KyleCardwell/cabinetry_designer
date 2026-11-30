@@ -112,3 +112,23 @@ describe('box style notes (FX14)', () => {
       .not.toContain('INSET FACE FRAME BOX');
   });
 });
+
+describe('banded bottom (RS2.1)', () => {
+  const entryFor = (doors) => {
+    const built = syncRoom(room({ walls: [wall({ runs: [run({
+      width: 30, autoCount: false, style: { cabinetStyleId: 14 },
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, depth: 12,
+      bottom: [{ id: 'trough', kind: 'light_trough', height: 1.5, doors }],
+      items: [auto('cab')],
+    })] })] }), DEFAULT_SETTINGS);
+    return shippingList(built, DEFAULT_SETTINGS).rows.find(({ key }) => key === 'cab');
+  };
+
+  it('notes a face frame upper whose rail hangs wholly below the box', () => {
+    expect(entryFor('flush').notes).toContain('banded bottom');
+  });
+
+  it('leaves it off when the rail laps the box (2 1/4" rail)', () => {
+    expect(entryFor('cover').notes).not.toContain('banded bottom');
+  });
+});

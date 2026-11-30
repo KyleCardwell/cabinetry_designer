@@ -190,9 +190,10 @@ describe('DM8 step b end-view panel payload', () => {
 // GC5: part number placement
 // GC5.1: plan mark placement
 // GC5.2: smaller plan elevation markers
+// RS1: return section faces at their true extents (door/frame drop, top reveal, bumper gap)
 const preHP5PayloadHashes = {
-  'G1 Euro kitchen': 'b9ad84ac2b063e2bbe1a8032bd5ff5216acdedbb135f84d84a3939f2ab663cf6',
-  'G2 Face frame kitchen': '4a0fe077a0de261b7aae418da976ec89565918e5066b9409df2da3764538859a',
+  'G1 Euro kitchen': '24715cc0580c79f39fabbc9c62a6054c17106e1f6e6f609a95d852db7510a5f0',
+  'G2 Face frame kitchen': 'bc6ff8da378568f514690b4a5ab6e9d007bbdd7788d673d95271653c11b0f6e2',
   'G3 Bath alcove': 'ca847f434b3fded3c5cec4449e2df66b705e5db3970689d0a67b0bf920e9a6b8',
   'G4 T-filler run': 'a9776abec71021ef26580fac45daa611e13b33ae514ba6ff10820772636030ab',
   'G5 Recess room': '6d7c0208f890eb9124d7e80ed501a59f4a57cd75a712a4ea61415e760656388a',

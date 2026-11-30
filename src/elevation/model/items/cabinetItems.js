@@ -1,5 +1,6 @@
 import { accessoryText } from '../accessories.js';
 import { boxConstruction } from '../boxConstruction.js';
+import { frameBottomParts } from '../bottoms.js';
 import { CABINET_TYPE_IDS } from '../constants.js';
 import { cornerEnd } from '../cornerEnd.js';
 import { sheetThickness } from '../doorStyles.js';
@@ -77,6 +78,10 @@ function cabinetNotes(part, context, { room, settings }) {
   const corner = layout?.corner ? cornerReportNotes(room, wall, run, layout, settings,
     scene.cornerFrames.find(({ columnId }) => columnId === part.key)) : null;
   const deckRise = deckZ(layout, settings);
+  // RS2.1: a face frame upper whose 1 1/2" rail sits wholly below the box (parts behind it, doors flush)
+  // leaves the deck's front edge showing at a 0" reveal, so it's edge banded (Kyle 2026-11-30).
+  const bandedBottom = Boolean(run._frame) && frameBottomParts(run).doors === 'flush'
+    && Math.abs(part.z - run.z) <= EPSILON && box.bottom !== 'none';
   const faces = layout?.faces ?? [];
   const roomSlideId = resolveSlide(settings).id;
   const drawerData = context.drawerData();
@@ -151,6 +156,7 @@ function cabinetNotes(part, context, { room, settings }) {
     2.5: [
       bottomScribe > 0 ? `${formatInch(bottomScribe)} bottom scribe included` : null,
       box.bottom === 'none' ? 'no deck' : null,
+      bandedBottom ? 'banded bottom' : null,
       box.bottom === 'spreaders' ? 'bottom spreaders' : null,
       { inset: '3/4" inset back', applied: '1/4" applied back', none: 'no back' }[box.back],
       box.left === false ? 'no left side' : null,
