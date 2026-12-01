@@ -50,9 +50,10 @@ function pageHeader(style, design, settings, warnings) {
     wood: style.material || null,
     vendor: design.vendor?.toUpperCase() || null,
     thickness: formatInch(style.thickness),
-    edgeProfile: profileName(style.profiles.outside, 'SQUARE', 'outside'),
-    insideProfile: fivePiece ? profileName(style.profiles.inside, 'SQUARE', 'inside') : null,
-    panelProfile: fivePiece ? profileName(style.profiles.panel, style.panel.type.toUpperCase(), 'panel') : null,
+    edgeProfile: profileName(style.profiles.outside, design.profileNames.outside.toUpperCase(), 'outside'),
+    insideProfile: fivePiece ? profileName(style.profiles.inside, design.profileNames.inside.toUpperCase(), 'inside') : null,
+    panelProfile: fivePiece ? profileName(style.profiles.panel,
+      style.panel.type === 'flat' ? design.profileNames.flatPanel.toUpperCase() : 'RAISED', 'panel') : null,
     appliedMoldings: (style.appliedMoldings ?? []).map(({ profileId }) => profileName(profileId, null, 'applied'))
       .filter(Boolean).join(', ') || null,
     notes: [styleNotes(style, design), settings.report?.doorFormNote].filter(Boolean).join(' - ') || null,

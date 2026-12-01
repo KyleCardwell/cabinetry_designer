@@ -26,7 +26,7 @@
 import { findEffect } from './accessoryEffects.js';
 import { isAccessoryList, withAccessoryDefaults } from './accessories.js';
 import { DEFAULT_PREFS } from './constants.js';
-import { SEEDED_DESIGN_IDS, isDoorDesignList } from './doorDesigns.js';
+import { SEEDED_DESIGN_IDS, isDoorDesignList, migrateDoorDesign } from './doorDesigns.js';
 import { findDoorDesign } from './doorStyles.js';
 import { isSectionProfileList } from './sectionProfiles.js';
 import { isShapeList } from './libraryShapes.js';
@@ -171,7 +171,7 @@ export function isSettingsSnapshot(snapshot) {
   return isPlainObject(snapshot)
     && snapshot.format === SNAPSHOT_FORMAT
     && isPlainObject(snapshot.settings)
-    && isDoorDesignList(snapshot.doorDesigns)
+    && Array.isArray(snapshot.doorDesigns) && isDoorDesignList(snapshot.doorDesigns.map(migrateDoorDesign))
     && isSectionProfileList(snapshot.sectionProfiles)
     && (snapshot.pulls === undefined || (Array.isArray(snapshot.pulls) && isPullList(snapshot.pulls.map(withPricingDefaults))))
     && (snapshot.slides === undefined || (Array.isArray(snapshot.slides)
@@ -195,7 +195,7 @@ export function settingsFromSnapshot(snapshot) {
   }
   const settings = structuredClone(snapshot.settings);
   for (const key of Object.keys(DEFAULT_PREFS)) delete settings[key];
-  settings.doorDesigns = structuredClone(snapshot.doorDesigns);
+  settings.doorDesigns = structuredClone(snapshot.doorDesigns.map(migrateDoorDesign));
   settings.sectionProfiles = structuredClone(snapshot.sectionProfiles);
   settings.pulls = structuredClone((snapshot.pulls ?? BUILT_IN_PULLS).map(withPricingDefaults));
   settings.slides = structuredClone((snapshot.slides ?? BUILT_IN_SLIDES).map((slide) => withPricingDefaults(withSlideDefaults(slide))));

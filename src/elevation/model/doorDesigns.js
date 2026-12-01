@@ -6,9 +6,18 @@ export const DESIGN_SLOTS = {
 };
 export const SEEDED_DESIGN_IDS = ['five-piece-square', 'slab', 'slab-mdf'];
 
+export const DEFAULT_PROFILE_NAMES = {
+  five_piece: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
+  slab: { outside: 'Square' },
+};
+
+export function profileNamesFor(construction) {
+  return { ...DEFAULT_PROFILE_NAMES[construction] };
+}
+
 const DESIGN_FIELDS = [
   'id', 'code', 'vendor', 'description', 'construction', 'slabCore', 'panelJoint',
-  'topRail', 'bottomRail', 'slots', 'defaults',
+  'topRail', 'bottomRail', 'slots', 'defaults', 'profileNames',
 ];
 
 function isPlainObject(value) {
@@ -28,6 +37,12 @@ const isNonEmptyString = (value) => typeof value === 'string' && value.length > 
 const isTrimmedString = (value) => isNonEmptyString(value) && value === value.trim();
 const isRail = (value) => hasKeys(value, ['shape']) && RAIL_SHAPES.includes(value.shape);
 
+function isProfileNames(names, construction) {
+  const keys = Object.keys(DEFAULT_PROFILE_NAMES[construction]);
+  return hasKeys(names, keys)
+    && keys.every((key) => isTrimmedString(names[key]) && names[key].length <= 40);
+}
+
 export function isDoorDesign(design) {
   return hasKeys(design, DESIGN_FIELDS)
     && isNonEmptyString(design.id)
@@ -35,6 +50,7 @@ export function isDoorDesign(design) {
     && (design.vendor === null || isTrimmedString(design.vendor))
     && typeof design.description === 'string'
     && DOOR_CONSTRUCTIONS.includes(design.construction)
+    && isProfileNames(design.profileNames, design.construction)
     && (design.construction === 'slab'
       ? SLAB_CORES.includes(design.slabCore) && design.panelJoint === null
       : design.slabCore === null && PANEL_JOINTS.includes(design.panelJoint))
@@ -83,6 +99,8 @@ export function migrateDoorDesign(design) {
       : design.construction === 'slab_applied' ? 'mdf' : design.slabCore ?? 'hardwood',
     panelJoint: construction === 'slab' ? null : design.panelJoint ?? 'curved',
     defaults: design.defaults === undefined ? structuredClone(seed?.defaults ?? {}) : design.defaults,
+    profileNames: isProfileNames(design.profileNames, construction)
+      ? design.profileNames : profileNamesFor(construction),
   };
   if (id === 'slab-mdf') {
     if (design.code === 'Slab AM') changes.code = seed.code;

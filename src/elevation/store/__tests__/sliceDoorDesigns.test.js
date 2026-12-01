@@ -20,6 +20,7 @@ const ARCHED = {
   topRail: { shape: 'arch' },
   bottomRail: { shape: 'flat' },
   slots: [],
+  profileNames: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
 };
 
 /** A base run with one cabinet; `doorStyleId` is the room's pick (it may name a style added later). */
@@ -42,7 +43,9 @@ describe('SPEC-46.3 editing the team library', () => {
     const state = apply(base(), addDoorDesign({ id: 'd-1' }));
     const saved = apply(state, updateDoorDesign({ designId: 'd-1', design: ARCHED }));
     expect(saved.settings.doorDesigns[3]).toEqual({ ...ARCHED, id: 'd-1', slots: ['outside', 'inside', 'panel', 'applied'] });
-    const applied = apply(saved, updateDoorDesign({ designId: 'd-1', design: { ...ARCHED, construction: 'slab', slabCore: 'mdf', panelJoint: null } }));
+    const applied = apply(saved, updateDoorDesign({ designId: 'd-1', design: {
+      ...ARCHED, construction: 'slab', slabCore: 'mdf', panelJoint: null, profileNames: { outside: 'Square' },
+    } }));
     expect(applied.settings.doorDesigns[3].slots).toEqual(['outside', 'applied']);
     const renamed = apply(state, updateDoorDesign({ designId: 'slab', design: { ...DOOR_DESIGNS[1], code: 'SL', vendor: 'Shop' } }));
     expect(renamed.settings.doorDesigns[1]).toEqual({ ...DOOR_DESIGNS[1], code: 'SL', vendor: 'Shop' });

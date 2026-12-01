@@ -10,5 +10,6 @@ export const MICRO_SHAKER = {
   topRail: { shape: 'flat' },
   bottomRail: { shape: 'flat' },
   slots: ['outside', 'inside', 'panel', 'applied'],
+  profileNames: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
   defaults: { thickness: 0.8125, stileWidth: 1.5, panelThickness: 0.625, slabBelow: 3.9375 },
 };

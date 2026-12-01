@@ -22,6 +22,7 @@ export const DOOR_DESIGNS = [
     topRail: { shape: 'flat' },
     bottomRail: { shape: 'flat' },
     slots: ['outside', 'inside', 'panel', 'applied'],
+    profileNames: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
     defaults: { thickness: 0.8125, stileWidth: 3, panelThickness: 0.5, slabBelow: 4.8125 },
   },
   {
@@ -35,6 +36,7 @@ export const DOOR_DESIGNS = [
     topRail: { shape: 'flat' },
     bottomRail: { shape: 'flat' },
     slots: ['outside', 'applied'],
+    profileNames: { outside: 'Square' },
     defaults: { thickness: 0.8125 },
   },
   {
@@ -48,6 +50,7 @@ export const DOOR_DESIGNS = [
     topRail: { shape: 'flat' },
     bottomRail: { shape: 'flat' },
     slots: ['outside', 'applied'],
+    profileNames: { outside: 'Square' },
     defaults: { thickness: 0.75 },
   },
 ];

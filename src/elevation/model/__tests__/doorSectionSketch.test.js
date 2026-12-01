@@ -6,16 +6,23 @@ import { DEFAULT_DOOR_STYLE, findDoorDesign } from '../doorStyles.js';
 const { profiles } = JSON.parse(readFileSync(new URL('./fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
 const molding = profiles.find(({ id }) => id === 'am1');
 const outside = profiles.find(({ id }) => id === 'out38');
+const namedDesign = { ...findDoorDesign(DEFAULT_DOOR_STYLE.designId),
+  profileNames: { outside: 'Square - E1', inside: 'Square', flatPanel: 'Flat - P2' },
+};
 
 it.each([
   {
     behaviour: 'sketches a full five-piece section with thicknesses and stile width',
-    style: DEFAULT_DOOR_STYLE, bodyCount: 2,
+    style: DEFAULT_DOOR_STYLE, design: namedDesign, bodyCount: 2,
     expected: { cuts: [], applied: [], openX: 6, dims: [
       { side: 'left', start: -0.8125, end: 0, text: '13/16"' },
       { side: 'right', start: -0.8125, end: -0.3125, text: '1/2"' },
       { side: 'bottom', start: 0, end: 3, text: '3"' },
-    ], labels: [] },
+    ], labels: [
+      { text: 'SQUARE - E1', x0: 0, x1: 0, top: 0 },
+      { text: 'SQUARE', x0: 3, x1: 3, top: 0 },
+      { text: 'FLAT - P2', x0: 3, x1: 6, top: -0.3125 },
+    ] },
   },
   {
     behaviour: 'sketches a slab with its overall thickness',
@@ -23,21 +30,26 @@ it.each([
     expected: {
       body: [{ closed: true, points: [[0, 0, 0], [3, 0, 0], [3, -0.75, 0], [0, -0.75, 0]] }],
       cuts: [], applied: [], openX: 3,
-      dims: [{ side: 'left', start: -0.75, end: 0, text: '3/4"' }], labels: [],
+      dims: [{ side: 'left', start: -0.75, end: 0, text: '3/4"' }],
+      labels: [{ text: 'SQUARE', x0: 0, x1: 0, top: 0 }],
     },
   },
   {
     behaviour: 'labels the outside profile at its placed bounds and sends closed cuts',
     style: { ...DEFAULT_DOOR_STYLE, profiles: { outside: 'out38', inside: null, panel: null } },
-    sectionProfiles: [outside], bodyCount: 2, hasCuts: true,
-    expected: { labels: [{ text: outside.name.toUpperCase(), x0: 0, x1: 0.375, top: 0 }] },
+    design: namedDesign, sectionProfiles: [outside], bodyCount: 2, hasCuts: true,
+    expected: { labels: [
+      { text: outside.name.toUpperCase(), x0: 0, x1: 0.375, top: 0 },
+      { text: 'SQUARE', x0: 3, x1: 3, top: 0 },
+      { text: 'FLAT - P2', x0: 3, x1: 6, top: -0.3125 },
+    ] },
   },
   {
     behaviour: 'omits a section when the door is too thin',
     style: { ...DEFAULT_DOOR_STYLE, thickness: 0.25 }, expected: null,
   },
-])('$behaviour (SL4.3)', ({ style, sectionProfiles = [], bodyCount, hasCuts, expected }) => {
-  const sketch = doorSectionSketch(style, findDoorDesign(style.designId), sectionProfiles);
+])('$behaviour (SL4.4)', ({ style, design = findDoorDesign(style.designId), sectionProfiles = [], bodyCount, hasCuts, expected }) => {
+  const sketch = doorSectionSketch(style, design, sectionProfiles);
   if (expected === null) {
     expect(sketch).toBeNull();
     return;

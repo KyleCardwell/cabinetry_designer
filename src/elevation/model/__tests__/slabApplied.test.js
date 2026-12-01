@@ -26,6 +26,7 @@ describe('SPEC-46.1 slab with applied molding (P17)', () => {
       topRail: { shape: 'flat' },
       bottomRail: { shape: 'flat' },
       slots: ['outside', 'applied'],
+      profileNames: { outside: 'Square' },
     });
     expect(SLAB.slots).toEqual(['outside', 'applied']);
     expect(findDoorDesign('slab-mdf', DOOR_DESIGNS)).toBe(SLAB_AM);

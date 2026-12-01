@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../constants.js';
-import { DESIGN_SLOTS, SEEDED_DESIGN_IDS, isDoorDesign, isDoorDesignList } from '../doorDesigns.js';
+import { DESIGN_SLOTS, SEEDED_DESIGN_IDS, isDoorDesign, isDoorDesignList, migrateDoorDesign } from '../doorDesigns.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS, teamDoorStyle } from '../doorStyles.js';
 
 const ARCHED = {
@@ -15,6 +15,7 @@ const ARCHED = {
   topRail: { shape: 'arch' },
   bottomRail: { shape: 'flat' },
   slots: ['outside', 'inside', 'panel', 'applied'],
+  profileNames: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
 };
 const withDesign = (id, patch) => DOOR_DESIGNS.map((design) => (design.id === id ? { ...design, ...patch } : design));
 
@@ -42,7 +43,7 @@ describe('SPEC-46.3 the team\'s door designs and default door style live in sett
     expect([
       isDoorDesign(ARCHED),
       isDoorDesign({ ...ARCHED, vendor: null, description: '' }),
-      isDoorDesign({ ...ARCHED, construction: 'slab', slabCore: 'mdf', panelJoint: null, slots: ['outside', 'applied'] }),
+      isDoorDesign({ ...ARCHED, construction: 'slab', slabCore: 'mdf', panelJoint: null, slots: ['outside', 'applied'], profileNames: { outside: 'Square' } }),
       isDoorDesign({ ...ARCHED, code: '' }),
       isDoorDesign({ ...ARCHED, code: ' 114' }),
       isDoorDesign({ ...ARCHED, vendor: '' }),
@@ -85,10 +86,33 @@ describe('Step 527 door design migration and shape', () => {
       { ...DOOR_DESIGNS[1], panelJoint: 'curved' },
       { ...ARCHED, panelJoint: null },
       { ...ARCHED, panelJoint: 'other' },
+      ...[undefined, null, { outside: 'Square', inside: 'Square' },
+        { ...ARCHED.profileNames, outside: '' }, { ...ARCHED.profileNames, inside: ' Square' },
+        { ...ARCHED.profileNames, flatPanel: 'Flat ' }, { ...ARCHED.profileNames, outside: 'x'.repeat(41) },
+        { ...ARCHED.profileNames, outside: 1 }, { ...ARCHED.profileNames, extra: 'name' }]
+        .map((profileNames) => ({ ...ARCHED, profileNames })),
+      { ...DOOR_DESIGNS[1], profileNames: { outside: 'Square', inside: 'Square' } },
       ...[{ foo: 1 }, { thickness: 0 }, { thickness: -1 }, { thickness: Infinity }, { thickness: NaN }, { thickness: '1' }, null, []]
         .map((defaults) => ({ ...ARCHED, defaults })),
     ]) expect(isDoorDesign(design)).toBe(false);
     expect(isDoorDesign({ ...ARCHED, panelJoint: 'square', defaults: { thickness: 1, stileWidth: 2, panelThickness: 0.5, slabBelow: 4 } })).toBe(true);
     expect(isDoorDesignList(withDesign('slab', { slabCore: 'mdf' }))).toBe(false);
   });
+});
+
+it.each([
+  { construction: 'five_piece', seed: DOOR_DESIGNS[0],
+    expected: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' } },
+  { construction: 'slab', seed: DOOR_DESIGNS[1], expected: { outside: 'Square' } },
+])('fills missing or invalid profile names for $construction designs (SL4.4)', ({ seed, expected }) => {
+  const saved = structuredClone(seed);
+  delete saved.profileNames;
+  for (const design of [saved, { ...saved, profileNames: { outside: '' } }]) {
+    const migrated = migrateDoorDesign(design);
+    expect(migrated.profileNames).toEqual(expected);
+    expect(isDoorDesign(migrated)).toBe(true);
+  }
+  const named = { ...saved, profileNames: { ...expected, outside: 'x'.repeat(40) } };
+  expect(isDoorDesign(named)).toBe(true);
+  expect(migrateDoorDesign(named)).toBe(named);
 });
