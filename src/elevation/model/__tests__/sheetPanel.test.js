@@ -92,7 +92,8 @@ describe('room sheet thickness (EP1)', () => {
       ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
       anchors: { left: false, right: { to: 'joint', jointId: 'j1' } },
     });
-    expect(runEndThickness(room, null, joined, settings).right).toBe(0.6875);
+    const neighbour = { ...joined, id: 'neighbour', anchors: { left: { to: 'joint', jointId: 'j1' }, right: false } };
+    expect(runEndThickness(room, { runs: [joined, neighbour] }, joined, settings).right).toBe(0.6875);
   });
 
   it('labels the sheet choice and inherited sheet default at a panel cell', () => {

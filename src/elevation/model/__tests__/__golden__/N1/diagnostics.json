@@ -15,18 +15,7 @@
   },
   "64def3b8-625b-4db9-a040-f11e407a36bd": {
     "errors": [],
-    "warnings": [
-      {
-        "code": "widths-not-rounded",
-        "message": "Auto cabinet widths are not multiples of 0.5 inches.",
-        "pieceId": "8153f75d-cec6-4810-8399-b87b67672212"
-      },
-      {
-        "code": "widths-not-rounded",
-        "message": "Auto cabinet widths are not multiples of 0.5 inches.",
-        "pieceId": "9c55a7f8-ec7e-4ab7-89b7-c8dca90554a2"
-      }
-    ]
+    "warnings": []
   },
   "797570c3-51df-4e5e-8918-b23f16e5bc86": {
     "errors": [],
@@ -38,7 +27,18 @@
   },
   "b08bce23-683d-4603-b4d6-1a2ef05548f0": {
     "errors": [],
-    "warnings": []
+    "warnings": [
+      {
+        "code": "widths-not-rounded",
+        "message": "Auto cabinet widths are not multiples of 0.5 inches.",
+        "pieceId": "d70e9740-bc18-402f-8e62-1faa8cf3c5f3"
+      },
+      {
+        "code": "widths-not-rounded",
+        "message": "Auto cabinet widths are not multiples of 0.5 inches.",
+        "pieceId": "07c4db13-e28b-4e6e-a716-c5e66eaf9116"
+      }
+    ]
   },
   "b8ef9fc0-298f-4d36-a109-8a0f8f0d5cb0": {
     "errors": [],

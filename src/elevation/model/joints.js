@@ -142,6 +142,28 @@ function endIsCovered(wall, run, side, { deeper = false } = {}) {
   return false;
 }
 
+/**
+ * Whether a joined or following end butts another run at an overlapping height: an opposite-side member of the
+ * same joint on the same line, or the followed run's facing edge with no offset. A joint that only lines runs up
+ * leaves their ends exposed.
+ */
+export function endMeetsRun(wall, run, side) {
+  const anchor = run.anchors?.[side];
+  const opposite = side === 'left' ? 'right' : 'left';
+  const overlaps = (other) => Math.min(run.z + run.height, other.z + other.height)
+    - Math.max(run.z, other.z) > JOINT_EPSILON;
+  if (isFollowAnchor(anchor)) {
+    const leader = (wall?.runs ?? []).find((candidate) => candidate.id === anchor.runId);
+    return Boolean(leader) && anchor.side === opposite && !anchor.offset && overlaps(leader);
+  }
+  if (!isJointAnchor(anchor)) return false;
+  return (wall?.runs ?? []).some((candidate) => {
+    const other = candidate.anchors?.[opposite];
+    return candidate.id !== run.id && isJointAnchor(other) && other.jointId === anchor.jointId
+      && Math.abs((anchor.offset ?? 0) + (other.offset ?? 0)) <= JOINT_EPSILON && overlaps(candidate);
+  });
+}
+
 /** Return automatic end types for every run side anchored to a joint or following a run. */
 export function jointEndTypes(wall) {
   return new Map((wall.runs ?? []).flatMap((run) => {

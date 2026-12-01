@@ -8,7 +8,8 @@ import { elevationParts } from '../elevationParts.js';
 import { layoutRun } from '../faceLayouts.js';
 import { pickOptions } from '../doorStyleEdits.js';
 import { runScene } from '../runScene.js';
-import { endPanelSheet, isJoinedEnd, runEndThickness } from '../panelThickness.js';
+import { endMeetsRun } from '../joints.js';
+import { endPanelSheet, runEndThickness } from '../panelThickness.js';
 import { syncRoom } from '../room.js';
 import { wallEndPanels } from '../wallEndPanels.js';
 import { normalizeElevationDocument, toElevationDocument } from '../../store/persistence.js';
@@ -81,10 +82,30 @@ describe('SPEC-46.1.1 end panels at their style\'s thickness', () => {
   it('uses team doors for a free end and sheet for a joined end (G1 tall)', () => {
     const room = syncRoom(stored('G1 Euro kitchen'), settings);
     const tall = runOf(room, G1_TALL);
-    expect([isJoinedEnd(tall, 'left'), isJoinedEnd(tall, 'right'), tall._endThickness]).toEqual([false, true, { right: 0.75 }]);
+    const tallWall = wallOf(room, G1_TALL);
+    expect([endMeetsRun(tallWall, tall, 'left'), endMeetsRun(tallWall, tall, 'right'), tall._endThickness]).toEqual([false, true, { right: 0.75 }]);
     expect(pieces(room, G1_TALL)).toEqual([
       [`${G1_TALL}:left`, 0, 0.8125], [G1_CAB, 0.8125, 28.4375], [`${G1_TALL}:right`, 29.25, 0.75],
     ]);
+  });
+
+  it('follows the doors at a joint that only lines runs up, and uses sheet where a run butts it (EP2)', () => {
+    const base = buildRun({ id: 'base', x: 10, width: 30, z: 4, height: 30.5,
+      anchors: { left: { to: 'joint', jointId: 'j', offset: 0 }, right: true },
+      ends: { left: { type: 'end_panel', auto: true }, right: { type: 'none' } } });
+    const upper = buildRun({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 10, width: 30, z: 54,
+      height: 36, depth: 12, anchors: { left: { to: 'joint', jointId: 'j', offset: 0 }, right: true },
+      ends: { left: { type: 'end_panel', auto: true }, right: { type: 'none' } } });
+    const butt = buildRun({ id: 'butt', x: 0, width: 10, z: 4, height: 30.5,
+      anchors: { left: true, right: { to: 'joint', jointId: 'j', offset: 0 } } });
+    const thicknesses = (runs) => {
+      const room = syncRoom(buildRoom({ doorStyles: [T], doorStyleId: T.id, walls: [buildWall({
+        id: 'w', x1: 0, y1: 0, x2: 120, y2: 0, joints: [{ id: 'j', x: 10, wallSide: 'front' }], runs })] }), settings);
+      const wall = room.walls[0];
+      return ['base', 'upper'].map((id) => runEndThickness(room, wall, wall.runs.find((r) => r.id === id), settings).left);
+    };
+    expect(thicknesses([base, upper])).toEqual([1, 1]);
+    expect(thicknesses([butt, base, upper])).toEqual([0.75, 1]);
   });
 
   it('makes the free end panel the room\'s Panels style; the joined one stays sheet slab', () => {

@@ -228,7 +228,8 @@ describe('end panel detail on end views (DM8)', () => {
     const wall = resolveWall(synced, synced.walls[1]);
     const run = wall.runs[1];
     const joined = { ...run, anchors: { ...run.anchors, right: { to: 'follow', runId: 'other', side: 'left' } } };
-    expect(runEndPanelDetail(synced, wall, joined, 'right', settings, runScene(synced, wall, run, settings)))
+    const butted = { ...wall, runs: [...wall.runs, { ...run, id: 'other', x: run.x + run.width }] };
+    expect(runEndPanelDetail(synced, butted, joined, 'right', settings, runScene(synced, wall, run, settings)))
       .toBeNull();
   });
 });

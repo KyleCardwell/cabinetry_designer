@@ -286,7 +286,7 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 24.0625,
+      "width": 24,
       "x": 36,
       "z": 4
     },
@@ -301,8 +301,8 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 0.75,
-      "x": 60.0625,
+      "width": 0.8125,
+      "x": 60,
       "z": 4
     },
     {
@@ -316,7 +316,7 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 24.0625,
+      "width": 24,
       "x": 91.625,
       "z": 4
     },
@@ -346,8 +346,8 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 0.75,
-      "x": 115.6875,
+      "width": 0.8125,
+      "x": 115.625,
       "z": 4
     },
     {
@@ -361,7 +361,7 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 30,
+      "width": 29.9375,
       "x": 24,
       "z": 54
     },
@@ -376,8 +376,8 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 0.75,
-      "x": 54,
+      "width": 0.8125,
+      "x": 53.9375,
       "z": 53.875
     },
     {
@@ -391,7 +391,7 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 18,
+      "width": 17.9375,
       "x": 97.6875,
       "z": 54
     },
@@ -421,8 +421,8 @@
       "side": "front",
       "source": "piece",
       "wallId": "c78b87d8-ca2b-4010-9d2f-4c9b44b3f39a",
-      "width": 0.75,
-      "x": 115.6875,
+      "width": 0.8125,
+      "x": 115.625,
       "z": 54
     },
     {

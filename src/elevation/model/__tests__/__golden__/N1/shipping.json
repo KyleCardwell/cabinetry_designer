@@ -179,7 +179,7 @@
         "hl"
       ],
       "number": 16,
-      "size": "24 1/16 x 30 1/2 x 24"
+      "size": "24 x 30 1/2 x 24"
     },
     {
       "description": "Base End Panel",
@@ -190,7 +190,7 @@
         "3 1/2\" RS"
       ],
       "number": 17,
-      "size": "25 3/8 x 30 1/2 x 3/4"
+      "size": "25 3/8 x 30 1/2 x 13/16"
     },
     {
       "description": "Base 3 Drawers",
@@ -202,7 +202,7 @@
         "DF's (1 - 5 7/8\", 2 - 12\", 21\" drws)"
       ],
       "number": 18,
-      "size": "24 1/16 x 30 1/2 x 24"
+      "size": "24 x 30 1/2 x 24"
     },
     {
       "description": "Base End Panel",
@@ -216,12 +216,15 @@
       "size": "25 3/8 x 30 1/2 x 13/16"
     },
     {
-      "description": "Shop-built Base End Panel",
+      "description": "Base End Panel",
       "key": "64def3b8-625b-4db9-a040-f11e407a36bd:right",
       "kind": "end_panel",
-      "notes": [],
+      "notes": [
+        "do not sand edges",
+        "3 1/2\" RS"
+      ],
       "number": 20,
-      "size": "25 3/8 x 30 1/2 x 3/4"
+      "size": "25 3/8 x 30 1/2 x 13/16"
     },
     {
       "description": "Upper",
@@ -231,7 +234,7 @@
         "2 as"
       ],
       "number": 21,
-      "size": "30 x 36 x 12"
+      "size": "29 15/16 x 36 x 12"
     },
     {
       "description": "Upper End Panel",
@@ -242,7 +245,7 @@
         "3 1/2\" RS"
       ],
       "number": 22,
-      "size": "13 3/8 x 36 1/8 x 3/4"
+      "size": "13 3/8 x 36 1/8 x 13/16"
     },
     {
       "description": "Upper",
@@ -254,7 +257,7 @@
         "hr"
       ],
       "number": 23,
-      "size": "18 x 36 x 12"
+      "size": "17 15/16 x 36 x 12"
     },
     {
       "description": "Upper End Panel",
@@ -268,12 +271,15 @@
       "size": "13 3/8 x 36 1/8 x 13/16"
     },
     {
-      "description": "Shop-built Upper End Panel",
+      "description": "Upper End Panel",
       "key": "b08bce23-683d-4603-b4d6-1a2ef05548f0:right",
       "kind": "end_panel",
-      "notes": [],
+      "notes": [
+        "do not sand edges",
+        "3 1/2\" RS"
+      ],
       "number": 25,
-      "size": "13 3/8 x 36 x 3/4"
+      "size": "13 3/8 x 36 x 13/16"
     },
     {
       "description": "Tall Filler",
