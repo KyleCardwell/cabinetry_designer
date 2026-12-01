@@ -10,6 +10,7 @@ import { elevationDimensions } from './elevationDimensions.js';
 import { elevationMarks } from './elevationMarks.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
+import { doorSectionSketch } from './doorSectionSketch.js';
 import { elevationSwingMarks } from './swingMarks.js';
 import { elevationPulls } from './pullLayouts.js';
 import { elevationPartNumbers } from './elevationPartNumbers.js';
@@ -25,7 +26,7 @@ import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
 import { cornerLegPayload } from './cornerLegPayload.js';
 import { paperSize, plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
-import { teamDoorStyle } from './doorStyles.js';
+import { teamDoorStyle, findDoorDesign, DOOR_DESIGNS } from './doorStyles.js';
 import { boxMaterialNote } from './items/cabinetItems.js';
 import { doorLines } from './items/doorLines.js';
 import { drawerBoxLines } from './items/drawerBoxLines.js';
@@ -44,9 +45,12 @@ export function sheetSpec(room, settings) {
     const first = styles.get(page.styleId);
     if (!first || (first.type === 'slab' && page.type !== 'slab')) styles.set(page.styleId, page);
   }
+  const doorSketches = [];
   const doorDetail = [...styles.values()].map(({ styleId, header }) => {
     const style = styleId === 'default' ? teamDoorStyle(settings)
       : room.doorStyles.find(({ id }) => id === styleId);
+    const design = findDoorDesign(style.designId, settings.doorDesigns ?? DOOR_DESIGNS);
+    doorSketches.push(doorSectionSketch(style, design, settings.sectionProfiles ?? []));
     const parts = [
       `${header.edgeProfile} EDGE`,
       header.insideProfile && `${header.insideProfile} INSIDE`,
@@ -59,6 +63,7 @@ export function sheetSpec(room, settings) {
     wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish ?? '',
     doorDetail,
+    doorSketches,
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
       elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
       ? report.boxMaterial ?? '' : null,

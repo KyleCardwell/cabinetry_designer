@@ -59,6 +59,7 @@ it.each([
     expect(spec).toEqual({
       wood: 'Maple - WIRE BRUSHED', finish: '',
       doorDetail: face ? ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'] : [],
+      doorSketches: face ? spec.doorDetail.map(() => expect.any(Object)) : [],
       interiors, drawers,
     });
     const sheet = drawingSheet(settings, { date: new Date(2026, 10, 30), spec });
