@@ -1,4 +1,4 @@
-import { doorSection } from './doorSection.js';
+import { doorSection, doorSectionDimensions } from './doorSection.js';
 import { sectionProfileBounds } from './sectionProfiles.js';
 import { shapeOutlines } from './sectionProfileOutline.js';
 import { formatInches, round6 } from './units.js';
@@ -19,9 +19,13 @@ export function doorSectionSketch(style, design, profiles) {
   if (!slab) dims.push({
     side: 'right', start, end: round6(-(style.thickness - style.panel.thickness)),
     text: formatInches(style.panel.thickness),
-  }, {
-    side: 'bottom', start: 0, end: round6(style.stiles.left), text: formatInches(style.stiles.left),
   });
+  const { below, above } = doorSectionDimensions(style, design, profiles);
+  for (const [side, chain] of [['bottom', below], ['top', above]]) {
+    dims.push(...chain.map(({ from, to, value }) => ({
+      side, start: round6(from), end: round6(to), text: formatInches(value),
+    })));
+  }
 
   const openX = round6(slab ? Math.max(...body.flatMap(({ points }) => points.map(([x]) => x)))
     : style.stiles.left + 3);
