@@ -27,6 +27,8 @@ import { paperSize, plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { teamDoorStyle } from './doorStyles.js';
 import { boxMaterialNote } from './items/cabinetItems.js';
+import { doorLines } from './items/doorLines.js';
+import { drawerBoxLines } from './items/drawerBoxLines.js';
 import { doorOrder } from '../../reports/doorOrder.js';
 
 export const DRAWING_PAYLOAD_VERSION = 1;
@@ -34,8 +36,11 @@ export const DRAWING_PAYLOAD_VERSION = 1;
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
   const report = settings.report ?? {};
+  const faceStyles = new Set(doorLines(room, settings).items
+    .filter(({ faceType }) => faceType).map(({ style }) => style.id));
   const styles = new Map();
   for (const page of doorOrder(room, settings).pages) {
+    if (!faceStyles.has(page.styleId)) continue;
     const first = styles.get(page.styleId);
     if (!first || (first.type === 'slab' && page.type !== 'slab')) styles.set(page.styleId, page);
   }
@@ -54,9 +59,12 @@ export function sheetSpec(room, settings) {
     wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish ?? '',
     doorDetail,
-    interiors: report.boxMaterial ?? '',
-    drawers: (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
-      .replace(/ Ply$/i, ''),
+    interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
+      elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
+      ? report.boxMaterial ?? '' : null,
+    drawers: drawerBoxLines(room, settings).length
+      ? (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
+        .replace(/ Ply$/i, '') : null,
   };
 }
 

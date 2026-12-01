@@ -18,25 +18,48 @@ const title = {
   page: '1',
 };
 
-it.each([{ wood: 'Maple', wireBrushed: true, finish: '', boxMaterial: 'Prefinished maple ply' }])(
-  'sends effective room materials and resolved door profiles in the sheet spec (SL4)', (report) => {
+it.each([
+  {
+    behaviour: 'sends all spec rows for cabinets with doors and drawers',
+    face: { direction: 'vertical', children: [
+      { type: 'drawer_front', size: 8 }, { type: 'false_front', size: 6 }, { type: 'door', size: null },
+    ] },
+    interiors: 'Prefinished maple ply', drawers: 'Baltic Birch',
+  },
+  {
+    behaviour: 'omits inapplicable spec rows for a room of only panels',
+    face: null, interiors: null, drawers: null,
+  },
+  {
+    behaviour: 'omits the drawer spec for cabinets with doors and no drawer boxes',
+    face: { type: 'door' }, interiors: 'Prefinished maple ply', drawers: null,
+  },
+])(
+  '$behaviour (SL4.1)', ({ face, interiors, drawers }) => {
     const { profiles } = JSON.parse(readFileSync(new URL('./fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
     const settings = {
-      ...DEFAULT_SETTINGS, report: { ...DEFAULT_SETTINGS.report, ...report },
+      ...DEFAULT_SETTINGS, report: { ...DEFAULT_SETTINGS.report,
+        wood: 'Maple', wireBrushed: true, finish: '', boxMaterial: 'Prefinished maple ply' },
       doorDesigns: [...DOOR_DESIGNS, { ...DOOR_DESIGNS[0], id: '110', code: '110' }],
       sectionProfiles: [{ ...profiles.find(({ id }) => id === 'am1'), id: 'ogee', name: 'Ogee', kind: 'door_outside' }],
     };
     const design = syncRoom(room({
       doorStyleId: 'style-a',
-      doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'style-a', label: 'A', designId: '110',
-        profiles: { outside: 'ogee', inside: null, panel: null } }],
-      walls: [wall({ runs: [run({ width: 30, items: [{ ...auto('cab'), face: { type: 'door' } }] })] })],
+      doorStyles: [
+        { ...DEFAULT_DOOR_STYLE, id: 'style-a', label: 'A', designId: '110',
+          profiles: { outside: 'ogee', inside: null, panel: null } },
+        { ...DEFAULT_DOOR_STYLE, id: 'style-b', label: 'B', designId: 'slab' },
+      ],
+      walls: [wall({ runs: [run({ width: 60, autoCount: false, items: [
+        ...(face ? [{ ...auto('cab'), face }] : []),
+        { id: 'panel', kind: 'panel', width: 18, depth: 0.75, styleId: 'style-b' },
+      ] })] })],
     }), settings);
     const spec = sheetSpec(design, settings);
     expect(spec).toEqual({
       wood: 'Maple - WIRE BRUSHED', finish: '',
-      doorDetail: ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'],
-      interiors: 'Prefinished maple ply', drawers: 'Baltic Birch',
+      doorDetail: face ? ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'] : [],
+      interiors, drawers,
     });
     const sheet = drawingSheet(settings, { date: new Date(2026, 10, 30), spec });
     expect(toDrawingPayload(design, settings, { sheet }).sheet.spec).toEqual(spec);
