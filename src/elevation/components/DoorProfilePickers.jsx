@@ -62,7 +62,7 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
         const routedIds = new Set(mdfOutside
           ? profiles.filter((profile) => profile.geometry.loops.some((loop) => loop.closed !== true))
             .map(({ id }) => id) : []);
-        const choices = doorProfileChoices(profiles, slot, profileId ?? null)
+        const choices = doorProfileChoices(profiles, slot, profileId ?? null, design)
           .filter(({ id }) => !routedIds.has(id) || id === profileId)
           .map((choice) => routedIds.has(choice.id)
             ? { ...choice, note: 'routed — not used on MDF core', disabled: true } : choice);
@@ -96,7 +96,7 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
                 value={molding.profileId ?? ''}
                 onChange={(event) => editMolding(index, { profileId: event.target.value === '' ? null : event.target.value })}
               >
-                {doorProfileChoices(profiles, 'applied', molding.profileId).map(({ id, name, note }) => (
+                {doorProfileChoices(profiles, 'applied', molding.profileId, design).map(({ id, name, note }) => (
                   <option key={id ?? ''} value={id ?? ''}>
                     {id === null ? 'Plain line' : note ? `${name} (${note})` : name}
                   </option>

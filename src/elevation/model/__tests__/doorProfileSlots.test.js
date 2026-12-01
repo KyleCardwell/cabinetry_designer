@@ -30,7 +30,7 @@ describe('SPEC-48.3 door style profile slots', () => {
     expect(doorProfileChoices(list, 'applied', null))
       .toEqual([{ id: null, name: 'None', note: null }, { id: 'sp-bead', name: 'Half bead', note: null }]);
     expect([doorProfileChoices(list, 'outside', null), doorProfileChoices(list, 'panel', null), doorProfileChoices(list, 'crown', null)])
-      .toEqual([[SQUARE], [SQUARE], []]);
+      .toEqual([[SQUARE], [{ id: null, name: 'Flat', note: null }], []]);
   });
 
   it('starts a new square profile of a kind, named for the kind', () => {
@@ -48,4 +48,10 @@ describe('SPEC-48.3 door style profile slots', () => {
     expect([newSectionProfile([], 'c', null, 'nope').kind, newSectionProfile([], 'e', null, null).kind]).toEqual(['other', 'other']);
     expect(newSectionProfile([COVE], 'f', COVE, 'crown')).toMatchObject({ id: 'f', name: 'Cove 1/4 copy', kind: 'door_inside' });
   });
+});
+
+it('names empty profile picks from the door design (SL4.4)', () => {
+  const design = { profileNames: { outside: 'Square - E1', inside: 'Square inside', flatPanel: 'Flat - P2' } };
+  expect(['outside', 'inside', 'panel', 'applied'].map((slot) => doorProfileChoices(sample.profiles, slot, null, design)[0]))
+    .toEqual(['Square - E1', 'Square inside', 'Flat - P2', 'None'].map((name) => ({ id: null, name, note: null })));
 });

@@ -1,16 +1,39 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { DESIGN_SLOTS, SEEDED_DESIGN_IDS, isDoorDesignList } from '../elevation/model/doorDesigns.js';
+import { DESIGN_SLOTS, SEEDED_DESIGN_IDS, isDoorDesignList, profileNamesFor } from '../elevation/model/doorDesigns.js';
 import { DOOR_CONSTRUCTIONS, RAIL_SHAPES } from '../elevation/model/doorStyles.js';
 import { updateDoorDesign } from '../elevation/store/elevationSlice.js';
 import InchInput from '../elevation/components/InchInput.jsx';
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
+const PROFILE_NAME_LABELS = { outside: 'Outside edge', inside: 'Inside edge', flatPanel: 'Flat panel' };
 const CONSTRUCTION_LABELS = {
   five_piece: '5-piece',
   slab: 'Slab',
 };
+
+export function doorDesignForSave(draft) {
+  return {
+    ...draft,
+    code: draft.code.trim(),
+    vendor: (draft.vendor ?? '').trim() || null,
+    description: draft.description.trim(),
+    profileNames: Object.fromEntries(Object.entries(profileNamesFor(draft.construction))
+      .map(([key, fallback]) => [key, draft.profileNames[key].trim() || fallback])),
+    slots: DESIGN_SLOTS[draft.construction],
+  };
+}
+
+export function doorDesignWithConstruction(previous, construction) {
+  return {
+    ...previous,
+    construction,
+    profileNames: { ...profileNamesFor(construction), outside: previous.profileNames.outside },
+    slabCore: construction === 'slab' ? 'hardwood' : null,
+    panelJoint: construction === 'five_piece' ? 'curved' : null,
+  };
+}
 
 export default function DoorDesignEditor({ design, designs, onClose }) {
   const dispatch = useDispatch();
@@ -19,13 +42,7 @@ export default function DoorDesignEditor({ design, designs, onClose }) {
   const panelRef = useRef(null);
   const seeded = SEEDED_DESIGN_IDS.includes(design.id);
   const arched = draft.topRail.shape !== 'flat' || draft.bottomRail.shape !== 'flat';
-  const savedDesign = {
-    ...draft,
-    code: draft.code.trim(),
-    vendor: (draft.vendor ?? '').trim() || null,
-    description: draft.description.trim(),
-    slots: DESIGN_SLOTS[draft.construction],
-  };
+  const savedDesign = doorDesignForSave(draft);
   const duplicateCode = designs.some((entry) => entry.id !== design.id
     && entry.code.toLowerCase() === savedDesign.code.toLowerCase());
   const reason = !savedDesign.code ? 'Code is required'
@@ -33,12 +50,7 @@ export default function DoorDesignEditor({ design, designs, onClose }) {
       : !isDoorDesignList(designs.map((entry) => entry.id === design.id ? savedDesign : entry))
         ? 'Not a valid design' : '';
   const change = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));
-  const changeConstruction = (construction) => setDraft((previous) => ({
-    ...previous,
-    construction,
-    slabCore: construction === 'slab' ? 'hardwood' : null,
-    panelJoint: construction === 'five_piece' ? 'curved' : null,
-  }));
+  const changeConstruction = (construction) => setDraft((previous) => doorDesignWithConstruction(previous, construction));
   const changeDefault = (key, value) => {
     if (value !== null && (!Number.isFinite(value) || value <= 0)) return false;
     setDraft((previous) => {
@@ -112,6 +124,24 @@ export default function DoorDesignEditor({ design, designs, onClose }) {
               ))}
             </select>
           </label>
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold text-gray-300">Names when no profile is picked</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {Object.entries(profileNamesFor(draft.construction)).map(([key, placeholder]) => (
+                <label key={key} className="block text-xs text-gray-400">
+                  {PROFILE_NAME_LABELS[key]}
+                  <input
+                    value={draft.profileNames[key]}
+                    placeholder={placeholder}
+                    maxLength={40}
+                    aria-label={PROFILE_NAME_LABELS[key]}
+                    onChange={(event) => change('profileNames', { ...draft.profileNames, [key]: event.target.value })}
+                    className={`mt-1 ${INPUT_CLASS}`}
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
           {draft.construction === 'five_piece' && (
             <label className={`block text-xs text-gray-400 ${seeded ? 'opacity-50' : ''}`}>
               Panel joint

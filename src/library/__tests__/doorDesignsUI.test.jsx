@@ -5,7 +5,7 @@ import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../elevation/model/doorStyl
 import { isDoorDesign } from '../../elevation/model/doorDesigns.js';
 import { deleteDoorDesign } from '../../elevation/store/elevationSlice.js';
 import InchInput from '../../elevation/components/InchInput.jsx';
-import DoorDesignEditor from '../DoorDesignEditor.jsx';
+import DoorDesignEditor, { doorDesignForSave, doorDesignWithConstruction } from '../DoorDesignEditor.jsx';
 import DoorDesignsPage from '../DoorDesignsPage.jsx';
 import { MICRO_SHAKER } from '../../elevation/model/__tests__/fixtures/microShakerDesign.js';
 
@@ -102,3 +102,21 @@ describe('Step 529 Library door design cores and defaults', () => {
   });
 });
 
+it('saves shop profile names with trimmed defaults and construction-specific keys (SL4.4)', () => {
+  const draft = {
+    ...DOOR_DESIGNS[0],
+    profileNames: { outside: '  Square - E1  ', inside: '  ', flatPanel: '  Flat - P2  ' },
+  };
+  const saved = doorDesignForSave(draft);
+  expect(saved.profileNames).toEqual({ outside: 'Square - E1', inside: 'Square', flatPanel: 'Flat - P2' });
+  expect(isDoorDesign(saved)).toBe(true);
+  const slab = doorDesignForSave(doorDesignWithConstruction({ ...MICRO_SHAKER, profileNames: saved.profileNames }, 'slab'));
+  expect(slab.profileNames).toEqual({ outside: 'Square - E1' });
+  expect(isDoorDesign(slab)).toBe(true);
+  const fivePiece = doorDesignForSave(doorDesignWithConstruction(slab, 'five_piece'));
+  expect(fivePiece.profileNames).toEqual({ outside: 'Square - E1', inside: 'Square', flatPanel: 'Flat' });
+  expect(isDoorDesign(fivePiece)).toBe(true);
+  expect(doorDesignForSave({ ...draft, profileNames: { outside: '', inside: '', flatPanel: '' } }).profileNames)
+    .toEqual({ outside: 'Square', inside: 'Square', flatPanel: 'Flat' });
+  expect(isDoorDesign(doorDesignForSave({ ...draft, profileNames: { ...draft.profileNames, outside: 'x'.repeat(41) } }))).toBe(false);
+});

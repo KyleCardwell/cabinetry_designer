@@ -139,12 +139,14 @@ export function doorProfileSlotKind(slot) {
   return typeof slot === 'string' && Object.hasOwn(DOOR_SLOT_KINDS, slot) ? DOOR_SLOT_KINDS[slot] : null;
 }
 
-/** SPEC-48.3 what a door style slot can pick: Square/None, its kind's live profiles, then a pick that no longer fits. */
-export function doorProfileChoices(profiles, slot, pickedId) {
+/** What a door style slot can pick: its design's default name, its kind's live profiles, then a pick that no longer fits. */
+export function doorProfileChoices(profiles, slot, pickedId, design) {
   const kind = doorProfileSlotKind(slot);
   if (kind === null) return [];
+  const defaultName = slot === 'applied' ? 'None'
+    : design?.profileNames?.[slot === 'panel' ? 'flatPanel' : slot] ?? (slot === 'panel' ? 'Flat' : 'Square');
   const choices = [
-    { id: null, name: slot === 'applied' ? 'None' : 'Square', note: null },
+    { id: null, name: defaultName, note: null },
     ...profiles.filter((profile) => profile.kind === kind && !profile.archived)
       .map(({ id, name }) => ({ id, name, note: null })),
   ];
