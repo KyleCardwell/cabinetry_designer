@@ -353,14 +353,6 @@
         }
       ],
       "height": 96,
-      "hiddenEdges": {
-        "right": [
-          {
-            "bottom": 0,
-            "top": 96
-          }
-        ]
-      },
       "key": "6d7021c6-5293-4d11-ae7f-47086e301920",
       "length": 168,
       "letter": "A",
@@ -1029,6 +1021,9 @@
       ],
       "side": "front",
       "title": "Elevation A",
+      "trim": {
+        "right": 82.5
+      },
       "wallId": "6d7021c6-5293-4d11-ae7f-47086e301920",
       "wallLabel": "Wall 2"
     }

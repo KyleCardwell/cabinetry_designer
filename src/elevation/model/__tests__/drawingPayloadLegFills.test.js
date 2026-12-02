@@ -95,9 +95,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     // Captured before step c, including elevation parts and plan parts/shapes; PT2 c changed only the top lines.
     // GC5: part number placement; GC5.2: smaller plan elevation markers
     // SL5.3: cut-end dimensions/edges and one overall wall height.
+    // SL5.3.1: stub trims replace cut-edge spans.
     for (const [legs, hash] of [
-      [four, '0b002edf836097c7b392f8fa7a1e0ff713514aad63c15a4d1beb7da5771c63cd'],
-      [[], '59a8d372662763843ef43d252c43cd894084d4ac39203c537c62995700b3d0b8'],
+      [four, 'e3205079e6c11001e981789ec9f2143e6e251d8d5fb8574fa96c9de2af43494d'],
+      [[], '3e7870f9c026ccf54896a6993005d87dd16c2f1cde5ceb747638d8678a1b9daf'],
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
       expect(createHash('sha256').update(JSON.stringify(toDrawingPayload(input, settings))).digest('hex')).toBe(hash);

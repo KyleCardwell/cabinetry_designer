@@ -3819,14 +3819,6 @@
         }
       ],
       "height": 108,
-      "hiddenEdges": {
-        "right": [
-          {
-            "bottom": 0,
-            "top": 108
-          }
-        ]
-      },
       "key": "93c425cf-96d1-4abd-93e7-be514d804f33",
       "length": 180,
       "letter": "C",
@@ -4940,6 +4932,9 @@
       ],
       "side": "front",
       "title": "Elevation C",
+      "trim": {
+        "right": 106.75
+      },
       "wallId": "93c425cf-96d1-4abd-93e7-be514d804f33",
       "wallLabel": "Wall 3"
     }

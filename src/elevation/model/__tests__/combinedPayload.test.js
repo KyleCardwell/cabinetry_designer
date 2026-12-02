@@ -41,19 +41,20 @@ describe('combined drawing payload', () => {
     const payload = toDrawingPayload(room, settings);
     expect(payload.elevations).toHaveLength(1);
     const [elevation] = payload.elevations;
+    const off = { ...room, combinedElevations: [] };
+    const separate = toDrawingPayload(off, settings).elevations;
+    const ownC = separate.find(({ wallId }) => wallId === 'C');
+    const ownA = separate.find(({ wallId }) => wallId === 'A');
     // §1 retains the lead key C; A is the elevation's letter.
     expect(elevation).toMatchObject({ key: 'C', wallId: 'C', side: 'front', letter: 'A', length: 240, height: 96 });
     expect(elevation.faces).toEqual([
       { key: 'C', wallId: 'C', side: 'front', dx: 0, depth: 0, length: 80, height: 96, wallLabel: 'Wall 1 · C',
-        hiddenEdges: { left: [{ bottom: 0, top: 96 }] } },
+        trim: { left: Math.min(...ownC.parts.map(({ x }) => x)) - 6 } },
       { key: 'B', wallId: 'B', side: 'front', dx: 80, depth: -16, length: 60, height: 96, wallLabel: 'Wall 3 · B', note: '16" back' },
       { key: 'A', wallId: 'A', side: 'front', dx: 140, depth: 0, length: 100, height: 96, wallLabel: 'Wall 5 · A',
-        hiddenEdges: { right: [{ bottom: 0, top: 96 }] } },
+        trim: { right: Math.max(...ownA.parts.map(({ x, width }) => x + width)) + 6 } },
     ]);
     expect(elevation.wallLabel).toBe('Wall 1 · C, Wall 3 · B, Wall 5 · A');
-    const off = { ...room, combinedElevations: [] };
-    const separate = toDrawingPayload(off, settings).elevations;
-    const ownA = separate.find(({ wallId }) => wallId === 'A');
     const at10 = ownA.parts.find(({ runId, x }) => runId === 'a' && x === 10);
     expect(at10).toBeDefined();
     expect(elevation.parts.find(({ id }) => id === at10.id).x).toBe(150);

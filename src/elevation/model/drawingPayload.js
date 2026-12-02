@@ -7,7 +7,7 @@ import { bandParts } from './bandParts.js';
 import { wallParts } from './wallParts.js';
 import { cornerParts } from './cornerParts.js';
 import { dropRepeatedWallHeight, elevationDimensions } from './elevationDimensions.js';
-import { cutEnds } from './cutEnds.js';
+import { faceCutEnds } from './cutEnds.js';
 import { elevationMarks } from './elevationMarks.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
@@ -34,6 +34,9 @@ import { drawerBoxLines } from './items/drawerBoxLines.js';
 import { doorOrder } from '../../reports/doorOrder.js';
 
 export const DRAWING_PAYLOAD_VERSION = 1;
+
+/** Paper inches of wall beyond the outermost drawn part at a cut-off end (SL5.3.1). */
+export const CUT_END_STUB = 0.25;
 
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
@@ -241,16 +244,17 @@ export function faceDrawing(room, wall, side, settings, options) {
 export function facePayload(room, wall, side, key, letter, settings, options, byKey) {
   const {
     view, parts, doorDetails, swingMarks, pulls, interiors, shapes, glassMarks: marks,
-  } = faceDrawing(room, wall, side, settings, options);
-  const cut = cutEnds(room, view);
-  const cutEdges = {
+  } = options?.drawing ?? faceDrawing(room, wall, side, settings, options);
+  const cut = faceCutEnds(room, wall, side);
+  const cutEdges = options?.cutEdges ?? {
     left: cut.left ? Math.min(...parts.map(({ x }) => x)) : null,
     right: cut.right ? Math.max(...parts.map(({ x, width }) => x + width)) : null,
   };
   const dimensions = elevationDimensions(room, wall, side, settings, { ...options, cutEdges });
-  const hiddenEdges = Object.fromEntries(['left', 'right'].filter((edge) => cut[edge])
-    .map((edge) => [edge, [{ bottom: 0, top: wall.height }]]));
   const scale = plotScale(settings);
+  const stub = CUT_END_STUB * scale;
+  const trim = Object.fromEntries(['left', 'right'].filter((edge) => cut[edge])
+    .map((edge) => [edge, Math.max(0, Math.min(view.length, cutEdges[edge] + (edge === 'left' ? -stub : stub)))]));
   const notes = parts.filter(({ kind }) => kind === 'cabinet').flatMap((part) => {
     const text = boxMaterialNote(room, part.id, settings);
     return text ? [{
@@ -273,7 +277,7 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     marks: elevationMarks(room, wall, side, settings),
     doorDetails,
     partNumbers: elevationPartNumbers(room, wall, side, settings, byKey, parts),
-    ...(options?.combined !== true && Object.keys(hiddenEdges).length ? { hiddenEdges } : {}),
+    ...(Object.keys(trim).length ? { trim } : {}),
     ...(swingMarks.length ? { swingMarks } : {}),
     ...(pulls.length ? { pulls } : {}),
     ...(interiors.length ? { interiors } : {}),

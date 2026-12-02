@@ -72,8 +72,8 @@ describe('combined payload hidden seam edges (Kyle 2026-10-23)', () => {
     const [elevation] = toDrawingPayload(steppedRoom([soffit({ x: 30, width: 30 })]), settings).elevations;
     const byKey = Object.fromEntries(elevation.faces.map((face) => [face.key, face]));
     expect(byKey.B.hiddenEdges).toEqual({ left: [], right: [{ bottom: 84, top: 96 }] });
-    expect(byKey.A.hiddenEdges).toEqual({ left: [{ bottom: 84, top: 96 }], right: [{ bottom: 0, top: 96 }] });
-    expect(byKey.C.hiddenEdges).toEqual({ left: [{ bottom: 0, top: 96 }] });
+    expect(byKey.A.hiddenEdges).toEqual({ left: [{ bottom: 84, top: 96 }] });
+    expect(byKey.C.hiddenEdges).toBeUndefined();
     expect(elevation.parts.find(({ id }) => id === 'S')).toMatchObject({ kind: 'soffit', openEdges: ['right'] });
   });
 
@@ -87,9 +87,9 @@ describe('combined payload hidden seam edges (Kyle 2026-10-23)', () => {
       key: faceWall.id, parts: faceParts[faceWall.id], dimensions: [],
     }));
     const byKey = Object.fromEntries(payload.faces.map((face) => [face.key, face]));
-    expect(byKey.C.hiddenEdges).toEqual({ left: [{ bottom: 0, top: 96 }], right: [{ bottom: 88, top: 94 }] });
+    expect(byKey.C.hiddenEdges).toEqual({ right: [{ bottom: 88, top: 94 }] });
     expect(byKey.B.hiddenEdges).toEqual({ left: [{ bottom: 88, top: 94 }], right: [] });
-    expect(byKey.A.hiddenEdges).toEqual({ right: [{ bottom: 0, top: 96 }] });
+    expect(byKey.A.hiddenEdges).toBeUndefined();
   });
 });
 

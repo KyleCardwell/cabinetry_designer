@@ -3,7 +3,8 @@ import { plotScale } from './drawingScale.js';
 import { combinedSoffitJoins } from './combinedElevations.js';
 import { seamHiddenEdges } from './combinedSeams.js';
 import { combinedCornerShapes } from './cornerParts.js';
-import { cutEnds } from './cutEnds.js';
+import { faceCutEnds } from './cutEnds.js';
+import { faceDrawing } from './drawingPayload.js';
 import { dropRepeatedWallHeight } from './elevationDimensions.js';
 import { resolveWall } from './room.js';
 import { wallLabel } from './topology.js';
@@ -44,13 +45,30 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
   const right = faces.reduce((one, two) => two.dx + two.length > one.dx + one.length ? two : one);
   const shapes = combinedCornerShapes(room, combined, settings);
   const soffitJoins = combinedSoffitJoins(room, combined);
+  const cuts = new Map(faces.map((face) => [face.key, faceCutEnds(room, face.wall, face.side)]));
+  const builds = faces.map((face) => {
+    const options = {
+      combined: true, extent, cornerShapes: shapes.get(face.key), soffitJoins: soffitJoins.filter(({ key }) => key === face.key),
+    };
+    return { face, options, drawing: faceDrawing(room, face.wall, face.side, settings, options) };
+  });
+  const parts = builds.flatMap(({ face, drawing }) => drawing.parts.map(({ x, width }) => ({ x: x + face.dx, width })));
   const seen = new Set();
   const records = Object.fromEntries(COLLECTIONS.map((key) => [key, []]));
+  const trims = new Map();
   let lead;
-  for (const face of faces) {
+  for (const { face, options, drawing } of builds) {
+    const cut = cuts.get(face.key);
+    const cutEdges = {
+      left: cut.left ? Math.min(...parts.filter(({ x, width }) => x + width > face.dx)
+        .map(({ x }) => x)) - face.dx : null,
+      right: cut.right ? Math.max(...parts.filter(({ x }) => x < face.dx + face.length)
+        .map(({ x, width }) => x + width)) - face.dx : null,
+    };
     const payload = buildFace(face.wall, face.side, {
-      combined: true, extent, cornerShapes: shapes.get(face.key), soffitJoins: soffitJoins.filter(({ key }) => key === face.key),
+      ...options, drawing, cutEdges,
     });
+    if (payload.trim) trims.set(face.key, payload.trim);
     lead ??= payload;
     const duplicates = new Set(payload.parts.filter(({ id }) => seen.has(id)).map(({ id }) => id));
     for (const key of COLLECTIONS) {
@@ -88,15 +106,13 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
   if (!records.shapes.length) delete records.shapes;
   if (!records.notes.length) delete records.notes;
   const hiddenEdges = seamHiddenEdges(combined, records.parts, soffitJoins);
-  // Recompute cut sides here; only the per-face hiddenEdges belong in the combined payload.
-  const cuts = new Map(faces.map((face) => [face.key, cutEnds(room, resolveWall(room, face.wall, face.side))]));
   for (const face of faces) {
+    const spans = hiddenEdges.get(face.key);
+    if (!spans) continue;
     for (const edge of ['left', 'right']) {
-      if (!cuts.get(face.key)[edge]) continue;
-      if (!hiddenEdges.has(face.key)) hiddenEdges.set(face.key, {});
-      // The full wall height includes every seam span on this edge.
-      hiddenEdges.get(face.key)[edge] = [{ bottom: 0, top: face.height }];
+      if (cuts.get(face.key)[edge]) delete spans[edge];
     }
+    if (!Object.keys(spans).length) hiddenEdges.delete(face.key);
   }
   records.dimensions = dropRepeatedWallHeight(records.dimensions, { leftCut: cuts.get(left.key).left });
   const payload = {
@@ -110,6 +126,7 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
         ...face,
         depth: face.depth === 0 ? 0 : face.depth,
         wallLabel: wallLabel(room, wall),
+        ...(trims.has(face.key) ? { trim: trims.get(face.key) } : {}),
         ...(Math.abs(delta) > 1e-6 ? { note: `${formatInches(Math.abs(delta))} ${delta < 0 ? 'back' : 'out'}` } : {}),
         ...(hiddenEdges.has(face.key) ? { hiddenEdges: hiddenEdges.get(face.key) } : {}),
       };
@@ -117,5 +134,6 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
     ...records,
   };
   delete payload.hiddenEdges;
+  delete payload.trim;
   return payload;
 }

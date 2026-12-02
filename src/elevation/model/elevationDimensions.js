@@ -144,7 +144,7 @@ export function elevationDimensions(room, wall, side, settings, { extent: shared
   };
   if (cutEdges?.left != null || cutEdges?.right != null) {
     chains.wall = [];
-    for (const row of ['lower.outer', 'upper.outer']) {
+    for (const row of ['lower.outer', 'upper.outer', 'openings']) {
       const chain = [...chains[row]];
       if (cutEdges.left != null) {
         while (chain.length && CUT_GAP_KINDS.has(chain[0].kind)) chain.shift();
