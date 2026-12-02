@@ -74,7 +74,8 @@ export default function ProjectPage() {
     return () => { active = false; };
   }, [dispatch, teamId, view, source, workspace.loading, projectLayerId, phaseLayerId, estProjectId, selectedPhaseId, settingsRetry]);
 
-  const settingsReady = source === 'cloud' && !workspace.loading
+  const printReady = source === 'cloud' && !workspace.loading;
+  const settingsReady = printReady
     && projectLayerId === estProjectId && phaseLayerId === selectedPhaseId;
 
   async function togglePhaseSettings(phaseId) {
@@ -160,6 +161,7 @@ export default function ProjectPage() {
       </div>
       {phases.filter((phase) => includeArchived || !phase.archived_at).map((phase) => <PhaseSection
         key={phase.phase_id} phase={phase} projectId={estProjectId} edit={edit} busy={saving} openRooms={openRooms}
+        estProjectId={estProjectId} printReady={printReady}
         includeArchived={includeArchived} onWrite={write} onCopy={(room) => setCopying({ room, phaseId: phase.phase_id })}
         settingsOpen={selectedPhaseId === phase.phase_id} settingsReady={settingsReady}
         settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => togglePhaseSettings(phase.phase_id)}

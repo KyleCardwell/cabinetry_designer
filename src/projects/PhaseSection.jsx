@@ -1,6 +1,8 @@
 import { Fragment, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import { newRoomDocument, nextName, ROOM_STATUS_LABELS } from '../elevation/model/designProjects.js';
+import { printPhaseSheets } from '../elevation/store/sheetThunks.js';
 import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
 import { openRoomChips } from './roomText.js';
 import VersionList from './VersionList.jsx';
@@ -28,18 +30,39 @@ export function InlineName({ name, label, editable, busy, onRename, children }) 
   </div>;
 }
 
-export default function PhaseSection({ phase, projectId, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, settingsOpen, settingsReady, settingsBusy, onSettings }) {
+export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, settingsOpen, settingsReady, settingsBusy, onSettings }) {
+  const dispatch = useDispatch();
   const [versionRooms, setVersionRooms] = useState({});
+  const [printing, setPrinting] = useState(false);
+  const [printResult, setPrintResult] = useState(null);
   const archived = Boolean(phase.archived_at);
   const rooms = [...phase.rooms].sort((a, b) => a.sort - b.sort);
+
+  async function printSheets() {
+    if (!printReady || printing || archived) return;
+    setPrinting(true);
+    setPrintResult(null);
+    try {
+      setPrintResult(await dispatch(printPhaseSheets({ estProjectId, phaseId: phase.phase_id })));
+    } catch (error) {
+      setPrintResult({ ok: false, message: `Couldn't print sheets: ${error.message}` });
+    } finally {
+      setPrinting(false);
+    }
+  }
+
   return <section aria-label={phase.name} className={`rounded border border-gray-700 p-4 space-y-4 ${archived ? 'text-gray-500' : ''}`}>
     <div className="flex items-center justify-between gap-4">
       <InlineName name={phase.name} label="Phase name" editable={edit && !archived} busy={busy} onRename={(name) => onWrite((api) => api.updatePhase(phase.phase_id, { name }))}>
         <h2 className="font-semibold">{phase.name}</h2>
       </InlineName>
       <button type="button" disabled={settingsBusy} aria-expanded={Boolean(settingsOpen)} onClick={onSettings}>Settings</button>
+      {!archived && <button type="button" disabled={!printReady || printing} onClick={printSheets}>{printing ? 'Printing…' : 'Print sheets'}</button>}
       {edit && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updatePhase(phase.phase_id, { archived: !archived }))}>{archived ? 'Restore' : 'Archive'}</button>}
     </div>
+    {printResult && (printResult.ok ? <div role="status">
+      {printResult.lines.map((line, index) => <p key={index} className={/\(page \d+\)$/.test(line) ? 'text-amber-300' : undefined}>{line}</p>)}
+    </div> : <div role="alert" className="whitespace-pre-wrap rounded border border-red-700 bg-red-950 p-3 text-red-200">{printResult.message}</div>)}
     {settingsOpen && (settingsReady ? <ProjectSettingsPanel key={phase.phase_id} level="phase" /> : <p role="status">Loading phase settings…</p>)}
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
