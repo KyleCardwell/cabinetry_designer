@@ -4,6 +4,7 @@ import { selectRoomInheritedChain, selectSettings } from '../../store/selectors.
 import { resolveSetting } from '../../model/settingsResolve.js';
 import {
   crownOverlap,
+  cutEnds,
   formatInchesInput,
   landingEndLabel,
   landingRefCreatesCycle,
@@ -34,6 +35,7 @@ import {
   setWallLanding,
   setWallCornerAngle,
   setWallLength,
+  setWallRealEnd,
   setWallTFiller,
   updateWall,
 } from '../../store/elevationSlice.js';
@@ -124,6 +126,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
     && !wall.landings?.[frame.leftEndpoint];
   const rightFree = !wall.connections?.[frame.rightEndpoint]
     && !wall.landings?.[frame.rightEndpoint];
+  const automaticCutEnds = cutEnds(room, wall, { ignoreOverride: true });
   const framedEnds = new Set(wallEndPanels(room, wall, settings)
     .filter((candidate) => wallEndPanelFramed(wall, candidate))
     .map((candidate) => candidate.endpoint));
@@ -608,6 +611,9 @@ export default function WallHeightProperties({ room, wall, plan }) {
             ['Right end', frame.rightEndpoint, rightFree],
           ].map(([label, endpoint, free]) => {
             const panel = wall.endPanels?.[endpoint] ?? null;
+            const side = endpoint === frame.leftEndpoint ? 'left' : 'right';
+            const cutOff = automaticCutEnds[side];
+            const real = (wall.sideSource ?? wall).realEnds?.[endpoint] === true;
             return (
               <div
                 key={endpoint}
@@ -644,6 +650,29 @@ export default function WallHeightProperties({ room, wall, plan }) {
                   </div>
                 )}
                 {free && <WallEndLegsFields room={room} wall={wall} endpoint={endpoint} label={label} settings={settings} />}
+                {free && (
+                  <div className="mt-2">
+                    <label className={`flex items-center justify-between text-sm ${cutOff || real ? 'text-gray-300' : 'text-gray-500'}`}>
+                      Real end on drawings
+                      <input
+                        type="checkbox"
+                        checked={real || !cutOff}
+                        disabled={!cutOff && !real}
+                        onChange={(event) => dispatch(setWallRealEnd({
+                          wallId: wall.id,
+                          endpoint,
+                          real: event.target.checked,
+                        }))}
+                        aria-label={`${label} real end on drawings`}
+                      />
+                    </label>
+                    {(real || cutOff) && (
+                      <p className="mt-1 text-xs text-gray-500">
+                        {real ? 'Kept as a real end' : 'Cut off on drawings — no run within 6"'}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
