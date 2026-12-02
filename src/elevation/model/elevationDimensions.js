@@ -28,6 +28,18 @@ const CELL_CHAIN_INSET = 0.25;
 const CHARACTER_WIDTH = 0.7;
 
 const EPSILON = 1e-6;
+const CUT_GAP_KINDS = new Set(['open', 'tall-span', 'wall']);
+
+/** Keep one equal overall wall height, on the real left end or otherwise the right. */
+export function dropRepeatedWallHeight(dimensions, { leftCut } = {}) {
+  const left = dimensions.filter(({ row }) => row === 'left.outer');
+  const right = dimensions.filter(({ row }) => row === 'right.outer');
+  if (left.length !== 1 || right.length !== 1 || left[0].kind !== 'wall' || right[0].kind !== 'wall'
+    || Math.abs(left[0].start - right[0].start) > EPSILON
+    || Math.abs(left[0].end - right[0].end) > EPSILON) return dimensions;
+  const dropped = leftCut ? left[0] : right[0];
+  return dimensions.filter((record) => record !== dropped);
+}
 
 /** A horizontal cell chain the cabinet row already shows, track for track (FX3: a column holding a void). */
 function onCabinetRow(grid, segments) {
@@ -118,7 +130,7 @@ function labelRecords(placed, row, base, at, vertical) {
  * A pin's extension lines start at its datum's and its cabinet's own points.
  * A combined view can supply shared top/bottom extents for row placement; column edges stay local.
  */
-export function elevationDimensions(room, wall, side, settings, { extent: sharedExtent } = {}) {
+export function elevationDimensions(room, wall, side, settings, { extent: sharedExtent, cutEdges } = {}) {
   const view = resolveWall(room, wall, side);
   const lower = horizontalChains(room, view, 'lower', settings);
   const upper = horizontalChains(room, view, 'upper', settings);
@@ -130,6 +142,19 @@ export function elevationDimensions(room, wall, side, settings, { extent: shared
     'upper.inner': upper.inner,
     'upper.outer': upper.outer,
   };
+  if (cutEdges?.left != null || cutEdges?.right != null) {
+    chains.wall = [];
+    for (const row of ['lower.outer', 'upper.outer']) {
+      const chain = [...chains[row]];
+      if (cutEdges.left != null) {
+        while (chain.length && CUT_GAP_KINDS.has(chain[0].kind)) chain.shift();
+      }
+      if (cutEdges.right != null) {
+        while (chain.length && CUT_GAP_KINDS.has(chain.at(-1).kind)) chain.pop();
+      }
+      chains[row] = chain;
+    }
+  }
   const extent = wallExtent(room, view, settings);
   if (sharedExtent) {
     extent.top = sharedExtent.top;
@@ -162,7 +187,7 @@ export function elevationDimensions(room, wall, side, settings, { extent: shared
   }
   for (const edge of ['left', 'right']) {
     const columns = verticalChains(room, view, pickColumnRuns(view, null, edge), settings, edge);
-    const base = extent[edge];
+    const base = cutEdges?.[edge] ?? extent[edge];
     const outward = edge === 'left' ? -1 : 1;
     let at = base + outward * spacing;
     for (const column of ['inner', 'middle', 'outer']) {
@@ -206,6 +231,7 @@ export function elevationDimensions(room, wall, side, settings, { extent: shared
   }
   for (const { run, scene } of scenes) {
     for (const marker of centerlineMarkers(run, scene.result.pieces, view, view.length, settings)) {
+      if (cutEdges?.[marker.from] != null) continue;
       const { x, datumX, z, value, pieceBottom, pieceTop, anchor, datumZ } = marker;
       if (value <= EPSILON) continue;
       const datumBase = datumZ ?? z;

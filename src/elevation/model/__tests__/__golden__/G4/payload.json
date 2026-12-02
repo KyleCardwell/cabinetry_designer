@@ -76,15 +76,6 @@
         {
           "at": -21.75,
           "base": 0,
-          "end": 13,
-          "kind": "open",
-          "row": "lower.outer",
-          "start": 0,
-          "text": "13"
-        },
-        {
-          "at": -21.75,
-          "base": 0,
           "end": 120,
           "kind": "run",
           "row": "lower.outer",
@@ -92,29 +83,20 @@
           "text": "107"
         },
         {
-          "at": -30.75,
-          "base": 0,
-          "end": 120,
-          "kind": "wall",
-          "row": "wall",
-          "start": 0,
-          "text": "120"
-        },
-        {
-          "at": -9,
-          "base": 0,
+          "at": 1,
+          "base": 10,
           "end": 4,
           "kind": "toe-kick",
           "orientation": "vertical",
           "row": "left.inner",
           "start": 0,
           "text": "4",
-          "textX": -12.75,
+          "textX": -2.75,
           "textZ": 2
         },
         {
-          "at": -9,
-          "base": 0,
+          "at": 1,
+          "base": 10,
           "end": 90,
           "kind": "box",
           "orientation": "vertical",
@@ -123,26 +105,16 @@
           "text": "86"
         },
         {
-          "at": -9,
-          "base": 0,
+          "at": 1,
+          "base": 10,
           "end": 96,
           "kind": "molding",
           "orientation": "vertical",
           "row": "left.inner",
           "start": 90,
           "text": "6",
-          "textX": -12.75,
+          "textX": -2.75,
           "textZ": 93
-        },
-        {
-          "at": -21.75,
-          "base": 0,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "left.outer",
-          "start": 0,
-          "text": "96"
         },
         {
           "at": 129,
@@ -300,6 +272,14 @@
         }
       ],
       "height": 96,
+      "hiddenEdges": {
+        "left": [
+          {
+            "bottom": 0,
+            "top": 96
+          }
+        ]
+      },
       "key": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
       "length": 120,
       "letter": "A",

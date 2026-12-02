@@ -7,33 +7,35 @@ import { combinedCornerShapes } from '../cornerParts.js';
 import { toDrawingPayload } from '../drawingPayload.js';
 import { syncRoom } from '../room.js';
 import { normalizeElevationDocument } from '../../store/persistence.js';
-import { run } from '../../store/__tests__/helpers/sliceFixtures.js';
+import { room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
 
 const document = normalizeElevationDocument(
   JSON.parse(readFileSync(new URL('./fixtures/golden.json', import.meta.url), 'utf8')),
 );
 const settings = { ...document.settings, runFlex: 0 };
 const to = (wallId, endpoint) => ({ wallId, endpoint });
-const wall = (id, x1, y1, x2, y2, start, end, soffits = [], runs = []) => ({
-  id, name: id, x1, y1, x2, y2, height: 96, thickness: 4.5, flipped: false,
-  runs, openings: [], recesses: [], soffits, connections: { start, end },
-});
+
 const soffit = (overrides = {}) => ({ id: 'S', side: 'front', x: 0, width: 60, bottom: 84, depth: 16, ...overrides });
 
 // C and A at the front with a base run each, B 16" back between them (as in combinedPayload.test.js).
 function steppedRoom(soffits, on = true) {
-  return syncRoom({
+  return syncRoom(buildRoom({
     id: 'room-1', name: 'Stepped room', profile: document.rooms[0].profile,
     wallOrder: ['C', 'K', 'B', 'J', 'A'],
     combinedElevations: [{ id: 'g', on, faces: ['A', 'B', 'C'] }],
     walls: [
-      wall('A', 0, 0, 100, 0, null, to('J', 'start'), [], [run({ id: 'a', x: 10, width: 30 })]),
-      wall('J', 100, 0, 100, 16, to('A', 'end'), to('B', 'start')),
-      wall('B', 100, 16, 160, 16, to('J', 'end'), to('K', 'start'), soffits),
-      wall('K', 160, 16, 160, 0, to('B', 'end'), to('C', 'start')),
-      wall('C', 160, 0, 240, 0, to('K', 'end'), null, [], [run({ id: 'c', x: 10, width: 30 })]),
+      buildWall({ id: 'A', name: 'A', x1: 0, y1: 0, x2: 100, y2: 0, height: 96,
+        connections: { start: null, end: to('J', 'start') }, soffits: [], runs: [run({ id: 'a', x: 10, width: 30 })] }),
+      buildWall({ id: 'J', name: 'J', x1: 100, y1: 0, x2: 100, y2: 16, height: 96,
+        connections: { start: to('A', 'end'), end: to('B', 'start') } }),
+      buildWall({ id: 'B', name: 'B', x1: 100, y1: 16, x2: 160, y2: 16, height: 96,
+        connections: { start: to('J', 'end'), end: to('K', 'start') }, soffits }),
+      buildWall({ id: 'K', name: 'K', x1: 160, y1: 16, x2: 160, y2: 0, height: 96,
+        connections: { start: to('B', 'end'), end: to('C', 'start') } }),
+      buildWall({ id: 'C', name: 'C', x1: 160, y1: 0, x2: 240, y2: 0, height: 96,
+        connections: { start: to('K', 'end'), end: null }, soffits: [], runs: [run({ id: 'c', x: 10, width: 30 })] }),
     ],
-  }, settings);
+  }), settings);
 }
 const joinsOf = (soffits) => {
   const room = steppedRoom(soffits);
@@ -70,8 +72,8 @@ describe('combined payload hidden seam edges (Kyle 2026-10-23)', () => {
     const [elevation] = toDrawingPayload(steppedRoom([soffit({ x: 30, width: 30 })]), settings).elevations;
     const byKey = Object.fromEntries(elevation.faces.map((face) => [face.key, face]));
     expect(byKey.B.hiddenEdges).toEqual({ left: [], right: [{ bottom: 84, top: 96 }] });
-    expect(byKey.A.hiddenEdges).toEqual({ left: [{ bottom: 84, top: 96 }], right: [] });
-    expect(byKey.C.hiddenEdges).toBeUndefined();
+    expect(byKey.A.hiddenEdges).toEqual({ left: [{ bottom: 84, top: 96 }], right: [{ bottom: 0, top: 96 }] });
+    expect(byKey.C.hiddenEdges).toEqual({ left: [{ bottom: 0, top: 96 }] });
     expect(elevation.parts.find(({ id }) => id === 'S')).toMatchObject({ kind: 'soffit', openEdges: ['right'] });
   });
 
@@ -85,9 +87,9 @@ describe('combined payload hidden seam edges (Kyle 2026-10-23)', () => {
       key: faceWall.id, parts: faceParts[faceWall.id], dimensions: [],
     }));
     const byKey = Object.fromEntries(payload.faces.map((face) => [face.key, face]));
-    expect(byKey.C.hiddenEdges).toEqual({ left: [], right: [{ bottom: 88, top: 94 }] });
+    expect(byKey.C.hiddenEdges).toEqual({ left: [{ bottom: 0, top: 96 }], right: [{ bottom: 88, top: 94 }] });
     expect(byKey.B.hiddenEdges).toEqual({ left: [{ bottom: 88, top: 94 }], right: [] });
-    expect(byKey.A.hiddenEdges).toBeUndefined();
+    expect(byKey.A.hiddenEdges).toEqual({ right: [{ bottom: 0, top: 96 }] });
   });
 });
 
@@ -102,7 +104,12 @@ describe('combined canvas hidden seam edges (Kyle 2026-10-23)', () => {
     const aParts = parts.filter(({ runId }) => runId === 'a');
     expect(aParts.length).toBeGreaterThan(0);
     for (const part of aParts) expect(part.x).toBe(elevation.parts.find(({ id }) => id === part.id).x);
-    expect(Object.fromEntries(canvas)).toEqual(Object.fromEntries(elevation.faces
-      .filter(({ hiddenEdges }) => hiddenEdges).map(({ key, hiddenEdges }) => [key, hiddenEdges])));
+    // Cut ends are payload-only; compare the seam sides with the canvas.
+    const seamFaces = elevation.faces.map((face) => ({ ...face, hiddenEdges: {
+      left: face.key === 'C' ? [] : face.hiddenEdges?.left ?? [],
+      right: face.key === 'A' ? [] : face.hiddenEdges?.right ?? [],
+    } }));
+    expect(Object.fromEntries(canvas)).toEqual(Object.fromEntries(seamFaces
+      .filter(({ hiddenEdges }) => hiddenEdges.left.length || hiddenEdges.right.length).map(({ key, hiddenEdges }) => [key, hiddenEdges])));
   });
 });

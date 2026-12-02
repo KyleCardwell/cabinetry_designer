@@ -366,16 +366,6 @@
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 190.27301527239922,
-          "base": 159.52301527239922,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [
@@ -1440,16 +1430,6 @@
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 181.39632985979623,
-          "base": 150.64632985979623,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [
@@ -2199,16 +2179,6 @@
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 251.25,
-          "base": 220.5,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [
@@ -3021,16 +2991,6 @@
           "text": "8 1/4",
           "textX": 284,
           "textZ": 91.875
-        },
-        {
-          "at": 293,
-          "base": 267.5,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [

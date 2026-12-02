@@ -6,7 +6,8 @@ import { elevationParts } from './elevationParts.js';
 import { bandParts } from './bandParts.js';
 import { wallParts } from './wallParts.js';
 import { cornerParts } from './cornerParts.js';
-import { elevationDimensions } from './elevationDimensions.js';
+import { dropRepeatedWallHeight, elevationDimensions } from './elevationDimensions.js';
+import { cutEnds } from './cutEnds.js';
 import { elevationMarks } from './elevationMarks.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
@@ -241,6 +242,14 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
   const {
     view, parts, doorDetails, swingMarks, pulls, interiors, shapes, glassMarks: marks,
   } = faceDrawing(room, wall, side, settings, options);
+  const cut = cutEnds(room, view);
+  const cutEdges = {
+    left: cut.left ? Math.min(...parts.map(({ x }) => x)) : null,
+    right: cut.right ? Math.max(...parts.map(({ x, width }) => x + width)) : null,
+  };
+  const dimensions = elevationDimensions(room, wall, side, settings, { ...options, cutEdges });
+  const hiddenEdges = Object.fromEntries(['left', 'right'].filter((edge) => cut[edge])
+    .map((edge) => [edge, [{ bottom: 0, top: wall.height }]]));
   const scale = plotScale(settings);
   const notes = parts.filter(({ kind }) => kind === 'cabinet').flatMap((part) => {
     const text = boxMaterialNote(room, part.id, settings);
@@ -260,10 +269,11 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     length: view.length,
     height: wall.height,
     parts,
-    dimensions: elevationDimensions(room, wall, side, settings, options),
+    dimensions: options?.combined === true ? dimensions : dropRepeatedWallHeight(dimensions, { leftCut: cut.left }),
     marks: elevationMarks(room, wall, side, settings),
     doorDetails,
     partNumbers: elevationPartNumbers(room, wall, side, settings, byKey, parts),
+    ...(options?.combined !== true && Object.keys(hiddenEdges).length ? { hiddenEdges } : {}),
     ...(swingMarks.length ? { swingMarks } : {}),
     ...(pulls.length ? { pulls } : {}),
     ...(interiors.length ? { interiors } : {}),

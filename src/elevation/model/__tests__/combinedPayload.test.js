@@ -2,36 +2,37 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { combinedElevationPayload, shiftPayloadRecord } from '../combinedPayload.js';
 import { combinedViewOf } from '../combinedElevations.js';
-import { toDrawingPayload } from '../drawingPayload.js';
-import { elevationDimensions } from '../elevationDimensions.js';
+import { facePayload, toDrawingPayload } from '../drawingPayload.js';
+import { dropRepeatedWallHeight, elevationDimensions } from '../elevationDimensions.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { wallExtent } from '../wallExtent.js';
 import { normalizeElevationDocument } from '../../store/persistence.js';
-import { run } from '../../store/__tests__/helpers/sliceFixtures.js';
+import { room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
 
 const document = normalizeElevationDocument(
   JSON.parse(readFileSync(new URL('./fixtures/golden.json', import.meta.url), 'utf8')),
 );
 const settings = { ...document.settings, runFlex: 0 };
 const to = (wallId, endpoint) => ({ wallId, endpoint });
-const wall = (id, x1, y1, x2, y2, start, end, runs = []) => ({
-  id, name: id, x1, y1, x2, y2, height: 96, thickness: 4.5, flipped: false,
-  runs, openings: [], recesses: [], soffits: [], connections: { start, end },
-});
 
 function steppedRoom() {
-  return syncRoom({
+  return syncRoom(buildRoom({
     id: 'room-1', name: 'Stepped room', profile: document.rooms[0].profile,
     wallOrder: ['C', 'K', 'B', 'J', 'A'], swingMarks: true, doorDetails: true,
     combinedElevations: [{ id: 'g', on: true, faces: ['A', 'B', 'C'] }],
     walls: [
-      wall('A', 0, 0, 100, 0, null, to('J', 'start'), [run({ id: 'a', x: 10, width: 30 })]),
-      wall('J', 100, 0, 100, 16, to('A', 'end'), to('B', 'start')),
-      wall('B', 100, 16, 160, 16, to('J', 'end'), to('K', 'start'), [run({ id: 'b', x: 10, width: 30 })]),
-      wall('K', 160, 16, 160, 0, to('B', 'end'), to('C', 'start')),
-      wall('C', 160, 0, 240, 0, to('K', 'end'), null, [run({ id: 'c', x: 10, width: 30 })]),
+      buildWall({ id: 'A', name: 'A', x1: 0, y1: 0, x2: 100, y2: 0, height: 96,
+        connections: { start: null, end: to('J', 'start') }, runs: [run({ id: 'a', x: 10, width: 30 })] }),
+      buildWall({ id: 'J', name: 'J', x1: 100, y1: 0, x2: 100, y2: 16, height: 96,
+        connections: { start: to('A', 'end'), end: to('B', 'start') } }),
+      buildWall({ id: 'B', name: 'B', x1: 100, y1: 16, x2: 160, y2: 16, height: 96,
+        connections: { start: to('J', 'end'), end: to('K', 'start') }, runs: [run({ id: 'b', x: 10, width: 30 })] }),
+      buildWall({ id: 'K', name: 'K', x1: 160, y1: 16, x2: 160, y2: 0, height: 96,
+        connections: { start: to('B', 'end'), end: to('C', 'start') } }),
+      buildWall({ id: 'C', name: 'C', x1: 160, y1: 0, x2: 240, y2: 0, height: 96,
+        connections: { start: to('K', 'end'), end: null }, runs: [run({ id: 'c', x: 10, width: 30 })] }),
     ],
-  }, settings);
+  }), settings);
 }
 
 describe('combined drawing payload', () => {
@@ -43,9 +44,11 @@ describe('combined drawing payload', () => {
     // §1 retains the lead key C; A is the elevation's letter.
     expect(elevation).toMatchObject({ key: 'C', wallId: 'C', side: 'front', letter: 'A', length: 240, height: 96 });
     expect(elevation.faces).toEqual([
-      { key: 'C', wallId: 'C', side: 'front', dx: 0, depth: 0, length: 80, height: 96, wallLabel: 'Wall 1 · C' },
+      { key: 'C', wallId: 'C', side: 'front', dx: 0, depth: 0, length: 80, height: 96, wallLabel: 'Wall 1 · C',
+        hiddenEdges: { left: [{ bottom: 0, top: 96 }] } },
       { key: 'B', wallId: 'B', side: 'front', dx: 80, depth: -16, length: 60, height: 96, wallLabel: 'Wall 3 · B', note: '16" back' },
-      { key: 'A', wallId: 'A', side: 'front', dx: 140, depth: 0, length: 100, height: 96, wallLabel: 'Wall 5 · A' },
+      { key: 'A', wallId: 'A', side: 'front', dx: 140, depth: 0, length: 100, height: 96, wallLabel: 'Wall 5 · A',
+        hiddenEdges: { right: [{ bottom: 0, top: 96 }] } },
     ]);
     expect(elevation.wallLabel).toBe('Wall 1 · C, Wall 3 · B, Wall 5 · A');
     const off = { ...room, combinedElevations: [] };
@@ -58,7 +61,8 @@ describe('combined drawing payload', () => {
     expect(elevation.dimensions.filter(({ row }) => row.startsWith('left.')))
       .toEqual(cDimensions.filter(({ row }) => row.startsWith('left.')));
     expect(elevation.dimensions.filter(({ row }) => row.startsWith('right.')))
-      .toEqual(ownA.dimensions.filter(({ row }) => row.startsWith('right.')).map((record) => shiftPayloadRecord(record, 140)));
+      .toEqual(facePayload(off, room.walls.find(({ id }) => id === 'A'), 'front', 'A', 'C', settings, { combined: true })
+        .dimensions.filter(({ row }) => row.startsWith('right.')).map((record) => shiftPayloadRecord(record, 140)));
     expect(elevation.dimensions.slice(0, cDimensions.filter(({ row }) => !row.startsWith('right.')).length))
       .toEqual(cDimensions.filter(({ row }) => !row.startsWith('right.')));
     for (const collection of ['marks', 'doorDetails', 'partNumbers', 'swingMarks', 'pulls']) {
@@ -109,8 +113,13 @@ describe('combined drawing payload', () => {
     expect(Math.min(...extents.map(({ bottom }) => bottom))).toBe(extent.bottom);
     const expected = combined.faces.flatMap(({ wallId, side, dx }) => {
       const wall = room.walls.find(({ id }) => id === wallId);
-      const own = elevationDimensions(room, wall, side, settings);
-      const shared = elevationDimensions(room, wall, side, settings, { extent });
+      const face = facePayload(room, wall, side, wallId, 'A', settings, { combined: true });
+      const cutEdges = {
+        left: wallId === 'C' ? Math.min(...face.parts.map(({ x }) => x)) : null,
+        right: wallId === 'A' ? Math.max(...face.parts.map(({ x, width }) => x + width)) : null,
+      };
+      const own = elevationDimensions(room, wall, side, settings, { cutEdges });
+      const shared = elevationDimensions(room, wall, side, settings, { extent, cutEdges });
       expect(shared.filter(({ orientation }) => orientation === 'vertical'))
         .toEqual(own.filter(({ orientation }) => orientation === 'vertical'));
       expect(shared.filter(({ row }) => row.startsWith('lower.')).every(({ base }) => base === -8)).toBe(true);
@@ -118,7 +127,7 @@ describe('combined drawing payload', () => {
       return shared.filter(({ row }) => (!row.startsWith('left.') || wallId === 'C')
         && (!row.startsWith('right.') || wallId === 'A')).map((record) => shiftPayloadRecord(record, dx));
     });
-    expect(elevation.dimensions).toEqual(expected);
+    expect(elevation.dimensions).toEqual(dropRepeatedWallHeight(expected, { leftCut: true }));
   });
 
   it('keeps the first occurrence of a part and drops later references and badges', () => {

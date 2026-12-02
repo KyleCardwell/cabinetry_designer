@@ -539,16 +539,6 @@
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 214.5,
-          "base": 180,
-          "end": 108,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "108"
         }
       ],
       "doorDetails": [
@@ -2299,16 +2289,6 @@
           "text": "36"
         },
         {
-          "at": 212.5,
-          "base": 178,
-          "end": 108,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "108"
-        },
-        {
           "at": 79.5,
           "base": 79.5,
           "end": 30.5,
@@ -3604,24 +3584,6 @@
           "text": "100"
         },
         {
-          "at": -25.5,
-          "base": 0,
-          "end": 180,
-          "kind": "open",
-          "row": "lower.outer",
-          "start": 100,
-          "text": "80"
-        },
-        {
-          "at": -34.5,
-          "base": 0,
-          "end": 180,
-          "kind": "wall",
-          "row": "wall",
-          "start": 0,
-          "text": "180"
-        },
-        {
           "at": -9,
           "base": 0,
           "end": 4,
@@ -3710,32 +3672,32 @@
           "text": "108"
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 4,
           "kind": "toe-kick",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 0,
           "text": "4",
-          "textX": 192.75,
+          "textX": 113.5,
           "textZ": 2
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 5.75,
           "kind": "frame",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 4,
           "text": "1 3/4",
-          "textX": 196.5,
+          "textX": 117.25,
           "textZ": 4.875
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 32.75,
           "kind": "frame-opening",
           "orientation": "vertical",
@@ -3744,32 +3706,32 @@
           "text": "27"
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 34.5,
           "kind": "frame",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 32.75,
           "text": "1 3/4",
-          "textX": 192.75,
+          "textX": 113.5,
           "textZ": 33.625
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 36,
           "kind": "countertop",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 196.5,
+          "textX": 117.25,
           "textZ": 35.25
         },
         {
-          "at": 189,
-          "base": 180,
+          "at": 109.75,
+          "base": 100.75,
           "end": 108,
           "kind": "open",
           "orientation": "vertical",
@@ -3778,24 +3740,14 @@
           "text": "72"
         },
         {
-          "at": 205.5,
-          "base": 180,
+          "at": 126.25,
+          "base": 100.75,
           "end": 36,
           "kind": "counter-height",
           "orientation": "vertical",
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 214.5,
-          "base": 180,
-          "end": 108,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "108"
         }
       ],
       "doorDetails": [
@@ -3867,6 +3819,14 @@
         }
       ],
       "height": 108,
+      "hiddenEdges": {
+        "right": [
+          {
+            "bottom": 0,
+            "top": 108
+          }
+        ]
+      },
       "key": "93c425cf-96d1-4abd-93e7-be514d804f33",
       "length": 180,
       "letter": "C",

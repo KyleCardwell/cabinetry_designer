@@ -293,16 +293,6 @@
           "textZ": 95
         },
         {
-          "at": 189,
-          "base": 163.5,
-          "end": 98,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "98"
-        },
-        {
           "at": 7.625,
           "base": 7.625,
           "end": 29.25,
@@ -1921,16 +1911,6 @@
           "textZ": 29.25
         },
         {
-          "at": 100.75,
-          "base": 79,
-          "end": 30,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "30"
-        },
-        {
           "at": 26.4375,
           "base": 26.4375,
           "end": 16.25,
@@ -2483,16 +2463,6 @@
           "text": "1 1/2",
           "textX": 91.75,
           "textZ": 29.25
-        },
-        {
-          "at": 100.75,
-          "base": 79,
-          "end": 30,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "30"
         }
       ],
       "doorDetails": [

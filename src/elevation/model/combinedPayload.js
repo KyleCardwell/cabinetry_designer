@@ -3,6 +3,8 @@ import { plotScale } from './drawingScale.js';
 import { combinedSoffitJoins } from './combinedElevations.js';
 import { seamHiddenEdges } from './combinedSeams.js';
 import { combinedCornerShapes } from './cornerParts.js';
+import { cutEnds } from './cutEnds.js';
+import { dropRepeatedWallHeight } from './elevationDimensions.js';
 import { resolveWall } from './room.js';
 import { wallLabel } from './topology.js';
 import { formatInches } from './units.js';
@@ -47,7 +49,7 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
   let lead;
   for (const face of faces) {
     const payload = buildFace(face.wall, face.side, {
-      extent, cornerShapes: shapes.get(face.key), soffitJoins: soffitJoins.filter(({ key }) => key === face.key),
+      combined: true, extent, cornerShapes: shapes.get(face.key), soffitJoins: soffitJoins.filter(({ key }) => key === face.key),
     });
     lead ??= payload;
     const duplicates = new Set(payload.parts.filter(({ id }) => seen.has(id)).map(({ id }) => id));
@@ -86,7 +88,18 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
   if (!records.shapes.length) delete records.shapes;
   if (!records.notes.length) delete records.notes;
   const hiddenEdges = seamHiddenEdges(combined, records.parts, soffitJoins);
-  return {
+  // Recompute cut sides here; only the per-face hiddenEdges belong in the combined payload.
+  const cuts = new Map(faces.map((face) => [face.key, cutEnds(room, resolveWall(room, face.wall, face.side))]));
+  for (const face of faces) {
+    for (const edge of ['left', 'right']) {
+      if (!cuts.get(face.key)[edge]) continue;
+      if (!hiddenEdges.has(face.key)) hiddenEdges.set(face.key, {});
+      // The full wall height includes every seam span on this edge.
+      hiddenEdges.get(face.key)[edge] = [{ bottom: 0, top: face.height }];
+    }
+  }
+  records.dimensions = dropRepeatedWallHeight(records.dimensions, { leftCut: cuts.get(left.key).left });
+  const payload = {
     ...lead,
     length: combined.length,
     height: combined.height,
@@ -103,4 +116,6 @@ export function combinedElevationPayload(room, combined, settings, buildFace) {
     }),
     ...records,
   };
+  delete payload.hiddenEdges;
+  return payload;
 }

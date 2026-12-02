@@ -11,7 +11,8 @@ import { combinedViewOf } from '../combinedElevations.js';
 import { shiftPayloadRecord } from '../combinedPayload.js';
 import { run } from '../../store/__tests__/helpers/sliceFixtures.js';
 import { wall as buildWall, room as buildRoom, opening, auto } from '../../../test/builders.js';
-import { elevationDimensions } from '../elevationDimensions.js';
+import { dropRepeatedWallHeight, elevationDimensions } from '../elevationDimensions.js';
+import { cutEnds } from '../cutEnds.js';
 import { elevationMarks } from '../elevationMarks.js';
 import { elevationDoorDetails } from '../elevationDoorDetails.js';
 import { runPulls } from '../pullLayouts.js';
@@ -234,13 +235,14 @@ describe('DM8 step b end-view panel payload', () => {
 // GC5.1: plan mark placement
 // GC5.2: smaller plan elevation markers
 // RS1: return section faces at their true extents (door/frame drop, top reveal, bumper gap)
+// SL5.3: omit cut-end dimensions and duplicate overall wall heights.
 const preHP5PayloadHashes = {
-  'G1 Euro kitchen': '24715cc0580c79f39fabbc9c62a6054c17106e1f6e6f609a95d852db7510a5f0',
-  'G2 Face frame kitchen': 'bc6ff8da378568f514690b4a5ab6e9d007bbdd7788d673d95271653c11b0f6e2',
-  'G3 Bath alcove': 'ca847f434b3fded3c5cec4449e2df66b705e5db3970689d0a67b0bf920e9a6b8',
-  'G4 T-filler run': 'a9776abec71021ef26580fac45daa611e13b33ae514ba6ff10820772636030ab',
-  'G5 Recess room': '6d7c0208f890eb9124d7e80ed501a59f4a57cd75a712a4ea61415e760656388a',
-  'G6 Stacked runs': '6667e43e4d4e7d18d4493cac4c638d5ee950aac70e28d816516b9a34f1b01554',
+  'G1 Euro kitchen': '12d141026f10780e1942e57779e230cda45c7328c722ab9227b1ed633a4f8b81',
+  'G2 Face frame kitchen': '658760fc83cf8d66a7ed5c93f2f84bb39af5a505d3ba6e3e45bf9960984f464e',
+  'G3 Bath alcove': '1bbecadbd16376d74999ec55a44c200a8d37ae5f136f780726947baa79c9f4c8',
+  'G4 T-filler run': 'ba0c0b6e6d33f7e01be2eef59d62e3723727d6a1dc72aca650fa97b7cfc93ef6',
+  'G5 Recess room': 'b1a3a3fbd6fcb8562be58a3cd40215039c9aa3de9ad59ccb593b403c4c2af259',
+  'G6 Stacked runs': '98c82f4eeec38f843402e7e0fabc2fba1c96bc29057af2958f4446f3fee27375',
 };
 
 // GC5.2's depth text moves are covered by the payload goldens; restore their old positions
@@ -540,10 +542,17 @@ describe('SPEC-40 drawing payload', () => {
     const synced = room('G1 Euro kitchen');
     const payload = toDrawingPayload(synced, settings);
     // DM3: elevation A merges its runs and drops the openings row; the island loses its open gaps.
-    expect(payload.elevations.map((elevation) => elevation.dimensions.length)).toEqual([33, 30, 15, 15]);
+    expect(payload.elevations.map((elevation) => elevation.dimensions.length)).toEqual([32, 29, 14, 14]);
     for (const elevation of payload.elevations) {
       const wall = synced.walls.find((candidate) => candidate.id === elevation.wallId);
-      expect(elevation.dimensions).toEqual(elevationDimensions(synced, wall, elevation.side, settings));
+      const cut = cutEnds(synced, resolveWall(synced, wall, elevation.side));
+      const cutEdges = {
+        left: cut.left ? Math.min(...elevation.parts.map(({ x }) => x)) : null,
+        right: cut.right ? Math.max(...elevation.parts.map(({ x, width }) => x + width)) : null,
+      };
+      expect(elevation.dimensions).toEqual(dropRepeatedWallHeight(
+        elevationDimensions(synced, wall, elevation.side, settings, { cutEdges }), { leftCut: cut.left },
+      ));
     }
   });
 

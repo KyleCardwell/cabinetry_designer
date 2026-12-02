@@ -94,9 +94,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
   it('preserves the entire payload without fills, with and without legs', () => {
     // Captured before step c, including elevation parts and plan parts/shapes; PT2 c changed only the top lines.
     // GC5: part number placement; GC5.2: smaller plan elevation markers
+    // SL5.3: cut-end dimensions/edges and one overall wall height.
     for (const [legs, hash] of [
-      [four, '9585ddd6f808b8f4d3b9f04d7a66ef70cd4514d939a88f57747c8b14d4bb35fc'],
-      [[], '4177ef76908322e8ac7e7b3b74ed4093a621debc6bd2790632133bed39891de9'],
+      [four, '0b002edf836097c7b392f8fa7a1e0ff713514aad63c15a4d1beb7da5771c63cd'],
+      [[], '59a8d372662763843ef43d252c43cd894084d4ac39203c537c62995700b3d0b8'],
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
       expect(createHash('sha256').update(JSON.stringify(toDrawingPayload(input, settings))).digest('hex')).toBe(hash);

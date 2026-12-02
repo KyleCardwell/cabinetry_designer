@@ -273,16 +273,6 @@
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 230.75,
-          "base": 200,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [

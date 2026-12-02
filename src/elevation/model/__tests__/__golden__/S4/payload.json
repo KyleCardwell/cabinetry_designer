@@ -70,24 +70,6 @@
           "text": "119 13/16"
         },
         {
-          "at": -10.875,
-          "base": 0,
-          "end": 144,
-          "kind": "open",
-          "row": "lower.outer",
-          "start": 119.8125,
-          "text": "24 3/16"
-        },
-        {
-          "at": -15.375,
-          "base": 0,
-          "end": 144,
-          "kind": "wall",
-          "row": "wall",
-          "start": 0,
-          "text": "144"
-        },
-        {
           "at": 100.5,
           "base": 96,
           "end": 2,
@@ -153,15 +135,6 @@
           "row": "upper.outer",
           "start": 0,
           "text": "95 13/16"
-        },
-        {
-          "at": 106.875,
-          "base": 96,
-          "end": 144,
-          "kind": "open",
-          "row": "upper.outer",
-          "start": 95.8125,
-          "text": "48 3/16"
         },
         {
           "at": -4.5,
@@ -246,8 +219,8 @@
           "text": "96"
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 4,
           "kind": "toe-kick",
           "orientation": "vertical",
@@ -256,8 +229,8 @@
           "text": "4"
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 34.5,
           "kind": "box",
           "orientation": "vertical",
@@ -266,20 +239,20 @@
           "text": "30 1/2"
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 36,
           "kind": "countertop",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 150.375,
+          "textX": 126.9375,
           "textZ": 35.25
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 54,
           "kind": "clearance",
           "orientation": "vertical",
@@ -288,8 +261,8 @@
           "text": "18"
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 90,
           "kind": "box",
           "orientation": "vertical",
@@ -298,8 +271,8 @@
           "text": "36"
         },
         {
-          "at": 148.5,
-          "base": 144,
+          "at": 125.0625,
+          "base": 120.5625,
           "end": 96,
           "kind": "molding",
           "orientation": "vertical",
@@ -308,24 +281,14 @@
           "text": "6"
         },
         {
-          "at": 154.875,
-          "base": 144,
+          "at": 131.4375,
+          "base": 120.5625,
           "end": 36,
           "kind": "counter-height",
           "orientation": "vertical",
           "row": "right.middle",
           "start": 0,
           "text": "36"
-        },
-        {
-          "at": 159.375,
-          "base": 144,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         }
       ],
       "doorDetails": [
@@ -485,6 +448,14 @@
         }
       ],
       "height": 96,
+      "hiddenEdges": {
+        "right": [
+          {
+            "bottom": 0,
+            "top": 96
+          }
+        ]
+      },
       "key": "W1",
       "length": 144,
       "letter": "A",

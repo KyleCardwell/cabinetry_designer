@@ -380,16 +380,6 @@
           "text": "36"
         },
         {
-          "at": 198.75,
-          "base": 168,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
-        },
-        {
           "at": 72.75,
           "base": 72.75,
           "end": 63,
@@ -3006,16 +2996,6 @@
           "text": "36"
         },
         {
-          "at": 198.75,
-          "base": 168,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
-        },
-        {
           "at": 40,
           "base": 40,
           "end": 75.8125,
@@ -4862,16 +4842,6 @@
           "textZ": 93
         },
         {
-          "at": 189.75,
-          "base": 168,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
-        },
-        {
           "at": 55.6875,
           "base": 55.6875,
           "end": 72,
@@ -5901,16 +5871,6 @@
           "text": "36"
         },
         {
-          "at": 198.75,
-          "base": 168,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
-        },
-        {
           "at": 17.25,
           "base": 17.25,
           "end": 69.1875,
@@ -6747,16 +6707,6 @@
           "text": "1 1/2",
           "textX": 59,
           "textZ": 35.25
-        },
-        {
-          "at": 68,
-          "base": 46.25,
-          "end": 36,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "36"
         }
       ],
       "doorDetails": [
@@ -7409,16 +7359,6 @@
           "text": "1 1/2",
           "textX": 59.1875,
           "textZ": 35.25
-        },
-        {
-          "at": 68.1875,
-          "base": 46.4375,
-          "end": 36,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "36"
         }
       ],
       "doorDetails": [

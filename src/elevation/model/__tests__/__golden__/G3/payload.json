@@ -72,35 +72,6 @@
           "text": "72"
         },
         {
-          "at": -25.5,
-          "base": 0,
-          "end": 76.5,
-          "kind": "wall",
-          "row": "lower.outer",
-          "start": 72,
-          "text": "4 1/2",
-          "textX": 74.25,
-          "textZ": -29.25
-        },
-        {
-          "at": -25.5,
-          "base": 0,
-          "end": 168,
-          "kind": "open",
-          "row": "lower.outer",
-          "start": 76.5,
-          "text": "91 1/2"
-        },
-        {
-          "at": -38.25,
-          "base": 0,
-          "end": 168,
-          "kind": "wall",
-          "row": "wall",
-          "start": 0,
-          "text": "168"
-        },
-        {
           "at": 105,
           "base": 96,
           "end": 0.8125,
@@ -150,26 +121,6 @@
           "row": "upper.outer",
           "start": 0,
           "text": "72"
-        },
-        {
-          "at": 121.5,
-          "base": 96,
-          "end": 76.5,
-          "kind": "wall",
-          "row": "upper.outer",
-          "start": 72,
-          "text": "4 1/2",
-          "textX": 74.25,
-          "textZ": 125.25
-        },
-        {
-          "at": 121.5,
-          "base": 96,
-          "end": 168,
-          "kind": "open",
-          "row": "upper.outer",
-          "start": 76.5,
-          "text": "91 1/2"
         },
         {
           "at": -9,
@@ -258,8 +209,8 @@
           "text": "96"
         },
         {
-          "at": 177,
-          "base": 168,
+          "at": 85.5,
+          "base": 76.5,
           "end": 84,
           "kind": "open",
           "orientation": "vertical",
@@ -268,24 +219,14 @@
           "text": "84"
         },
         {
-          "at": 177,
-          "base": 168,
+          "at": 85.5,
+          "base": 76.5,
           "end": 96,
           "kind": "soffit",
           "orientation": "vertical",
           "row": "right.inner",
           "start": 84,
           "text": "12"
-        },
-        {
-          "at": 186,
-          "base": 168,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
         },
         {
           "at": 6.8125,
@@ -412,6 +353,14 @@
         }
       ],
       "height": 96,
+      "hiddenEdges": {
+        "right": [
+          {
+            "bottom": 0,
+            "top": 96
+          }
+        ]
+      },
       "key": "6d7021c6-5293-4d11-ae7f-47086e301920",
       "length": 168,
       "letter": "A",
