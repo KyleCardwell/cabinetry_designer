@@ -143,6 +143,7 @@ export const {
   setWallCornerAngle,
   setWallTFiller,
   setWallEndPanel,
+  setWallRealEnd,
   setWallEndLegs,
   setWallLanding,
   detachWallLanding,

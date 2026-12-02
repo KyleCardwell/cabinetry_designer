@@ -73,6 +73,7 @@ function cloneRoom(room) {
         end: wall.connections?.end ? { ...wall.connections.end } : null,
       },
       ...(wall.endLegs ? { endLegs: cloneOverrides(wall.endLegs) } : {}),
+      ...(wall.realEnds ? { realEnds: { ...wall.realEnds } } : {}),
       endPanels: {
         start: wall.endPanels?.start ? { ...wall.endPanels.start } : null,
         end: wall.endPanels?.end ? { ...wall.endPanels.end } : null,

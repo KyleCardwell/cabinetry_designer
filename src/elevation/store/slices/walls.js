@@ -348,6 +348,19 @@ export const wallReducers = {
       } : null;
       syncRoomAt(state, location.roomIndex);
     },
+    setWallRealEnd(state, action) {
+      const location = wallLocation(state, action.payload);
+      const { endpoint, real } = action.payload;
+      if (!location || !['start', 'end'].includes(endpoint) || typeof real !== 'boolean') return;
+      if (real) {
+        location.wall.realEnds ??= {};
+        location.wall.realEnds[endpoint] = true;
+      } else if (location.wall.realEnds) {
+        delete location.wall.realEnds[endpoint];
+        if (!Object.keys(location.wall.realEnds).length) delete location.wall.realEnds;
+      }
+      syncRoomAt(state, location.roomIndex);
+    },
     setWallLanding(state, action) {
       const location = wallLocation(state, action.payload);
       const { endpoint } = action.payload;

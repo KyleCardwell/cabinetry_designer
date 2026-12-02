@@ -231,6 +231,7 @@ export {
 } from './wallSides.js';
 export { isWallEndLegs, wallLegRun, wallEndLegList } from './wallEndLegs.js';
 export { wallEndPanelFramed, wallEndPanels, wallEndpointSide } from './wallEndPanels.js';
+export { CUT_END_CLEAR, cutEnds } from './cutEnds.js';
 export {
   partNumbers,
   wallEndPanelPartKey,

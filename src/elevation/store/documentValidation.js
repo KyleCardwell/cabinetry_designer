@@ -588,6 +588,12 @@ function isOpening(opening) {
     && (opening.attach === undefined || isAttachment(opening.attach));
 }
 
+function isRealEnds(value) {
+  return isPlainObject(value) && Object.entries(value).every(([endpoint, real]) => (
+    ['start', 'end'].includes(endpoint) && real === true
+  ));
+}
+
 function isEndPanels(endPanels) {
   return Boolean(endPanels)
     && typeof endPanels === 'object'
@@ -698,6 +704,7 @@ function isWall(wall, profileKeys = PROFILE_KEYS) {
       && new Set(wall.lines.map((line) => line.id)).size === wall.lines.length))
     && (wall.attach === undefined || isAttachment(wall.attach))
     && (wall.endPanels === undefined || isEndPanels(wall.endPanels))
+    && (wall.realEnds === undefined || isRealEnds(wall.realEnds))
     && (wall.endLegs === undefined || isWallEndLegs(wall.endLegs))
     && (wall.landings === undefined || isLandings(wall.landings));
 }
