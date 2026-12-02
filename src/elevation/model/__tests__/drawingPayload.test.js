@@ -9,8 +9,7 @@ import { wallParts } from '../wallParts.js';
 import { combinedCornerShapes, cornerParts } from '../cornerParts.js';
 import { combinedViewOf } from '../combinedElevations.js';
 import { shiftPayloadRecord } from '../combinedPayload.js';
-import { run } from '../../store/__tests__/helpers/sliceFixtures.js';
-import { wall as buildWall, room as buildRoom, opening, auto } from '../../../test/builders.js';
+import { wall as buildWall, room as buildRoom, run, opening, auto } from '../../../test/builders.js';
 import { dropRepeatedWallHeight, elevationDimensions } from '../elevationDimensions.js';
 import { cutEnds } from '../cutEnds.js';
 import { elevationMarks } from '../elevationMarks.js';
@@ -32,6 +31,47 @@ import * as showThroughModule from '../showThrough.js';
 import { roomWith } from './helpers/showThroughRoom.js';
 import { notchedFrameRoom, notchedFrameSettings } from './fixtures/notchedFrame.js';
 import { topSegmentRoom, topSegmentSettings } from './fixtures/topSegments.js';
+
+it.each([{ x: 12, y: 24, width: 144, depth: 96 }])(
+  'maps single-face elevation spans into plan coordinates and omits combined spans (SL5.7)',
+  ({ x, y, width, depth }) => {
+    const corners = [[x, y], [x + width, y], [x + width, y + depth], [x, y + depth]];
+    const ids = ['top', 'right', 'bottom', 'left'];
+    const design = syncRoom(buildRoom({
+      wallOrder: ids,
+      walls: ids.map((id, i) => buildWall({
+        id, x1: corners[i][0], y1: corners[i][1],
+        x2: corners[(i + 1) % 4][0], y2: corners[(i + 1) % 4][1],
+        elevationForced: true,
+        connections: {
+          start: { wallId: ids[(i + 3) % 4], endpoint: 'end' },
+          end: { wallId: ids[(i + 1) % 4], endpoint: 'start' },
+        },
+      })),
+    }), DEFAULT_SETTINGS);
+    const { elevations, plan } = toDrawingPayload(design, DEFAULT_SETTINGS);
+    expect(elevations.map(({ letter }) => letter)).toEqual(['A', 'B', 'C', 'D']);
+    for (const elevation of elevations) {
+      const i = ids.indexOf(elevation.wallId);
+      const left = [corners[i][0], -corners[i][1]];
+      const right = [corners[(i + 1) % 4][0], -corners[(i + 1) % 4][1]];
+      const wallFace = plan.parts.find(({ id }) => id === `${elevation.wallId}:wall`).points.slice(0, 2);
+      expect(wallFace).toEqual([left, right]);
+      expect(elevation.planSpan).toEqual({ left, right });
+    }
+    const top = elevations.find(({ wallId }) => wallId === 'top');
+    expect(top.planSpan.left[1]).toBe(top.planSpan.right[1]);
+    expect(top.planSpan.right[0] - top.planSpan.left[0]).toBe(top.length);
+    const bottom = elevations.find(({ wallId }) => wallId === 'bottom');
+    expect(bottom.planSpan.left[1]).toBe(bottom.planSpan.right[1]);
+    expect(bottom.planSpan.right[0]).toBeLessThan(bottom.planSpan.left[0]);
+    const combined = toDrawingPayload({ ...design,
+      combinedElevations: [{ id: 'group', on: true, faces: ['top', 'bottom:back'] }],
+    }, DEFAULT_SETTINGS).elevations.find(({ faces }) => faces);
+    expect(combined.faces).toHaveLength(2);
+    expect(combined).not.toHaveProperty('planSpan');
+  },
+);
 
 it.each([{ boxes: 'Maple', boxMaterial: 'Prefinished maple ply' }])(
   'places odd box-material notes on individual and combined elevations (SL4)', ({ boxes, boxMaterial }) => {
@@ -255,6 +295,8 @@ const preGC52DepthTextAt = {
 };
 function payloadBeforeTextMoves(payload, name) {
   const copy = structuredClone(payload);
+  // SL5.7's new spans are checked separately; keep the historical payload hashes.
+  for (const elevation of copy.elevations) delete elevation.planSpan;
   if (name === 'G1 Euro kitchen') {
     // Assert PD3's clearance move before restoring that position too.
     const clearances = copy.plan.dimensions.filter(({ row, text }) => row === 'clearance' && text === '44 5/8');
@@ -285,6 +327,7 @@ const withoutParts = (payload) => ({
     delete copy.pulls;
     delete copy.interiors;
     delete copy.glassMarks;
+    delete copy.planSpan;
     return copy;
   }),
 });

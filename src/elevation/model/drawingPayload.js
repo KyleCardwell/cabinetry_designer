@@ -1,7 +1,8 @@
 import { withBuildCache } from './buildCache.js';
 import { elevationKey, elevationLetters, wallLabel } from './topology.js';
 import { resolveWall } from './room.js';
-import { WALL_SIDES } from './wallSides.js';
+import { WALL_SIDES, wallSideFrame } from './wallSides.js';
+import { elevationToPlan } from './geometry.js';
 import { elevationParts } from './elevationParts.js';
 import { bandParts } from './bandParts.js';
 import { wallParts } from './wallParts.js';
@@ -37,6 +38,8 @@ export const DRAWING_PAYLOAD_VERSION = 1;
 
 /** Paper inches of wall beyond the outermost drawn part at a cut-off end (SL5.3.1). */
 export const CUT_END_STUB = 0.25;
+
+const up = (point) => [point.x + 0, 0 - point.y];
 
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
@@ -245,6 +248,7 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
   const {
     view, parts, doorDetails, swingMarks, pulls, interiors, shapes, glassMarks: marks,
   } = options?.drawing ?? faceDrawing(room, wall, side, settings, options);
+  const frame = options?.combined === true ? null : wallSideFrame(room, wall, side);
   const cut = faceCutEnds(room, wall, side);
   const cutEdges = options?.cutEdges ?? {
     left: cut.left ? Math.min(...parts.map(({ x }) => x)) : null,
@@ -271,6 +275,10 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     title: `Elevation ${letter}`,
     wallLabel: wallLabel(room, wall),
     length: view.length,
+    ...(frame ? { planSpan: {
+      left: up(elevationToPlan(frame, 0, 0)),
+      right: up(elevationToPlan(frame, view.length, 0)),
+    } } : {}),
     height: wall.height,
     parts,
     dimensions: options?.combined === true ? dimensions : dropRepeatedWallHeight(dimensions, { leftCut: cut.left }),

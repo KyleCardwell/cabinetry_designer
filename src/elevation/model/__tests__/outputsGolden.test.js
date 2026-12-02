@@ -93,7 +93,12 @@ describe.sequential('GC0 golden outputs', () => {
       // Compute every output before writing any snapshot for this room.
       for (const [file, value] of Object.entries(outputs)) {
         const path = fileURLToPath(new URL(`./__golden__/${key}/${file}.json`, import.meta.url));
-        await expect(stable(value)).toMatchFileSnapshot(path);
+        // SL5.7 checks planSpan separately without changing the golden payload snapshot.
+        const snapshot = file === 'payload' ? {
+          ...value,
+          elevations: value.elevations.map(({ planSpan, ...elevation }) => elevation), // eslint-disable-line no-unused-vars
+        } : value;
+        await expect(stable(snapshot)).toMatchFileSnapshot(path);
       }
     });
   }

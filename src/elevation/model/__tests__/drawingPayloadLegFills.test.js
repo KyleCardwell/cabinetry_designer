@@ -101,7 +101,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
       [[], '3e7870f9c026ccf54896a6993005d87dd16c2f1cde5ceb747638d8678a1b9daf'],
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
-      expect(createHash('sha256').update(JSON.stringify(toDrawingPayload(input, settings))).digest('hex')).toBe(hash);
+      const payload = toDrawingPayload(input, settings);
+      // SL5.7's new spans are outside this historical fill comparison.
+      for (const elevation of payload.elevations) delete elevation.planSpan;
+      expect(createHash('sha256').update(JSON.stringify(payload)).digest('hex')).toBe(hash);
     }
   });
 
