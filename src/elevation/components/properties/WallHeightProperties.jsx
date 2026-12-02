@@ -4,7 +4,7 @@ import { selectRoomInheritedChain, selectSettings } from '../../store/selectors.
 import { resolveSetting } from '../../model/settingsResolve.js';
 import {
   crownOverlap,
-  cutEnds,
+  faceCutEnds,
   formatInchesInput,
   landingEndLabel,
   landingRefCreatesCycle,
@@ -126,7 +126,9 @@ export default function WallHeightProperties({ room, wall, plan }) {
     && !wall.landings?.[frame.leftEndpoint];
   const rightFree = !wall.connections?.[frame.rightEndpoint]
     && !wall.landings?.[frame.rightEndpoint];
-  const automaticCutEnds = cutEnds(room, wall, { ignoreOverride: true });
+  const storedWall = wall.sideSource ?? wall;
+  const side = wall.side ?? 'front';
+  const automaticCutEnds = faceCutEnds(room, storedWall, side, { ignoreOverride: true });
   const framedEnds = new Set(wallEndPanels(room, wall, settings)
     .filter((candidate) => wallEndPanelFramed(wall, candidate))
     .map((candidate) => candidate.endpoint));
@@ -590,6 +592,41 @@ export default function WallHeightProperties({ room, wall, plan }) {
             {heightField}
           </>
         )}
+        {(leftFree || rightFree) && (
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">On drawings</h3>
+            {[
+              ['Left end', frame.leftEndpoint, leftFree, 'left'],
+              ['Right end', frame.rightEndpoint, rightFree, 'right'],
+            ].filter(([, , free]) => free).map(([label, endpoint, , endSide]) => {
+              const cutOff = automaticCutEnds[endSide];
+              const real = storedWall.realEnds?.[endpoint] === true;
+              return (
+                <div key={endpoint}>
+                  <label className={`flex items-center justify-between text-sm ${cutOff || real ? 'text-gray-300' : 'text-gray-500'}`}>
+                    {label} — real end
+                    <input
+                      type="checkbox"
+                      checked={real || !cutOff}
+                      disabled={!cutOff && !real}
+                      onChange={(event) => dispatch(setWallRealEnd({
+                        wallId: wall.id,
+                        endpoint,
+                        real: event.target.checked,
+                      }))}
+                      aria-label={`${label} real end on drawings`}
+                    />
+                  </label>
+                  {(real || cutOff) && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      {real ? 'Kept as a real end' : 'Cut off on drawings — no run within 6"'}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </PanelSection>
 
       {cornerBlocks.length > 0 && (
@@ -611,9 +648,6 @@ export default function WallHeightProperties({ room, wall, plan }) {
             ['Right end', frame.rightEndpoint, rightFree],
           ].map(([label, endpoint, free]) => {
             const panel = wall.endPanels?.[endpoint] ?? null;
-            const side = endpoint === frame.leftEndpoint ? 'left' : 'right';
-            const cutOff = automaticCutEnds[side];
-            const real = (wall.sideSource ?? wall).realEnds?.[endpoint] === true;
             return (
               <div
                 key={endpoint}
@@ -650,29 +684,6 @@ export default function WallHeightProperties({ room, wall, plan }) {
                   </div>
                 )}
                 {free && <WallEndLegsFields room={room} wall={wall} endpoint={endpoint} label={label} settings={settings} />}
-                {free && (
-                  <div className="mt-2">
-                    <label className={`flex items-center justify-between text-sm ${cutOff || real ? 'text-gray-300' : 'text-gray-500'}`}>
-                      Real end on drawings
-                      <input
-                        type="checkbox"
-                        checked={real || !cutOff}
-                        disabled={!cutOff && !real}
-                        onChange={(event) => dispatch(setWallRealEnd({
-                          wallId: wall.id,
-                          endpoint,
-                          real: event.target.checked,
-                        }))}
-                        aria-label={`${label} real end on drawings`}
-                      />
-                    </label>
-                    {(real || cutOff) && (
-                      <p className="mt-1 text-xs text-gray-500">
-                        {real ? 'Kept as a real end' : 'Cut off on drawings — no run within 6"'}
-                      </p>
-                    )}
-                  </div>
-                )}
               </div>
             );
           })}

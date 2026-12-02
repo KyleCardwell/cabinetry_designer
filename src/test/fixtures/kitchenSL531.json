@@ -1,0 +1,934 @@
+{
+  "id": "01a13c67-cc67-700d-8d3a-a9e9be149d3c",
+  "name": "Kitchen",
+  "walls": [
+    {
+      "id": "e07596b9-9a75-4148-bae4-987388b6755b",
+      "x1": -99,
+      "x2": -99,
+      "y1": 29,
+      "y2": -55,
+      "name": "Wall 3",
+      "runs": [
+        {
+          "x": 9.9375,
+          "z": 4,
+          "id": "df4030fc-42ea-4096-bc11-7c68b51181df",
+          "ends": {
+            "left": {
+              "type": "end_panel",
+              "width": null
+            },
+            "right": {
+              "type": "filler",
+              "width": null
+            }
+          },
+          "grid": {
+            "id": "df4030fc-42ea-4096-bc11-7c68b51181df:grid",
+            "cols": [
+              {
+                "id": "b4e36a42-e980-49ef-ac0e-a3e517e30692:col",
+                "size": null,
+                "sizeMode": "auto"
+              },
+              {
+                "id": "4b128d51-cccb-4e3d-8870-75d505b8afe6:col",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "rows": [
+              {
+                "id": "df4030fc-42ea-4096-bc11-7c68b51181df:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "b4e36a42-e980-49ef-ac0e-a3e517e30692",
+                  "face": {
+                    "size": null,
+                    "children": [
+                      {
+                        "size": 5.875,
+                        "type": "drawer_front"
+                      },
+                      {
+                        "size": null,
+                        "type": "drawer_front"
+                      },
+                      {
+                        "size": null,
+                        "type": "drawer_front"
+                      }
+                    ],
+                    "direction": "vertical"
+                  },
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              },
+              {
+                "col": 1,
+                "row": 0,
+                "node": {
+                  "id": "4b128d51-cccb-4e3d-8870-75d505b8afe6",
+                  "face": {
+                    "size": null,
+                    "type": "door",
+                    "sizes": {
+                      "layout": {
+                        "split": "rows",
+                        "children": [
+                          {},
+                          {
+                            "split": "cols",
+                            "children": [
+                              {},
+                              {}
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 24,
+          "width": 50,
+          "height": 30.5,
+          "anchors": {
+            "left": {
+              "to": "joint",
+              "offset": 0,
+              "jointId": "eaf747de-f080-4f32-b0d5-a8b758bc556e"
+            },
+            "right": true
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {},
+          "heightMode": "auto",
+          "cabinetTypeId": 1,
+          "maxCabinetWidth": null,
+          "_cornerLapWidth": 0.8125,
+          "flex": {
+            "left": 0,
+            "right": 0,
+            "x": 9.9375,
+            "width": 50,
+            "boxes": {
+              "run": 23
+            }
+          }
+        },
+        {
+          "x": 9.9375,
+          "z": 54,
+          "id": "507b2530-d122-463c-9a0f-af437844f9f5",
+          "ends": {
+            "left": {
+              "type": "end_panel",
+              "width": null,
+              "auto": true
+            },
+            "right": {
+              "type": "filler",
+              "width": null
+            }
+          },
+          "grid": {
+            "id": "507b2530-d122-463c-9a0f-af437844f9f5:grid",
+            "cols": [
+              {
+                "id": "f15d1c40-1219-484b-88cd-71c62cfe570c:col",
+                "size": null,
+                "sizeMode": "auto"
+              },
+              {
+                "id": "ad5d2fee-510d-4ca8-9f42-7acabd4d33a2:col",
+                "size": null,
+                "sizeMode": "auto",
+                "autoAdded": true
+              }
+            ],
+            "rows": [
+              {
+                "id": "507b2530-d122-463c-9a0f-af437844f9f5:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "f15d1c40-1219-484b-88cd-71c62cfe570c",
+                  "face": {
+                    "size": null,
+                    "type": "pair_door"
+                  },
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              },
+              {
+                "col": 1,
+                "row": 0,
+                "node": {
+                  "id": "ad5d2fee-510d-4ca8-9f42-7acabd4d33a2",
+                  "face": {
+                    "size": null,
+                    "type": "pair_door"
+                  },
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 12,
+          "width": 74.0625,
+          "height": 50.5,
+          "anchors": {
+            "left": {
+              "to": "joint",
+              "offset": 0,
+              "jointId": "eaf747de-f080-4f32-b0d5-a8b758bc556e"
+            },
+            "right": true
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {},
+          "heightMode": "auto",
+          "cabinetTypeId": 2,
+          "maxCabinetWidth": null,
+          "flex": {
+            "left": 0,
+            "right": 0,
+            "x": 9.9375,
+            "width": 74.0625,
+            "boxes": {
+              "run": 35.5
+            }
+          }
+        }
+      ],
+      "height": 120,
+      "joints": [
+        {
+          "x": 9.9375,
+          "id": "eaf747de-f080-4f32-b0d5-a8b758bc556e",
+          "wallSide": "front"
+        }
+      ],
+      "flipped": false,
+      "profile": {},
+      "soffits": [
+        {
+          "x": 0,
+          "id": "c7e509ec-7b7c-454b-b319-bd6191860081",
+          "depth": 14,
+          "width": 84,
+          "bottom": 110.5,
+          "anchors": {
+            "left": {
+              "to": "end",
+              "offset": 0
+            },
+            "right": {
+              "to": "end",
+              "offset": 0
+            }
+          },
+          "molding": "crown",
+          "wallSide": "front"
+        }
+      ],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "62562846-91fa-458f-9ac6-712d080b38eb",
+          "endpoint": "start"
+        },
+        "end": {
+          "wallId": "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb",
+          "endpoint": "start"
+        }
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    },
+    {
+      "id": "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb",
+      "x1": -99,
+      "x2": 21,
+      "y1": -55,
+      "y2": -55,
+      "name": "Wall 4",
+      "runs": [
+        {
+          "x": 24.875,
+          "z": 4,
+          "id": "90af3ffa-6c25-4894-8474-2aafe5d89a2d",
+          "ends": {
+            "left": {
+              "type": "filler",
+              "width": null
+            },
+            "right": {
+              "type": "filler",
+              "width": null
+            }
+          },
+          "grid": {
+            "id": "90af3ffa-6c25-4894-8474-2aafe5d89a2d:grid",
+            "cols": [
+              {
+                "id": "7326173e-b7df-4163-b934-29bbde83d537:col",
+                "size": null,
+                "sizeMode": "auto"
+              },
+              {
+                "id": "fbcba191-1d5d-433f-b66c-644d631f1380:col",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "rows": [
+              {
+                "id": "90af3ffa-6c25-4894-8474-2aafe5d89a2d:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "7326173e-b7df-4163-b934-29bbde83d537",
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              },
+              {
+                "col": 1,
+                "row": 0,
+                "node": {
+                  "id": "fbcba191-1d5d-433f-b66c-644d631f1380",
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 24,
+          "width": 70.25,
+          "height": 30.5,
+          "anchors": {
+            "left": true,
+            "right": true
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {},
+          "heightMode": "auto",
+          "cabinetTypeId": 1,
+          "maxCabinetWidth": null,
+          "flex": {
+            "left": 0,
+            "right": 0,
+            "x": 24.875,
+            "width": 70.25,
+            "boxes": {
+              "run": 33.5
+            }
+          }
+        }
+      ],
+      "height": 120,
+      "joints": [],
+      "flipped": false,
+      "profile": {},
+      "soffits": [],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "e07596b9-9a75-4148-bae4-987388b6755b",
+          "endpoint": "end"
+        },
+        "end": {
+          "wallId": "ea291683-6555-491a-9270-7b454cec612d",
+          "endpoint": "start"
+        }
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    },
+    {
+      "id": "ea291683-6555-491a-9270-7b454cec612d",
+      "x1": 21,
+      "x2": 21,
+      "y1": -55,
+      "y2": -7,
+      "name": "Wall 5",
+      "runs": [
+        {
+          "x": 24.875,
+          "z": 4,
+          "id": "1921bba7-13fe-4e89-bee0-d7c11e34a818",
+          "ends": {
+            "left": {
+              "type": "end_panel",
+              "width": 1.5,
+              "styleId": "sheet"
+            },
+            "right": {
+              "type": "end_panel",
+              "sizes": {
+                "layout": {
+                  "split": "rows",
+                  "children": [
+                    {
+                      "size": 26.5625
+                    },
+                    {}
+                  ]
+                }
+              },
+              "width": null
+            }
+          },
+          "grid": {
+            "id": "1921bba7-13fe-4e89-bee0-d7c11e34a818:grid",
+            "cols": [
+              {
+                "id": "6f6e7929-4071-4535-aa63-fa63d2922f54:col",
+                "size": null,
+                "sizeMode": "auto"
+              },
+              {
+                "id": "17be7833-3781-46f0-85c4-5aabf2fe13c8:col",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "rows": [
+              {
+                "id": "1921bba7-13fe-4e89-bee0-d7c11e34a818:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "6f6e7929-4071-4535-aa63-fa63d2922f54",
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              },
+              {
+                "col": 1,
+                "row": 0,
+                "node": {
+                  "id": "17be7833-3781-46f0-85c4-5aabf2fe13c8",
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 24,
+          "width": 48,
+          "height": 110,
+          "anchors": {
+            "left": true,
+            "right": true
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {},
+          "heightMode": "auto",
+          "cabinetTypeId": 3,
+          "cornerClearance": {
+            "left": "auto",
+            "right": -24.875
+          },
+          "maxCabinetWidth": null,
+          "_endThickness": {
+            "left": 0.75
+          }
+        },
+        {
+          "x": 0,
+          "z": 36,
+          "id": "0a0b7349-dc04-4fbf-b543-b7ebb27edb2e",
+          "ends": {
+            "left": {
+              "type": "filler",
+              "width": null
+            },
+            "right": {
+              "type": "none",
+              "width": null,
+              "auto": true
+            }
+          },
+          "grid": {
+            "id": "0a0b7349-dc04-4fbf-b543-b7ebb27edb2e:grid",
+            "cols": [
+              {
+                "id": "2ee97419-0a36-440d-bfe7-f8f960eea031:col",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "rows": [
+              {
+                "id": "0a0b7349-dc04-4fbf-b543-b7ebb27edb2e:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "2ee97419-0a36-440d-bfe7-f8f960eea031",
+                  "box": {
+                    "finBottom": false
+                  },
+                  "kind": "cabinet"
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 16,
+          "width": 24.875,
+          "height": 78,
+          "anchors": {
+            "left": true,
+            "right": {
+              "to": "follow",
+              "side": "left",
+              "runId": "1921bba7-13fe-4e89-bee0-d7c11e34a818",
+              "offset": 0
+            }
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {
+            "upperClearance": 0
+          },
+          "heightMode": "auto",
+          "cabinetTypeId": 2,
+          "maxCabinetWidth": null,
+          "_endThickness": {
+            "right": 0.75
+          },
+          "flex": {
+            "left": 0,
+            "right": 0,
+            "x": 0,
+            "width": 24.875,
+            "boxes": {
+              "run": 23
+            }
+          }
+        }
+      ],
+      "height": 120,
+      "joints": [],
+      "flipped": false,
+      "profile": {},
+      "soffits": [],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb",
+          "endpoint": "end"
+        },
+        "end": {
+          "wallId": "87c3081f-1dfc-43b7-be07-f53be9ac3e8b",
+          "endpoint": "start"
+        }
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    },
+    {
+      "id": "87c3081f-1dfc-43b7-be07-f53be9ac3e8b",
+      "x1": 21,
+      "x2": 99,
+      "y1": -7,
+      "y2": -7,
+      "name": "Wall 6",
+      "runs": [
+        {
+          "x": 0,
+          "z": 4,
+          "id": "1d1802aa-f32a-44a3-bcf7-6c83679527c2",
+          "ends": {
+            "left": {
+              "type": "none",
+              "width": null
+            },
+            "right": {
+              "type": "end_panel",
+              "width": null
+            }
+          },
+          "grid": {
+            "id": "1d1802aa-f32a-44a3-bcf7-6c83679527c2:grid",
+            "cols": [
+              {
+                "id": "29f64ddf-6c53-4538-89ca-fb124fa16586:col",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "rows": [
+              {
+                "id": "1d1802aa-f32a-44a3-bcf7-6c83679527c2:row",
+                "size": null,
+                "sizeMode": "auto"
+              }
+            ],
+            "cells": [
+              {
+                "col": 0,
+                "row": 0,
+                "node": {
+                  "id": "29f64ddf-6c53-4538-89ca-fb124fa16586",
+                  "kind": "cabinet",
+                  "interior": {
+                    "children": [
+                      {},
+                      {
+                        "children": [
+                          {},
+                          {}
+                        ],
+                        "dividers": [
+                          {
+                            "at": 12,
+                            "kind": "partition"
+                          }
+                        ],
+                        "direction": "horizontal"
+                      }
+                    ],
+                    "dividers": [
+                      {
+                        "kind": "fixed"
+                      }
+                    ],
+                    "direction": "vertical"
+                  }
+                },
+                "colSpan": 1,
+                "rowSpan": 1
+              }
+            ]
+          },
+          "depth": 24,
+          "width": 35.3125,
+          "height": 110,
+          "anchors": {
+            "left": true,
+            "right": false
+          },
+          "wallSide": "front",
+          "autoCount": true,
+          "overrides": {},
+          "heightMode": "auto",
+          "cabinetTypeId": 3,
+          "maxCabinetWidth": null,
+          "flex": {
+            "left": 0,
+            "right": -0.1875,
+            "x": 0,
+            "width": 35.3125
+          }
+        }
+      ],
+      "height": 120,
+      "joints": [],
+      "flipped": false,
+      "profile": {},
+      "soffits": [],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "ea291683-6555-491a-9270-7b454cec612d",
+          "endpoint": "end"
+        },
+        "end": null
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    },
+    {
+      "id": "62562846-91fa-458f-9ac6-712d080b38eb",
+      "x1": -99,
+      "x2": -85,
+      "y1": 29,
+      "y2": 29,
+      "name": "Wall 2",
+      "runs": [],
+      "height": 120,
+      "joints": [],
+      "flipped": false,
+      "profile": {},
+      "soffits": [],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "e07596b9-9a75-4148-bae4-987388b6755b",
+          "endpoint": "start"
+        },
+        "end": {
+          "wallId": "c7b41daf-a501-49a1-81c6-e7c0fbdede39",
+          "endpoint": "start"
+        }
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    },
+    {
+      "id": "c7b41daf-a501-49a1-81c6-e7c0fbdede39",
+      "x1": -85,
+      "x2": -85,
+      "y1": 29,
+      "y2": 55.5,
+      "name": "Wall 1",
+      "runs": [],
+      "height": 120,
+      "joints": [],
+      "flipped": false,
+      "profile": {},
+      "soffits": [],
+      "landings": {
+        "start": null,
+        "end": null
+      },
+      "openings": [],
+      "endPanels": {
+        "start": null,
+        "end": null
+      },
+      "thickness": 4.5,
+      "connections": {
+        "start": {
+          "wallId": "62562846-91fa-458f-9ac6-712d080b38eb",
+          "endpoint": "end"
+        },
+        "end": null
+      },
+      "numberOverride": null,
+      "elevationForced": false,
+      "thicknessOverride": null
+    }
+  ],
+  "profile": {
+    "crownTop": 120,
+    "wallHeight": 120
+  },
+  "wallOrder": [
+    "c7b41daf-a501-49a1-81c6-e7c0fbdede39",
+    "62562846-91fa-458f-9ac6-712d080b38eb",
+    "e07596b9-9a75-4148-bae4-987388b6755b",
+    "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb",
+    "ea291683-6555-491a-9270-7b454cec612d",
+    "87c3081f-1dfc-43b7-be07-f53be9ac3e8b"
+  ],
+  "doorStyles": [
+    {
+      "id": "ce33f27d-6e81-480a-ad0c-206dca8f1b87",
+      "mid": {},
+      "arch": {
+        "rise": 2
+      },
+      "label": "A",
+      "panel": {
+        "type": "flat",
+        "thickness": 0.5
+      },
+      "rails": {
+        "top": 3,
+        "bottom": 3
+      },
+      "stiles": {
+        "left": 3,
+        "right": 3
+      },
+      "designId": "slab-mdf",
+      "profiles": {
+        "panel": null,
+        "inside": null,
+        "outside": null
+      },
+      "shortFace": {
+        "step": 0.0625,
+        "minRail": 1.625,
+        "minPanel": 2.125,
+        "slabBelow": 4.8125
+      },
+      "thickness": 0.75,
+      "appliedMoldings": []
+    },
+    {
+      "id": "43d35750-9eb4-4cf1-bcf9-1fa68242e3b0",
+      "mid": {},
+      "arch": {
+        "rise": 2
+      },
+      "label": "B",
+      "panel": {
+        "type": "flat",
+        "thickness": 0.5
+      },
+      "rails": {
+        "top": 2.6875,
+        "bottom": 2.6875
+      },
+      "stiles": {
+        "left": 2.6875,
+        "right": 2.6875
+      },
+      "designId": "five-piece-square",
+      "profiles": {
+        "panel": null,
+        "inside": "f59ce9ef-ced5-4a6c-a4f0-8470a23c8e79",
+        "outside": "fae3bfc1-c6ae-4a30-9177-4fc77394dc5f"
+      },
+      "shortFace": {
+        "step": 0.0625,
+        "minRail": 1.625,
+        "minPanel": 2.125,
+        "slabBelow": 4.8125
+      },
+      "thickness": 0.8125,
+      "appliedMoldings": []
+    }
+  ],
+  "reportNote": "",
+  "doorStyleId": "43d35750-9eb4-4cf1-bcf9-1fa68242e3b0",
+  "reportParts": {
+    "1921bba7-13fe-4e89-bee0-d7c11e34a818:left": {
+      "shopBuilt": true
+    }
+  },
+  "partNumberStart": 1,
+  "elevationOptions": {
+    "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb": {
+      "returns": "end"
+    },
+    "e07596b9-9a75-4148-bae4-987388b6755b": {
+      "returns": "section"
+    }
+  },
+  "settingsOverrides": {
+    "report": {
+      "jobNumber": "123",
+      "wood": "PAINT GRADE",
+      "finish": "SW7008 - ALABASTER",
+      "boxMaterial": "WHITE MELAMINE"
+    }
+  },
+  "combinedElevations": [
+    {
+      "id": "352a101d-fd46-4fc2-88f7-04102c9996c8",
+      "on": true,
+      "faces": [
+        "5fcb65fc-df2a-40b0-a9bb-c60752a1f7fb",
+        "87c3081f-1dfc-43b7-be07-f53be9ac3e8b"
+      ]
+    },
+    {
+      "id": "a9cf8c48-c71c-42c0-a6c7-c8066358a1cc",
+      "on": true,
+      "faces": [
+        "e07596b9-9a75-4148-bae4-987388b6755b",
+        "c7b41daf-a501-49a1-81c6-e7c0fbdede39"
+      ]
+    }
+  ],
+  "partNumberOverrides": {}
+}
