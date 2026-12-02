@@ -8,6 +8,22 @@ export async function requestRoomDrawings(payload) {
   return data;
 }
 
+/** POST a phase sheet set and read the geometry service's page and flag lists. */
+export async function requestPhaseSheets(payload) {
+  const { data, headers } = await apiClient.post('/api/drawings/sheets', payload, {
+    responseType: 'blob',
+  });
+  const list = (name) => {
+    try {
+      const value = JSON.parse(headers?.[name]);
+      return Array.isArray(value) ? value : [];
+    } catch {
+      return [];
+    }
+  };
+  return { blob: data, pages: list('x-sheet-pages'), flags: list('x-sheet-flags') };
+}
+
 /** Read the API's JSON error from a Blob, or describe a connection failure. */
 export async function drawingErrorMessage(error) {
   if (!error.response) {

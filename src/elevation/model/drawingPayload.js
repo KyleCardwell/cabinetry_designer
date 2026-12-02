@@ -73,16 +73,23 @@ export function sheetSpec(room, settings) {
   };
 }
 
+/** Shared project title and date for drawing and phase sheets. */
+export function sheetTitle(project, date) {
+  return {
+    jobTitle: project ? `${project.name.trim().toUpperCase()} RESIDENCE`.slice(0, 80) : '',
+    jobAddress: (project?.address ?? '').slice(0, 120),
+    date: [date.getMonth() + 1, date.getDate(), date.getFullYear() % 100]
+      .map((value) => String(value).padStart(2, '0')).join('/'),
+  };
+}
+
 /** Arch D title-block values for the open project and room (SL1). */
 export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq, logoSvg, spec }) {
   if (paperSize(settings) !== 'archD') return undefined;
   const cloudRoom = source === 'cloud' || source === 'version';
   const openProject = cloudRoom ? project : null;
   return {
-    jobTitle: openProject ? `${openProject.name.trim().toUpperCase()} RESIDENCE` : '',
-    jobAddress: openProject?.address ?? '',
-    date: [date.getMonth() + 1, date.getDate(), date.getFullYear() % 100]
-      .map((value) => String(value).padStart(2, '0')).join('/'),
+    ...sheetTitle(openProject, date),
     page: '1',
     revisions: cloudRoom ? versions
       .filter(({ seq }) => source !== 'version' || seq <= issuedSeq)
@@ -315,4 +322,10 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
 export function drawingZipName(roomName) {
   const name = roomName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return `${name || 'room'}.zip`;
+}
+
+/** The sheet API's job-name filename rule (SL5.1). */
+export function sheetsZipName(jobName) {
+  const name = jobName.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim(); // eslint-disable-line no-control-regex
+  return `${name || 'Sheets'}.zip`;
 }
