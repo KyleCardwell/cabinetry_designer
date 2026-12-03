@@ -36,7 +36,10 @@ it('renders loaded saved pages and the changed page count (SL6.3)', async () => 
   expect(markup).toContain('Not sent yet');
   expect(markup).toContain('Changed pages (2)');
   expect(markup).toContain('Not on a page yet: Pantry');
-  expect(markup.match(/aria-label="Pick page /g)).toHaveLength(2);
+  expect(markup).toContain('Repack (renumber every page)');
+  expect(markup).toContain('Print draft');
+  // Page checkboxes only appear once Picked pages is chosen.
+  expect(markup).not.toContain('aria-label="Pick page ');
 });
 
 it('offers sheet issuing to editors of active phases (SL6.4)', () => {

@@ -12,7 +12,6 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
   const acting = useRef(false);
   const [mode, setMode] = useState('all');
   const [picked, setPicked] = useState([]);
-  const [repack, setRepack] = useState(false);
   const [action, setAction] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -20,6 +19,8 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
   const [label, setLabel] = useState('');
   const [note, setNote] = useState('');
   const saved = pages?.ok && pages.saved;
+  // Repack is a fourth page choice: it renumbers every page, so it can't combine with the others.
+  const repack = saved && mode === 'repack';
   const view = pages?.ok ? pages.view : null;
   const selected = picked.filter((page) => view?.pages.some((entry) => entry.page === page && !entry.empty));
   const noChanges = !view?.changedPages.length && !view?.newRooms.length;
@@ -52,7 +53,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
   function print() {
     if (saved && !repack && ((mode === 'picked' && !selected.length) || (mode === 'changed' && noChanges))) return;
     return perform('print', async () => {
-      const reply = await dispatch(printPhaseSheets({ estProjectId, phaseId: phase.phase_id, mode, picked: selected, repack: saved && repack }));
+      const reply = await dispatch(printPhaseSheets({ estProjectId, phaseId: phase.phase_id, mode: repack ? 'all' : mode, picked: selected, repack }));
       if (reply.ok) setResult(reply);
       else setError(reply.message);
     });
@@ -60,8 +61,6 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
 
   function openIssue() {
     if (issueDisabled || acting.current || !edit || phase.archived_at) return;
-    setMode('changed');
-    setRepack(false);
     setLabel(defaultVersionLabel(userName));
     setNote('');
     setError(null);
@@ -73,7 +72,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
     if (issueDisabled || !edit || phase.archived_at) return;
     return perform('issue', async () => {
       const reply = await dispatch(issuePhaseSheets({ estProjectId, phaseId: phase.phase_id, label, note,
-        mode, picked: selected, repack: saved && repack }));
+        mode: repack ? 'all' : mode, picked: selected, repack }));
       if (reply.ok) {
         setIssueOpen(false);
         setResult(reply);
@@ -112,7 +111,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
     {loading ? <p role="status">Loading pages…</p> : pages?.ok ? <>
       {!saved && <p>Pages aren't saved yet. This print packs every room from scratch; Issue sheets saves the pages.</p>}
       {displayPages.map((entry) => <div key={entry.page} className="flex flex-wrap items-center gap-3">
-        {saved && !entry.empty && <input type="checkbox" aria-label={`Pick page ${entry.page}`} checked={selected.includes(entry.page)} disabled={disabled || repack}
+        {saved && mode === 'picked' && !entry.empty && <input type="checkbox" aria-label={`Pick page ${entry.page}`} checked={selected.includes(entry.page)} disabled={disabled}
           onChange={(event) => setPicked((value) => event.target.checked ? [...value, entry.page] : value.filter((page) => page !== entry.page))} />}
         <span className="font-semibold">Page {entry.page}</span>
         {entry.rooms.map((room) => roomLabel(room, entry.page))}
@@ -126,17 +125,16 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
       </div>}
       {pages.notes?.map((id) => <p key={id} className="text-amber-300">{names.get(id)}: its last issue couldn't be read, so it prints from the current drawing.</p>)}
       {saved && <>
-        <fieldset disabled={disabled || repack} className="flex flex-wrap gap-4">
+        <fieldset disabled={disabled} className="flex flex-wrap gap-4">
           <legend className="sr-only">Pages to print</legend>
-          {[['all', 'All pages'], ['changed', `Changed pages (${view.changedPages.length})`], ['picked', 'Picked pages']].map(([value, label]) => <label key={value} className="flex items-center gap-2">
+          {[['all', 'All pages'], ['changed', `Changed pages (${view.changedPages.length})`], ['picked', 'Picked pages'], ['repack', 'Repack (renumber every page)']].map(([value, label]) => <label key={value} className="flex items-center gap-2">
             <input type="radio" name={radioName} value={value} checked={mode === value} disabled={value === 'changed' && noChanges} onChange={() => setMode(value)} />{label}
           </label>)}
         </fieldset>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={repack} disabled={disabled} onChange={(event) => setRepack(event.target.checked)} />Repack (renumber every page)</label>
       </>}
       <button type="button" className="rounded border border-gray-600 px-3 py-1 hover:bg-gray-700"
         disabled={disabled || (saved && !repack && ((mode === 'picked' && !selected.length) || (mode === 'changed' && noChanges)))} onClick={print}>
-        {action === 'print' ? 'Printing…' : 'Print'}
+        {action === 'print' ? 'Printing…' : 'Print draft'}
       </button>
       {edit && !phase.archived_at && <button type="button" className="ml-3 rounded border border-gray-600 px-3 py-1 hover:bg-gray-700"
         disabled={issueDisabled} onClick={openIssue}>Issue sheets…</button>}

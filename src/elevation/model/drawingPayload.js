@@ -347,7 +347,8 @@ export function drawingZipName(roomName) {
 }
 
 /** The sheet API's job-name filename rule (SL5.1). */
-export function sheetsZipName(jobName) {
+/** Draft (working-copy) prints get " (DRAFT)" so they can't be mistaken for an issued set. */
+export function sheetsZipName(jobName, { draft = false } = {}) {
   const name = jobName.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim(); // eslint-disable-line no-control-regex
-  return `${name || 'Sheets'}.zip`;
+  return `${name || 'Sheets'}${draft ? ' (DRAFT)' : ''}.zip`;
 }

@@ -143,7 +143,7 @@ export function printPhaseSheets({ estProjectId, phaseId, mode = 'all', picked =
       if (!prepared.ok) return prepared;
       const { request, built, result } = prepared;
       const sent = new Set(request.sendIds);
-      const zipName = sheetsZipName(built.payload.sheet.jobName);
+      const zipName = sheetsZipName(built.payload.sheet.jobName, { draft: true });
       saveBlob(result.blob, zipName);
       return { ok: true, assignment: result.assignment, repack, lines: sheetPrintSummary({
         zipName, pages: result.pages, flags: result.flags, names: built.names,

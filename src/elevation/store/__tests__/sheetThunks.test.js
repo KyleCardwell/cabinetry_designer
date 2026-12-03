@@ -93,11 +93,11 @@ it.each([
   }
   expect(reply.assignment).toEqual(ctx.assignment);
   expect(reply.repack).toBe(false);
-  expect(reply.lines[0]).toMatchObject({ text: expect.stringContaining('Saved Tingey.zip'), warn: false });
+  expect(reply.lines[0]).toMatchObject({ text: expect.stringContaining('Saved Tingey (DRAFT).zip'), warn: false });
   if (options.unreadable) expect(reply.lines).toContainEqual({
     text: "Laundry: its last issue couldn't be read, so it prints from the current drawing.", warn: true,
   });
-  expect(saveBlob).toHaveBeenCalledWith('zip', 'Tingey.zip');
+  expect(saveBlob).toHaveBeenCalledWith('zip', 'Tingey (DRAFT).zip');
 });
 
 it.each(['changed', 'pages conflict', 'picked', 'viewer'])('issues sheets with %s (SL6.4)', async (scenario) => {
