@@ -71,10 +71,16 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
 }
 
 /** Human-readable results; notes contains ids of rooms whose last issue was unreadable. */
-export function sheetPrintSummary({ zipName, pages, flags, names, notes = [], stale = [] }) {
+export function sheetPrintSummary({ zipName, pages, flags, names, notes = [], stale = [], issued = null }) {
   const name = (id) => names[id] ?? id;
+  const pageCount = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
   return [
-    { text: `Saved ${zipName} — ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`, warn: false },
+    ...(issued ? [{
+      text: `Issued ${issued.label} — ${pageCount}; ${issued.roomIds.length
+        ? `new room versions: ${issued.roomIds.map(name).join(', ')}` : 'no room changes'}`,
+      warn: false,
+    }] : []),
+    { text: `Saved ${zipName} — ${pageCount}`, warn: false },
     ...pages.map(({ page, roomIds }) => ({ text: `Page ${page}: ${roomIds.map(name).join(', ')}`, warn: false })),
     ...flags.map(({ roomId, page, kind, from }) => ({
       text: kind === 'tooBig' ? `${name(roomId)} is bigger than a page (page ${page})`

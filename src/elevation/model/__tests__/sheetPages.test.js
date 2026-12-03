@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   liveAssignment, roomChanged, revisionLines, allRevisionLines, changedPages,
-  sheetRequest, staleFiles, moveRoomToPage, sheetPagesView,
+  sheetRequest, issuedRoomIds, sheetIssueInput, staleFiles, moveRoomToPage, sheetPagesView,
 } from '../sheetPages.js';
 
 const A = { format: 1, pages: [
@@ -69,7 +69,10 @@ it.each([
 });
 
 it.each([
-  ['changed', {}, [2], ['p', 'l', 'b', 'n'], { 2: L1, 3: L1 }, ['DRAFT']],
+  ['changed', { issueLabel: null }, [2], ['p', 'l', 'b', 'n'], { 2: L1, 3: L1 }, ['DRAFT']],
+  ['changed with an issue label', { issueLabel: 'L2' }, [2], ['p', 'l', 'b', 'n'],
+    { 2: ['L1', 'L2'], 3: ['L1', 'L2'] }, ['L2']],
+  ['repack with an issue label', { repack: true, issueLabel: 'L2' }, null, liveRoomIds, {}, ['L1', 'L2']],
   ['a moved room', { movedIn: ['l'] }, [2], ['p', 'l', 'b', 'n'], { 2: L1, 3: L1 }, ['DRAFT']],
   ['picked', { mode: 'picked', picked: [1] }, [1], ['k', 'b', 'n'], { 1: L1, 3: L1 }, ['DRAFT']],
   ['all', { mode: 'all' }, null, liveRoomIds, { 1: L1, 2: L1, 3: L1 }, ['DRAFT']],
@@ -78,7 +81,7 @@ it.each([
   ['only new rooms', { changedIds: new Set() }, [], ['b', 'n'], { 3: L1 }, ['DRAFT']],
   ['revision limits', { mode: 'all', issues: manyIssues }, null, liveRoomIds, { 1: latestLines, 2: latestLines, 3: latestLines }, latestLines],
   ['nothing changed', { liveRoomIds: ['k', 'p', 'l', 'b'], changedIds: new Set() }],
-])('selects rooms and revisions for %s printing (SL6.3)', (_case, overrides, printPages, sendIds, pageRevisions, revisions) => {
+])('selects rooms and revisions for %s printing (SL6.4)', (_case, overrides, printPages, sendIds, pageRevisions, revisions) => {
   const args = { assignment: A, movedIn: [], liveRoomIds, changedIds: new Set(['l', 'n']), issues: [I1], mode: 'changed', ...overrides };
   const result = sheetRequest(args);
   if (sendIds === undefined) {
@@ -91,6 +94,26 @@ it.each([
     roomFlags: Object.fromEntries(sendIds.map((id) => [id, {
       changed: args.assignment === null || args.changedIds.has(id) || id === 'n', movedIn: args.movedIn.includes(id),
     }])),
+  });
+});
+
+it.each([
+  ['changed sent rooms', [I1.pages[1], { page: 4, file: 'T_4_New', roomIds: ['n'] }], ['l', 'n']],
+  ['an unchanged sent room', [I1.pages[0]], []],
+])('issues only %s in live-room order (SL6.4)', (_case, printed, expected) => {
+  expect(issuedRoomIds({ printed, changedIds: new Set(['l', 'n', 'b']), liveRoomIds })).toEqual(expected);
+});
+
+it('builds issue input with sorted sent pages and a clean assignment (SL6.4)', () => {
+  const newPage = { page: 4, file: 'T_4_New', roomIds: ['n'] };
+  expect(sheetIssueInput({
+    printed: [newPage, I1.pages[1]],
+    assignment: { ...A, pages: [...A.pages, { page: 4, roomIds: ['n'] }], movedIn: ['l'] },
+    repack: false,
+  })).toEqual({
+    repack: false,
+    pages: [I1.pages[1], newPage],
+    assignment: { format: 1, pages: [...A.pages, { page: 4, roomIds: ['n'] }] },
   });
 });
 

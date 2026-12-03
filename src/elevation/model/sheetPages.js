@@ -54,10 +54,10 @@ export function changedPages({ assignment, changedIds, issues }) {
   }).map(({ page }) => page).sort((a, b) => a - b);
 }
 
-const draftLines = (lines) => [...lines, 'DRAFT'].map((line) => line.slice(0, 80)).slice(-50);
+const revisionTail = (lines, last) => [...lines, last].map((line) => line.slice(0, 80)).slice(-50);
 
 /** Select complete saved pages, plus the last page and new rooms for geometry's fit check. */
-export function sheetRequest({ assignment, movedIn = [], liveRoomIds, changedIds, issues, mode, picked = [], repack = false }) {
+export function sheetRequest({ assignment, movedIn = [], liveRoomIds, changedIds, issues, mode, picked = [], repack = false, issueLabel = null }) {
   const active = repack ? null : assignment ?? null;
   const pages = active?.pages ?? [];
   const assigned = new Set((assignment?.pages ?? []).flatMap(({ roomIds }) => roomIds));
@@ -81,9 +81,24 @@ export function sheetRequest({ assignment, movedIn = [], liveRoomIds, changedIds
     roomFlags: Object.fromEntries(sendIds.map((id) => [id, {
       changed: changedIds.has(id) || newRooms.has(id), movedIn: moved.has(id),
     }])),
-    revisions: draftLines(active ? revisionLines(issues, null) : allRevisionLines(issues)),
+    revisions: revisionTail(active ? revisionLines(issues, null) : allRevisionLines(issues), issueLabel ?? 'DRAFT'),
     pageRevisions: Object.fromEntries(pages.filter(({ roomIds }) => roomIds.some((id) => send.has(id)))
-      .map(({ page }) => [page, draftLines(revisionLines(issues, page))])),
+      .map(({ page }) => [page, revisionTail(revisionLines(issues, page), issueLabel ?? 'DRAFT')])),
+  };
+}
+
+/** Only changed rooms on printed pages receive a new version, in live-room order. */
+export function issuedRoomIds({ printed, changedIds, liveRoomIds }) {
+  const sent = new Set(printed.flatMap(({ roomIds }) => roomIds));
+  return liveRoomIds.filter((id) => changedIds.has(id) && sent.has(id));
+}
+
+/** Save the returned layout without Move-to-page marks or geometry-only fields. */
+export function sheetIssueInput({ printed, assignment, repack }) {
+  return {
+    repack,
+    pages: printed.map(({ page, file, roomIds }) => ({ page, file, roomIds: [...roomIds] })).sort((a, b) => a.page - b.page),
+    assignment: { format: 1, pages: assignment.pages.map(({ page, roomIds }) => ({ page, roomIds: [...roomIds] })) },
   };
 }
 

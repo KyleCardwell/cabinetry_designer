@@ -24,9 +24,20 @@ it.each([
       { text: 'Laundry: other (page 2)', warn: true },
       { text: "Pantry: its last issue couldn't be read, so it prints from the current drawing.", warn: true },
     ]],
-])('summarizes %s with explicit warnings (SL6.3)', (_case, pages, flags, notes, stale, expected) => {
-  expect(sheetPrintSummary({ zipName: 'T.zip', pages, flags, notes, stale,
-    names: { k: 'Kitchen', p: 'Pantry', l: 'Laundry' },
+  ['an issue with changed rooms', [{ page: 2, roomIds: ['p', 'l'] }, { page: 4, roomIds: ['n'] }], [], [], [], [
+    { text: 'Issued L2 — 2 pages; new room versions: Laundry, New Room', warn: false },
+    { text: 'Saved T.zip — 2 pages', warn: false },
+    { text: 'Page 2: Pantry, Laundry', warn: false },
+    { text: 'Page 4: New Room', warn: false },
+  ], { label: 'L2', roomIds: ['l', 'n'] }],
+  ['an issue with no changed rooms', [{ page: 1, roomIds: ['k'] }], [], [], [], [
+    { text: 'Issued L2 — 1 page; no room changes', warn: false },
+    { text: 'Saved T.zip — 1 page', warn: false },
+    { text: 'Page 1: Kitchen', warn: false },
+  ], { label: 'L2', roomIds: [] }],
+])('summarizes %s with explicit warnings (SL6.4)', (_case, pages, flags, notes, stale, expected, issued) => {
+  expect(sheetPrintSummary({ zipName: 'T.zip', pages, flags, notes, stale, issued,
+    names: { k: 'Kitchen', p: 'Pantry', l: 'Laundry', n: 'New Room' },
   })).toEqual(expected);
 });
 
