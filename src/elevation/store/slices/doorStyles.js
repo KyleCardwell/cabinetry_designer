@@ -4,10 +4,13 @@ import { DOOR_STYLE_KEYS, isDoorStyle, isPartSizes, teamDoorStyle } from '../../
 import { newDoorStyle, doorStyleUses, reassignDoorStyle } from '../../model/doorStyleEdits.js';
 import { findLeaf } from '../../model/cellTree.js';
 import { gridLeaves } from '../../model/grid.js';
+import { effectiveSettings } from '../../model/effectiveSettings.js';
 import { roomFor, roomIndexFor, wallLocation, runLocation, syncRoomAt } from './helpers.js';
 
-const isChoice = (room, id, { sheet = false } = {}) => (id === 'sheet'
-  ? sheet : id === 'default' || room.doorStyles?.some((style) => style.id === id));
+const isChoice = (state, room, id, { sheet = false } = {}) => (id === 'sheet'
+  ? sheet : id === 'default' || room.doorStyles?.some((style) => style.id === id)
+    || effectiveSettings(state, room).layerDoorStyles
+      .some(({ node }) => node.doorStyles?.some((style) => style.id === id)));
 
 export const doorStyleReducers = {
   setRoomDoorDrawing(state, action) {
@@ -43,7 +46,7 @@ export const doorStyleReducers = {
     const { roomId, level, itemIds = [], key, styleId } = action.payload;
     const room = roomFor(state, roomId);
     if (!room || !DOOR_STYLE_KEYS.includes(key)
-      || (styleId !== null && !isChoice(room, styleId, { sheet: key === 'panelStyleId' }))) return;
+      || (styleId !== null && !isChoice(state, room, styleId, { sheet: key === 'panelStyleId' }))) return;
     let targets;
     if (level === 'room') targets = [room];
     else if (level === 'wall') targets = [wallLocation(state, action.payload)?.wall];
@@ -66,7 +69,7 @@ export const doorStyleReducers = {
     if (!room) return;
     const hasStyle = Object.hasOwn(action.payload, 'styleId');
     const hasSizes = Object.hasOwn(action.payload, 'sizes');
-    if (hasStyle && styleId !== null && !isChoice(room, styleId, { sheet: true })) return;
+    if (hasStyle && styleId !== null && !isChoice(state, room, styleId, { sheet: true })) return;
     if (hasSizes && sizes !== null && !isPartSizes(sizes)) return;
     let target;
     if (part === 'wallEndPanel') {
@@ -132,7 +135,7 @@ export const doorStyleReducers = {
     const uses = doorStyleUses(current(room), styleId);
     if (uses.length) {
       if (reassignTo !== null
-        && (reassignTo === styleId || !isChoice(room, reassignTo))) return;
+        && (reassignTo === styleId || !isChoice(state, room, reassignTo))) return;
       state.rooms[index] = reassignDoorStyle(current(room), styleId, reassignTo);
     }
     const nextRoom = state.rooms[index];

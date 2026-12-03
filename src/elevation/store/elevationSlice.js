@@ -20,6 +20,7 @@ import { itemReducers } from './slices/items.js';
 import { cellReducers } from './slices/cells.js';
 import { styleReducers } from './slices/styles.js';
 import { doorStyleReducers } from './slices/doorStyles.js';
+import { layerDoorStyleReducers } from './slices/layerDoorStyles.js';
 import { doorDesignReducers } from './slices/doorDesigns.js';
 import { pullReducers } from './slices/pulls.js';
 import { slideReducers } from './slices/slides.js';
@@ -103,6 +104,7 @@ const elevationSlice = createSlice({
     ...cellReducers,
     ...styleReducers,
     ...doorStyleReducers,
+    ...layerDoorStyleReducers,
     ...doorDesignReducers,
     ...pullReducers,
     ...slideReducers,
@@ -279,6 +281,10 @@ export const {
   addDoorStyle,
   updateDoorStyle,
   deleteDoorStyle,
+  addLayerDoorStyle,
+  updateLayerDoorStyle,
+  deleteLayerDoorStyle,
+  setLayerDoorStylePick,
   importDoorDesigns,
   importLibrary,
   addDoorDesign,
@@ -366,7 +372,7 @@ export const ROOM_EDIT_ACTION_TYPES = new Set([
  */
 const VERSION_LOCKED_ACTION_TYPES = new Set([
   ...ROOM_EDIT_ACTION_TYPES,
-  ...[doorDesignReducers, sectionProfileReducers, shapeReducers, pullReducers, slideReducers, accessoryReducers].flatMap((group) => Object.keys(group))
+  ...[doorDesignReducers, layerDoorStyleReducers, sectionProfileReducers, shapeReducers, pullReducers, slideReducers, accessoryReducers].flatMap((group) => Object.keys(group))
     .map((name) => `${elevationSlice.name}/${name}`),
   ...['setSetting', 'updateSettings', 'setLayerSetting'].map((name) => `${elevationSlice.name}/${name}`),
 ]);
