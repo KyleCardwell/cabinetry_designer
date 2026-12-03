@@ -20,7 +20,6 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
   if (rooms.length > 40) return { ok: false, message: `${phaseName} has ${rooms.length} rooms; sheets print at most 40.` };
   const parts = { settings, prefs, layers };
   const phaseSettings = effectiveSettings(parts, null);
-  if (paperSize(phaseSettings) !== 'archD') return { ok: false, message: 'Sheets print on Arch D only for now.' };
   const errors = [];
   const prepared = [];
   for (const { row, frozen, changed = false, movedIn = false } of rooms) {
@@ -51,7 +50,7 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
       payloadVersion: DRAWING_PAYLOAD_VERSION,
       units: 'in',
       plotScale: plotScale(phaseSettings),
-      paperSize: 'archD',
+      paperSize: paperSize(phaseSettings),
       ...(assignment ? { assignment: { format: 1, pages: assignment.pages.map(({ page, roomIds }) => ({ page, roomIds })) } } : {}),
       ...(printPages !== null ? { printPages } : {}),
       ...(Object.keys(pageRevisions).length ? { pageRevisions } : {}),

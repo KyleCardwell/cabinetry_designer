@@ -98,3 +98,14 @@ it('prints issued rooms with frozen libraries and settings and current phase sca
   expect(built.payload.plotScale).toBe(12);
   expect(built.payload.rooms[0]).toMatchObject({ changed: false, movedIn: true, spec: { wood: 'Walnut' } });
 });
+
+it('builds phase sheets on Letter paper (SL7.3)', () => {
+  const built = phaseSheetSet({ project: { name: 'Tingey' }, phaseName: 'Main',
+    rooms: [{ row: { room_id: 'pantry', name: 'Pantry', document: toRoomDocument(room({ walls: [wall()] })),
+      schema_version: ELEVATION_SCHEMA_VERSION } }],
+    settings: { ...DEFAULT_SETTINGS }, prefs: { ...DEFAULT_PREFS, paperSize: 'letter' }, layers: {},
+    date: new Date(2026, 11, 3),
+  });
+  expect(built.ok).toBe(true);
+  expect(built.payload.paperSize).toBe('letter');
+});

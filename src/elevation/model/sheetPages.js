@@ -1,8 +1,9 @@
 /** List each page's live rooms in liveRoomIds order, keeping saved page numbers and empty pages. */
 export function liveAssignment(sheetPages, liveRoomIds) {
-  if (!Array.isArray(sheetPages?.pages)) return { assignment: null, movedIn: [] };
+  if (!Array.isArray(sheetPages?.pages)) return { assignment: null, movedIn: [], paperSize: null };
   const live = new Set(liveRoomIds);
   return {
+    paperSize: sheetPages.paperSize ?? 'archD',
     assignment: {
       format: 1,
       pages: sheetPages.pages.map(({ page, roomIds }) => {
@@ -97,11 +98,11 @@ export function issuedRoomIds({ printed, changedIds, liveRoomIds }) {
 }
 
 /** Save the returned layout without Move-to-page marks or geometry-only fields. */
-export function sheetIssueInput({ printed, assignment, repack }) {
+export function sheetIssueInput({ printed, assignment, repack, paperSize }) {
   return {
     repack,
     pages: printed.map(({ page, file, roomIds }) => ({ page, file, roomIds: [...roomIds] })).sort((a, b) => a.page - b.page),
-    assignment: { format: 1, pages: assignment.pages.map(({ page, roomIds }) => ({ page, roomIds: [...roomIds] })) },
+    assignment: { format: 1, paperSize, pages: assignment.pages.map(({ page, roomIds }) => ({ page, roomIds: [...roomIds] })) },
   };
 }
 
@@ -125,7 +126,7 @@ export function moveRoomToPage(sheetPages, roomId, target) {
   const pages = sheetPages.pages.map(({ page, roomIds }) => ({ page, roomIds: roomIds.filter((id) => id !== roomId) }));
   if (target === 'new') pages.push({ page: targetPage, roomIds: [roomId] });
   else pages.find(({ page }) => page === targetPage).roomIds.push(roomId);
-  return { format: 1, pages, movedIn: [...new Set([...(sheetPages.movedIn ?? []), roomId])] };
+  return { ...sheetPages, format: 1, pages, movedIn: [...new Set([...(sheetPages.movedIn ?? []), roomId])] };
 }
 
 /** Presentation data uses the same change and last-sent rules as the print request. */

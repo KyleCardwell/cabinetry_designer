@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { drawingErrorMessage, requestRoomDrawings, saveBlob } from '../../api/drawings.js';
 import { toDrawingPayload, drawingZipName, drawingSheet, sheetSpec } from '../model/drawingPayload.js';
-import { paperSize } from '../model/drawingScale.js';
 import { drawingRevision } from '../model/roomVersions.js';
 import { setMessage } from '../store/elevationSlice.js';
 import { loadRoomVersions, withDesignApi } from '../store/cloudThunks.js';
@@ -31,16 +30,14 @@ export default function ExportDxfButton() {
     try {
       let versions = [];
       let logoSvg = null;
-      if (paperSize(settings) === 'archD') {
-        // Both are optional; either load can fail without preventing export.
-        const [history, logo] = await Promise.allSettled([
-          source === 'cloud' || source === 'version'
-            ? dispatch(loadRoomVersions(cloud?.room?.id)) : null,
-          teamId ? dispatch(withDesignApi((api) => api.loadTeamLogo(teamId))) : null,
-        ]);
-        if (history.status === 'fulfilled' && history.value?.ok) versions = history.value.versions;
-        if (logo.status === 'fulfilled' && logo.value?.ok) logoSvg = logo.value.svg;
-      }
+      // Both are optional; either load can fail without preventing export.
+      const [history, logo] = await Promise.allSettled([
+        source === 'cloud' || source === 'version'
+          ? dispatch(loadRoomVersions(cloud?.room?.id)) : null,
+        teamId ? dispatch(withDesignApi((api) => api.loadTeamLogo(teamId))) : null,
+      ]);
+      if (history.status === 'fulfilled' && history.value?.ok) versions = history.value.versions;
+      if (logo.status === 'fulfilled' && logo.value?.ok) logoSvg = logo.value.svg;
       const payload = toDrawingPayload(room, settings, {
         revision: drawingRevision(source, cloud?.room),
         sheet: drawingSheet(settings, {

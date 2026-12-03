@@ -83,11 +83,11 @@ it.each([
     paperSize: 'archD', source: 'local', date: new Date(2026, 7, 19),
     expected: { jobTitle: '', jobAddress: '', date: '08/19/26', page: '1', revisions: [] },
   },
-  {
-    behaviour: 'omits the sheet key for Ledger exports',
-    paperSize: 'ledger', source: 'cloud', project, versions, date: new Date(2026, 10, 5),
-    expected: undefined,
-  },
+  ...['letter', 'ledger'].map((paperSize) => ({
+    behaviour: `sends the sheet, logo and revisions on ${paperSize}`, round: 'SL7.3',
+    paperSize, source: 'cloud', project, versions, date: new Date(2026, 10, 5), logoSvg: '<svg/>',
+    expected: { ...title, revisions: ['BR 11/5/26', 'KC 11/24/26'], logoSvg: '<svg/>' },
+  })),
   {
     behaviour: 'sends the SVG logo on an Arch D sheet', round: 'SL2',
     paperSize: 'archD', source: 'cloud', project, versions, date: new Date(2026, 10, 5), logoSvg: '<svg/>',
@@ -106,6 +106,6 @@ it.each([
   const sheet = drawingSheet(settings, values);
   expect(sheet).toEqual(expected);
   const payload = toDrawingPayload(room(), settings, { sheet });
-  if (expected === undefined) expect(payload).not.toHaveProperty('sheet');
-  else expect(payload.sheet).toEqual(expected);
+  expect(payload.paperSize).toBe(paperSize);
+  expect(payload.sheet).toEqual(expected);
 });

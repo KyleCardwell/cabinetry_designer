@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { PAPER_SIZES } from '../elevation/model/drawingScale.js';
 import { defaultVersionLabel } from '../elevation/model/roomVersions.js';
 import { issuePhaseSheets, moveRoomToPage, printPhaseSheets } from '../elevation/store/sheetThunks.js';
 
@@ -20,7 +21,12 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
   const [note, setNote] = useState('');
   const saved = pages?.ok && pages.saved;
   // Repack is a fourth page choice: it renumbers every page, so it can't combine with the others.
-  const repack = saved && mode === 'repack';
+  const paper = pages?.paperSize ?? 'archD';
+  const savedPaper = pages?.savedPaperSize ?? 'archD';
+  const sizeChanged = saved && savedPaper !== paper;
+  const paperLabel = (size) => PAPER_SIZES.find(([value]) => value === size)[1];
+  const repack = saved && (sizeChanged || mode === 'repack');
+  const selectedMode = repack ? 'repack' : mode;
   const view = pages?.ok ? pages.view : null;
   const selected = picked.filter((page) => view?.pages.some((entry) => entry.page === page && !entry.empty));
   const noChanges = !view?.changedPages.length && !view?.newRooms.length;
@@ -109,9 +115,11 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
 
   return <div aria-label="Sheet print options" aria-busy={Boolean(busy || loading)} className="space-y-3 rounded border border-gray-600 p-3 text-sm">
     {loading ? <p role="status">Loading pages…</p> : pages?.ok ? <>
+      <p>Paper: {paperLabel(paper)}</p>
+      {sizeChanged && <p className="text-amber-300">Saved pages are {paperLabel(savedPaper)}; printing on {paperLabel(paper)} repacks every page.</p>}
       {!saved && <p>Pages aren't saved yet. This print packs every room from scratch; Issue sheets saves the pages.</p>}
       {displayPages.map((entry) => <div key={entry.page} className="flex flex-wrap items-center gap-3">
-        {saved && mode === 'picked' && !entry.empty && <input type="checkbox" aria-label={`Pick page ${entry.page}`} checked={selected.includes(entry.page)} disabled={disabled}
+        {saved && selectedMode === 'picked' && !entry.empty && <input type="checkbox" aria-label={`Pick page ${entry.page}`} checked={selected.includes(entry.page)} disabled={disabled}
           onChange={(event) => setPicked((value) => event.target.checked ? [...value, entry.page] : value.filter((page) => page !== entry.page))} />}
         <span className="font-semibold">Page {entry.page}</span>
         {entry.rooms.map((room) => roomLabel(room, entry.page))}
@@ -128,7 +136,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
         <fieldset disabled={disabled} className="flex flex-wrap gap-4">
           <legend className="sr-only">Pages to print</legend>
           {[['all', 'All pages'], ['changed', `Changed pages (${view.changedPages.length})`], ['picked', 'Picked pages'], ['repack', 'Repack (renumber every page)']].map(([value, label]) => <label key={value} className="flex items-center gap-2">
-            <input type="radio" name={radioName} value={value} checked={mode === value} disabled={value === 'changed' && noChanges} onChange={() => setMode(value)} />{label}
+            <input type="radio" name={radioName} value={value} checked={selectedMode === value} disabled={(sizeChanged && value !== 'repack') || (value === 'changed' && noChanges)} onChange={() => setMode(value)} />{label}
           </label>)}
         </fieldset>
       </>}

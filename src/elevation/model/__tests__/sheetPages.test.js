@@ -27,11 +27,12 @@ const repackIssues = [
 
 it.each([
   ['archived rooms', { ...A, movedIn: ['l', 'b', 'l'] }, ['k', 'p', 'l'], {
-    assignment: { format: 1, pages: [A.pages[0], A.pages[1], { page: 3, roomIds: [] }] }, movedIn: ['l'],
+    assignment: { format: 1, pages: [A.pages[0], A.pages[1], { page: 3, roomIds: [] }] }, movedIn: ['l'], paperSize: 'archD',
   }],
-  ['never saved', {}, liveRoomIds, { assignment: null, movedIn: [] }],
-  ['missing saved pages', null, liveRoomIds, { assignment: null, movedIn: [] }],
-])('builds the live assignment for %s (SL6.3)', (_case, saved, ids, expected) => {
+  ['Letter pages', { ...A, paperSize: 'letter' }, liveRoomIds, { assignment: A, movedIn: [], paperSize: 'letter' }],
+  ['never saved', {}, liveRoomIds, { assignment: null, movedIn: [], paperSize: null }],
+  ['missing saved pages', null, liveRoomIds, { assignment: null, movedIn: [], paperSize: null }],
+])('builds the live assignment and paper for %s (SL7.3)', (_case, saved, ids, expected) => {
   expect(liveAssignment(saved, ids)).toEqual(expected);
 });
 
@@ -39,7 +40,7 @@ it.each([
   [{ pages: [{ page: 1, roomIds: ['pantry', 'kitchen'] }, { page: 2, roomIds: [] }], movedIn: ['kitchen'] },
     ['kitchen', 'pantry'], {
       assignment: { format: 1, pages: [{ page: 1, roomIds: ['kitchen', 'pantry'] }, { page: 2, roomIds: [] }] },
-      movedIn: ['kitchen'],
+      movedIn: ['kitchen'], paperSize: 'archD',
     }],
 ])('lists saved page rooms in phase order (SL6.5)', (saved, ids, expected) => {
   expect(liveAssignment(saved, ids)).toEqual(expected);
@@ -114,16 +115,16 @@ it.each([
   expect(issuedRoomIds({ printed, changedIds: new Set(['l', 'n', 'b']), liveRoomIds })).toEqual(expected);
 });
 
-it('builds issue input with sorted sent pages and a clean assignment (SL6.4)', () => {
+it('builds issue input with sorted sent pages and the current paper (SL7.3)', () => {
   const newPage = { page: 4, file: 'T_4_New', roomIds: ['n'] };
   expect(sheetIssueInput({
     printed: [newPage, I1.pages[1]],
     assignment: { ...A, pages: [...A.pages, { page: 4, roomIds: ['n'] }], movedIn: ['l'] },
-    repack: false,
+    repack: false, paperSize: 'letter',
   })).toEqual({
     repack: false,
     pages: [I1.pages[1], newPage],
-    assignment: { format: 1, pages: [...A.pages, { page: 4, roomIds: ['n'] }] },
+    assignment: { format: 1, paperSize: 'letter', pages: [...A.pages, { page: 4, roomIds: ['n'] }] },
   });
 });
 
@@ -151,8 +152,9 @@ it.each([
   ['k', 1, null],
   ['b', 1, { format: 1, pages: [{ page: 1, roomIds: ['k', 'b'] }, A.pages[1], { page: 3, roomIds: [] }], movedIn: ['l', 'b'] }],
   ['n', 3, { ...A, pages: [A.pages[0], A.pages[1], { page: 3, roomIds: ['b', 'n'] }], movedIn: ['l', 'n'] }],
-])('moves room %s to page %s (SL6.3)', (id, target, expected) => {
-  expect(moveRoomToPage({ ...A, movedIn: ['l'] }, id, target)).toEqual(expected);
+])('moves room %s to page %s with its paper and metadata (SL7.3)', (id, target, expected) => {
+  expect(moveRoomToPage({ ...A, paperSize: 'ledger', custom: 'metadata', movedIn: ['l'] }, id, target))
+    .toEqual(expected ? { ...expected, paperSize: 'ledger', custom: 'metadata' } : null);
 });
 
 it.each([

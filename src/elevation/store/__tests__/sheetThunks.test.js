@@ -140,7 +140,7 @@ it.each(['changed', 'pages conflict', 'picked', 'viewer'])('issues sheets with %
   expect(ctx.api.issueSheets).toHaveBeenCalledTimes(1);
   expect(ctx.api.issueSheets).toHaveBeenCalledWith({
     phaseId: 'phase', label: 'L2', note: null, rooms: snapshots, expectedPagesVersion: 3,
-    sheet: { repack: false, pages: printed, assignment: ctx.assignment },
+    sheet: { repack: false, pages: printed, assignment: { ...ctx.assignment, paperSize: 'archD' } },
   });
   if (scenario === 'pages conflict') {
     expect(reply).toEqual({ ok: false, reason: 'conflict',
@@ -177,8 +177,11 @@ it.each(['getProject', 'listSheetIssues', 'listRoomVersions', 'getRoomVersion'])
     .toEqual({ ok: false, message: "Couldn't print sheets: Read failed" });
 });
 
-it.each(['saved pages', 'first saved pages', 'same page', 'conflict', 'viewer', 'archived phase'])('moves rooms with %s (SL6.3)', async (scenario) => {
-  const ctx = setup({ saved: scenario !== 'first saved pages' });
+it.each(['saved pages', 'first saved pages', 'first Ledger pages', 'same page', 'conflict', 'viewer', 'archived phase'])('moves rooms with %s and records their paper (SL7.3)', async (scenario) => {
+  const first = scenario.startsWith('first ');
+  const ctx = setup({ saved: !first });
+  if (first) ctx.state.elevation.prefs.paperSize = 'letter';
+  const fromAssignment = { ...ctx.assignment, ...(scenario === 'first Ledger pages' ? { paperSize: 'ledger' } : {}) };
   if (scenario === 'viewer') ctx.state.auth.permissions.edit = false;
   if (scenario === 'archived phase') ctx.phase.archived_at = '2026-12-03';
   if (scenario === 'conflict') ctx.api.saveSheetPages.mockImplementation(async () => {
@@ -186,7 +189,7 @@ it.each(['saved pages', 'first saved pages', 'same page', 'conflict', 'viewer', 
     return { ok: false, reason: 'conflict', updated_by_name: 'Kyle', updated_at: '2026-12-03T12:00:00Z' };
   });
   const reply = await ctx.invoke(moveRoomToPage({ estProjectId: 42, phaseId: 'phase', roomId: 'laundry',
-    target: scenario === 'same page' ? 2 : 1, fromAssignment: ctx.assignment,
+    target: scenario === 'same page' ? 2 : 1, fromAssignment,
   }));
   if (['same page', 'viewer', 'archived phase'].includes(scenario)) {
     expect(ctx.api.saveSheetPages).not.toHaveBeenCalled();
@@ -195,7 +198,7 @@ it.each(['saved pages', 'first saved pages', 'same page', 'conflict', 'viewer', 
     });
     return;
   }
-  expect(ctx.api.saveSheetPages).toHaveBeenCalledWith('phase', { format: 1,
+  expect(ctx.api.saveSheetPages).toHaveBeenCalledWith('phase', { format: 1, paperSize: scenario === 'first Ledger pages' ? 'ledger' : first ? 'letter' : 'archD',
     pages: [{ page: 1, roomIds: ['pantry', 'laundry'] }, { page: 2, roomIds: [] }], movedIn: ['laundry'],
   }, 3);
   if (scenario === 'conflict') {
@@ -204,4 +207,32 @@ it.each(['saved pages', 'first saved pages', 'same page', 'conflict', 'viewer', 
       message: `The pages were changed by Kyle at ${new Date('2026-12-03T12:00:00Z').toLocaleString()}. They have been reloaded; try again.`,
     });
   } else expect(reply.ok).toBe(true);
+});
+
+it.each(['print', 'issue', 'move'])('requires a repack for %s when the saved paper differs (SL7.3)', async (operation) => {
+  const ctx = setup({ pantryVersion: 5 });
+  ctx.state.elevation.prefs.paperSize = 'letter';
+  const args = { estProjectId: 42, phaseId: 'phase', mode: 'picked', picked: [], label: 'L2',
+    roomId: 'laundry', target: 1 };
+  const pages = await ctx.invoke(loadSheetPages(args));
+  expect(pages).toMatchObject({ saved: true, paperSize: 'letter', savedPaperSize: 'archD' });
+  const action = { print: printPhaseSheets, issue: issuePhaseSheets, move: moveRoomToPage }[operation];
+  const reply = await ctx.invoke(action(args));
+  if (operation === 'move') {
+    expect(reply).toEqual({ ok: false,
+      message: 'Pages were laid out on Arch D. Print or issue a Repack on Letter first.' });
+    expect(ctx.api.saveSheetPages).not.toHaveBeenCalled();
+    expect(requestPhaseSheets).not.toHaveBeenCalled();
+    return;
+  }
+  expect(reply.ok).toBe(true);
+  const payload = requestPhaseSheets.mock.calls[0][0];
+  expect(payload).not.toHaveProperty('assignment');
+  expect(payload).not.toHaveProperty('printPages');
+  expect(payload.paperSize).toBe('letter');
+  expect(payload.rooms.map(({ room }) => room.id)).toEqual(['pantry', 'laundry']);
+  if (operation === 'issue') {
+    expect(ctx.api.issueSheets.mock.calls[0][0].sheet).toMatchObject({ repack: true,
+      assignment: { paperSize: 'letter', pages: ctx.assignment.pages } });
+  } else expect(reply.repack).toBe(true);
 });

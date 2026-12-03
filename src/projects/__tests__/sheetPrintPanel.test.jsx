@@ -53,3 +53,26 @@ it('offers sheet issuing to editors of active phases (SL6.4)', () => {
     expect(markup.includes('Issue sheets…')).toBe(visible);
   }
 });
+
+it('requires Repack when saved pages use a different paper size (SL7.3)', () => {
+  const store = configureStore({ reducer: (state = {}) => state });
+  const pages = { ok: true, saved: true, paperSize: 'letter', savedPaperSize: 'archD', notes: [],
+    view: { pages: [], newRooms: [], changedPages: [] } };
+  const markup = renderToStaticMarkup(<Provider store={store}>
+    <SheetPrintPanel phase={{ phase_id: 'phase', rooms: [] }} estProjectId={42} pages={pages}
+      loading={false} busy={false} edit={false} onBusyChange={vi.fn()} onReload={vi.fn()} />
+  </Provider>);
+  expect(markup).toContain('Paper: Letter (8.5 × 11)');
+  expect(markup).toContain('Saved pages are Arch D (24 × 36); printing on Letter (8.5 × 11) repacks every page.');
+  const radios = markup.match(/<input type="radio"[^>]*>/g);
+  expect(radios).toHaveLength(4);
+  for (const radio of radios) {
+    if (radio.includes('value="repack"')) {
+      expect(radio).toContain('checked=""');
+      expect(radio).not.toContain('disabled=""');
+    } else {
+      expect(radio).toContain('disabled=""');
+      expect(radio).not.toContain('checked=""');
+    }
+  }
+});

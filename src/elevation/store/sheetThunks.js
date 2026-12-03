@@ -1,5 +1,7 @@
 import { getDesignApi } from '../../api/designApi.js';
 import { drawingErrorMessage, requestPhaseSheets, saveBlob } from '../../api/drawings.js';
+import { effectiveSettings } from '../model/effectiveSettings.js';
+import { PAPER_SIZES, paperSize } from '../model/drawingScale.js';
 import { cleanOverrides } from '../model/settingsResolve.js';
 import { buildSettingsSnapshot, settingsFromSnapshot } from '../model/settingsSnapshot.js';
 import { roomFromDocument, toRoomDocument } from './persistence.js';
@@ -65,10 +67,17 @@ async function loadPhaseSheets({ estProjectId, phaseId, issuing = false }, getSt
     lastVersions.set(room.room_id, { row, frozen });
   });
   const liveRoomIds = liveRooms.map(({ room_id }) => room_id);
+  const { settings, prefs } = getState().elevation;
+  const layers = {
+    project: { id: estProjectId, values: cleanOverrides(project.design?.overrides, 'project'), version: project.design?.version ?? 1 },
+    phase: { id: phaseId, values: cleanOverrides(phase.overrides, 'phase'), version: phase.version },
+  };
+  const live = liveAssignment(phase.sheet_pages, liveRoomIds);
   return {
     ok: true, api, project, phase, liveRooms, liveRoomIds, lastVersions, changedIds, notes,
     issues: history.rows, pagesVersion: phase.sheet_pages_version,
-    ...liveAssignment(phase.sheet_pages, liveRoomIds),
+    settings, prefs, layers, paperSize: paperSize(effectiveSettings({ settings, prefs, layers }, null)),
+    assignment: live.assignment, movedIn: live.movedIn, savedPaperSize: live.paperSize,
   };
 }
 
@@ -76,6 +85,7 @@ function pageResult(loaded) {
   return {
     ok: true, saved: loaded.assignment !== null, pagesVersion: loaded.pagesVersion,
     view: sheetPagesView(loaded), notes: loaded.notes,
+    paperSize: loaded.paperSize, savedPaperSize: loaded.savedPaperSize,
   };
 }
 
@@ -91,7 +101,8 @@ export function loadSheetPages(args) {
 }
 
 /** Build and request sheets without downloading the returned ZIP. */
-async function preparePhaseSheets(loaded, { estProjectId, phaseId, mode, picked, repack, issueLabel = null }, getState) {
+async function preparePhaseSheets(loaded, { phaseId, mode, picked, repack, issueLabel = null }, getState) {
+  repack = repack || (loaded.assignment !== null && loaded.savedPaperSize !== loaded.paperSize);
   const request = sheetRequest({ ...loaded, mode, picked, repack, issueLabel });
   if (request.nothing) return fail('Nothing changed since the last issue.');
   const { api, liveRooms, lastVersions, project, phase } = loaded;
@@ -110,11 +121,8 @@ async function preparePhaseSheets(loaded, { estProjectId, phaseId, mode, picked,
     })),
     Promise.resolve().then(() => api.loadTeamLogo(getState().elevation.cloud.teamId)).catch(() => null),
   ]);
-  const { settings, prefs, cloud } = getState().elevation;
-  const layers = {
-    project: { id: estProjectId, values: cleanOverrides(project.design?.overrides, 'project'), version: project.design?.version ?? 1 },
-    phase: { id: phaseId, values: cleanOverrides(phase.overrides, 'phase'), version: phase.version },
-  };
+  const { settings, prefs, layers } = loaded;
+  const { cloud } = getState().elevation;
   const built = phaseSheetSet({
     ...request,
     project: { name: project.project.est_project_name ?? '', address: projectAddress(project.project) },
@@ -130,7 +138,7 @@ async function preparePhaseSheets(loaded, { estProjectId, phaseId, mode, picked,
     const message = await drawingErrorMessage(error);
     return issueLabel === null ? fail(`Sheet print failed: ${message}`) : issueFailure(new Error(message));
   }
-  return { ok: true, loaded, request, built: { ...built, settings, layers, cloud }, rooms, result };
+  return { ok: true, loaded, request, repack, built: { ...built, settings, layers, cloud }, rooms, result };
 }
 
 /** Changed rooms use current saved drawings; other rooms use their last issued snapshot. */
@@ -141,14 +149,14 @@ export function printPhaseSheets({ estProjectId, phaseId, mode = 'all', picked =
       if (!loaded.ok) return loaded;
       const prepared = await preparePhaseSheets(loaded, { estProjectId, phaseId, mode, picked, repack }, getState);
       if (!prepared.ok) return prepared;
-      const { request, built, result } = prepared;
+      const { request, built, result, repack: effectiveRepack } = prepared;
       const sent = new Set(request.sendIds);
       const zipName = sheetsZipName(built.payload.sheet.jobName, { draft: true });
       saveBlob(result.blob, zipName);
-      return { ok: true, assignment: result.assignment, repack, lines: sheetPrintSummary({
+      return { ok: true, assignment: result.assignment, repack: effectiveRepack, lines: sheetPrintSummary({
         zipName, pages: result.pages, flags: result.flags, names: built.names,
         notes: loaded.notes.filter((id) => sent.has(id)),
-        stale: staleFiles({ issues: loaded.issues, printed: result.pages, assignment: result.assignment ?? request.assignment, repack }),
+        stale: staleFiles({ issues: loaded.issues, printed: result.pages, assignment: result.assignment ?? request.assignment, repack: effectiveRepack }),
       }) };
     } catch (error) {
       return printFailure(error);
@@ -168,7 +176,7 @@ export function issuePhaseSheets({ estProjectId, phaseId, label, note = '', mode
         estProjectId, phaseId, mode, picked, repack, issueLabel: text,
       }, getState);
       if (!prepared.ok) return prepared;
-      const { request, built, rooms, result } = prepared;
+      const { request, built, rooms, result, repack: effectiveRepack } = prepared;
       if (!result.pages.length) return fail('Nothing to issue: no page was printed.');
       if (!result.assignment) return fail("The sheet API didn't return the page layout; nothing was issued.");
       const roomIds = issuedRoomIds({ printed: result.pages, ...loaded });
@@ -192,7 +200,8 @@ export function issuePhaseSheets({ estProjectId, phaseId, label, note = '', mode
       const reply = await loaded.api.issueSheets({
         phaseId, label: text, note: note.trim() || null, expectedPagesVersion: loaded.pagesVersion,
         rooms: snapshots,
-        sheet: sheetIssueInput({ printed: result.pages, assignment: result.assignment, repack: repack && loaded.assignment !== null }),
+        sheet: sheetIssueInput({ printed: result.pages, assignment: result.assignment,
+          repack: effectiveRepack && loaded.assignment !== null, paperSize: loaded.paperSize }),
       });
       if (!reply.ok) {
         if (reply.reason !== 'conflict') return issueFailure(new Error(reply.message));
@@ -209,7 +218,7 @@ export function issuePhaseSheets({ estProjectId, phaseId, label, note = '', mode
       return { ok: true, issued, lines: sheetPrintSummary({
         zipName, pages: result.pages, flags: result.flags, names: built.names, issued,
         notes: loaded.notes.filter((id) => sent.has(id)),
-        stale: staleFiles({ issues: loaded.issues, printed: result.pages, assignment: result.assignment, repack }),
+        stale: staleFiles({ issues: loaded.issues, printed: result.pages, assignment: result.assignment, repack: effectiveRepack }),
       }) };
     } catch (error) {
       return issueFailure(error);
@@ -225,8 +234,14 @@ export function moveRoomToPage({ estProjectId, phaseId, roomId, target, fromAssi
       const loaded = await loadPhaseSheets(args, getState, extra);
       if (!loaded.ok) return loaded;
       if (!loaded.liveRoomIds.includes(roomId)) return fail("Couldn't print sheets: That room is not in this phase.");
+      if (loaded.assignment && loaded.savedPaperSize !== loaded.paperSize) {
+        const paperName = (size) => PAPER_SIZES.find(([value]) => value === size)[1].split(' (')[0];
+        return fail(`Pages were laid out on ${paperName(loaded.savedPaperSize)}. Print or issue a Repack on ${paperName(loaded.paperSize)} first.`);
+      }
       const live = loaded.assignment ? loaded : liveAssignment(fromAssignment, loaded.liveRoomIds);
-      const base = live.assignment ? { ...live.assignment, movedIn: live.movedIn } : null;
+      const base = live.assignment ? { ...live.assignment, movedIn: live.movedIn,
+        paperSize: loaded.assignment ? loaded.savedPaperSize : fromAssignment.paperSize ?? loaded.paperSize,
+      } : null;
       const next = movePages(base, roomId, target);
       if (!next) return { ok: true, unchanged: true };
       const reply = await loaded.api.saveSheetPages(phaseId, next, loaded.pagesVersion);

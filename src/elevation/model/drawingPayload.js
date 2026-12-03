@@ -26,7 +26,7 @@ import { runLegFills } from './legFills.js';
 import { runScene } from './runScene.js';
 import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
 import { cornerLegPayload } from './cornerLegPayload.js';
-import { paperSize, plotScale } from './drawingScale.js';
+import { plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { teamDoorStyle, findDoorDesign, DOOR_DESIGNS } from './doorStyles.js';
 import { allDoorStyles } from './doorStyleResolve.js';
@@ -91,9 +91,8 @@ export function sheetTitle(project, date) {
   };
 }
 
-/** Arch D title-block values for the open project and room (SL1). */
-export function drawingSheet(settings, { project, date, versions = [], source, issuedSeq, logoSvg, spec }) {
-  if (paperSize(settings) !== 'archD') return undefined;
+/** Sheet title-block values for the open project and room (SL1). */
+export function drawingSheet(_settings, { project, date, versions = [], source, issuedSeq, logoSvg, spec }) {
   const cloudRoom = source === 'cloud' || source === 'version';
   const openProject = cloudRoom ? project : null;
   return {
@@ -335,7 +334,7 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
       })),
       plotScale: list.plotScale,
       paperSize: list.paperSize,
-      ...(list.paperSize === 'archD' && sheet ? { sheet } : {}),
+      ...(sheet ? { sheet } : {}),
       plan: { ...list.plan, parts: withoutTags(list.plan.parts) },
     };
   }, room);
