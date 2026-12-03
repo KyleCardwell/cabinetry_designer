@@ -1,34 +1,33 @@
 import { expect, it } from 'vitest';
-import { phaseSheetSet, sheetPrintSummary, sheetRevisions } from '../sheetSet.js';
+import { phaseSheetSet, sheetPrintSummary } from '../sheetSet.js';
 import { DEFAULT_PREFS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { ELEVATION_SCHEMA_VERSION, toRoomDocument } from '../../store/persistence.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 
-it('orders distinct revision labels by earliest issue and keeps the latest fifty (SL5.1)', () => {
-  expect(sheetRevisions([
-    [{ label: 'KC 10/13/26', issuedAt: '2026-10-13T15:00Z' }, { label: 'BR 11/02/26', issuedAt: '2026-11-02T16:00Z' }],
-    [{ label: 'KC 10/13/26', issuedAt: '2026-10-13T18:00Z' }, { label: 'JW 10/20/26', issuedAt: '2026-10-20T14:00Z' }],
-    [],
-  ])).toEqual(['KC 10/13/26', 'JW 10/20/26', 'BR 11/02/26']);
-  const versions = Array.from({ length: 55 }, (_, i) => ({
-    label: `Revision ${i + 1}`, issuedAt: new Date(Date.UTC(2026, 0, i + 1)).toISOString(),
-  }));
-  const revisions = sheetRevisions([versions]);
-  expect(revisions).toHaveLength(50);
-  expect(revisions[0]).toBe('Revision 6');
-});
-
-it('summarizes sheet pages, oversized rooms and incomplete revisions (SL5.1)', () => {
-  expect(sheetPrintSummary({
-    zipName: 'Tingey.zip',
-    pages: [{ page: 1, roomIds: ['k'] }, { page: 2, roomIds: ['p', 'l'] }],
-    flags: [{ roomId: 'k', page: 1, kind: 'tooBig' }],
-    names: { k: 'Kitchen', p: 'Pantry', l: 'Laundry' }, revisionsIncomplete: true,
-  })).toEqual([
-    'Saved Tingey.zip — 2 pages', 'Page 1: Kitchen', 'Page 2: Pantry, Laundry',
-    'Kitchen is bigger than a page (page 1)', 'Revision lines may be incomplete.',
-  ]);
+it.each([
+  ['page moves and old files', [{ page: 1, roomIds: ['k'] }],
+    [{ roomId: 'l', page: 4, kind: 'moved', from: 2 }, { roomId: null, page: 3, kind: 'emptyPage' }], [],
+    [{ page: 2, file: 'T_2_Pantry-Laundry' }], [
+      { text: 'Saved T.zip — 1 page', warn: false },
+      { text: 'Page 1: Kitchen', warn: false },
+      { text: 'Laundry moved from page 2 to page 4', warn: true },
+      { text: "Page 3 is empty; it won't print until Repack", warn: true },
+      { text: 'Delete the old page 2 files: T_2_Pantry-Laundry.dxf and T_2_Pantry-Laundry.pdf', warn: true },
+    ]],
+  ['oversized rooms and unreadable issues', [{ page: 1, roomIds: ['k'] }, { page: 2, roomIds: ['p', 'l'] }],
+    [{ roomId: 'k', page: 1, kind: 'tooBig' }, { roomId: 'l', page: 2, kind: 'other' }], ['p'], [], [
+      { text: 'Saved T.zip — 2 pages', warn: false },
+      { text: 'Page 1: Kitchen', warn: false },
+      { text: 'Page 2: Pantry, Laundry', warn: false },
+      { text: 'Kitchen is bigger than a page (page 1)', warn: true },
+      { text: 'Laundry: other (page 2)', warn: true },
+      { text: "Pantry: its last issue couldn't be read, so it prints from the current drawing.", warn: true },
+    ]],
+])('summarizes %s with explicit warnings (SL6.3)', (_case, pages, flags, notes, stale, expected) => {
+  expect(sheetPrintSummary({ zipName: 'T.zip', pages, flags, notes, stale,
+    names: { k: 'Kitchen', p: 'Pantry', l: 'Laundry' },
+  })).toEqual(expected);
 });
 
 it('builds saved rooms in phase order including walls alone and rejects missing designs (SL5.1)', () => {

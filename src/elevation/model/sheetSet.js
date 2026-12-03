@@ -13,19 +13,6 @@ export function printableRooms(phase) {
   return (phase.rooms ?? []).filter((row) => !row.archived_at).sort((a, b) => a.sort - b.sort);
 }
 
-/** One revision line per label, ordered by its earliest issue across the phase. */
-export function sheetRevisions(versionLists) {
-  const issued = new Map();
-  for (const versions of versionLists) {
-    for (const { label, issuedAt } of versions) {
-      const time = new Date(issuedAt).getTime();
-      if (!issued.has(label) || time < issued.get(label)) issued.set(label, time);
-    }
-  }
-  return [...issued].sort(([a, at], [b, bt]) => at - bt || a.localeCompare(b))
-    .map(([label]) => label.slice(0, 80)).slice(-50);
-}
-
 /** Build saved rooms as the editor would, without changing the open workspace. */
 export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, layers, date, logoSvg }) {
   if (!rooms.length) return { ok: false, message: `No rooms to print in ${phaseName}.` };
@@ -78,15 +65,20 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
   };
 }
 
-/** Human-readable download, page and layout results in the service's order. */
-export function sheetPrintSummary({ zipName, pages, flags, names, revisionsIncomplete }) {
+/** Human-readable results; notes contains ids of rooms whose last issue was unreadable. */
+export function sheetPrintSummary({ zipName, pages, flags, names, notes = [], stale = [] }) {
   const name = (id) => names[id] ?? id;
   return [
-    `Saved ${zipName} — ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`,
-    ...pages.map(({ page, roomIds }) => `Page ${page}: ${roomIds.map(name).join(', ')}`),
-    ...flags.map(({ roomId, page, kind }) => kind === 'tooBig'
-      ? `${name(roomId)} is bigger than a page (page ${page})`
-      : `${name(roomId)}: ${kind} (page ${page})`),
-    ...(revisionsIncomplete ? ['Revision lines may be incomplete.'] : []),
+    { text: `Saved ${zipName} — ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`, warn: false },
+    ...pages.map(({ page, roomIds }) => ({ text: `Page ${page}: ${roomIds.map(name).join(', ')}`, warn: false })),
+    ...flags.map(({ roomId, page, kind, from }) => ({
+      text: kind === 'tooBig' ? `${name(roomId)} is bigger than a page (page ${page})`
+        : kind === 'moved' ? `${name(roomId)} moved from page ${from} to page ${page}`
+          : kind === 'emptyPage' ? `Page ${page} is empty; it won't print until Repack`
+            : `${name(roomId)}: ${kind} (page ${page})`,
+      warn: true,
+    })),
+    ...notes.map((id) => ({ text: `${name(id)}: its last issue couldn't be read, so it prints from the current drawing.`, warn: true })),
+    ...stale.map(({ page, file }) => ({ text: `Delete the old page ${page} files: ${file}.dxf and ${file}.pdf`, warn: true })),
   ];
 }

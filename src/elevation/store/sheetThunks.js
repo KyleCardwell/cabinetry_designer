@@ -4,8 +4,22 @@ import { cleanOverrides } from '../model/settingsResolve.js';
 import { versionFromRow } from '../model/roomVersions.js';
 import { projectAddress } from '../model/designProjects.js';
 import { sheetsZipName } from '../model/drawingPayload.js';
-import { phaseSheetSet, printableRooms, sheetPrintSummary, sheetRevisions } from '../model/sheetSet.js';
+import { phaseSheetSet, printableRooms, sheetPrintSummary } from '../model/sheetSet.js';
 import { cloudSync } from './cloudSync.js';
+
+// Temporary adapter for the current print flow; the page loader replaces it next.
+/** One revision line per label, ordered by its earliest issue across the phase. */
+function roomRevisionLines(versionLists) {
+  const issued = new Map();
+  for (const versions of versionLists) {
+    for (const { label, issuedAt } of versions) {
+      const time = new Date(issuedAt).getTime();
+      if (!issued.has(label) || time < issued.get(label)) issued.set(label, time);
+    }
+  }
+  return [...issued].sort(([a, at], [b, bt]) => at - bt || a.localeCompare(b))
+    .map(([label]) => label.slice(0, 80)).slice(-50);
+}
 
 /** Print a fresh phase's saved drawings; viewers can print without opening any room. */
 export function printPhaseSheets({ estProjectId, phaseId }) {
@@ -57,7 +71,7 @@ export function printPhaseSheets({ estProjectId, phaseId }) {
       });
       if (!built.ok) return built;
       const complete = histories.filter((entry) => entry.status === 'fulfilled' && entry.value.ok);
-      built.payload.sheet.revisions = sheetRevisions(complete.map(({ value }) => value.rows.map(versionFromRow)));
+      built.payload.sheet.revisions = roomRevisionLines(complete.map(({ value }) => value.rows.map(versionFromRow)));
       let result;
       try {
         result = await requestPhaseSheets(built.payload);
@@ -68,8 +82,7 @@ export function printPhaseSheets({ estProjectId, phaseId }) {
       saveBlob(result.blob, zipName);
       return { ok: true, lines: sheetPrintSummary({
         zipName, pages: result.pages, flags: result.flags, names: built.names,
-        revisionsIncomplete: complete.length !== histories.length,
-      }) };
+      }).map(({ text }) => text) };
     } catch (error) {
       return fail(`Couldn't print sheets: ${error.message}`);
     }
