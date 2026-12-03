@@ -1,11 +1,14 @@
-/** Drop archived rooms while keeping saved page numbers, including empty pages. */
+/** List each page's live rooms in liveRoomIds order, keeping saved page numbers and empty pages. */
 export function liveAssignment(sheetPages, liveRoomIds) {
   if (!Array.isArray(sheetPages?.pages)) return { assignment: null, movedIn: [] };
   const live = new Set(liveRoomIds);
   return {
     assignment: {
       format: 1,
-      pages: sheetPages.pages.map(({ page, roomIds }) => ({ page, roomIds: roomIds.filter((id) => live.has(id)) })),
+      pages: sheetPages.pages.map(({ page, roomIds }) => {
+        const assigned = new Set(roomIds);
+        return { page, roomIds: liveRoomIds.filter((id) => assigned.has(id)) };
+      }),
     },
     movedIn: [...new Set(sheetPages.movedIn ?? [])].filter((id) => live.has(id)),
   };

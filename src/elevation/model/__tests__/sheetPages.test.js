@@ -36,6 +36,16 @@ it.each([
 });
 
 it.each([
+  [{ pages: [{ page: 1, roomIds: ['pantry', 'kitchen'] }, { page: 2, roomIds: [] }], movedIn: ['kitchen'] },
+    ['kitchen', 'pantry'], {
+      assignment: { format: 1, pages: [{ page: 1, roomIds: ['kitchen', 'pantry'] }, { page: 2, roomIds: [] }] },
+      movedIn: ['kitchen'],
+    }],
+])('lists saved page rooms in phase order (SL6.5)', (saved, ids, expected) => {
+  expect(liveAssignment(saved, ids)).toEqual(expected);
+});
+
+it.each([
   ['the issued drawing', 7, { settings_snapshot: { issuedFrom: { roomVersion: 7 } } }, false],
   ['a different issued version', 7, { settings_snapshot: { issuedFrom: { roomVersion: 8 } } }, true],
   ['no issue', 7, null, true],
