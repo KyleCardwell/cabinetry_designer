@@ -5,7 +5,7 @@ import { newRoomDocument, nextName, ROOM_STATUS_LABELS } from '../elevation/mode
 import { loadSheetPages } from '../elevation/store/sheetThunks.js';
 import SheetPrintPanel from './SheetPrintPanel.jsx';
 import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
-import { movedRoomOrder, openRoomChips } from './roomText.js';
+import { openRoomChips } from './roomText.js';
 import VersionList from './VersionList.jsx';
 
 export const ROOM_STATUS_COLORS = { drafting: 'bg-gray-700 text-gray-200', approved: 'bg-teal-950 text-teal-300', released: 'bg-blue-950 text-blue-300' };
@@ -31,7 +31,7 @@ export function InlineName({ name, label, editable, busy, onRename, children }) 
   </div>;
 }
 
-export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, onIssued, settingsOpen, settingsReady, settingsBusy, onSettings }) {
+export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, onReorder, onIssued, settingsOpen, settingsReady, settingsBusy, onSettings }) {
   const dispatch = useDispatch();
   const [versionRooms, setVersionRooms] = useState({});
   const [sheetsOpen, setSheetsOpen] = useState(false);
@@ -69,6 +69,7 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
       </InlineName>
       <button type="button" disabled={settingsBusy} aria-expanded={Boolean(settingsOpen)} onClick={onSettings}>Settings</button>
       {!archived && <button type="button" disabled={!printReady || sheetsBusy} aria-expanded={sheetsOpen} onClick={toggleSheets}>Print sheets</button>}
+      {edit && !archived && rooms.filter((room) => !room.archived_at).length >= 2 && <button type="button" disabled={busy} onClick={() => onReorder(phase)}>Reorder rooms</button>}
       {edit && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updatePhase(phase.phase_id, { archived: !archived }))}>{archived ? 'Restore' : 'Archive'}</button>}
     </div>
     {sheetsOpen && !archived && <SheetPrintPanel phase={phase} estProjectId={estProjectId} pages={sheetPages}
@@ -81,8 +82,6 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
         <tbody>{visibleRooms.map((room) => {
           const roomArchived = Boolean(room.archived_at);
           const greyed = archived || roomArchived;
-          const upOrder = edit && !greyed ? movedRoomOrder(rooms, room.room_id, -1, visibleRooms) : null;
-          const downOrder = edit && !greyed ? movedRoomOrder(rooms, room.room_id, 1, visibleRooms) : null;
           return <Fragment key={room.room_id}><tr className={`border-t border-gray-700 ${greyed ? 'text-gray-500' : ''}`}>
             <td className="px-2 py-3"><InlineName name={room.name} label="Room name" editable={edit && !greyed} busy={busy} onRename={(name) => onWrite((api) => api.updateRoomInfo(room.room_id, { name }))}>
               <Link to={`/projects/${projectId}/rooms/${room.room_id}`} className="hover:underline">{room.name}</Link>
@@ -95,10 +94,6 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
             </button> : '—'}</td>
             <td className="px-2 py-3">{room.updated_at ? new Date(room.updated_at).toLocaleDateString() : '—'}{room.updated_by_name && ` · ${room.updated_by_name}`}</td>
             <td className="px-2 py-3"><div className="flex justify-end gap-3">
-              {edit && !greyed && <>
-                <button type="button" aria-label={`Move ${room.name} up`} disabled={busy || !upOrder} onClick={() => onWrite((api) => api.reorderRooms(phase.phase_id, upOrder))}>↑</button>
-                <button type="button" aria-label={`Move ${room.name} down`} disabled={busy || !downOrder} onClick={() => onWrite((api) => api.reorderRooms(phase.phase_id, downOrder))}>↓</button>
-              </>}
               {edit && !greyed && <button type="button" disabled={busy} onClick={() => onCopy(room)}>Copy</button>}
               {edit && (!archived || roomArchived) && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updateRoomInfo(room.room_id, { archived: !roomArchived }))}>{roomArchived ? 'Restore' : 'Archive'}</button>}
             </div></td>

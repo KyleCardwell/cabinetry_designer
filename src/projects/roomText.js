@@ -2,18 +2,14 @@ import { ROOM_STATUS_LABELS } from '../elevation/model/designProjects.js';
 
 const namesOf = (entries) => [...new Set(entries.map((entry) => entry.userName || 'Someone'))];
 
-/** Swap with the nearest row in `visible`, returning every room id in the new order. */
-export function movedRoomOrder(rooms, roomId, step, visible) {
-  const order = [...rooms].sort((a, b) => a.sort - b.sort).map((room) => room.room_id);
-  const visibleIds = new Set(visible.map((room) => room.room_id));
-  const from = order.indexOf(roomId);
-  if (from === -1) return null;
-  for (let to = from + step; to >= 0 && to < order.length; to += step) {
-    if (!visibleIds.has(order[to])) continue;
-    [order[from], order[to]] = [order[to], order[from]];
-    return order;
-  }
-  return null;
+/** Refill live-room slots in sort order, leaving archived rooms in their slots. */
+export function reorderedRoomIds(rooms, liveIds) {
+  const ordered = [...rooms].sort((a, b) => a.sort - b.sort);
+  const live = new Set(ordered.filter((room) => !room.archived_at).map((room) => room.room_id));
+  if (!Array.isArray(liveIds) || liveIds.length !== live.size
+    || new Set(liveIds).size !== live.size || liveIds.some((id) => !live.has(id))) return null;
+  let index = 0;
+  return ordered.map((room) => room.archived_at ? room.room_id : liveIds[index++]);
 }
 
 export function editorsText(entries) {

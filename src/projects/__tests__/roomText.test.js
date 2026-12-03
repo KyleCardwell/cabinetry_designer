@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { editorsText, missingDesignName, movedRoomOrder, openRoomChips, readOnlyText, statusBlockText } from '../roomText.js';
+import { editorsText, missingDesignName, reorderedRoomIds, openRoomChips, readOnlyText, statusBlockText } from '../roomText.js';
 import { room } from '../../test/builders.js';
 
 it.each([
-  { includeArchived: true, roomId: 'P', step: 1, expected: ['K', 'X', 'P', 'V'] },
-  { includeArchived: false, roomId: 'P', step: 1, expected: ['K', 'V', 'X', 'P'] },
-  { includeArchived: false, roomId: 'K', step: -1, expected: null },
-])('moves $roomId by $step among visible rooms with archived=$includeArchived (SL6.6)', ({ includeArchived, roomId, step, expected }) => {
+  { liveIds: ['V', 'K', 'P'], expected: ['V', 'K', 'X', 'P'] },
+  { liveIds: ['K', 'P', 'V'], expected: ['K', 'P', 'X', 'V'] },
+  { liveIds: ['K', 'V'], expected: null },
+])('refills live room slots with $liveIds and rejects incomplete orders (SL6.6.1)', ({ liveIds, expected }) => {
   const rooms = ['K', 'P', 'X', 'V'].map((roomId, sort) => room({
     room_id: roomId, sort, archived_at: roomId === 'X' ? '2026-12-03' : null,
   }));
-  const visible = rooms.filter((room) => includeArchived || !room.archived_at);
-  expect(movedRoomOrder(rooms, roomId, step, visible)).toEqual(expected);
+  expect(reorderedRoomIds([...rooms].reverse(), liveIds)).toEqual(expected);
 });
 
 describe('room text (DB6b)', () => {

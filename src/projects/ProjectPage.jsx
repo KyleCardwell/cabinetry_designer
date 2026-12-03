@@ -10,6 +10,7 @@ import { selectDesignPermissions } from '../store/permissions.js';
 import PhaseSection from './PhaseSection.jsx';
 import ProjectInfoDialog from './ProjectInfoDialog.jsx';
 import CopyRoomDialog from './CopyRoomDialog.jsx';
+import ReorderRoomsDialog from './ReorderRoomsDialog.jsx';
 import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
 import WorkspaceSourceBar from '../library/WorkspaceSourceBar.jsx';
 
@@ -40,6 +41,7 @@ export default function ProjectPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [editingInfo, setEditingInfo] = useState(false);
   const [copying, setCopying] = useState(null);
+  const [reordering, setReordering] = useState(null);
 
   useEffect(() => {
     if (teamId && view) dispatch(joinProjectPresence(estProjectId));
@@ -171,12 +173,14 @@ export default function ProjectPage() {
         key={phase.phase_id} phase={phase} projectId={estProjectId} edit={edit} busy={saving} openRooms={openRooms}
         estProjectId={estProjectId} printReady={printReady} onIssued={refreshQuietly}
         includeArchived={includeArchived} onWrite={write} onCopy={(room) => setCopying({ room, phaseId: phase.phase_id })}
+        onReorder={setReordering}
         settingsOpen={selectedPhaseId === phase.phase_id} settingsReady={settingsReady}
         settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => togglePhaseSettings(phase.phase_id)}
       />)}
       {edit && <button type="button" disabled={saving} className="rounded bg-blue-600 px-4 py-2 hover:bg-blue-500 disabled:opacity-50" onClick={() => write((api) => api.createPhase(estProjectId, nextName('Phase', phases.map((phase) => phase.name))))}>+ Phase</button>}
       {editingInfo && edit && <ProjectInfoDialog key={`${teamId}:${estProjectId}`} project={project} onClose={() => setEditingInfo(false)} onSaved={() => { setEditingInfo(false); refresh(); }} />}
       {copying && edit && <CopyRoomDialog key={`${teamId}:${estProjectId}:${copying.room.room_id}`} room={copying.room} phaseId={copying.phaseId} phases={phases} onClose={() => setCopying(null)} onCopied={() => { setCopying(null); refresh(); }} />}
+      {reordering && edit && <ReorderRoomsDialog key={`${teamId}:${estProjectId}:${reordering.phase_id}`} phase={reordering} onClose={() => setReordering(null)} onSaved={() => { setReordering(null); refresh(); }} />}
     </>}
   </div>;
 }
