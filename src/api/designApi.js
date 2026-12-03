@@ -289,6 +289,9 @@ export function createDesignApi(client) {
     copyRoom(roomId, toPhaseId, name = null) {
       return rpc(client, 'copy_design_room', { p_room_id: roomId, p_to_phase_id: toPhaseId, p_name: name });
     },
+    reorderRooms(phaseId, roomIds) {
+      return rpc(client, 'reorder_design_rooms', { p_phase_id: phaseId, p_room_ids: roomIds });
+    },
     updateRoomInfo(roomId, { name = null, sort = null, archived = null } = {}) {
       return rpc(client, 'update_design_room_info', {
         p_room_id: roomId, p_name: name, p_sort: sort, p_archived: archived,

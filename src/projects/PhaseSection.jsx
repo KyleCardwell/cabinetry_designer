@@ -5,7 +5,7 @@ import { newRoomDocument, nextName, ROOM_STATUS_LABELS } from '../elevation/mode
 import { loadSheetPages } from '../elevation/store/sheetThunks.js';
 import SheetPrintPanel from './SheetPrintPanel.jsx';
 import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
-import { openRoomChips } from './roomText.js';
+import { movedRoomOrder, openRoomChips } from './roomText.js';
 import VersionList from './VersionList.jsx';
 
 export const ROOM_STATUS_COLORS = { drafting: 'bg-gray-700 text-gray-200', approved: 'bg-teal-950 text-teal-300', released: 'bg-blue-950 text-blue-300' };
@@ -40,6 +40,7 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
   const [sheetsBusy, setSheetsBusy] = useState(false);
   const archived = Boolean(phase.archived_at);
   const rooms = [...phase.rooms].sort((a, b) => a.sort - b.sort);
+  const visibleRooms = rooms.filter((room) => includeArchived || !room.archived_at);
 
   async function reloadSheetPages() {
     setSheetsLoading(true);
@@ -77,9 +78,11 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-gray-400"><tr>{['Name', 'Status', 'Last issued', 'Updated', ''].map((heading) => <th key={heading} scope="col" className="px-2 py-2">{heading}</th>)}</tr></thead>
-        <tbody>{rooms.filter((room) => includeArchived || !room.archived_at).map((room) => {
+        <tbody>{visibleRooms.map((room) => {
           const roomArchived = Boolean(room.archived_at);
           const greyed = archived || roomArchived;
+          const upOrder = edit && !greyed ? movedRoomOrder(rooms, room.room_id, -1, visibleRooms) : null;
+          const downOrder = edit && !greyed ? movedRoomOrder(rooms, room.room_id, 1, visibleRooms) : null;
           return <Fragment key={room.room_id}><tr className={`border-t border-gray-700 ${greyed ? 'text-gray-500' : ''}`}>
             <td className="px-2 py-3"><InlineName name={room.name} label="Room name" editable={edit && !greyed} busy={busy} onRename={(name) => onWrite((api) => api.updateRoomInfo(room.room_id, { name }))}>
               <Link to={`/projects/${projectId}/rooms/${room.room_id}`} className="hover:underline">{room.name}</Link>
@@ -92,6 +95,10 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
             </button> : '—'}</td>
             <td className="px-2 py-3">{room.updated_at ? new Date(room.updated_at).toLocaleDateString() : '—'}{room.updated_by_name && ` · ${room.updated_by_name}`}</td>
             <td className="px-2 py-3"><div className="flex justify-end gap-3">
+              {edit && !greyed && <>
+                <button type="button" aria-label={`Move ${room.name} up`} disabled={busy || !upOrder} onClick={() => onWrite((api) => api.reorderRooms(phase.phase_id, upOrder))}>↑</button>
+                <button type="button" aria-label={`Move ${room.name} down`} disabled={busy || !downOrder} onClick={() => onWrite((api) => api.reorderRooms(phase.phase_id, downOrder))}>↓</button>
+              </>}
               {edit && !greyed && <button type="button" disabled={busy} onClick={() => onCopy(room)}>Copy</button>}
               {edit && (!archived || roomArchived) && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updateRoomInfo(room.room_id, { archived: !roomArchived }))}>{roomArchived ? 'Restore' : 'Archive'}</button>}
             </div></td>

@@ -274,7 +274,7 @@ describe('designApi', () => {
 
   it('passes every other D5 write argument and default through', async () => {
     const names = ['create_design_project', 'update_design_project_info', 'archive_design_project',
-      'create_design_phase', 'update_design_phase', 'create_design_room', 'update_design_room_info'];
+      'create_design_phase', 'update_design_phase', 'create_design_room', 'update_design_room_info', 'reorder_design_rooms'];
     const client = fakeClient({ rpc: Object.fromEntries(names.map((name) => [name, { data: { ok: true }, error: null }])) });
     const api = createDesignApi(client);
     const document = { name: 'Kitchen', walls: [] };
@@ -285,6 +285,7 @@ describe('designApi', () => {
       await api.updatePhase('p1'), await api.updatePhase('p1', { name: 'Finish', sort: 0, archived: false }),
       await api.createRoom('p1', 'Kitchen', document, 4), await api.updateRoomInfo('r1'),
       await api.updateRoomInfo('r1', { name: 'Kitchen 2', sort: 0, archived: false }),
+      await api.reorderRooms('p1', ['r2', 'r1']),
     ];
     expect(replies.every((reply) => reply.ok)).toBe(true);
     expect(client.calls).toEqual([
@@ -299,6 +300,7 @@ describe('designApi', () => {
       { rpc: 'create_design_room', args: { p_phase_id: 'p1', p_name: 'Kitchen', p_document: document, p_schema_version: 4 } },
       { rpc: 'update_design_room_info', args: { p_room_id: 'r1', p_name: null, p_sort: null, p_archived: null } },
       { rpc: 'update_design_room_info', args: { p_room_id: 'r1', p_name: 'Kitchen 2', p_sort: 0, p_archived: false } },
+      { rpc: 'reorder_design_rooms', args: { p_phase_id: 'p1', p_room_ids: ['r2', 'r1'] } },
     ]);
   });
 
