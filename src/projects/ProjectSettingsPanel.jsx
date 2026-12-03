@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { groupsFor } from '../elevation/model/settingGroups.js';
 import SettingGroups, { countOverrides } from '../elevation/components/SettingGroups.jsx';
 import { selectDesignPermissions } from '../store/permissions.js';
+import LayerDoorStylesSection from '../elevation/components/LayerDoorStylesSection.jsx';
 
 export default function ProjectSettingsPanel({ level }) {
   const [open, setOpen] = useState(false);
@@ -21,6 +22,9 @@ export default function ProjectSettingsPanel({ level }) {
       <span className="text-teal-400">{count} overridden</span>
       <span className="text-gray-500" aria-hidden="true">{open ? '−' : '+'}</span>
     </button>
-    {open && <fieldset disabled={!edit} className="mt-3"><SettingGroups scope={level} /></fieldset>}
+    {open && <fieldset disabled={!edit} className="mt-3 space-y-4">
+      <SettingGroups scope={level} />
+      <LayerDoorStylesSection level={level} />
+    </fieldset>}
   </section>;
 }

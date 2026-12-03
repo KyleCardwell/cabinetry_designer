@@ -7,11 +7,11 @@ const PICKS = [
   { text: 'Panels', partType: 'panel', key: 'panelStyleId' },
 ];
 
-export default function DoorStylePicks({ room, settings, levelsAbove, node, label, onChange }) {
+export default function DoorStylePicks({ room, settings, levelsAbove, node, label, onChange, optionsFor = pickOptions }) {
   return (
     <div className="space-y-2">
       {PICKS.map(({ text, partType, key }) => {
-        const { inherit, options } = pickOptions(room, settings, partType, levelsAbove, node ?? {});
+        const { inherit, options } = optionsFor(room, settings, partType, levelsAbove, node ?? {});
         const value = node?.[key] ?? '';
         const missing = value !== '' && !options.some((option) => option.id === value);
 

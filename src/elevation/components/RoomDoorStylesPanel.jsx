@@ -5,7 +5,7 @@ import { doorDrawing } from '../model/doorDetails.js';
 import { findDoorDesign } from '../model/doorStyles.js';
 import { doorStyleUses, pickOptions } from '../model/doorStyleEdits.js';
 import { formatInches } from '../model/units.js';
-import { addDoorStyle, deleteDoorStyle, setDoorStylePick, setRoomDoorDrawing } from '../store/elevationSlice.js';
+import { addDoorStyle, deleteDoorStyle, setDoorStylePick, setRoomDoorDrawing, updateDoorStyle } from '../store/elevationSlice.js';
 import DoorStyleEditor from './DoorStyleEditor.jsx';
 import PanelSection from './panel/PanelSection.jsx';
 import DoorStylePicks from './properties/DoorStylePicks.jsx';
@@ -15,11 +15,12 @@ const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-xs text-
 
 function RoomDoorStylesContent({ room, settings }) {
   const dispatch = useDispatch();
-  const [baseId, setBaseId] = useState('');
+  const [baseId, setBaseId] = useState('default');
   const [deleting, setDeleting] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const styles = room.doorStyles ?? [];
   const { inherit, options } = pickOptions(room, settings, 'door', []);
+  const selectedBase = options.some((option) => option.id === baseId) ? baseId : 'default';
 
   return (
     <PanelSection id="left.doorStyles" title="Door styles" level={2}>
@@ -60,9 +61,27 @@ function RoomDoorStylesContent({ room, settings }) {
           />
           Show pulls
         </label>
+        {['phase', 'project'].map((level) => {
+          const inheritedStyles = (settings.layerDoorStyles ?? [])
+            .filter((entry) => entry.level === level).flatMap(({ node }) => node.doorStyles ?? []);
+          const title = level === 'phase' ? 'Phase' : 'Project';
+          return inheritedStyles.length > 0 && (
+            <div key={level} className="space-y-2 rounded border border-gray-700 p-2">
+              <h3 className="text-xs font-semibold text-gray-300">From {level}</h3>
+              {inheritedStyles.map((style) => (
+                <p key={style.id} className="text-xs">
+                  <strong className="font-bold">{style.label}</strong>
+                  {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
+                  {' · '}{formatInches(style.thickness)}
+                </p>
+              ))}
+              <p className="text-xs text-gray-400">Edit in {title} settings</p>
+            </div>
+          );
+        })}
         {styles.length === 0 && (
           <p className="text-xs text-gray-400">
-            No door styles yet — everything uses {inherit.text.slice('Inherit ('.length, -1)}
+            No room door styles yet — {inherit.text}
           </p>
         )}
         {styles.map((style) => {
@@ -141,14 +160,13 @@ function RoomDoorStylesContent({ room, settings }) {
         })}
         <div className="flex items-end gap-2">
           <label className="block min-w-0 flex-1 text-xs text-gray-400">
-            Copy of
+            New from
             <select
-              value={options.some((option) => option.id === baseId) ? baseId : ''}
+              value={selectedBase}
               onChange={(event) => setBaseId(event.target.value)}
-              aria-label="Copy of door style"
+              aria-label="New from door style"
               className={`mt-1 ${SELECT_CLASS}`}
             >
-              <option value="">Team default (Std)</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>{option.text}</option>
               ))}
@@ -160,7 +178,7 @@ function RoomDoorStylesContent({ room, settings }) {
             onClick={() => {
               const action = addDoorStyle({
                 roomId: room.id,
-                baseId: styles.some((style) => style.id === baseId) ? baseId : undefined,
+                baseId: selectedBase === 'default' ? undefined : selectedBase,
               });
               dispatch(action);
               setEditingId(action.payload.id);
@@ -179,7 +197,13 @@ function RoomDoorStylesContent({ room, settings }) {
         />
       </div>
       {styles.some((style) => style.id === editingId) && (
-        <DoorStyleEditor key={editingId} room={room} styleId={editingId} onClose={() => setEditingId(null)} />
+        <DoorStyleEditor
+          key={editingId}
+          styles={styles}
+          styleId={editingId}
+          onSave={(style) => dispatch(updateDoorStyle({ roomId: room.id, styleId: editingId, style }))}
+          onClose={() => setEditingId(null)}
+        />
       )}
     </PanelSection>
   );

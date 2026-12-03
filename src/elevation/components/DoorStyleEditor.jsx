@@ -1,20 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { isDoorStyle } from '../model/doorStyles.js';
-import { updateDoorStyle } from '../store/elevationSlice.js';
 import DoorStyleFields from './DoorStyleFields.jsx';
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 
-export default function DoorStyleEditor({ room, styleId, onClose }) {
-  const dispatch = useDispatch();
+export default function DoorStyleEditor({ styles, styleId, onSave, onClose }) {
   const settings = useSelector(selectSettings);
-  const [draft, setDraft] = useState(() => structuredClone(room.doorStyles.find((style) => style.id === styleId)));
+  const [draft, setDraft] = useState(() => structuredClone(styles.find((style) => style.id === styleId)));
   const titleId = useId();
   const panelRef = useRef(null);
-  const duplicateLabel = room.doorStyles.some((style) => style.id !== styleId && style.label === draft.label);
+  const duplicateLabel = styles.some((style) => style.id !== styleId && style.label === draft.label);
   const reason = duplicateLabel ? 'Label already used' : !isDoorStyle(draft) ? 'Every size must be more than 0' : '';
   const change = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));
 
@@ -101,7 +99,7 @@ export default function DoorStyleEditor({ room, styleId, onClose }) {
               className={`${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
               onClick={() => {
                 if (reason) return;
-                dispatch(updateDoorStyle({ roomId: room.id, styleId, style: draft }));
+                onSave(draft);
                 onClose();
               }}
             >

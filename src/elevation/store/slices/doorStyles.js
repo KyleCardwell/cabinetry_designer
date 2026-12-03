@@ -5,6 +5,7 @@ import { newDoorStyle, doorStyleUses, reassignDoorStyle } from '../../model/door
 import { findLeaf } from '../../model/cellTree.js';
 import { gridLeaves } from '../../model/grid.js';
 import { effectiveSettings } from '../../model/effectiveSettings.js';
+import { allDoorStyles } from '../../model/doorStyleResolve.js';
 import { roomFor, roomIndexFor, wallLocation, runLocation, syncRoomAt } from './helpers.js';
 
 const isChoice = (state, room, id, { sheet = false } = {}) => (id === 'sheet'
@@ -105,7 +106,7 @@ export const doorStyleReducers = {
       const styles = room.doorStyles ?? [];
       const base = baseId == null
         ? teamDoorStyle(current(state.settings))
-        : current(room).doorStyles?.find((style) => style.id === baseId);
+        : allDoorStyles(current(room), effectiveSettings(state, room)).find((style) => style.id === baseId);
       if (!base) return;
       room.doorStyles = [...styles, newDoorStyle(styles, base, id)];
     },
