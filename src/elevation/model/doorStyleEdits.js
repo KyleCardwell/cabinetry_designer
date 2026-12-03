@@ -199,9 +199,16 @@ export function pickOptions(room, settings, partType, levelsAbove, node = null) 
 export function layerPickOptions(settings, level, partType) {
   const visible = (settings?.layerDoorStyles ?? [])
     .filter((entry) => entry.level === 'project' || (level === 'phase' && entry.level === 'phase'));
-  const above = level === 'phase' ? visible.filter((entry) => entry.level === 'project') : [];
+  // Inherit like a room does: this level's other picks count, only the pick being set is left out.
+  const ownKey = { door: 'doorStyleId', drawer_front: 'drawerFrontStyleId', panel: 'panelStyleId' }[partType];
+  const chain = visible.map((entry) => {
+    if (entry.level !== level) return entry;
+    const node = { ...entry.node };
+    delete node[ownKey];
+    return { ...entry, node };
+  });
   return {
-    ...pickOptions(null, { ...settings, layerDoorStyles: above }, partType, []),
+    ...pickOptions(null, { ...settings, layerDoorStyles: chain }, partType, []),
     options: styleOptions(null, { ...settings, layerDoorStyles: visible }, partType),
   };
 }

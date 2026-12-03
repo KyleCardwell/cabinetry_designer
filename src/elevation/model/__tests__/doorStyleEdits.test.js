@@ -33,7 +33,10 @@ it('names inherited layer defaults and lists styles visible to each level (PS1)'
   expect(phasePicker.inherit).toEqual({ id: 'P1', text: 'Project default (Proj A · 110 · 13/16")' });
   expect(phasePicker.options.map(({ id }) => id)).toEqual(['default', 'P1', 'H1']);
   const projectPicker = layerPickOptions(settings, 'project', 'panel');
-  expect(projectPicker.inherit.text).toBe('Same as doors (Std · 110 · 13/16")');
+  expect(projectPicker.inherit.text).toBe('Same as doors (Proj A · 110 · 13/16")');
+  expect(layerPickOptions(settings, 'project', 'door').inherit.text).toBe('Inherit (Std · 110 · 13/16")');
+  expect(layerPickOptions(settings, 'phase', 'drawer_front').inherit.text)
+    .toBe('Same as doors (Phase A · 110 · 13/16")');
   expect(projectPicker.options.map(({ id }) => id)).toEqual(['default', 'sheet', 'P1']);
 });
 
