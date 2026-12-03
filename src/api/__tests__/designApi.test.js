@@ -378,4 +378,33 @@ describe('designApi', () => {
       ['maybeSingle'],
     ]);
   });
+
+  it('saves sheet pages on their own version (SL6.1)', async () => {
+    const conflict = { ok: false, reason: 'conflict', what: 'pages', version: 3 };
+    const client = fakeClient({ rpc: { save_phase_sheet_pages: { data: conflict, error: null } } });
+    const pages = { format: 1, pages: [{ page: 1, roomIds: ['r1'] }] };
+    expect(await createDesignApi(client).saveSheetPages('ph', pages, 2)).toEqual(conflict);
+    expect(client.calls).toEqual([{ rpc: 'save_phase_sheet_pages',
+      args: { p_phase_id: 'ph', p_pages: pages, p_expected_pages_version: 2 } }]);
+  });
+
+  it('issues sheets with camelCase jsonb rooms and sheet (SL6.1)', async () => {
+    const reply = { ok: true, issue_id: 'i1', seq: 1, label: 'KC', issued_at: 't', sheet_pages_version: 3,
+      versions: [{ room_id: 'r1', version_id: 'v1', seq: 2 }] };
+    const client = fakeClient({ rpc: { issue_phase_sheets: { data: reply, error: null } } });
+    const rooms = [{ roomId: 'r1', expectedVersion: 5, settingsSnapshot: { format: 1 } }];
+    const sheet = { repack: false, pages: [{ page: 1, file: 'Job_1_Room', roomIds: ['r1'] }],
+      assignment: { format: 1, pages: [{ page: 1, roomIds: ['r1'] }] } };
+    expect(await createDesignApi(client).issueSheets({ phaseId: 'ph', label: 'KC', rooms, sheet, expectedPagesVersion: 2 }))
+      .toEqual(reply);
+    expect(client.calls[0].args).toEqual({ p_phase_id: 'ph', p_label: 'KC', p_note: null, p_rooms: rooms,
+      p_sheet: sheet, p_expected_pages_version: 2 });
+  });
+
+  it('lists sheet issues as rows (SL6.1)', async () => {
+    const rows = [{ issue_id: 'i1', seq: 1, label: 'KC', pages: [{ page: 1, file: 'Job_1_Room' }] }];
+    const client = fakeClient({ rpc: { list_design_sheet_issues: { data: rows, error: null } } });
+    expect(await createDesignApi(client).listSheetIssues('ph')).toEqual({ ok: true, rows });
+    expect(client.calls[0]).toEqual({ rpc: 'list_design_sheet_issues', args: { p_phase_id: 'ph' } });
+  });
 });

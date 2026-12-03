@@ -224,6 +224,29 @@ export function createDesignApi(client) {
         p_phase_id: phaseId, p_overrides: overrides, p_expected_version: expectedVersion,
       });
     },
+    /** The phase's page assignment (SL6.1), on its own version. → { ok, sheet_pages_version, updated_at } | conflict (what: 'pages') */
+    saveSheetPages(phaseId, pages, expectedVersion) {
+      return rpc(client, 'save_phase_sheet_pages', {
+        p_phase_id: phaseId, p_pages: pages, p_expected_pages_version: expectedVersion,
+      });
+    },
+    /**
+     * Issue sheets (SL6.1): issues the changed rooms, logs the pages sent, saves the assignment, all or nothing.
+     * rooms: [{ roomId, expectedVersion, settingsSnapshot }]; sheet: { repack, pages: [{ page, file, roomIds }], assignment }.
+     * → { ok, issue_id, seq, label, issued_at, sheet_pages_version, versions: [{ room_id, version_id, seq }] }
+     *   | conflict (what: 'pages' | 'room', room_id, room_name)
+     */
+    issueSheets({ phaseId, label, note = null, rooms = [], sheet, expectedPagesVersion }) {
+      return rpc(client, 'issue_phase_sheets', {
+        p_phase_id: phaseId, p_label: label, p_note: note, p_rooms: rooms,
+        p_sheet: sheet, p_expected_pages_version: expectedPagesVersion,
+      });
+    },
+    /** A phase's sheet issues, oldest first: issue_id, seq, label, note, repack, pages, issued_by(_name), issued_at. → { ok, rows } */
+    async listSheetIssues(phaseId) {
+      const reply = await rpc(client, 'list_design_sheet_issues', { p_phase_id: phaseId });
+      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+    },
     async listProjects(teamId, includeArchived = false) {
       const reply = await rpc(client, 'list_design_projects', {
         p_team_id: teamId, p_include_archived: includeArchived,
