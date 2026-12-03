@@ -61,7 +61,7 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
       {edit && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updatePhase(phase.phase_id, { archived: !archived }))}>{archived ? 'Restore' : 'Archive'}</button>}
     </div>
     {printResult && (printResult.ok ? <div role="status">
-      {printResult.lines.map((line, index) => <p key={index} className={/\(page \d+\)$/.test(line) ? 'text-amber-300' : undefined}>{line}</p>)}
+      {printResult.lines.map((line, index) => <p key={index} className={line.warn ? 'text-amber-300' : undefined}>{line.text}</p>)}
     </div> : <div role="alert" className="whitespace-pre-wrap rounded border border-red-700 bg-red-950 p-3 text-red-200">{printResult.message}</div>)}
     {settingsOpen && (settingsReady ? <ProjectSettingsPanel key={phase.phase_id} level="phase" /> : <p role="status">Loading phase settings…</p>)}
     <div className="overflow-x-auto">

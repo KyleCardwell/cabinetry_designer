@@ -13,15 +13,30 @@ export async function requestPhaseSheets(payload) {
   const { data, headers } = await apiClient.post('/api/drawings/sheets', payload, {
     responseType: 'blob',
   });
-  const list = (name) => {
+  const read = (name) => {
     try {
-      const value = JSON.parse(headers?.[name]);
-      return Array.isArray(value) ? value : [];
+      return JSON.parse(headers?.[name]);
     } catch {
-      return [];
+      return null;
     }
   };
-  return { blob: data, pages: list('x-sheet-pages'), flags: list('x-sheet-flags') };
+  const list = (name) => {
+    const value = read(name);
+    return Array.isArray(value) ? value : [];
+  };
+  const saved = read('x-sheet-assignment');
+  const assignment = saved?.format === 1 && Array.isArray(saved.pages) && saved.pages.every((entry) =>
+    Number.isInteger(entry?.page) && entry.page > 0 && Array.isArray(entry.roomIds)
+    && entry.roomIds.every((id) => typeof id === 'string')) ? saved : null;
+  const pages = list('x-sheet-pages').map((entry) => {
+    if (typeof entry.file !== 'string') return entry;
+    try {
+      return { ...entry, file: decodeURIComponent(entry.file) };
+    } catch {
+      return entry;
+    }
+  });
+  return { blob: data, pages, flags: list('x-sheet-flags'), assignment };
 }
 
 /** Read the API's JSON error from a Blob, or describe a connection failure. */

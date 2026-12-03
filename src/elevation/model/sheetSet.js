@@ -14,7 +14,8 @@ export function printableRooms(phase) {
 }
 
 /** Build saved rooms as the editor would, without changing the open workspace. */
-export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, layers, date, logoSvg }) {
+export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, layers, date, logoSvg,
+  assignment = null, printPages = null, pageRevisions = {}, revisions = [], liveRooms = rooms.map(({ row }) => row) }) {
   if (!rooms.length) return { ok: false, message: `No rooms to print in ${phaseName}.` };
   if (rooms.length > 40) return { ok: false, message: `${phaseName} has ${rooms.length} rooms; sheets print at most 40.` };
   const parts = { settings, prefs, layers };
@@ -22,14 +23,15 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
   if (paperSize(phaseSettings) !== 'archD') return { ok: false, message: 'Sheets print on Arch D only for now.' };
   const errors = [];
   const prepared = [];
-  for (const { row } of rooms) {
-    const loaded = roomFromDocument(row.document, row.schema_version, settings);
+  for (const { row, frozen, changed = false, movedIn = false } of rooms) {
+    const roomParts = frozen ? { settings: frozen.settings, layers: frozen.layers, prefs } : parts;
+    const loaded = roomFromDocument(row.document, row.schema_version, roomParts.settings);
     if (!loaded.ok) {
       errors.push(`${row.name}: ${loaded.message}`);
       continue;
     }
     const room = { ...loaded.room, id: row.room_id, name: row.name };
-    const missing = [
+    const missing = frozen ? [] : [
       ['door designs', missingDoorDesigns(room, settings.doorDesigns)],
       ['pulls', missingPulls(room, settings, layers)],
       ['slides', missingSlides(room, settings, layers)],
@@ -39,8 +41,8 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
       errors.push(`${row.name}: uses deleted ${missing.join(', ')} — open it to pick replacements`);
       continue;
     }
-    const synced = syncRoom(room, effectiveSettings(parts, room));
-    prepared.push({ room: synced, settings: effectiveSettings(parts, synced) });
+    const synced = syncRoom(room, effectiveSettings(roomParts, room));
+    prepared.push({ room: synced, settings: effectiveSettings(roomParts, synced), changed, movedIn });
   }
   if (errors.length) return { ok: false, message: `Can't print sheets:\n${errors.join('\n')}` };
   return {
@@ -50,18 +52,21 @@ export function phaseSheetSet({ project, phaseName, rooms, settings, prefs, laye
       units: 'in',
       plotScale: plotScale(phaseSettings),
       paperSize: 'archD',
+      ...(assignment ? { assignment: { format: 1, pages: assignment.pages.map(({ page, roomIds }) => ({ page, roomIds })) } } : {}),
+      ...(printPages !== null ? { printPages } : {}),
+      ...(Object.keys(pageRevisions).length ? { pageRevisions } : {}),
       sheet: {
         jobName: (project?.name ?? '').trim().slice(0, 80),
         ...sheetTitle(project, date),
-        revisions: [],
+        revisions,
         ...(typeof logoSvg === 'string' && logoSvg.length > 0 && logoSvg.length <= 500000 ? { logoSvg } : {}),
       },
-      rooms: prepared.map(({ room, settings: roomSettings }) => {
+      rooms: prepared.map(({ room, settings: roomSettings, changed, movedIn }) => {
         const p = toDrawingPayload(room, roomSettings);
-        return { room: p.room, plan: p.plan, elevations: p.elevations, spec: sheetSpec(room, roomSettings) };
+        return { room: p.room, plan: p.plan, elevations: p.elevations, spec: sheetSpec(room, roomSettings), changed, movedIn };
       }),
     },
-    names: Object.fromEntries(rooms.map(({ row }) => [row.room_id, row.name])),
+    names: Object.fromEntries(liveRooms.map(({ room_id, name }) => [room_id, name])),
   };
 }
 
