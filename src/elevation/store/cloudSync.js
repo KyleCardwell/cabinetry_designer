@@ -97,6 +97,7 @@ export function setupCloudSync(store, { getDesignApi, delay = 15000, drafts = nu
   let draftQueue = Promise.resolve();
   let running = null;
   let lastPending = null;
+  let lastSending = null;
 
   const elevation = () => store.getState().elevation;
 
@@ -108,6 +109,7 @@ export function setupCloudSync(store, { getDesignApi, delay = 15000, drafts = nu
     baseline = snapshotsOf(current);
     paused = new Map();
     lastPending = null;
+    lastSending = null;
   }
 
   /** Changed targets that aren't paused: present-and-different, plus removed library items. */
@@ -129,9 +131,11 @@ export function setupCloudSync(store, { getDesignApi, delay = 15000, drafts = nu
   function reportPending(dirtyCount = null) {
     if (elevation().source !== 'cloud') return;
     const pending = (dirtyCount ?? dirtyKeys().keys.length) + (running ? 1 : 0);
-    if (pending !== lastPending) {
+    const sending = Boolean(running);
+    if (pending !== lastPending || sending !== lastSending) {
       lastPending = pending;
-      store.dispatch(cloudSaveStatus({ pending }));
+      lastSending = sending;
+      store.dispatch(cloudSaveStatus({ pending, sending }));
     }
   }
 

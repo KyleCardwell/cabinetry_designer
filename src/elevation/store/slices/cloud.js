@@ -64,6 +64,8 @@ export const cloudReducers = {
         room: null,
         project: null,
         pending: 0,
+      sending: false,
+        sending: false,
         conflict: null,
         error: null,
         statusBlock: null,
@@ -147,6 +149,7 @@ export const cloudReducers = {
         readOnly: false, readOnlyReason: null, lastVersion: null, issued: null, ...meta,
       },
       pending: 0,
+      sending: false,
       conflict: null,
       error: null,
       statusBlock: null,
@@ -188,6 +191,7 @@ export const cloudReducers = {
         lastVersion: null, ...meta, version: null, readOnly: true, readOnlyReason: 'version',
       },
       pending: 0,
+      sending: false,
       conflict: null,
       error: null,
       statusBlock: null,
@@ -220,10 +224,11 @@ export const cloudReducers = {
     }
   },
 
-  /** Sync bookkeeping: any of `{ pending, conflict, error }`. */
+  /** Sync bookkeeping: any of `{ pending, sending, conflict, error, statusBlock }`. `pending` counts unsent
+   * changes (including those waiting out the quiet period); `sending` is true only while a save is in flight. */
   cloudSaveStatus(state, action) {
     if (!state.cloud) return;
-    for (const key of ['pending', 'conflict', 'error', 'statusBlock']) {
+    for (const key of ['pending', 'sending', 'conflict', 'error', 'statusBlock']) {
       if (Object.hasOwn(action.payload, key)) state.cloud[key] = action.payload[key];
     }
   },

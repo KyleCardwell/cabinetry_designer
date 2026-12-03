@@ -42,6 +42,7 @@ export default function WorkspaceSourceBar({ allowSwitch = true, manageNote = tr
   // Coming from an issued version (SPEC-DB8a): always reopen the live shop data.
   const autoOpen = !SANDBOX_ENABLED || source === 'version';
   const pending = cloud?.pending ?? 0;
+  const sending = Boolean(cloud?.sending);
   const stuck = Boolean(cloud?.conflict || cloud?.error);
 
   useEffect(() => {
@@ -64,7 +65,18 @@ export default function WorkspaceSourceBar({ allowSwitch = true, manageNote = tr
 
   let status = null;
   if (workspace?.loading || busy || (autoOpen && !isCloud && !workspace?.error)) status = <span className="text-gray-400">Loading…</span>;
-  else if (isCloud && pending > 0) status = <span className="text-gray-400">Saving…</span>;
+  else if (isCloud && sending) status = <span className="text-gray-400">Saving…</span>;
+  else if (isCloud && pending > 0 && !stuck) {
+    // Waiting out cloudSync's quiet period: nothing has been sent yet.
+    status = (
+      <>
+        <span className="text-amber-300">Unsaved changes</span>
+        <button type="button" className="ml-2 rounded border border-gray-600 px-2 py-0.5 hover:bg-gray-700" onClick={() => cloudSync.flush()}>
+          Save now
+        </button>
+      </>
+    );
+  }
   else if (isCloud && !stuck) status = <span className="text-teal-400">All changes saved</span>;
 
   return (
@@ -77,7 +89,7 @@ export default function WorkspaceSourceBar({ allowSwitch = true, manageNote = tr
               className={`${TAB} ${!isCloud ? 'bg-gray-700 text-white' : 'text-gray-400 hover:bg-gray-700/60'}`}
               aria-pressed={!isCloud}
               disabled={busy || !isCloud || pending > 0}
-              title={pending > 0 ? 'Wait for shop changes to finish saving' : 'The Elevation Lab sandbox, saved in this browser'}
+              title={pending > 0 ? (sending ? 'Wait for shop changes to finish saving' : 'Shop changes haven\'t been saved yet') : 'The Elevation Lab sandbox, saved in this browser'}
               onClick={openLocal}
             >
               This browser
@@ -115,7 +127,7 @@ export default function WorkspaceSourceBar({ allowSwitch = true, manageNote = tr
           <button type="button" className="rounded border border-amber-400/60 px-2 py-1 text-xs hover:bg-amber-500/20" onClick={openShop}>
             Reload shop data
           </button>
-          {pending > 0 && <span className="text-xs">Other changes are still saving; reload after they finish.</span>}
+          {pending > 0 && <span className="text-xs">{sending ? 'Other changes are still saving; reload after they finish.' : 'Other changes haven\'t been saved yet; reload after they save.'}</span>}
         </div>
       )}
       {cloud?.error && (

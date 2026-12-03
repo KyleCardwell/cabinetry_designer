@@ -162,9 +162,27 @@ describe('cloud sync (DB4)', () => {
     await Promise.resolve();
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     expect(store.getState().elevation.cloud.pending).toBeGreaterThan(0);
+    expect(store.getState().elevation.cloud.sending).toBe(true);
     api.release();
     await flushing;
     expect(store.getState().elevation.cloud.pending).toBe(0);
+    expect(store.getState().elevation.cloud.sending).toBe(false);
+  });
+
+  it('counts an edit waiting out the quiet period as pending but not sending', async () => {
+    const api = fakeDesignApi();
+    const store = cloudStore(api);
+    const sync = setupCloudSync(store, { getDesignApi: async () => api, delay: 60000 });
+    syncs.push(sync);
+    await store.dispatch(openCloudWorkspace());
+    api.calls.length = 0;
+    store.dispatch(setSetting({ key: 'roundTo', value: 0.25 }));
+    expect(store.getState().elevation.cloud.pending).toBe(1);
+    expect(store.getState().elevation.cloud.sending).toBe(false);
+    expect(saves(api)).toEqual([]);
+    await sync.flush();
+    expect(store.getState().elevation.cloud.pending).toBe(0);
+    expect(store.getState().elevation.cloud.sending).toBe(false);
   });
 
   it('does nothing in the local sandbox', async () => {
