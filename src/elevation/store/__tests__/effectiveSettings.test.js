@@ -13,8 +13,8 @@ describe('room settings entry points (DB1)', () => {
       rooms: [{ id: 'kitchen' }, { id: 'bath' }],
     };
     for (const room of [...state.rooms, null, undefined]) {
-      expect(effectiveSettings(state, room)).toEqual({ ...state.settings, ...state.prefs });
-      expect(settingsFor(state, room)).toEqual({ ...state.settings, ...state.prefs });
+      expect(effectiveSettings(state, room)).toEqual({ ...state.settings, ...state.prefs, layerDoorStyles: [] });
+      expect(settingsFor(state, room)).toEqual({ ...state.settings, ...state.prefs, layerDoorStyles: [] });
     }
     createNextState(state, (draft) => {
       expect(settingsFor(draft, draft.rooms[1]).orthoWalls).toBe(false);
@@ -36,7 +36,8 @@ describe('room settings entry points (DB1)', () => {
     expect(selectSettings({ elevation: { ...elevation, message: 'Saved' } })).toBe(first);
     expect(selectSettings.recomputations()).toBe(recomputations);
     const settings = { ...elevation.settings, roundTo: 0.25 };
-    expect(selectSettings({ elevation: { ...elevation, settings } })).toEqual({ ...settings, ...elevation.prefs });
+    expect(selectSettings({ elevation: { ...elevation, settings } }))
+      .toEqual({ ...settings, ...elevation.prefs, layerDoorStyles: [] });
     expect(selectSettings({ elevation: { ...elevation, prefs: { ...elevation.prefs, plotScale: 32 } } }).plotScale).toBe(32);
     expect(selectSettings({ elevation: { ...elevation, activeRoomId: 'bath' } })).toEqual(first);
     expect(selectSettings({ elevation: { ...elevation, rooms: [], activeRoomId: null } })).toEqual(first);

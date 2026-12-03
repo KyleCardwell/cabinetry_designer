@@ -1,5 +1,6 @@
 import { createSelector, current, isDraft } from '@reduxjs/toolkit';
 import { cleanOverrides, resolveSettings } from './settingsResolve.js';
+import { cleanLayerDoorStyles, LAYER_STYLE_PREFIX } from './doorStyles.js';
 
 const resolveEffectiveSettings = createSelector(
   [
@@ -18,6 +19,22 @@ const resolveEffectiveSettings = createSelector(
       { level: 'room', values: { ...cleanOverrides(overrides, 'room'), defaultProfile: profile } },
     ]),
     ...prefs,
+    layerDoorStyles: [{ level: 'phase', values: phase }, { level: 'project', values: project }]
+      .filter(({ values }) => values !== null)
+      .map(({ level, values }) => {
+        const node = cleanLayerDoorStyles(values);
+        return {
+          level,
+          node: {
+            ...node,
+            ...(node.doorStyles ? {
+              doorStyles: node.doorStyles.map((style) => ({
+                ...style, label: `${LAYER_STYLE_PREFIX[level]} ${style.label}`,
+              })),
+            } : {}),
+          },
+        };
+      }),
   }),
 );
 

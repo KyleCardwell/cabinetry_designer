@@ -41,8 +41,14 @@ const CHAIN_KEYS = {
   panel: ['panelStyleId', 'doorStyleId'],
 };
 
+/** Room styles followed by the nearer layer lists, whose labels are already prefixed. */
+export function allDoorStyles(room, settings) {
+  return [...(room?.doorStyles ?? []),
+    ...(settings?.layerDoorStyles ?? []).flatMap(({ node }) => node.doorStyles ?? [])];
+}
+
 export function resolveDoorStyle(room, settings, partType, levels, designs = settings?.doorDesigns ?? DOOR_DESIGNS) {
-  const styles = room?.doorStyles ?? [];
+  const styles = allDoorStyles(room, settings);
   const warnings = [];
   let style;
   let source;
@@ -76,7 +82,7 @@ export function resolveDoorStyle(room, settings, partType, levels, designs = set
 
   const isPart = ({ level }) => level === 'face' || level === 'part';
   const partLevels = levels.filter(isPart);
-  const otherLevels = levels.filter((entry) => !isPart(entry));
+  const otherLevels = [...levels.filter((entry) => !isPart(entry)), ...(settings?.layerDoorStyles ?? [])];
 
   // Exhaust each chain before falling back to the next, even at a nearer level.
   if (!partLevels.some((entry) => pick(entry, 'styleId'))) {

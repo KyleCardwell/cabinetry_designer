@@ -90,6 +90,8 @@ export function buildSettingsSnapshot({ settings, layers = {}, document, rows = 
   const found = { strings: new Set(), designs: new Set(), profiles: new Set(), pulls: new Set(), slides: new Set(), accessories: new Set(), shapes: new Set() };
   collectReferences(document, found);
   collectReferences(resolved, found);
+  collectReferences(layers?.project?.values, found);
+  collectReferences(layers?.phase?.values, found);
 
   const designs = settings?.doorDesigns ?? [];
   const profiles = settings?.sectionProfiles ?? [];

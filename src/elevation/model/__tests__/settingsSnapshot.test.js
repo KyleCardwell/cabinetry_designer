@@ -160,6 +160,33 @@ const layers = {
   phase: { id: 'ph-1', values: { baseDepth: 25 } },
 };
 
+it('freezes designs and profiles referenced only by layer styles (PS1)', () => {
+  const settings = library();
+  const phaseStyle = { ...structuredClone(DEFAULT_DOOR_STYLE), id: 'H1', label: 'A', designId: D_SHAKER,
+    profiles: { outside: P_EDGE }, appliedMoldings: [{ profileId: P_UNUSED, offset: 0 }] };
+  const projectStyle = { ...structuredClone(DEFAULT_DOOR_STYLE), id: 'P1', label: 'A', designId: D_UNUSED };
+  const issueLayers = {
+    project: { values: { doorStyles: [projectStyle] } },
+    phase: { values: { doorStyles: [phaseStyle], doorStyleId: 'H1' } },
+  };
+  const snapshot = buildSettingsSnapshot({ settings, layers: issueLayers, document: room(),
+    rows: { profiles: { [P_EDGE]: { version: 3 } }, doorDesigns: { [D_SHAKER]: { version: 2 } } } });
+  expect(snapshot.doorDesigns.map(({ id }) => id)).toContain(D_SHAKER);
+  expect(snapshot.doorDesigns.map(({ id }) => id)).toContain(D_UNUSED);
+  expect(snapshot.sectionProfiles.map(({ id }) => id)).toEqual([P_CROWN, P_EDGE, P_UNUSED]);
+  expect(snapshot.library.profiles).toEqual({ [P_EDGE]: 3 });
+  expect(snapshot.library.doorDesigns).toEqual({ [D_SHAKER]: 2 });
+  expect(snapshot.missing.profiles).toEqual([]);
+  const restored = settingsFromSnapshot(snapshot);
+  expect(restored.ok).toBe(true);
+  expect(restored.layers.phase.values).toEqual(issueLayers.phase.values);
+  expect(restored.settings.sectionProfiles.find(({ id }) => id === P_EDGE)).not.toBe(settings.sectionProfiles[1]);
+  settings.sectionProfiles[1].name = 'Edited after issuing';
+  phaseStyle.label = 'B';
+  expect(restored.settings.sectionProfiles.find(({ id }) => id === P_EDGE).name).toBe('Bead');
+  expect(snapshot.overrides.phase.doorStyles[0].label).toBe('A');
+});
+
 describe('version label (DB8a)', () => {
   it('prefills initials and an unpadded M/D/YY date', () => {
     expect(defaultVersionLabel('Kyle Cardwell', new Date(2026, 9, 13))).toBe('KC 10/13/26');

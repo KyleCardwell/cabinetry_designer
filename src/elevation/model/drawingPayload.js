@@ -29,6 +29,7 @@ import { cornerLegPayload } from './cornerLegPayload.js';
 import { paperSize, plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { teamDoorStyle, findDoorDesign, DOOR_DESIGNS } from './doorStyles.js';
+import { allDoorStyles } from './doorStyleResolve.js';
 import { boxMaterialNote } from './items/cabinetItems.js';
 import { doorLines } from './items/doorLines.js';
 import { drawerBoxLines } from './items/drawerBoxLines.js';
@@ -55,7 +56,7 @@ export function sheetSpec(room, settings) {
   const doorSketches = [];
   const doorDetail = [...styles.values()].map(({ styleId, header }) => {
     const style = styleId === 'default' ? teamDoorStyle(settings)
-      : room.doorStyles.find(({ id }) => id === styleId);
+      : allDoorStyles(room, settings).find(({ id }) => id === styleId);
     const design = findDoorDesign(style.designId, settings.doorDesigns ?? DOOR_DESIGNS);
     doorSketches.push(doorSectionSketch(style, design, settings.sectionProfiles ?? []));
     const parts = [

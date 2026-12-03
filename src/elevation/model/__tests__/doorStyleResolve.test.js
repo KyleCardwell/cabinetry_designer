@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
 import { cabinetFaceLevels, facePartType, panelLevels, resolveDoorStyle } from '../doorStyleResolve.js';
+import { effectiveSettings } from '../effectiveSettings.js';
+import { cleanOverrides, resolveSettings } from '../settingsResolve.js';
+import { room } from '../../../test/builders.js';
 
 const S = DEFAULT_SETTINGS;
 const ds = (id, label, patch = {}) => ({ ...DEFAULT_DOOR_STYLE, id, label, ...patch });
@@ -10,6 +13,58 @@ const B = ds('ds-b', 'B', { thickness: 1 });
 const C = ds('ds-c', 'C', { designId: 'slab' });
 const D = ds('ds-d', 'D', { designId: '114' });
 const ARCHED = { ...DOOR_DESIGNS[0], id: '114', code: '114', topRail: { shape: 'arch' } };
+
+describe('project and phase door styles', () => {
+  const P1 = ds('P1', 'A');
+  const P2 = ds('P2', 'B');
+  const H1 = ds('H1', 'A');
+  const H2 = ds('H2', 'B');
+  const R1 = ds('R1', 'A');
+
+  it.each([
+    { behaviour: 'uses the project default', project: { doorStyleId: 'P1' },
+      expected: ['P1', 'Proj A', { level: 'project', key: 'doorStyleId' }, []] },
+    { behaviour: 'uses the nearer phase default', project: { doorStyleId: 'P1' }, phase: { doorStyleId: 'H1' },
+      expected: ['H1', 'Phase A', { level: 'phase', key: 'doorStyleId' }, []] },
+    { behaviour: 'uses the nearer room default', phase: { doorStyleId: 'H1' }, roomPick: 'R1',
+      expected: ['R1', 'A', { level: 'room', key: 'doorStyleId' }, []] },
+    { behaviour: 'finds a phase style picked by a cabinet', roomPick: 'R1', cabinet: { doorStyleId: 'H2' },
+      expected: ['H2', 'Phase B', { level: 'cabinet', key: 'doorStyleId' }, []] },
+    { behaviour: 'exhausts drawer-front picks before door picks', partType: 'drawer_front',
+      project: { drawerFrontStyleId: 'P2' }, roomPick: 'R1',
+      expected: ['P2', 'Proj B', { level: 'project', key: 'drawerFrontStyleId' }, []] },
+    { behaviour: 'warns on a missing room pick and continues to the phase', phase: { doorStyleId: 'H1' }, roomPick: 'gone',
+      expected: ['H1', 'Phase A', { level: 'phase', key: 'doorStyleId' },
+        [{ code: 'door-style-missing', level: 'room', id: 'gone' }]] },
+  ])('$behaviour (PS1)', ({ project, phase, roomPick, cabinet, partType = 'door', expected }) => {
+    const document = room({ doorStyles: [R1], doorStyleId: roomPick });
+    const parts = { settings: S, layers: {
+      project: { values: { doorStyles: [P1, P2], ...project } },
+      phase: { values: { doorStyles: [H1, H2], ...phase } },
+    } };
+    const settings = effectiveSettings(parts, document);
+    const { style, source, warnings } = resolveDoorStyle(document, settings, partType,
+      cabinetFaceLevels(document, null, null, cabinet, null));
+    expect([style.id, style.label, source, warnings]).toEqual(expected);
+    expect(effectiveSettings(parts, document).layerDoorStyles).toBe(settings.layerDoorStyles);
+    expect([H1.label, P1.label]).toEqual(['A', 'A']);
+  });
+
+  it('cleans style lists and picks only at project and phase levels (PS1)', () => {
+    const values = { doorStyles: [H1], doorStyleId: 'H1', roundTo: 1 };
+    expect(cleanOverrides(values, 'phase')).toEqual(values);
+    expect(cleanOverrides(values, 'project')).toEqual(values);
+    expect(cleanOverrides(values, 'room')).toEqual({ roundTo: 1 });
+    expect(cleanOverrides({ doorStyles: [H1, H1], doorStyleId: '', drawerFrontStyleId: null,
+      panelStyleId: 12 }, 'phase')).toEqual({});
+    expect(cleanOverrides({ doorStyles: [], drawerFrontStyleId: 'default', panelStyleId: 'sheet' }, 'project'))
+      .toEqual({ doorStyles: [], drawerFrontStyleId: 'default', panelStyleId: 'sheet' });
+    const flat = resolveSettings([{ level: 'phase', values }]);
+    for (const key of ['doorStyles', 'doorStyleId', 'drawerFrontStyleId', 'panelStyleId']) {
+      expect(flat).not.toHaveProperty(key);
+    }
+  });
+});
 
 /** A face (or cabinet-level part) resolved through cabinet, run, wall and the room holding A–D. */
 function resolve(partType, { face, cabinet, run, wall, room } = {}, settings = S, designs) {

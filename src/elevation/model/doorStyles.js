@@ -8,6 +8,7 @@ export const RAIL_SHAPES = ['flat', 'arch', 'cathedral', 'eyebrow'];
 export const DOOR_PROFILE_SLOTS = ['outside', 'inside', 'panel', 'applied'];
 export const PANEL_TYPES = ['flat', 'raised'];
 export const DOOR_STYLE_KEYS = ['doorStyleId', 'drawerFrontStyleId', 'panelStyleId'];
+export const LAYER_STYLE_PREFIX = { project: 'Proj', phase: 'Phase' };
 export const DEFAULT_DESIGN_ID = 'five-piece-square';
 
 export const DOOR_DESIGNS = [
@@ -171,6 +172,19 @@ export function isDoorStyleList(list) {
     labels.add(doorStyle.label);
   }
   return true;
+}
+
+/** Valid style lists and non-null picks stored beside project / phase settings. */
+export function cleanLayerDoorStyles(values) {
+  const result = {};
+  if (!isPlainObject(values)) return result;
+  if (values.doorStyles !== undefined && isDoorStyleList(values.doorStyles)) {
+    result.doorStyles = values.doorStyles;
+  }
+  for (const key of DOOR_STYLE_KEYS) {
+    if (values[key] != null && isStyleRef(values[key])) result[key] = values[key];
+  }
+  return result;
 }
 
 function isPartialValues(value, keys, check) {

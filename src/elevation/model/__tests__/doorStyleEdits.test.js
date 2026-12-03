@@ -1,12 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS, isDoorStyle } from '../doorStyles.js';
-import { addAppliedMolding, applyDesignDefaults, doorStyleUses, newDoorStyle, nextDoorStyleLabel, reassignDoorStyle, removeAppliedMolding, updateAppliedMolding } from '../doorStyleEdits.js';
-import { gridFromItems, gridLeaves } from '../grid.js';
+import { addAppliedMolding, applyDesignDefaults, doorStyleUses, layerPickOptions, newDoorStyle, nextDoorStyleLabel, pickOptions, reassignDoorStyle, removeAppliedMolding, updateAppliedMolding } from '../doorStyleEdits.js';
+import { gridLeaves } from '../grid.js';
+import { effectiveSettings } from '../effectiveSettings.js';
+import { room as buildRoom, run, wall } from '../../../test/builders.js';
 
 const A = { ...DEFAULT_DOOR_STYLE, id: 'ds-a', label: 'A' };
 const B = { ...DEFAULT_DOOR_STYLE, id: 'ds-b', label: 'B', thickness: 1 };
 const { name, ...UNNAMED } = DEFAULT_DOOR_STYLE;
 void name;
+
+it('names inherited layer defaults and lists styles visible to each level (PS1)', () => {
+  const project = { ...A, id: 'P1' };
+  const phase = { ...A, id: 'H1' };
+  const document = buildRoom({ doorStyles: [A] });
+  const settings = effectiveSettings({ settings: { doorDesigns: [{ ...DOOR_DESIGNS[0], code: '110' }] }, layers: {
+    project: { values: { doorStyles: [project], doorStyleId: 'P1' } },
+    phase: { values: { doorStyles: [phase], doorStyleId: 'H1', drawerFrontStyleId: 'H1' } },
+  } }, document);
+  const options = pickOptions(document, settings, 'door', []);
+  expect(options.inherit).toEqual({ id: 'H1', text: 'Phase default (Phase A · 110 · 13/16")' });
+  expect(options.options.map(({ id }) => id)).toEqual(['default', 'P1', 'H1', 'ds-a']);
+  expect(options.options.slice(1).map(({ text }) => text))
+    .toEqual(['Proj A · 110 · 13/16"', 'Phase A · 110 · 13/16"', 'A · 110 · 13/16"']);
+  expect(pickOptions(document, settings, 'drawer_front', []).inherit.text)
+    .toBe('Phase default (Phase A · 110 · 13/16")');
+  expect(pickOptions(document, settings, 'panel', []).inherit.text)
+    .toBe('Same as doors (Phase A · 110 · 13/16")');
+  expect(pickOptions(document, settings, 'panel', []).options.map(({ id }) => id))
+    .toEqual(['default', 'sheet', 'P1', 'H1', 'ds-a']);
+  const phasePicker = layerPickOptions(settings, 'phase', 'door');
+  expect(phasePicker.inherit).toEqual({ id: 'P1', text: 'Project default (Proj A · 110 · 13/16")' });
+  expect(phasePicker.options.map(({ id }) => id)).toEqual(['default', 'P1', 'H1']);
+  const projectPicker = layerPickOptions(settings, 'project', 'panel');
+  expect(projectPicker.inherit.text).toBe('Same as doors (Std · 110 · 13/16")');
+  expect(projectPicker.options.map(({ id }) => id)).toEqual(['default', 'sheet', 'P1']);
+});
 
 describe('door style material (RP1)', () => {
   it('keeps material when copying team or room styles and changing designs', () => {
@@ -66,23 +95,23 @@ describe('Step 484 applied molding edits', () => {
 
 /** A room picking A and B at every level that can pick a style. */
 function room() {
-  return {
+  return buildRoom({
     id: 'room-1',
     doorStyles: [A, B],
     doorStyleId: 'ds-a',
     panelStyleId: 'ds-b',
-    walls: [{
+    walls: [wall({
       id: 'w1',
       doorStyleId: 'ds-b',
       endPanels: { start: { width: null, styleId: 'ds-a' }, end: null },
-      runs: [{
+      runs: [run({
         id: 'r1',
         drawerFrontStyleId: 'ds-a',
         ends: {
           left: { type: 'end_panel', width: null, styleId: 'ds-a', sizes: { stiles: { left: 3.5 } } },
           right: { type: 'filler', width: null },
         },
-        grid: gridFromItems('r1', [
+        items: [
           {
             id: 'c1',
             kind: 'cabinet',
@@ -96,10 +125,10 @@ function room() {
           },
           { id: 'c2', kind: 'cabinet', width: null },
           { id: 'p1', kind: 'panel', width: 0.75, styleId: 'ds-a' },
-        ]),
-      }],
-    }],
-  };
+        ],
+      })],
+    })],
+  });
 }
 
 describe('SPEC-46.1 the room\'s door style list', () => {

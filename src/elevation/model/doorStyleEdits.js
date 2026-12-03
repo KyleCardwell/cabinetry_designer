@@ -160,31 +160,49 @@ function styleRow(style, design) {
   return `${style.label} · ${design.code} · ${formatInches(style.thickness)}`;
 }
 
-/** Team and room picker rows, plus the style inherited without this level's own pick. */
-export function pickOptions(room, settings, partType, levelsAbove, node = null) {
+function styleOptions(room, settings, partType) {
   const designs = settings?.doorDesigns ?? DOOR_DESIGNS;
+  const team = teamDoorStyle(settings);
+  const row = (style) => styleRow(style,
+    findDoorDesign(style.designId, designs) ?? findDoorDesign(DEFAULT_DESIGN_ID, designs));
+  return [
+    { id: 'default', text: `Team default (${row(team)})` },
+    ...(partType === 'panel' ? [{ id: 'sheet', text: `Sheet slab (${formatInches(sheetThickness(settings))})` }] : []),
+    ...[
+      ...['project', 'phase'].flatMap((level) => (settings?.layerDoorStyles ?? [])
+        .filter((entry) => entry.level === level).flatMap(({ node }) => node.doorStyles ?? [])),
+      ...(room?.doorStyles ?? []),
+    ].map((style) => ({ id: style.id, text: row(style) })),
+  ];
+}
+
+/** Picker rows, plus the style inherited without this level's own pick. */
+export function pickOptions(room, settings, partType, levelsAbove, node = null) {
   const ownKey = { door: 'doorStyleId', drawer_front: 'drawerFrontStyleId', panel: 'panelStyleId' }[partType];
   const here = { ...node };
   delete here[ownKey];
   const levels = node ? [{ level: 'here', node: here }, ...levelsAbove] : levelsAbove;
   const { style, design, source } = resolveDoorStyle(room, settings, partType, levels);
   const prefix = partType !== 'door' && (source.level === 'team' || source.key === 'doorStyleId')
-    ? 'Same as doors' : 'Inherit';
-  const team = teamDoorStyle(settings);
-  const teamRow = styleRow(team, findDoorDesign(team.designId, designs) ?? findDoorDesign(DEFAULT_DESIGN_ID, designs));
+    ? 'Same as doors'
+    : ({ phase: 'Phase default', project: 'Project default' }[source.level] ?? 'Inherit');
   const inheritText = source.level === 'spot'
     ? `Sheet slab here (${formatInches(sheetThickness(settings))})`
     : `${prefix} (${styleRow(style, design)})`;
   return {
     inherit: { id: style.id, text: inheritText },
-    options: [
-      { id: 'default', text: `Team default (${teamRow})` },
-      ...(partType === 'panel' ? [{ id: 'sheet', text: `Sheet slab (${formatInches(sheetThickness(settings))})` }] : []),
-      ...(room?.doorStyles ?? []).map((entry) => ({
-        id: entry.id,
-        text: styleRow(entry, findDoorDesign(entry.designId, designs) ?? findDoorDesign(DEFAULT_DESIGN_ID, designs)),
-      })),
-    ],
+    options: styleOptions(room, settings, partType),
+  };
+}
+
+/** Project / phase choices include this layer; inherit resolves only through layers above it. */
+export function layerPickOptions(settings, level, partType) {
+  const visible = (settings?.layerDoorStyles ?? [])
+    .filter((entry) => entry.level === 'project' || (level === 'phase' && entry.level === 'phase'));
+  const above = level === 'phase' ? visible.filter((entry) => entry.level === 'project') : [];
+  return {
+    ...pickOptions(null, { ...settings, layerDoorStyles: above }, partType, []),
+    options: styleOptions(null, { ...settings, layerDoorStyles: visible }, partType),
   };
 }
 

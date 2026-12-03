@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from './constants.js';
+import { cleanLayerDoorStyles } from './doorStyles.js';
 import { SETTINGS_REGISTRY, allowedAt, registryEntry } from './settingsRegistry.js';
 
 function leafValue(values, key) {
@@ -96,7 +97,7 @@ export function isValidSettingValue(key, value) {
 
 /** Keep editable, well-typed leaves only, pruning rejected parents. */
 export function cleanOverrides(values, level) {
-  let result = {};
+  let result = ['project', 'phase'].includes(level) ? cleanLayerDoorStyles(values) : {};
   for (const entry of SETTINGS_REGISTRY) {
     const value = leafValue(values, entry.key);
     // allowedAt already refuses managed keys at room and below; above room they're plain settings.
