@@ -1,0 +1,40 @@
+import { expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { loadSheetPages } from '../../elevation/store/sheetThunks.js';
+import SheetPrintPanel from '../SheetPrintPanel.jsx';
+
+vi.mock('../../elevation/store/sheetThunks.js', async (original) => ({
+  ...await original(), loadSheetPages: vi.fn(),
+}));
+
+it('renders loaded saved pages and the changed page count (SL6.3)', async () => {
+  loadSheetPages.mockReturnValue(async () => ({
+    ok: true, saved: true, notes: [],
+    view: {
+      pages: [
+        { page: 1, rooms: [{ id: 'kitchen', name: 'Kitchen' }], changed: true, sent: true, empty: false },
+        { page: 2, rooms: [], changed: false, sent: true, empty: true },
+        { page: 3, rooms: [{ id: 'bath', name: 'Bath' }], changed: true, sent: false, empty: false },
+      ],
+      newRooms: [{ id: 'pantry', name: 'Pantry' }], changedPages: [1, 3],
+    },
+  }));
+  const store = configureStore({ reducer: (state = {}) => state });
+  const pages = await store.dispatch(loadSheetPages({ estProjectId: 42, phaseId: 'phase-1' }));
+  const markup = renderToStaticMarkup(<Provider store={store}>
+    <SheetPrintPanel phase={{ phase_id: 'phase-1', rooms: [] }} estProjectId={42} pages={pages}
+      loading={false} busy={false} edit={false} onBusyChange={vi.fn()} onReload={vi.fn()} />
+  </Provider>);
+  expect(markup).toContain('Page 1');
+  expect(markup).toContain('Kitchen');
+  expect(markup).toContain('Page 2');
+  expect(markup).toContain('Empty');
+  expect(markup).toContain('Page 3');
+  expect(markup).toContain('Bath');
+  expect(markup).toContain('Not sent yet');
+  expect(markup).toContain('Changed pages (2)');
+  expect(markup).toContain('Not on a page yet: Pantry');
+  expect(markup.match(/aria-label="Pick page /g)).toHaveLength(2);
+});

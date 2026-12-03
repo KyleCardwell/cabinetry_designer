@@ -2,7 +2,8 @@ import { Fragment, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { newRoomDocument, nextName, ROOM_STATUS_LABELS } from '../elevation/model/designProjects.js';
-import { printPhaseSheets } from '../elevation/store/sheetThunks.js';
+import { loadSheetPages } from '../elevation/store/sheetThunks.js';
+import SheetPrintPanel from './SheetPrintPanel.jsx';
 import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
 import { openRoomChips } from './roomText.js';
 import VersionList from './VersionList.jsx';
@@ -33,21 +34,30 @@ export function InlineName({ name, label, editable, busy, onRename, children }) 
 export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, settingsOpen, settingsReady, settingsBusy, onSettings }) {
   const dispatch = useDispatch();
   const [versionRooms, setVersionRooms] = useState({});
-  const [printing, setPrinting] = useState(false);
-  const [printResult, setPrintResult] = useState(null);
+  const [sheetsOpen, setSheetsOpen] = useState(false);
+  const [sheetPages, setSheetPages] = useState(null);
+  const [sheetsLoading, setSheetsLoading] = useState(false);
+  const [sheetsBusy, setSheetsBusy] = useState(false);
   const archived = Boolean(phase.archived_at);
   const rooms = [...phase.rooms].sort((a, b) => a.sort - b.sort);
 
-  async function printSheets() {
-    if (!printReady || printing || archived) return;
-    setPrinting(true);
-    setPrintResult(null);
+  async function reloadSheetPages() {
+    setSheetsLoading(true);
     try {
-      setPrintResult(await dispatch(printPhaseSheets({ estProjectId, phaseId: phase.phase_id })));
+      setSheetPages(await dispatch(loadSheetPages({ estProjectId, phaseId: phase.phase_id })));
     } catch (error) {
-      setPrintResult({ ok: false, message: `Couldn't print sheets: ${error.message}` });
+      setSheetPages({ ok: false, message: `Couldn't print sheets: ${error.message}` });
     } finally {
-      setPrinting(false);
+      setSheetsLoading(false);
+    }
+  }
+
+  async function toggleSheets() {
+    if (!printReady || sheetsBusy || archived) return;
+    setSheetsOpen(!sheetsOpen);
+    if (!sheetsOpen) {
+      setSheetsBusy(true);
+      try { await reloadSheetPages(); } finally { setSheetsBusy(false); }
     }
   }
 
@@ -57,12 +67,12 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
         <h2 className="font-semibold">{phase.name}</h2>
       </InlineName>
       <button type="button" disabled={settingsBusy} aria-expanded={Boolean(settingsOpen)} onClick={onSettings}>Settings</button>
-      {!archived && <button type="button" disabled={!printReady || printing} onClick={printSheets}>{printing ? 'Printing…' : 'Print sheets'}</button>}
+      {!archived && <button type="button" disabled={!printReady || sheetsBusy} aria-expanded={sheetsOpen} onClick={toggleSheets}>Print sheets</button>}
       {edit && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updatePhase(phase.phase_id, { archived: !archived }))}>{archived ? 'Restore' : 'Archive'}</button>}
     </div>
-    {printResult && (printResult.ok ? <div role="status">
-      {printResult.lines.map((line, index) => <p key={index} className={line.warn ? 'text-amber-300' : undefined}>{line.text}</p>)}
-    </div> : <div role="alert" className="whitespace-pre-wrap rounded border border-red-700 bg-red-950 p-3 text-red-200">{printResult.message}</div>)}
+    {sheetsOpen && !archived && <SheetPrintPanel phase={phase} estProjectId={estProjectId} pages={sheetPages}
+      loading={sheetsLoading} busy={sheetsBusy || busy || !printReady} edit={edit}
+      onBusyChange={setSheetsBusy} onReload={reloadSheetPages} />}
     {settingsOpen && (settingsReady ? <ProjectSettingsPanel key={phase.phase_id} level="phase" /> : <p role="status">Loading phase settings…</p>)}
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
