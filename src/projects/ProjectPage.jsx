@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import { loadProjectLayers, openCloudWorkspace, withDesignApi } from '../elevation/store/cloudThunks.js';
@@ -35,6 +35,7 @@ export default function ProjectPage() {
   const [error, setError] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reload, setReload] = useState(0);
+  const quietReload = useRef(false);
   const [saving, setSaving] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [editingInfo, setEditingInfo] = useState(false);
@@ -92,7 +93,8 @@ export default function ProjectPage() {
   useEffect(() => {
     if (!teamId || !view) return;
     let active = true;
-    setLoading(true);
+    if (!quietReload.current) setLoading(true);
+    quietReload.current = false;
     setError(null);
     setLoadFailed(false);
     async function load() {
@@ -107,7 +109,13 @@ export default function ProjectPage() {
   }, [dispatch, teamId, view, estProjectId, reload]);
 
   function refresh() {
+    quietReload.current = false;
     setLoading(true);
+    setReload((value) => value + 1);
+  }
+
+  function refreshQuietly() {
+    quietReload.current = true;
     setReload((value) => value + 1);
   }
 
@@ -161,7 +169,7 @@ export default function ProjectPage() {
       </div>
       {phases.filter((phase) => includeArchived || !phase.archived_at).map((phase) => <PhaseSection
         key={phase.phase_id} phase={phase} projectId={estProjectId} edit={edit} busy={saving} openRooms={openRooms}
-        estProjectId={estProjectId} printReady={printReady}
+        estProjectId={estProjectId} printReady={printReady} onIssued={refreshQuietly}
         includeArchived={includeArchived} onWrite={write} onCopy={(room) => setCopying({ room, phaseId: phase.phase_id })}
         settingsOpen={selectedPhaseId === phase.phase_id} settingsReady={settingsReady}
         settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => togglePhaseSettings(phase.phase_id)}

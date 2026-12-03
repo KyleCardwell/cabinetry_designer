@@ -31,7 +31,7 @@ export function InlineName({ name, label, editable, busy, onRename, children }) 
   </div>;
 }
 
-export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, settingsOpen, settingsReady, settingsBusy, onSettings }) {
+export default function PhaseSection({ phase, projectId, estProjectId, printReady, edit, busy, includeArchived, openRooms = {}, onWrite, onCopy, onIssued, settingsOpen, settingsReady, settingsBusy, onSettings }) {
   const dispatch = useDispatch();
   const [versionRooms, setVersionRooms] = useState({});
   const [sheetsOpen, setSheetsOpen] = useState(false);
@@ -72,7 +72,7 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
     </div>
     {sheetsOpen && !archived && <SheetPrintPanel phase={phase} estProjectId={estProjectId} pages={sheetPages}
       loading={sheetsLoading} busy={sheetsBusy || busy || !printReady} edit={edit}
-      onBusyChange={setSheetsBusy} onReload={reloadSheetPages} />}
+      onBusyChange={setSheetsBusy} onReload={reloadSheetPages} onIssued={onIssued} />}
     {settingsOpen && (settingsReady ? <ProjectSettingsPanel key={phase.phase_id} level="phase" /> : <p role="status">Loading phase settings…</p>)}
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">

@@ -38,3 +38,15 @@ it('renders loaded saved pages and the changed page count (SL6.3)', async () => 
   expect(markup).toContain('Not on a page yet: Pantry');
   expect(markup.match(/aria-label="Pick page /g)).toHaveLength(2);
 });
+
+it('offers sheet issuing to editors of active phases (SL6.4)', () => {
+  const store = configureStore({ reducer: (state = { auth: { userName: 'Kyle Cardwell' } }) => state });
+  const pages = { ok: true, saved: false, notes: [], view: { pages: [], newRooms: [], changedPages: [] } };
+  for (const [edit, archived_at, visible] of [[true, null, true], [false, null, false], [true, '2026-12-03', false]]) {
+    const markup = renderToStaticMarkup(<Provider store={store}>
+      <SheetPrintPanel phase={{ phase_id: 'phase-1', rooms: [], archived_at }} estProjectId={42} pages={pages}
+        loading={false} busy={false} edit={edit} onBusyChange={vi.fn()} onReload={vi.fn()} onIssued={vi.fn()} />
+    </Provider>);
+    expect(markup.includes('Issue sheets…')).toBe(visible);
+  }
+});

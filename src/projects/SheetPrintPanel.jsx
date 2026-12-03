@@ -1,11 +1,13 @@
 import { useId, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { moveRoomToPage, printPhaseSheets } from '../elevation/store/sheetThunks.js';
+import { useDispatch, useSelector } from 'react-redux';
+import { defaultVersionLabel } from '../elevation/model/roomVersions.js';
+import { issuePhaseSheets, moveRoomToPage, printPhaseSheets } from '../elevation/store/sheetThunks.js';
 
 const alertClass = 'whitespace-pre-wrap rounded border border-red-700 bg-red-950 p-3 text-red-200';
 
-export default function SheetPrintPanel({ phase, estProjectId, pages, loading, busy, edit, onBusyChange, onReload }) {
+export default function SheetPrintPanel({ phase, estProjectId, pages, loading, busy, edit, onBusyChange, onReload, onIssued }) {
   const dispatch = useDispatch();
+  const userName = useSelector((state) => state.auth?.userName);
   const radioName = useId();
   const acting = useRef(false);
   const [mode, setMode] = useState('all');
@@ -14,11 +16,18 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
   const [action, setAction] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [label, setLabel] = useState('');
+  const [note, setNote] = useState('');
   const saved = pages?.ok && pages.saved;
   const view = pages?.ok ? pages.view : null;
   const selected = picked.filter((page) => view?.pages.some((entry) => entry.page === page && !entry.empty));
   const noChanges = !view?.changedPages.length && !view?.newRooms.length;
   const disabled = busy || loading || !pages?.ok;
+  const issueDisabled = disabled || (saved && !repack && ((mode === 'picked' && !selected.length) || (mode === 'changed' && noChanges)));
+  const issuePages = !saved ? 'All pages' : repack ? 'every page, renumbered'
+    : mode === 'changed' ? `changed pages (${view.changedPages.length})`
+      : mode === 'picked' ? `picked pages ${[...selected].sort((a, b) => a - b).join(', ')}` : 'All pages';
   const names = new Map(phase.rooms.map((room) => [room.room_id, room.name]));
   const returnedPages = !saved && result?.ok && !result.repack ? result.assignment?.pages : null;
   const displayPages = saved ? view.pages : (returnedPages ?? []).map(({ page, roomIds }) => ({
@@ -32,7 +41,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
     setAction(kind);
     setError(null);
     try { await work(); } catch (error) {
-      setError(`Couldn't print sheets: ${error.message}`);
+      setError(`Couldn't ${kind === 'issue' ? 'issue' : 'print'} sheets: ${error.message}`);
     } finally {
       acting.current = false;
       setAction(null);
@@ -46,6 +55,34 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
       const reply = await dispatch(printPhaseSheets({ estProjectId, phaseId: phase.phase_id, mode, picked: selected, repack: saved && repack }));
       if (reply.ok) setResult(reply);
       else setError(reply.message);
+    });
+  }
+
+  function openIssue() {
+    if (issueDisabled || acting.current || !edit || phase.archived_at) return;
+    setMode('changed');
+    setRepack(false);
+    setLabel(defaultVersionLabel(userName));
+    setNote('');
+    setError(null);
+    setIssueOpen(true);
+  }
+
+  function issue(event) {
+    event.preventDefault();
+    if (issueDisabled || !edit || phase.archived_at) return;
+    return perform('issue', async () => {
+      const reply = await dispatch(issuePhaseSheets({ estProjectId, phaseId: phase.phase_id, label, note,
+        mode, picked: selected, repack: saved && repack }));
+      if (reply.ok) {
+        setIssueOpen(false);
+        setResult(reply);
+        await onReload();
+        onIssued?.();
+      } else {
+        setError(reply.message);
+        if (reply.reason === 'conflict') await onReload();
+      }
     });
   }
 
@@ -101,6 +138,23 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
         disabled={disabled || (saved && !repack && ((mode === 'picked' && !selected.length) || (mode === 'changed' && noChanges)))} onClick={print}>
         {action === 'print' ? 'Printing…' : 'Print'}
       </button>
+      {edit && !phase.archived_at && <button type="button" className="ml-3 rounded border border-gray-600 px-3 py-1 hover:bg-gray-700"
+        disabled={issueDisabled} onClick={openIssue}>Issue sheets…</button>}
+      {issueOpen && edit && !phase.archived_at && <form aria-label="Issue sheets" onSubmit={issue} className="space-y-3 rounded border border-gray-600 p-3">
+        <label className="block">Label
+          <input autoFocus value={label} disabled={disabled} onChange={(event) => setLabel(event.target.value)}
+            className="mt-1 block w-full rounded border border-gray-600 bg-gray-900 px-3 py-2" />
+        </label>
+        <label className="block">Note
+          <textarea value={note} disabled={disabled} placeholder="What changed (optional)" onChange={(event) => setNote(event.target.value)}
+            className="mt-1 block w-full rounded border border-gray-600 bg-gray-900 px-3 py-2" />
+        </label>
+        <p>Prints {issuePages} and issues the changed rooms on them.</p>
+        <div className="flex gap-3">
+          <button type="submit" disabled={issueDisabled} className="rounded bg-blue-600 px-3 py-1 disabled:opacity-50">{action === 'issue' ? 'Issuing…' : 'Issue'}</button>
+          <button type="button" disabled={disabled} className="rounded border border-gray-600 px-3 py-1" onClick={() => setIssueOpen(false)}>Cancel</button>
+        </div>
+      </form>}
       {action === 'move' && <p role="status">Moving room…</p>}
     </> : pages && <div role="alert" className={alertClass}>{pages.message}</div>}
     {error && <div role="alert" className={alertClass}>{error}</div>}
