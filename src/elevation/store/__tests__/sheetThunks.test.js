@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { requestPhaseSheets, saveBlob } from '../../../api/drawings.js';
-import { loadSheetPages, printPhaseSheets, moveRoomToPage } from '../sheetThunks.js';
+import { issuePhaseSheets, loadSheetPages, printPhaseSheets, moveRoomToPage } from '../sheetThunks.js';
 import { DEFAULT_PREFS, DEFAULT_SETTINGS } from '../../model/constants.js';
 import { buildSettingsSnapshot } from '../../model/settingsSnapshot.js';
 import { ELEVATION_SCHEMA_VERSION, toRoomDocument } from '../persistence.js';
@@ -44,6 +44,7 @@ function setup({ saved = true, pantryVersion = 6, unreadable = false } = {}) {
     getRoom: vi.fn(async (id) => ({ ok: true, room: current[id] })),
     loadTeamLogo: vi.fn(async () => ({ ok: false })),
     saveSheetPages: vi.fn(async () => ({ ok: true, sheet_pages_version: 4 })),
+    issueSheets: vi.fn(async () => ({ ok: true, label: 'L2', seq: 2 })),
   };
   const state = { auth: { permissions: { edit: true } }, elevation: {
     source: 'cloud', cloud: { teamId: 'team' }, settings: structuredClone(DEFAULT_SETTINGS), prefs: { ...DEFAULT_PREFS },
@@ -53,7 +54,7 @@ function setup({ saved = true, pantryVersion = 6, unreadable = false } = {}) {
   requestPhaseSheets.mockResolvedValue({ blob: 'zip', assignment, flags: [], pages: issues[0]?.pages ?? [
     { page: 1, file: 'Tingey_1_Pantry-Laundry', roomIds: ['pantry', 'laundry'] },
   ] });
-  return { api, phase, state, assignment, invoke };
+  return { api, phase, state, assignment, current, invoke };
 }
 
 it.each([
@@ -97,6 +98,74 @@ it.each([
     text: "Laundry: its last issue couldn't be read, so it prints from the current drawing.", warn: true,
   });
   expect(saveBlob).toHaveBeenCalledWith('zip', 'Tingey.zip');
+});
+
+it.each(['changed', 'pages conflict', 'picked', 'viewer'])('issues sheets with %s (SL6.4)', async (scenario) => {
+  const ctx = setup();
+  const picked = scenario === 'picked';
+  const printed = [{ page: picked ? 2 : 1, file: picked ? 'Tingey_2_Laundry' : 'Tingey_1_Pantry',
+    roomIds: [picked ? 'laundry' : 'pantry'] }];
+  requestPhaseSheets.mockResolvedValue({ blob: 'zip', assignment: { ...ctx.assignment, movedIn: ['pantry'] },
+    flags: [], pages: printed });
+  if (scenario === 'viewer') ctx.state.auth.permissions.edit = false;
+  ctx.api.issueSheets.mockImplementationOnce(async (input) => {
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(requestPhaseSheets).toHaveBeenCalledTimes(1);
+    expect(input.expectedPagesVersion).toBe(3);
+    return scenario === 'pages conflict' ? { ok: false, reason: 'conflict', what: 'pages' }
+      : { ok: true, label: 'L2', seq: 2 };
+  });
+  const reply = await ctx.invoke(issuePhaseSheets({ estProjectId: 42, phaseId: 'phase', label: '  L2  ',
+    note: '  ', ...(picked ? { mode: 'picked', picked: [2] } : {}),
+  }));
+  if (scenario === 'viewer') {
+    expect(reply).toEqual({ ok: false, message: "You don't have permission to issue sheets." });
+    for (const method of Object.values(ctx.api)) expect(method).not.toHaveBeenCalled();
+    expect(requestPhaseSheets).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+    return;
+  }
+  expect(requestPhaseSheets.mock.calls[0][0].pageRevisions).toEqual(picked ? { 2: ['L1', 'L2'] } : { 1: ['L1', 'L2'] });
+  expect(ctx.api.getRoom.mock.calls).toEqual(picked ? [] : [['pantry']]);
+  const snapshots = picked ? [] : [{
+    roomId: 'pantry', expectedVersion: 6,
+    settingsSnapshot: buildSettingsSnapshot({
+      settings: ctx.state.elevation.settings,
+      layers: { project: { id: 42, values: {}, version: 1 }, phase: { id: 'phase', values: {}, version: 1 } },
+      document: toRoomDocument(ctx.current.pantry.document),
+      issuedFrom: { teamId: 'team', estProjectId: 42, phaseId: 'phase', roomId: 'pantry', roomVersion: 6,
+        teamVersion: null, projectVersion: null, phaseVersion: 1 },
+    }),
+  }];
+  expect(ctx.api.issueSheets).toHaveBeenCalledTimes(1);
+  expect(ctx.api.issueSheets).toHaveBeenCalledWith({
+    phaseId: 'phase', label: 'L2', note: null, rooms: snapshots, expectedPagesVersion: 3,
+    sheet: { repack: false, pages: printed, assignment: ctx.assignment },
+  });
+  if (scenario === 'pages conflict') {
+    expect(reply).toEqual({ ok: false, reason: 'conflict',
+      message: 'The pages were changed by someone else at an unknown time. Nothing was issued; check the pages and try again.' });
+    expect(saveBlob).not.toHaveBeenCalled();
+  } else {
+    expect(reply).toMatchObject({ ok: true, issued: { label: 'L2', seq: 2, roomIds: picked ? [] : ['pantry'] } });
+    expect(reply.lines[0]).toEqual({ text: `Issued L2 — 1 page; ${picked ? 'no room changes' : 'new room versions: Pantry'}`, warn: false });
+    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob).toHaveBeenCalledWith('zip', 'Tingey.zip');
+  }
+});
+
+it.each(['no pages', 'no assignment'])('stops an issue with %s returned by geometry (SL6.4)', async (scenario) => {
+  const ctx = setup();
+  requestPhaseSheets.mockResolvedValue({ blob: 'zip', flags: [],
+    pages: scenario === 'no pages' ? [] : [{ page: 1, file: 'Tingey_1_Pantry', roomIds: ['pantry'] }],
+    ...(scenario === 'no pages' ? { assignment: ctx.assignment } : {}),
+  });
+  expect(await ctx.invoke(issuePhaseSheets({ estProjectId: 42, phaseId: 'phase', label: 'L2' }))).toEqual({
+    ok: false, message: scenario === 'no pages' ? 'Nothing to issue: no page was printed.'
+      : "The sheet API didn't return the page layout; nothing was issued.",
+  });
+  expect(ctx.api.issueSheets).not.toHaveBeenCalled();
+  expect(saveBlob).not.toHaveBeenCalled();
 });
 
 it.each(['getProject', 'listSheetIssues', 'listRoomVersions', 'getRoomVersion'])('stops page loading when %s fails (SL6.3)', async (method) => {
