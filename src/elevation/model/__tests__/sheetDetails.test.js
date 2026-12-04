@@ -3,8 +3,101 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runSections } from '../runSections.js';
-import { roomDetails, toeKickDetail } from '../sheetDetails.js';
+import { furnitureBaseDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
+import { profiles } from './fixtures/sectionProfiles.json';
+
+it.each([
+  { behaviour: 'draws the picked furniture base profile', profileId: 'fb4' },
+  { behaviour: 'marks an unpicked furniture base TBD', profileId: null },
+  { behaviour: 'gives a flush TBD furniture base room for its marker', profileId: null, proud: 0 },
+  { behaviour: 'draws the deck, rail and inset door above a furniture base', profileId: 'fb4', framed: true },
+])('$behaviour (DT2)', ({ profileId, proud = 0.8125, framed = false }) => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({
+    width: 60, autoCount: false, ...(framed ? { style: { cabinetStyleId: 14 } } : {}),
+    overrides: { baseKind: 'furniture_base', furnitureBaseProfileId: profileId, furnitureBaseProud: proud },
+    items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const details = roomDetails(design, settings);
+  expect(details).toHaveLength(1);
+  const detail = details[0];
+  const view = resolveWall(design, design.walls[0]);
+  const subject = view.runs[0];
+  expect(toeKickDetail(design, view, subject, settings)).toBeNull();
+  expect(furnitureBaseDetail(design, view, subject, settings)).toEqual(detail);
+  const sections = runSections(design, view, subject, settings);
+  const box = sections.find(({ piece }) => piece === 'box');
+  const faces = sections.find(({ piece }) => piece === 'faces');
+  const Bk = framed ? faces.front : 24.875;
+  const Bf = framed ? Bk + 0.8125 : proud === 0 ? 25.625 : 25.6875;
+  const mid = framed ? (Bk + Bf) / 2 : proud === 0 ? 25.25 : 25.28125;
+  const z = framed ? box.z : 4;
+  expect(detail).toEqual({
+    kind: 'furniture_base', title: 'Furniture Base Detail',
+    subtitle: profileId ? 'FURNITURE BASE 4' : 'TBD',
+    window: { minX: 18, maxX: Bf + 1.5, minY: 0, maxY: framed ? z + 6 : 9 },
+    parts: [
+      { fill: profileId ? 'grey' : 'none', loop: { closed: true, points: profileId
+        ? [[Bk, 4], [Bk + 0.5, 4], [Bf, 3.6875], [Bf, 0], [Bk, 0]]
+        : [[Bk, 0], [Bf, 0], [Bf, 4], [Bk, 4]] } },
+      { fill: 'none', loop: { closed: true, points: [
+        [box.back, z], [24, z], [24, z + box.height], [box.back, z + box.height],
+      ] } },
+      { fill: 'none', loop: { closed: true, points: framed
+        ? [[box.back, z + 0.75], [24, z + 0.75], [24, z + 1.5], [box.back, z + 1.5]]
+        : [[0, 4], [24, 4], [24, 4.75], [0, 4.75]] } },
+      ...(framed ? [{ fill: 'none', loop: { closed: true, points: [
+        [faces.back, faces.z], [Bk, faces.z], [Bk, z + 1.5], [faces.back, z + 1.5],
+      ] } }] : []),
+      { fill: 'none', loop: { closed: true, points: [
+        [faces.back, framed ? z + 1.5625 : faces.z], [Bk, framed ? z + 1.5625 : faces.z],
+        [Bk, faces.z + faces.height], [faces.back, faces.z + faces.height],
+      ] } },
+    ],
+    lines: [{ start: [18, 0], end: [Bf + 1.5, 0] }],
+    labels: [
+      { text: 'FURNITURE BASE', at: [23, framed ? 1 : 2], align: 'right',
+        target: [mid, framed ? 1 : 3] },
+      ...(framed ? [{ text: 'FACE FRAME', at: [23, 3], align: 'right',
+        target: [(faces.back + Bk) / 2, z + 0.75] }] : []),
+      { text: 'CABINET BOTTOM', at: [21.5, framed ? z + 3.5 : 6.5], align: 'right',
+        target: [20.5, framed ? z + 1.125 : 4.375], leader: 'below' },
+      { text: 'CABINET DOOR', at: [Bf + 0.5, framed ? z + 4 : 7], align: 'left',
+        target: [(faces.back + Bk) / 2, framed ? z + 3.5 : 6.5] },
+    ],
+    dims: [
+      { p1: [Bf, 0], p2: [Bf, 4], angle: 90, at: Bf + 0.75, text: '4"' },
+      ...(framed ? [{ p1: [Bk, z], p2: [Bk, z + 1.5], angle: 90,
+        at: Bf + 0.75, text: '1 1/2"' }] : []),
+    ],
+    ...(!profileId ? { unknownAt: [mid, 2] } : {}),
+  });
+  expect(detail.parts).toHaveLength(framed ? 5 : 4);
+});
+
+it('orders toe kicks before furniture bases and groups furniture bases by height (DT2)', () => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles };
+  for (const { overrides, kinds, subtitles } of [
+    { overrides: [{ baseKind: 'furniture_base' }, {}],
+      kinds: ['toe_kick', 'furniture_base'], subtitles: ['4" TOE KICK - 3" SETBACK', 'TBD'] },
+    { overrides: [
+      { baseKind: 'furniture_base', furnitureBaseProfileId: 'fb4' },
+      { baseKind: 'furniture_base', furnitureBaseProfileId: 'fb4', toeKickHeight: 6 },
+    ], kinds: ['furniture_base', 'furniture_base'], subtitles: ['FURNITURE BASE 4', 'FURNITURE BASE 4'] },
+  ]) {
+    const design = syncRoom(room({ walls: [wall({ runs: overrides.map((values, index) => run({
+      id: `run-${index}`, x: index * 72, width: 60, autoCount: false, overrides: values,
+      items: [{ ...auto(`cab-${index}`), face: { type: 'door', size: null } }],
+    })) })] }), settings);
+    const details = roomDetails(design, settings);
+    expect(details.map(({ kind }) => kind)).toEqual(kinds);
+    expect(details.map(({ subtitle }) => subtitle)).toEqual(subtitles);
+    if (kinds[0] === 'furniture_base') {
+      expect(details.map(({ dims }) => dims[0].text)).toEqual(['4"', '6"']);
+    }
+  }
+});
 
 it.each([
   { behaviour: 'sends the default toe kick section', runs: [{}], subtitles: ['4" TOE KICK - 3" SETBACK'] },
@@ -12,8 +105,6 @@ it.each([
   { behaviour: 'sends separate toe kick heights', runs: [{}, { overrides: { toeKickHeight: 5 } }],
     subtitles: ['4" TOE KICK - 3" SETBACK', '5" TOE KICK - 3" SETBACK'] },
   { behaviour: 'omits details for upper runs', runs: [{ cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54 }],
-    subtitles: [] },
-  { behaviour: 'omits furniture base details', runs: [{ overrides: { baseKind: 'furniture_base' } }],
     subtitles: [] },
 ])('$behaviour (DT1)', ({ runs, subtitles }) => {
   const settings = { ...DEFAULT_SETTINGS };
