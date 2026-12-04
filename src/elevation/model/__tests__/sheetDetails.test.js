@@ -59,6 +59,57 @@ it.each([
   ]);
 });
 
+it('draws the deck up, bottom rail and inset door in a face frame toe kick detail (DT1.3)', () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({
+    width: 60, autoCount: false, style: { cabinetStyleId: 14 },
+    items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const details = roomDetails(design, settings);
+  expect(details).toHaveLength(1);
+  const view = resolveWall(design, design.walls[0]);
+  const sections = runSections(design, view, view.runs[0], settings);
+  const box = sections.find(({ piece }) => piece === 'box');
+  const faces = sections.find(({ piece }) => piece === 'faces');
+  const z = box.z;
+  const F = faces.front;
+  const mid = (faces.back + F) / 2;
+  const detail = details[0];
+  expect(toeKickDetail(design, view, view.runs[0], settings)).toEqual(detail);
+  expect(detail).toMatchObject({
+    kind: 'toe_kick', title: 'Toe Kick Detail', subtitle: '4" TOE KICK - 3" SETBACK',
+    window: { minX: 18, maxX: F + 1.5, minY: 0, maxY: z + 6 },
+    parts: [
+      { fill: 'grey', loop: { closed: true, points: [[20.25, 0], [21, 0], [21, 4], [20.25, 4]] } },
+      { fill: 'none', loop: { closed: true, points: [
+        [box.back, z], [24, z], [24, z + box.height], [box.back, z + box.height],
+      ] } },
+      { fill: 'none', loop: { closed: true, points: [
+        [box.back, z + 0.75], [24, z + 0.75], [24, z + 1.5], [box.back, z + 1.5],
+      ] } },
+      { fill: 'none', loop: { closed: true, points: [
+        [faces.back, faces.z], [F, faces.z], [F, z + 1.5], [faces.back, z + 1.5],
+      ] } },
+      { fill: 'none', loop: { closed: true, points: [
+        [faces.back, z + 1.5625], [F, z + 1.5625],
+        [F, faces.z + faces.height], [faces.back, faces.z + faces.height],
+      ] } },
+    ],
+    labels: [
+      { text: 'TOE KICK', at: [19.25, 2], align: 'right', target: [20.625, 2.5] },
+      { text: 'CABINET BOTTOM', at: [21.5, z + 3.5], align: 'right',
+        target: [20.5, z + 1.125], leader: 'below' },
+      { text: 'FACE FRAME', at: [F + 0.5, z + 0.75], align: 'left', target: [mid, z + 0.75] },
+      { text: 'CABINET DOOR', at: [F + 0.5, z + 4], align: 'left', target: [mid, z + 3.5] },
+    ],
+    dims: [
+      { p1: [21, 4], p2: [24, 4], angle: 0, at: 3.25, text: '3"' },
+      { p1: [24, 0], p2: [24, 4], angle: 90, at: F + 0.75, text: '4"' },
+      { p1: [24, z], p2: [24, z + 1.5], angle: 90, at: F + 0.75, text: '1 1/2"' },
+    ],
+  });
+});
+
 it('distinguishes frames and ignores face offsets in wall and side order (DT1.1)', () => {
   const settings = { ...DEFAULT_SETTINGS, insetFrame: { ...DEFAULT_SETTINGS.insetFrame, thickness: 0.875 } };
   const design = syncRoom(room({
