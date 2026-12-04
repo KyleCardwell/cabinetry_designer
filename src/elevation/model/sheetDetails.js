@@ -54,8 +54,8 @@ function toeKickDrawing({ h, B, t, s, z, F, box, faces, hasFronts }, run, settin
       { text: 'CABINET BOTTOM', at: point(B - 2.5, framed ? rt + 2 : z + 2.5),
         align: 'right', target: point(B - 3.5, framed ? rt - 0.375 : z + 0.375), leader: 'below' },
       ...(faces ? (framed ? [
-        { text: 'FACE FRAME', at: point(F + 0.5, z + rail / 2),
-          align: 'left', target: point((faces.back + F) / 2, z + rail / 2) },
+        { text: 'FACE FRAME', at: point(F + 0.375, h / 4), align: 'right',
+          target: point((faces.back + F) / 2, z + rail / 4), leader: 'above' },
         { text: 'CABINET DOOR', at: point(F + 0.5, rt + 2.5),
           align: 'left', target: point((faces.back + F) / 2, rt + 2) },
       ] : [{ text: hasFronts ? 'CABINET DOOR' : 'T-FILLER',

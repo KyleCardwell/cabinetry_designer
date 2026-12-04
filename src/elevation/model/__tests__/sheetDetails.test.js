@@ -99,7 +99,8 @@ it('draws the deck up, bottom rail and inset door in a face frame toe kick detai
       { text: 'TOE KICK', at: [19.25, 2], align: 'right', target: [20.625, 2.5] },
       { text: 'CABINET BOTTOM', at: [21.5, z + 3.5], align: 'right',
         target: [20.5, z + 1.125], leader: 'below' },
-      { text: 'FACE FRAME', at: [F + 0.5, z + 0.75], align: 'left', target: [mid, z + 0.75] },
+      { text: 'FACE FRAME', at: [F + 0.375, 1], align: 'right',
+        target: [mid, z + 0.375], leader: 'above' },
       { text: 'CABINET DOOR', at: [F + 0.5, z + 4], align: 'left', target: [mid, z + 3.5] },
     ],
     dims: [
