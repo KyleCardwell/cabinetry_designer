@@ -25,7 +25,7 @@ it.each([
   const detail = crownDetail(design, view, view.runs[0], settings);
   const expected = {
     kind: 'crown', title: 'Crown Detail', subtitle: 'CROWN 4 1/2',
-    window: { minX: 6, maxX: 20.625, minY: 85, maxY: 97.5 },
+    window: { minX: 6, maxX: 19.125, minY: 87, maxY: 96.5 },
     parts: [
       { fill: 'grey', loop: { closed: true, points:
         [[13.125, 96], [16.125, 96], [16.125, 95], [13.625, 92], [13.625, 91.5], [13.125, 91.5]] } },
@@ -36,41 +36,37 @@ it.each([
       { fill: 'none', loop: { closed: true, points:
         [[12.0625, 53.875], [12.875, 53.875], [12.875, 89.875], [12.0625, 89.875]] } },
     ],
-    lines: [{ start: [6, 96], end: [20.625, 96] }],
+    lines: [{ start: [6, 96], end: [19.125, 96] }],
     labels: [
-      { text: 'CROWN', at: [11, 94.5], align: 'right', target: [14.416667, 94.5] },
-      { text: 'TOP MOLD', at: [11, 90.75], align: 'right', target: [12.3125, 90.75] },
-      { text: 'CABINET TOP', at: [9.5, 87.5], align: 'right', target: [8.5, 89.625], leader: 'above' },
-      { text: 'CABINET DOOR', at: [13.375, 87], align: 'left', target: [12.46875, 87.5] },
-      { text: 'CEILING', at: [11, 96.75], align: 'right', target: [11.5, 96] },
+      { text: 'CABINET TOP', at: [9.5, 88], align: 'right', target: [8.5, 89.625], leader: 'above' },
+      { text: 'CABINET DOOR', at: [13.375, 88], align: 'left', target: [12.46875, 88.5] },
+      { text: 'CEILING', at: [11, 95], align: 'right', target: [11.5, 96] },
     ],
     dims: [
-      { p1: [13.125, 90], p2: [13, 93], angle: 90, at: 16.875, text: '3"' },
-      { p1: [13.625, 91.5], p2: [16.125, 96], angle: 90, at: 18.375, text: '4 1/2"' },
-      { p1: [13.125, 90], p2: [16.125, 96], angle: 90, at: 19.875, text: '6"' },
+      { p1: [13.125, 90], p2: [13.625, 91.5], angle: 90, at: 16.875, text: '1 1/2"' },
+      { p1: [13.625, 91.5], p2: [16.125, 96], angle: 90, at: 16.875, text: '4 1/2"' },
+      { p1: [13.125, 90], p2: [16.125, 96], angle: 90, at: 18.375, text: '6"' },
       { p1: [12.875, 89.875], p2: [16.125, 95], angle: 0, at: 89.125, text: '3 1/4"' },
     ],
   };
   if (!picked) {
     expected.subtitle = 'TBD';
     expected.unknownAt = [14.75, 93.75];
-    expected.window.maxX = 20.375;
+    expected.window.maxX = 18.875;
     expected.parts[0] = { fill: 'none', loop: { closed: true, points:
       [[13.625, 91.5], [15.875, 91.5], [15.875, 96], [13.625, 96]] } };
     expected.parts[1] = { fill: 'none', loop: { closed: true, points:
-      [[12.875, 90], [13.625, 90], [13.625, 93], [12.875, 93]] } };
-    expected.lines[0].end = [20.375, 96];
-    expected.labels[0].target = [14.75, 94.5];
-    expected.labels[1].target = [13.25, 90.75];
+      [[12.875, 90], [13.625, 90], [13.625, 91.5], [12.875, 91.5]] } };
+    expected.lines[0].end = [18.875, 96];
     expected.dims = [
-      { p1: [13.625, 90], p2: [13.625, 93], angle: 90, at: 16.625, text: '3"' },
-      { p1: [15.875, 91.5], p2: [15.875, 96], angle: 90, at: 18.125, text: '4 1/2"' },
-      { p1: [13.625, 90], p2: [15.875, 96], angle: 90, at: 19.625, text: '6"' },
+      { p1: [13.625, 90], p2: [13.625, 91.5], angle: 90, at: 16.625, text: '1 1/2"' },
+      { p1: [15.875, 91.5], p2: [15.875, 96], angle: 90, at: 16.625, text: '4 1/2"' },
+      { p1: [13.625, 90], p2: [15.875, 96], angle: 90, at: 18.125, text: '6"' },
       { p1: [12.875, 89.875], p2: [15.875, 91.5], angle: 0, at: 89.125, text: '3"' },
     ];
   }
   if (framed) {
-    expected.window = { minX: 6, maxX: 20.5625, minY: 83.5, maxY: 97.5 };
+    expected.window = { minX: 6, maxX: 19.0625, minY: 85.25, maxY: 96.5 };
     expected.parts[0].loop.points =
       [[13.0625, 96], [16.0625, 96], [16.0625, 95], [13.5625, 92], [13.5625, 91.5], [13.0625, 91.5]];
     expected.parts[1].loop.points =
@@ -79,17 +75,15 @@ it.each([
       { fill: 'none', loop: { closed: true, points: [[12, 88.5], [12.8125, 88.5], [12.8125, 90], [12, 90]] } },
       { fill: 'none', loop: { closed: true, points:
         [[12, 53.25], [12.8125, 53.25], [12.8125, 88.4375], [12, 88.4375]] } });
-    expected.lines[0].end = [20.5625, 96];
-    expected.labels[0].target = [14.354167, 94.5];
-    expected.labels[1].target = [12.25, 90.75];
-    expected.labels.splice(3, 1,
-      { text: 'FACE FRAME', at: [13.3125, 86.5], align: 'left', target: [12.40625, 89.25] },
-      { text: 'CABINET DOOR', at: [13.3125, 85], align: 'left', target: [12.40625, 85.5] });
+    expected.lines[0].end = [19.0625, 96];
+    expected.labels.splice(1, 1,
+      { text: 'FACE FRAME', at: [13.3125, 86.75], align: 'left', target: [12.40625, 89.25] },
+      { text: 'CABINET DOOR', at: [13.3125, 85.75], align: 'left', target: [12.40625, 86.25] });
     expected.dims = [
       { p1: [12.8125, 88.5], p2: [12.8125, 90], angle: 90, at: 16.8125, text: '1 1/2"' },
-      { p1: [13.0625, 90], p2: [12.9375, 93], angle: 90, at: 16.8125, text: '3"' },
-      { p1: [13.5625, 91.5], p2: [16.0625, 96], angle: 90, at: 18.3125, text: '4 1/2"' },
-      { p1: [13.0625, 90], p2: [16.0625, 96], angle: 90, at: 19.8125, text: '6"' },
+      { p1: [13.0625, 90], p2: [13.5625, 91.5], angle: 90, at: 16.8125, text: '1 1/2"' },
+      { p1: [13.5625, 91.5], p2: [16.0625, 96], angle: 90, at: 16.8125, text: '4 1/2"' },
+      { p1: [13.0625, 90], p2: [16.0625, 96], angle: 90, at: 18.3125, text: '6"' },
       { p1: [12.8125, 90], p2: [16.0625, 95], angle: 0, at: 87.75, text: '3 1/4"' },
     ];
   }
@@ -117,11 +111,11 @@ it('omits crown details for crown None and stone tops (DT3)', () => {
 
 it.each([
   { behaviour: 'groups matching crowns and draws the run at the ceiling',
-    runs: [{ z: 50, top: 'crown' }, { x: 72 }], kinds: ['crown'], stacks: ['6"'], tops: [97.5] },
+    runs: [{ z: 50, top: 'crown' }, { x: 72 }], kinds: ['crown'], stacks: ['6"'], tops: [96.5] },
   { behaviour: 'orders toe kick details before crown details',
-    runs: [{ base: true }, { x: 72 }], kinds: ['toe_kick', 'crown'], stacks: ['6"'], tops: [97.5] },
+    runs: [{ base: true }, { x: 72 }], kinds: ['toe_kick', 'crown'], stacks: ['6"'], tops: [96.5] },
   { behaviour: 'separates crowns with different stacks across walls',
-    runs: [{ x: 72 }], secondStack: 7, kinds: ['crown', 'crown'], stacks: ['6"', '7"'], tops: [97.5, 98.5] },
+    runs: [{ x: 72 }], secondStack: 7, kinds: ['crown', 'crown'], stacks: ['6"', '7"'], tops: [96.5, 97.5] },
 ])('$behaviour (DT3)', ({ runs, secondStack, kinds, stacks, tops }) => {
   const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
     defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, crownProfileId: 'cr45', topMoldProfileId: 'tm3' } };
@@ -139,8 +133,8 @@ it.each([
   const crowns = details.filter(({ kind }) => kind === 'crown');
   expect(crowns.map(({ dims }) => dims[2].text)).toEqual(stacks);
   expect(crowns.map(({ window }) => window.maxY)).toEqual(tops);
-  expect(crowns[0].window.minY).toBe(85);
-  expect(crowns[0].lines).toEqual([{ start: [6, 96], end: [20.625, 96] }]);
+  expect(crowns[0].window.minY).toBe(87);
+  expect(crowns[0].lines).toEqual([{ start: [6, 96], end: [19.125, 96] }]);
   if (secondStack) expect(crowns[1].lines).toEqual([]);
   const view = resolveWall(design, design.walls[0]);
   expect(toeKickDetail(design, view, view.runs.find(({ cabinetTypeId }) => cabinetTypeId === CABINET_TYPE_IDS.UPPER), settings)).toBeNull();

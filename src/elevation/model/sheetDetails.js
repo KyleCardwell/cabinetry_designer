@@ -155,19 +155,6 @@ function partPoints(part) {
     front: points.filter((p) => p[0] === maxX).sort((a, b) => a[1] - b[1])[0].slice(0, 2) };
 }
 
-function insideAt(points, y) {
-  const crossings = [];
-  for (let i = 0; i < points.length; i++) {
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[(i + 1) % points.length];
-    if (Math.min(y1, y2) <= y && y < Math.max(y1, y2)) {
-      crossings.push(x1 + (y - y1) * (x2 - x1) / (y2 - y1));
-    }
-  }
-  crossings.sort((a, b) => a - b);
-  return (crossings[0] + crossings[1]) / 2;
-}
-
 function crownSection(room, wall, run, settings) {
   const profile = resolveProfile(settings, room, wall);
   const moldings = moldingProfiles(profile, settings, run);
@@ -184,9 +171,10 @@ function crownSection(room, wall, run, settings) {
   const crownKnown = Boolean(moldings.crown && crown?.outline);
   const topMold = sections.find(({ piece }) => piece === 'top_mold');
   const topMoldKnown = Boolean(topMold?.outline);
-  const topMoldPart = moldings.picked.topMold === 'none' ? null : topMoldKnown ? moldingPart(topMold)
-    : rectangle(F, F + Math.max(moldings.overhang, 0.75), T,
-      T + (crownKnown ? Math.min(profile.topMoldHeight, crownZ - T) : profile.topMoldHeight));
+  const placeholderHeight = Math.min(profile.topMoldHeight, crownZ - T);
+  const topMoldPart = moldings.picked.topMold === 'none' || (!topMoldKnown && placeholderHeight <= 0)
+    ? null : topMoldKnown ? moldingPart(topMold)
+      : rectangle(F, F + Math.max(moldings.overhang, 0.75), T, T + placeholderHeight);
   const tmPoints = topMoldPart && partPoints(topMoldPart);
   const crownPart = crownKnown ? moldingPart(crown)
     : rectangle(tmPoints ? tmPoints.maxX : F, F + bandDepths(settings).crownProjection, crownZ, top);
@@ -202,19 +190,17 @@ function crownDrawing(section) {
     crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints, crownPoints, ceiling, soffit, reaches } = section;
   const Cf = crownPoints.maxX;
   const tmTop = tmPoints?.height ?? 0;
+  const visibleTopMold = Math.min(tmTop, crownZ - T);
   const c1 = Cf + 0.75;
-  const crownColumn = !topMoldPart || crownZ >= T + tmTop - 1e-6 ? c1 : c1 + 1.5;
-  const maxX = crownColumn + (topMoldPart ? 1.5 : 0) + 0.75;
+  const maxX = c1 + (topMoldPart ? 1.5 : 0) + 0.75;
   const fTop = faces ? faces.z + faces.height : T;
-  const yc = (Math.max(T + tmTop, crownZ) + top) / 2;
-  const yt = (T + Math.min(T + tmTop, crownZ)) / 2;
   const unknown = !crownKnown ? crownPoints : topMoldPart && !topMoldKnown ? tmPoints : null;
   const vertical = (p1, p2, at, height) => ({ p1, p2, angle: 90, at: round6(at), text: formatInches(height) });
   return {
     kind: 'crown', title: 'Crown Detail',
     subtitle: crownKnown ? moldings.crown.profile.name.toUpperCase().slice(0, 60) : 'TBD',
-    window: { minX: round6(B - 6), maxX: round6(maxX), minY: round6(T - (framed ? rail : 0) - 5),
-      maxY: round6(top + 1.5) },
+    window: { minX: round6(B - 6), maxX: round6(maxX), minY: round6(framed ? T - rail - 3.25 : T - 3),
+      maxY: round6(top + 0.5) },
     parts: [crownPart, ...(topMoldPart ? [topMoldPart] : []),
       rectangle(box.back, B, box.z, T), rectangle(box.back, B, T - 0.75, T),
       ...(faces ? framed ? [rectangle(faces.back, F, T - rail, T),
@@ -223,26 +209,23 @@ function crownDrawing(section) {
     ],
     lines: reaches ? [{ start: point(B - 6, ceiling), end: point(maxX, ceiling) }] : [],
     labels: [
-      { text: 'CROWN', at: point(B - 1, yc), align: 'right',
-        target: point(insideAt(crownPart.loop.points, yc), yc) },
-      ...(topMoldPart ? [{ text: 'TOP MOLD', at: point(B - 1, yt), align: 'right',
-        target: point(insideAt(topMoldPart.loop.points, yt), yt) }] : []),
-      { text: 'CABINET TOP', at: point(B - 2.5, T - 2.5), align: 'right',
+      { text: 'CABINET TOP', at: point(B - 2.5, T - 2), align: 'right',
         target: point(B - 3.5, T - 0.375), leader: 'above' },
-      ...(faces && framed ? [{ text: 'FACE FRAME', at: point(F + 0.5, T - rail - 2), align: 'left',
+      ...(faces && framed ? [{ text: 'FACE FRAME', at: point(F + 0.5, T - rail - 1.75), align: 'left',
         target: point((faces.back + F) / 2, T - rail / 2) }] : []),
       ...(!framed || hasFronts ? faceLabels(section,
-        point(F + 0.5, framed ? T - rail - 3.5 : T - 3),
-        faces && point((faces.back + F) / 2, framed ? T - rail - 3 : T - 2.5)) : []),
-      ...(reaches ? [{ text: soffit ? 'SOFFIT' : 'CEILING', at: point(B - 1, ceiling + 0.75),
+        point(F + 0.5, framed ? T - rail - 2.75 : T - 2),
+        faces && point((faces.back + F) / 2, framed ? T - rail - 2.25 : T - 1.5)) : []),
+      ...(reaches ? [{ text: soffit ? 'SOFFIT' : 'CEILING', at: point(B - 1, ceiling - 1),
         align: 'right', target: point(B - 0.5, ceiling) }] : []),
     ],
     dims: [
       ...(framed ? [vertical(point(F, T - rail), point(F, T), c1, rail)] : []),
-      ...(topMoldPart ? [vertical(tmPoints.bottom, tmPoints.top, c1, tmTop)] : []),
-      vertical(crownPoints.bottom, crownPoints.top, crownColumn,
+      ...(visibleTopMold > 1e-6 ? [vertical(tmPoints.bottom,
+        crownZ < T + tmTop - 1e-6 ? crownPoints.bottom : tmPoints.top, c1, visibleTopMold)] : []),
+      vertical(crownPoints.bottom, crownPoints.top, c1,
         crownKnown ? profile.crownHeight : crownPoints.height),
-      ...(topMoldPart ? [vertical(tmPoints.bottom, crownPoints.top, crownColumn + 1.5, top - T)] : []),
+      ...(topMoldPart ? [vertical(tmPoints.bottom, crownPoints.top, c1 + 1.5, top - T)] : []),
       { p1: point(F, fTop), p2: crownPoints.front, angle: 0,
         at: round6((framed ? T - rail : fTop) - 0.75), text: formatInches(Cf - F) },
     ],
