@@ -3,9 +3,117 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runSections } from '../runSections.js';
-import { furnitureBaseDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
+import { crownDetail, furnitureBaseDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
 import { profiles } from './fixtures/sectionProfiles.json';
+
+it.each([
+  { behaviour: 'draws the picked crown and overlapping top mold', picked: true },
+  { behaviour: 'marks unpicked crown and top mold with placeholders', picked: false },
+  { behaviour: 'draws a flush cabinet top and hanging top rail', picked: true, framed: true },
+  { behaviour: 'omits the ceiling above a crown that does not reach it', picked: true, wallHeight: 100 },
+])('$behaviour (DT3)', ({ picked, framed = false, wallHeight = 96 }) => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, wallHeight,
+      ...(picked ? { crownProfileId: 'cr45', topMoldProfileId: 'tm3' } : {}) } };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({
+    cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, width: 60, autoCount: false,
+    ...(framed ? { style: { cabinetStyleId: 14 } } : {}),
+    items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  const detail = crownDetail(design, view, view.runs[0], settings);
+  const expected = {
+    kind: 'crown', title: 'Crown Detail', subtitle: 'CROWN 4 1/2',
+    window: { minX: 6, maxX: 20.625, minY: 85, maxY: 97.5 },
+    parts: [
+      { fill: 'grey', loop: { closed: true, points:
+        [[13.125, 96], [16.125, 96], [16.125, 95], [13.625, 92], [13.625, 91.5], [13.125, 91.5]] } },
+      { fill: 'grey', loop: { closed: true, points:
+        [[13.125, 90], [13.125, 90.75], [13, 90.75], [13, 93], [11.625, 93], [11.625, 90]] } },
+      { fill: 'none', loop: { closed: true, points: [[0, 54], [12, 54], [12, 90], [0, 90]] } },
+      { fill: 'none', loop: { closed: true, points: [[0, 89.25], [12, 89.25], [12, 90], [0, 90]] } },
+      { fill: 'none', loop: { closed: true, points:
+        [[12.0625, 53.875], [12.875, 53.875], [12.875, 89.875], [12.0625, 89.875]] } },
+    ],
+    lines: [{ start: [6, 96], end: [20.625, 96] }],
+    labels: [
+      { text: 'CROWN', at: [11, 94.5], align: 'right', target: [14.416667, 94.5] },
+      { text: 'TOP MOLD', at: [11, 90.75], align: 'right', target: [12.3125, 90.75] },
+      { text: 'CABINET TOP', at: [9.5, 87.5], align: 'right', target: [8.5, 89.625], leader: 'above' },
+      { text: 'CABINET DOOR', at: [13.375, 87], align: 'left', target: [12.46875, 87.5] },
+      { text: 'CEILING', at: [11, 96.75], align: 'right', target: [11.5, 96] },
+    ],
+    dims: [
+      { p1: [13.125, 90], p2: [13, 93], angle: 90, at: 16.875, text: '3"' },
+      { p1: [13.625, 91.5], p2: [16.125, 96], angle: 90, at: 18.375, text: '4 1/2"' },
+      { p1: [13.125, 90], p2: [16.125, 96], angle: 90, at: 19.875, text: '6"' },
+      { p1: [12.875, 89.875], p2: [16.125, 95], angle: 0, at: 89.125, text: '3 1/4"' },
+    ],
+  };
+  if (!picked) {
+    expected.subtitle = 'TBD';
+    expected.unknownAt = [14.75, 93.75];
+    expected.window.maxX = 20.375;
+    expected.parts[0] = { fill: 'none', loop: { closed: true, points:
+      [[13.625, 91.5], [15.875, 91.5], [15.875, 96], [13.625, 96]] } };
+    expected.parts[1] = { fill: 'none', loop: { closed: true, points:
+      [[12.875, 90], [13.625, 90], [13.625, 93], [12.875, 93]] } };
+    expected.lines[0].end = [20.375, 96];
+    expected.labels[0].target = [14.75, 94.5];
+    expected.labels[1].target = [13.25, 90.75];
+    expected.dims = [
+      { p1: [13.625, 90], p2: [13.625, 93], angle: 90, at: 16.625, text: '3"' },
+      { p1: [15.875, 91.5], p2: [15.875, 96], angle: 90, at: 18.125, text: '4 1/2"' },
+      { p1: [13.625, 90], p2: [15.875, 96], angle: 90, at: 19.625, text: '6"' },
+      { p1: [12.875, 89.875], p2: [15.875, 91.5], angle: 0, at: 89.125, text: '3"' },
+    ];
+  }
+  if (framed) {
+    expected.window = { minX: 6, maxX: 20.5625, minY: 83.5, maxY: 97.5 };
+    expected.parts[0].loop.points =
+      [[13.0625, 96], [16.0625, 96], [16.0625, 95], [13.5625, 92], [13.5625, 91.5], [13.0625, 91.5]];
+    expected.parts[1].loop.points =
+      [[13.0625, 90], [13.0625, 90.75], [12.9375, 90.75], [12.9375, 93], [11.5625, 93], [11.5625, 90]];
+    expected.parts.splice(4, 1,
+      { fill: 'none', loop: { closed: true, points: [[12, 88.5], [12.8125, 88.5], [12.8125, 90], [12, 90]] } },
+      { fill: 'none', loop: { closed: true, points:
+        [[12, 53.25], [12.8125, 53.25], [12.8125, 88.4375], [12, 88.4375]] } });
+    expected.lines[0].end = [20.5625, 96];
+    expected.labels[0].target = [14.354167, 94.5];
+    expected.labels[1].target = [12.25, 90.75];
+    expected.labels.splice(3, 1,
+      { text: 'FACE FRAME', at: [13.3125, 86.5], align: 'left', target: [12.40625, 89.25] },
+      { text: 'CABINET DOOR', at: [13.3125, 85], align: 'left', target: [12.40625, 85.5] });
+    expected.dims = [
+      { p1: [12.8125, 88.5], p2: [12.8125, 90], angle: 90, at: 16.8125, text: '1 1/2"' },
+      { p1: [13.0625, 90], p2: [12.9375, 93], angle: 90, at: 16.8125, text: '3"' },
+      { p1: [13.5625, 91.5], p2: [16.0625, 96], angle: 90, at: 18.3125, text: '4 1/2"' },
+      { p1: [13.0625, 90], p2: [16.0625, 96], angle: 90, at: 19.8125, text: '6"' },
+      { p1: [12.8125, 90], p2: [16.0625, 95], angle: 0, at: 87.75, text: '3 1/4"' },
+    ];
+  }
+  if (wallHeight === 100) {
+    expected.lines = [];
+    expected.labels.pop();
+  }
+  expect(detail).toEqual(expected);
+});
+
+it('omits crown details for crown None and stone tops (DT3)', () => {
+  for (const upper of [true, false]) {
+    const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
+      defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile,
+        crownProfileId: upper ? 'none' : 'cr45', topMoldProfileId: 'tm3' } };
+    const design = syncRoom(room({ walls: [wall({ runs: [run({
+      ...(upper ? { cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12 } : {}),
+      width: 60, autoCount: false,
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+    })] })] }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    expect(crownDetail(design, view, view.runs[0], settings)).toBeNull();
+  }
+});
 
 it.each([
   { behaviour: 'draws the picked furniture base profile', profileId: 'fb4' },
