@@ -13,6 +13,7 @@ import { elevationMarks } from './elevationMarks.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
 import { doorSectionSketch } from './doorSectionSketch.js';
+import { roomDetails } from './sheetDetails.js';
 import { elevationSwingMarks } from './swingMarks.js';
 import { elevationPulls } from './pullLayouts.js';
 import { elevationPartNumbers } from './elevationPartNumbers.js';
@@ -72,6 +73,7 @@ export function sheetSpec(room, settings) {
     finish: report.finish ?? '',
     doorDetail,
     doorSketches,
+    details: roomDetails(room, settings),
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
       elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
       ? report.boxMaterial ?? '' : null,
