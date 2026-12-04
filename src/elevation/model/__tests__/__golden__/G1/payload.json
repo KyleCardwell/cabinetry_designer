@@ -3,7 +3,7 @@
     {
       "dimensions": [
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 0.75,
           "kind": "piece",
@@ -11,10 +11,10 @@
           "start": -0.0625,
           "text": "13/16",
           "textX": 0.34375,
-          "textZ": -12.75
+          "textZ": -9.75
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 29.25,
           "kind": "piece",
@@ -23,7 +23,7 @@
           "text": "28 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 30,
           "kind": "piece",
@@ -31,10 +31,10 @@
           "start": 29.25,
           "text": "3/4",
           "textX": 29.625,
-          "textZ": -12.75
+          "textZ": -9.75
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 54,
           "kind": "piece",
@@ -43,7 +43,7 @@
           "text": "24"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 90,
           "kind": "piece",
@@ -52,7 +52,7 @@
           "text": "36"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 115.5,
           "kind": "piece",
@@ -61,7 +61,7 @@
           "text": "25 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 141,
           "kind": "piece",
@@ -70,7 +70,7 @@
           "text": "25 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 143.125,
           "kind": "piece",
@@ -78,10 +78,10 @@
           "start": 141,
           "text": "2 1/8",
           "textX": 142.0625,
-          "textZ": -12.75
+          "textZ": -9.75
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 168,
           "kind": "corner-gap",
@@ -90,7 +90,7 @@
           "text": "24 7/8"
         },
         {
-          "at": -21.75,
+          "at": -15.75,
           "base": 0,
           "end": 168,
           "kind": "run",
@@ -99,7 +99,7 @@
           "text": "168 1/16"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 30,
           "kind": "tall-span",
@@ -108,7 +108,7 @@
           "text": "30 1/16"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 109.3125,
           "kind": "piece",
@@ -116,10 +116,10 @@
           "start": 108.5,
           "text": "13/16",
           "textX": 108.90625,
-          "textZ": 108.75
+          "textZ": 105.75
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 131.3125,
           "kind": "piece",
@@ -128,7 +128,7 @@
           "text": "22"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 153.3125,
           "kind": "piece",
@@ -137,7 +137,7 @@
           "text": "22"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 155.125,
           "kind": "piece",
@@ -145,10 +145,10 @@
           "start": 153.3125,
           "text": "1 13/16",
           "textX": 154.21875,
-          "textZ": 108.75
+          "textZ": 105.75
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 168,
           "kind": "corner-gap",
@@ -156,10 +156,10 @@
           "start": 155.125,
           "text": "12 7/8",
           "textX": 161.5625,
-          "textZ": 112.5
+          "textZ": 109.5
         },
         {
-          "at": 121.5,
+          "at": 115.5,
           "base": 96,
           "end": 30,
           "kind": "tall-span",
@@ -168,7 +168,7 @@
           "text": "30 1/16"
         },
         {
-          "at": 121.5,
+          "at": 115.5,
           "base": 96,
           "end": 108.5,
           "kind": "open",
@@ -177,7 +177,7 @@
           "text": "78 1/2"
         },
         {
-          "at": 121.5,
+          "at": 115.5,
           "base": 96,
           "end": 168,
           "kind": "run",
@@ -186,7 +186,7 @@
           "text": "59 1/2"
         },
         {
-          "at": -9.0625,
+          "at": -6.0625,
           "base": -0.0625,
           "end": 4,
           "kind": "toe-kick",
@@ -194,11 +194,11 @@
           "row": "left.inner",
           "start": 0,
           "text": "4",
-          "textX": -12.8125,
+          "textX": -9.8125,
           "textZ": 2
         },
         {
-          "at": -9.0625,
+          "at": -6.0625,
           "base": -0.0625,
           "end": 90,
           "kind": "box",
@@ -208,7 +208,7 @@
           "text": "86"
         },
         {
-          "at": -9.0625,
+          "at": -6.0625,
           "base": -0.0625,
           "end": 96,
           "kind": "molding",
@@ -216,11 +216,11 @@
           "row": "left.inner",
           "start": 90,
           "text": "6",
-          "textX": -12.8125,
+          "textX": -9.8125,
           "textZ": 93
         },
         {
-          "at": -21.8125,
+          "at": -15.8125,
           "base": -0.0625,
           "end": 96,
           "kind": "wall",
@@ -230,7 +230,7 @@
           "text": "96"
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 4,
           "kind": "toe-kick",
@@ -238,11 +238,11 @@
           "row": "right.inner",
           "start": 0,
           "text": "4",
-          "textX": 180.75,
+          "textX": 177.75,
           "textZ": 2
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 34.5,
           "kind": "box",
@@ -252,7 +252,7 @@
           "text": "30 1/2"
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 36,
           "kind": "countertop",
@@ -260,11 +260,11 @@
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 180.75,
+          "textX": 177.75,
           "textZ": 35.25
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 54,
           "kind": "clearance",
@@ -274,7 +274,7 @@
           "text": "18"
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 90,
           "kind": "box",
@@ -284,7 +284,7 @@
           "text": "36"
         },
         {
-          "at": 177,
+          "at": 174,
           "base": 168,
           "end": 96,
           "kind": "molding",
@@ -292,11 +292,11 @@
           "row": "right.inner",
           "start": 90,
           "text": "6",
-          "textX": 180.75,
+          "textX": 177.75,
           "textZ": 93
         },
         {
-          "at": 189.75,
+          "at": 183.75,
           "base": 168,
           "end": 36,
           "kind": "counter-height",
@@ -1537,7 +1537,7 @@
     {
       "dimensions": [
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 24.875,
           "kind": "corner-gap",
@@ -1546,7 +1546,7 @@
           "text": "24 7/8"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 26.6875,
           "kind": "piece",
@@ -1554,10 +1554,10 @@
           "start": 24.875,
           "text": "1 13/16",
           "textX": 25.78125,
-          "textZ": -12.75
+          "textZ": -9.75
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 57.1875,
           "kind": "piece",
@@ -1566,7 +1566,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 87.6875,
           "kind": "piece",
@@ -1575,7 +1575,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 118.1875,
           "kind": "piece",
@@ -1584,7 +1584,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 120,
           "kind": "piece",
@@ -1592,10 +1592,10 @@
           "start": 118.1875,
           "text": "1 13/16",
           "textX": 119.09375,
-          "textZ": -12.75
+          "textZ": -9.75
         },
         {
-          "at": -21.75,
+          "at": -15.75,
           "base": 0,
           "end": 120,
           "kind": "run",
@@ -1604,7 +1604,7 @@
           "text": "120"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 12.875,
           "kind": "corner-gap",
@@ -1612,10 +1612,10 @@
           "start": 0,
           "text": "12 7/8",
           "textX": 6.4375,
-          "textZ": 108.75
+          "textZ": 105.75
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 14.6875,
           "kind": "piece",
@@ -1623,10 +1623,10 @@
           "start": 12.875,
           "text": "1 13/16",
           "textX": 13.78125,
-          "textZ": 112.5
+          "textZ": 109.5
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 49.1875,
           "kind": "piece",
@@ -1635,7 +1635,7 @@
           "text": "34 1/2"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 83.6875,
           "kind": "piece",
@@ -1644,7 +1644,7 @@
           "text": "34 1/2"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 118.1875,
           "kind": "piece",
@@ -1653,7 +1653,7 @@
           "text": "34 1/2"
         },
         {
-          "at": 105,
+          "at": 102,
           "base": 96,
           "end": 120,
           "kind": "piece",
@@ -1661,10 +1661,10 @@
           "start": 118.1875,
           "text": "1 13/16",
           "textX": 119.09375,
-          "textZ": 108.75
+          "textZ": 105.75
         },
         {
-          "at": 121.5,
+          "at": 115.5,
           "base": 96,
           "end": 120,
           "kind": "run",
@@ -1673,7 +1673,7 @@
           "text": "120"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 4,
           "kind": "toe-kick",
@@ -1681,11 +1681,11 @@
           "row": "left.inner",
           "start": 0,
           "text": "4",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 2
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 34.5,
           "kind": "box",
@@ -1695,7 +1695,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 36,
           "kind": "countertop",
@@ -1703,11 +1703,11 @@
           "row": "left.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 35.25
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 54,
           "kind": "clearance",
@@ -1717,7 +1717,7 @@
           "text": "18"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 90,
           "kind": "box",
@@ -1727,7 +1727,7 @@
           "text": "36"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 96,
           "kind": "molding",
@@ -1735,11 +1735,11 @@
           "row": "left.inner",
           "start": 90,
           "text": "6",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 93
         },
         {
-          "at": -21.75,
+          "at": -15.75,
           "base": 0,
           "end": 36,
           "kind": "counter-height",
@@ -1749,7 +1749,7 @@
           "text": "36"
         },
         {
-          "at": -30.75,
+          "at": -21.75,
           "base": 0,
           "end": 96,
           "kind": "wall",
@@ -1759,7 +1759,7 @@
           "text": "96"
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 4,
           "kind": "toe-kick",
@@ -1767,11 +1767,11 @@
           "row": "right.inner",
           "start": 0,
           "text": "4",
-          "textX": 132.75,
+          "textX": 129.75,
           "textZ": 2
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 34.5,
           "kind": "box",
@@ -1781,7 +1781,7 @@
           "text": "30 1/2"
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 36,
           "kind": "countertop",
@@ -1789,11 +1789,11 @@
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 132.75,
+          "textX": 129.75,
           "textZ": 35.25
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 54,
           "kind": "clearance",
@@ -1803,7 +1803,7 @@
           "text": "18"
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 90,
           "kind": "box",
@@ -1813,7 +1813,7 @@
           "text": "36"
         },
         {
-          "at": 129,
+          "at": 126,
           "base": 120,
           "end": 96,
           "kind": "molding",
@@ -1821,11 +1821,11 @@
           "row": "right.inner",
           "start": 90,
           "text": "6",
-          "textX": 132.75,
+          "textX": 129.75,
           "textZ": 93
         },
         {
-          "at": 141.75,
+          "at": 135.75,
           "base": 120,
           "end": 36,
           "kind": "counter-height",
@@ -2905,7 +2905,7 @@
     {
       "dimensions": [
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 30.75,
           "kind": "piece",
@@ -2914,7 +2914,7 @@
           "text": "30"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 60.75,
           "kind": "piece",
@@ -2923,7 +2923,7 @@
           "text": "30"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 90.75,
           "kind": "piece",
@@ -2932,7 +2932,7 @@
           "text": "30"
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 0.75,
           "kind": "open",
@@ -2940,10 +2940,10 @@
           "start": -0.0625,
           "text": "13/16",
           "textX": 0.34375,
-          "textZ": -21.75
+          "textZ": -15.75
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 90.75,
           "kind": "run",
@@ -2952,7 +2952,7 @@
           "text": "90"
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 91.5625,
           "kind": "open",
@@ -2960,10 +2960,10 @@
           "start": 90.75,
           "text": "13/16",
           "textX": 91.15625,
-          "textZ": -21.75
+          "textZ": -15.75
         },
         {
-          "at": -30.75,
+          "at": -21.75,
           "base": 0,
           "end": 91.5625,
           "kind": "wall",
@@ -2972,7 +2972,7 @@
           "text": "91 5/8"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 4,
           "kind": "toe-kick",
@@ -2980,11 +2980,11 @@
           "row": "left.inner",
           "start": 0,
           "text": "4",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 2
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 34.5,
           "kind": "box",
@@ -2994,7 +2994,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 36,
           "kind": "countertop",
@@ -3002,11 +3002,11 @@
           "row": "left.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 35.25
         },
         {
-          "at": -21.75,
+          "at": -15.75,
           "base": 0,
           "end": 36,
           "kind": "wall",
@@ -3016,7 +3016,7 @@
           "text": "36"
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 4,
           "kind": "toe-kick",
@@ -3024,11 +3024,11 @@
           "row": "right.inner",
           "start": 0,
           "text": "4",
-          "textX": 104.25,
+          "textX": 101.25,
           "textZ": 2
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 34.5,
           "kind": "box",
@@ -3038,7 +3038,7 @@
           "text": "30 1/2"
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 36,
           "kind": "countertop",
@@ -3046,7 +3046,7 @@
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 104.25,
+          "textX": 101.25,
           "textZ": 35.25
         }
       ],
@@ -3495,7 +3495,7 @@
     {
       "dimensions": [
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 30.75,
           "kind": "piece",
@@ -3504,7 +3504,7 @@
           "text": "30"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 60.75,
           "kind": "piece",
@@ -3513,7 +3513,7 @@
           "text": "30"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 90.75,
           "kind": "piece",
@@ -3522,7 +3522,7 @@
           "text": "30"
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 0.75,
           "kind": "open",
@@ -3530,10 +3530,10 @@
           "start": -0.0625,
           "text": "13/16",
           "textX": 0.34375,
-          "textZ": -21.75
+          "textZ": -15.75
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 90.75,
           "kind": "run",
@@ -3542,7 +3542,7 @@
           "text": "90"
         },
         {
-          "at": -18,
+          "at": -12,
           "base": 0,
           "end": 91.5625,
           "kind": "open",
@@ -3550,10 +3550,10 @@
           "start": 90.75,
           "text": "13/16",
           "textX": 91.15625,
-          "textZ": -21.75
+          "textZ": -15.75
         },
         {
-          "at": -30.75,
+          "at": -21.75,
           "base": 0,
           "end": 91.5625,
           "kind": "wall",
@@ -3562,7 +3562,7 @@
           "text": "91 5/8"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 4,
           "kind": "toe-kick",
@@ -3570,11 +3570,11 @@
           "row": "left.inner",
           "start": 0,
           "text": "4",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 2
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 34.5,
           "kind": "box",
@@ -3584,7 +3584,7 @@
           "text": "30 1/2"
         },
         {
-          "at": -9,
+          "at": -6,
           "base": 0,
           "end": 36,
           "kind": "countertop",
@@ -3592,11 +3592,11 @@
           "row": "left.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": -12.75,
+          "textX": -9.75,
           "textZ": 35.25
         },
         {
-          "at": -21.75,
+          "at": -15.75,
           "base": 0,
           "end": 36,
           "kind": "wall",
@@ -3606,7 +3606,7 @@
           "text": "36"
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 4,
           "kind": "toe-kick",
@@ -3614,11 +3614,11 @@
           "row": "right.inner",
           "start": 0,
           "text": "4",
-          "textX": 104.25,
+          "textX": 101.25,
           "textZ": 2
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 34.5,
           "kind": "box",
@@ -3628,7 +3628,7 @@
           "text": "30 1/2"
         },
         {
-          "at": 100.5,
+          "at": 97.5,
           "base": 91.5,
           "end": 36,
           "kind": "countertop",
@@ -3636,7 +3636,7 @@
           "row": "right.inner",
           "start": 34.5,
           "text": "1 1/2",
-          "textX": 104.25,
+          "textX": 101.25,
           "textZ": 35.25
         }
       ],
@@ -4135,7 +4135,7 @@
           84
         ],
         "kind": "wall",
-        "offset": 18,
+        "offset": 15,
         "row": "wall",
         "start": [
           -64.5,
@@ -4392,7 +4392,7 @@
       {
         "at": [
           55.25,
-          -41.05
+          -38.05
         ],
         "direction": [
           0,

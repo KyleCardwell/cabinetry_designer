@@ -34,12 +34,12 @@ it('emits one overhang row with text 12 for the 12 inch front overhang (PT1)', (
 });
 
 describe('SPEC-45 plan dimensions: each wall\'s length and the rows along its faces', () => {
-  it('dimensions the window row, then the length, 3/8" (paper) apart outside each wall (G1)', () => {
+  it('starts plan wall rows at 3/8" and stacks subsequent rows 1/4" apart (SL9)', () => {
     expect(wallRows(stored('G1 Euro kitchen'))).toEqual([
       { row: 'front', kind: 'space', start: [-64.5, -84], end: [-64.5, -39], offset: 9, text: '45' },
       { row: 'front', kind: 'opening', start: [-64.5, -39], end: [-64.5, 15], offset: 9, text: '54' },
       { row: 'front', kind: 'space', start: [-64.5, 15], end: [-64.5, 84], offset: 9, text: '69' },
-      wall([-64.5, -84], [-64.5, 84], 18, '168'),
+      wall([-64.5, -84], [-64.5, 84], 15, '168'),
       wall([-60, 88.5], [60, 88.5], 9, '120'),
       wall([64.5, 57], [64.5, 84], -9, '27'),
       // The island has no thickness: the row base is at its back runs (12 7/8" deep).
@@ -52,7 +52,7 @@ describe('SPEC-45 plan dimensions: each wall\'s length and the rows along its fa
       { row: 'front', kind: 'space', start: [-86, 19.5], end: [-84, 19.5], offset: 9, text: '2', textAt: [-85, 32.25] },
       { row: 'front', kind: 'opening', start: [-84, 19.5], end: [-42, 19.5], offset: 9, text: '42' },
       { row: 'front', kind: 'space', start: [-42, 19.5], end: [86, 19.5], offset: 9, text: '128' },
-      wall([-86, 19.5], [86, 19.5], 21.75, '172'),
+      wall([-86, 19.5], [86, 19.5], 18.75, '172'),
       wall([86.75, -63.5], [86.75, 15], -9, '78 1/2'),
     ]);
     expect(dimensions(stored('G3 Bath alcove')).filter(({ row }) => row === 'front')).toEqual([
@@ -71,7 +71,7 @@ describe('SPEC-45 plan dimensions: each wall\'s length and the rows along its fa
       ['front', 'space', -30, 30, 43.5, 9],
       ['front', 'recess', 30, 78, 43.5, 9],
       ['front', 'space', 78, 90, 43.5, 9],
-      ['wall', 'wall', -110, 90, 43.5, 18],
+      ['wall', 'wall', -110, 90, 43.5, 15],
       ['wall', 'wall', 94.5, 94.5, -15, -9],
     ]);
   });
@@ -196,24 +196,24 @@ describe('anchors (DM1)', () => {
     expect(marks(room)).toContainEqual(markerAt([48, -37.175], 'A'));
   });
 
-  it('puts island rows at 38 3/8 and the smaller back marker at 53.675 (GC5.2)', () => {
+  it('puts island rows at 38 3/8 and the smaller back marker at 50.675 (GC5.2)', () => {
     const room = dm1Room();
     expect(planSideReach(room, room.walls[0], 'back', settings)).toBe(24.875);
     expect(dm1Rows(room).map(lineEnds)).toEqual([[[0, 38.375], [96, 38.375]]]);
-    expect(marks(room)).toContainEqual(markerAt([48, 53.675], 'B', [0, -1]));
+    expect(marks(room)).toContainEqual(markerAt([48, 50.675], 'B', [0, -1]));
     expect(through(room)).toEqual([]);
   });
 
-  it('labels the window at depth -32, rows at 38 3/8 and 47 3/8, smaller marker at 62.675 (GC5.2)', () => {
+  it('labels the window at depth -32, rows at 38 3/8 and 44 3/8, smaller marker at 56.675 (GC5.2)', () => {
     const room = dm1Room({ window: true });
     const rows = dm1Rows(room);
     expect(rows.filter(({ row }) => row === 'front').map((row) => lineEnds(row)[0][1]))
       .toEqual([38.375, 38.375, 38.375]);
-    expect(lineEnds(rows.find(({ row }) => row === 'wall'))[0][1]).toBe(47.375);
+    expect(lineEnds(rows.find(({ row }) => row === 'wall'))[0][1]).toBe(44.375);
     expect(marks(room)).toContainEqual({
       kind: 'label', at: [48, 32], text: 'W1 · 36"', rotation: 0,
     });
-    expect(marks(room)).toContainEqual(markerAt([48, 62.675], 'B', [0, -1]));
+    expect(marks(room)).toContainEqual(markerAt([48, 56.675], 'B', [0, -1]));
   });
 
   it('measures through the start panel from -29 3/8 to +24 7/8, 9 past its outer edge', () => {
@@ -274,13 +274,13 @@ describe('anchors (DM1)', () => {
   it('keeps smaller markers past moved text levels on both sides (GC5.2)', () => {
     const room = dm1Room({ window: true });
     room.walls[0].openings[0].offset = 1;
-    expect(marks(room)).toContainEqual(markerAt([48, 66.425], 'B', [0, -1]));
+    expect(marks(room)).toContainEqual(markerAt([48, 60.425], 'B', [0, -1]));
     room.walls[0].recesses = [{
       id: 'back-recess', label: 'R1', kind: 'recess', wallSide: 'back',
       width: 2, depth: 6, bottom: 0, height: null, offset: 30, offsetFrom: 'left',
     }];
     // Front runs reach 24 7/8; one back row, one moved-text level, then the marker's symbol.
-    expect(marks(room)).toContainEqual(markerAt([48, -52.925], 'A'));
+    expect(marks(room)).toContainEqual(markerAt([48, -49.925], 'A'));
   });
 
   it('labels recesses and projections past the opposite runs, including a recess bump-out', () => {

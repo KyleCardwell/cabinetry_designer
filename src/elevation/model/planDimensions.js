@@ -12,6 +12,9 @@ import { wallFaceSegments } from './wallFaceRow.js';
 import { wallBuiltEnds, wallEndPanelPolygon, wallEndPanels } from './wallEndPanels.js';
 import { wallSideFrame, wallSideOf } from './wallSides.js';
 
+/** Paper inches of room past the wall for popped depth text and markers (SL9). */
+export const PLAN_FIRST_ROW_SPACING = 0.375;
+
 /** Elevation marker paper inches at canvas proportions (GC5.2). */
 export const PLAN_MARKER_SCALE = 0.6;
 export const PLAN_MARKER_RADIUS = 0.25 * PLAN_MARKER_SCALE;
@@ -148,7 +151,7 @@ export function planWallRows(room, wall, settings) {
   ];
   for (const [side, reach, outward, rows] of sides) {
     const records = [];
-    let at = spacing;
+    let at = PLAN_FIRST_ROW_SPACING * scale;
     for (const [row, all, base] of rows) {
       const segments = all.filter((segment) => segment.end - segment.start > EPSILON);
       if (segments.length === 0) continue;
@@ -161,7 +164,7 @@ export function planWallRows(room, wall, settings) {
   return layout;
 }
 
-/** Across each wall end panel, on a line one row spacing beyond its outer edge. */
+/** Across each wall end panel, on a line one first-row spacing beyond its outer edge (SL9). */
 export function planThroughDimensions(room, wall, settings) {
   const scale = plotScale(settings);
   const frame = wallFrame(room, wall);
@@ -175,7 +178,7 @@ export function planThroughDimensions(room, wall, settings) {
       (point.x - frame.leftPoint.x) * frame.r.x + (point.y - frame.leftPoint.y) * frame.r.y
     ));
     const x = (left ? Math.min(...xs) : Math.max(...xs))
-      + (left ? -1 : 1) * DIMENSION_ROW_SPACING * scale;
+      + (left ? -1 : 1) * PLAN_FIRST_ROW_SPACING * scale;
     const base = (depth) => elevationToPlan(frame, x, depth);
     return rowRecords('through', [{
       start: -(wall.thickness + panel.back.depth), end: panel.front.depth,
@@ -247,9 +250,10 @@ export function planPlacedClearances(room, settings, obstacles) {
 
 /**
  * The plan's dimensions for the DXF (SPEC-45): aligned, in plan inches with y up, reading from the bottom
- * or the right. Per wall, outside it, the front face row then the overall length, 3/8" (paper) apart past
- * the wall, its bump-out and the runs behind it; a back face row on the room side. Then each panel's through
- * depth, each run's depth by type lane, each projection's depth, and the island and aisle clearances.
+ * or the right. Per wall, outside it, the first row sits 3/8" (paper) past the wall, its bump-out and
+ * the runs behind it; following rows are 1/4" apart, plus popped levels. A back face row sits on the room side.
+ * Then each panel's through depth, each run's depth by type lane, each projection's depth, and the island
+ * and aisle clearances.
  */
 export function planDimensions(room, settings) {
   const scale = plotScale(settings);

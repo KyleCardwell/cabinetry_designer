@@ -80,7 +80,7 @@ describe('SPEC-43.4 the extent takes in everything cornerShapes draws', () => {
     const right = elevationDimensions(g2, g2.walls[0], 'front', settings)
       .filter(({ row: name }) => name.startsWith('right.'));
     expect([...new Set(right.map(({ row: name, base, at }) => `${name} ${base} ${at}`))]).toEqual([
-      'right.inner 173.5 182.5', 'right.middle 173.5 199', 'right.outer 173.5 208',
+      'right.inner 173.5 179.5', 'right.middle 173.5 193', 'right.outer 173.5 199',
     ]);
     expect(elevationDimensions(g2, g2.walls[1], 'front', settings)
       .filter(({ row: name }) => name.startsWith('upper.'))
@@ -88,7 +88,7 @@ describe('SPEC-43.4 the extent takes in everything cornerShapes draws', () => {
       // The upper returning into the corner reads its depth on the piece row (Kyle 2026-10-16); the open
       // space beside it and the wall length leave the upper rows on a face with runs (DM3).
       .toEqual([
-        ['upper.inner', 'neighbor', 0, 12.8125, 96, 105],
+        ['upper.inner', 'neighbor', 0, 12.8125, 96, 102],
       ]);
   });
 });

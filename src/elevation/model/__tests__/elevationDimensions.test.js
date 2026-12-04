@@ -159,78 +159,81 @@ describe('SPEC-43 elevation dimensions', () => {
   it('dimensions every segment of the canvas\'s chains; text that doesn\'t fit moves off the line (G1 elevation A)', () => {
     const g1 = room('G1 Euro kitchen');
     expect(horizontal(elevationDimensions(g1, g1.walls[0], 'front', settings)).map(row)).toEqual([
-      ['lower.inner', 'piece', 0, 0.8125, 0, -9, '13/16', 0.40625, -12.75],
-      ['lower.inner', 'piece', 0.8125, 29.25, 0, -9, '28 7/16'],
-      ['lower.inner', 'piece', 29.25, 30, 0, -9, '3/4', 29.625, -12.75],
-      ['lower.inner', 'piece', 30, 54, 0, -9, '24'],
-      ['lower.inner', 'piece', 54, 90, 0, -9, '36'],
-      ['lower.inner', 'piece', 90, 115.5, 0, -9, '25 1/2'],
-      ['lower.inner', 'piece', 115.5, 141, 0, -9, '25 1/2'],
-      ['lower.inner', 'piece', 141, 143.125, 0, -9, '2 1/8', 142.0625, -12.75],
-      ['lower.inner', 'corner-gap', 143.125, 168, 0, -9, '24 7/8'],
+      ['lower.inner', 'piece', 0, 0.8125, 0, -6, '13/16', 0.40625, -9.75],
+      ['lower.inner', 'piece', 0.8125, 29.25, 0, -6, '28 7/16'],
+      ['lower.inner', 'piece', 29.25, 30, 0, -6, '3/4', 29.625, -9.75],
+      ['lower.inner', 'piece', 30, 54, 0, -6, '24'],
+      ['lower.inner', 'piece', 54, 90, 0, -6, '36'],
+      ['lower.inner', 'piece', 90, 115.5, 0, -6, '25 1/2'],
+      ['lower.inner', 'piece', 115.5, 141, 0, -6, '25 1/2'],
+      ['lower.inner', 'piece', 141, 143.125, 0, -6, '2 1/8', 142.0625, -9.75],
+      ['lower.inner', 'corner-gap', 143.125, 168, 0, -6, '24 7/8'],
       // DM3: the tall and base runs touch, one segment corner to corner, so no wall row; no openings row.
-      ['lower.outer', 'run', 0, 168, 0, -21.75, '168'],
-      ['upper.inner', 'tall-span', 0, 30, 96, 105, '30'],
-      ['upper.inner', 'piece', 108.5, 109.3125, 96, 105, '13/16', 108.90625, 108.75],
-      ['upper.inner', 'piece', 109.3125, 131.3125, 96, 105, '22'],
-      ['upper.inner', 'piece', 131.3125, 153.3125, 96, 105, '22'],
-      ['upper.inner', 'piece', 153.3125, 155.125, 96, 105, '1 13/16', 154.21875, 108.75],
-      ['upper.inner', 'corner-gap', 155.125, 168, 96, 105, '12 7/8', 161.5625, 112.5],
-      ['upper.outer', 'tall-span', 0, 30, 96, 121.5, '30'],
-      ['upper.outer', 'open', 30, 108.5, 96, 121.5, '78 1/2'],
-      ['upper.outer', 'run', 108.5, 168, 96, 121.5, '59 1/2'],
+      ['lower.outer', 'run', 0, 168, 0, -15.75, '168'],
+      ['upper.inner', 'tall-span', 0, 30, 96, 102, '30'],
+      ['upper.inner', 'piece', 108.5, 109.3125, 96, 102, '13/16', 108.90625, 105.75],
+      ['upper.inner', 'piece', 109.3125, 131.3125, 96, 102, '22'],
+      ['upper.inner', 'piece', 131.3125, 153.3125, 96, 102, '22'],
+      ['upper.inner', 'piece', 153.3125, 155.125, 96, 102, '1 13/16', 154.21875, 105.75],
+      ['upper.inner', 'corner-gap', 155.125, 168, 96, 102, '12 7/8', 161.5625, 109.5],
+      ['upper.outer', 'tall-span', 0, 30, 96, 115.5, '30'],
+      ['upper.outer', 'open', 30, 108.5, 96, 115.5, '78 1/2'],
+      ['upper.outer', 'run', 108.5, 168, 96, 115.5, '59 1/2'],
     ]);
   });
 
   it('stacks moved text in levels so neighbours clear, and spaces by the plot scale (G1 elevation B at 1/4" = 1\'-0")', () => {
     const g1 = room('G1 Euro kitchen');
     const dimensions = horizontal(elevationDimensions(g1, g1.walls[1], 'front', { ...settings, plotScale: 48 }));
-    // No openings: the wall row takes no space. At 1:48 rows are 18" apart, plus 7 1/2" per level of moved text.
+    // No openings: the wall row takes no space. At 1:48 rows are 12" apart, plus 7 1/2" per level of moved text.
     expect([...new Set(dimensions.map(({ row: name, at }) => `${name} ${at}`))]).toEqual([
-      'lower.inner -18', 'lower.outer -51', 'upper.inner 114', 'upper.outer 147',
+      'lower.inner -12', 'lower.outer -39', 'upper.inner 108', 'upper.outer 135',
     ]);
     // Arial's 24 7/8" label needs 30.9" including gaps and minimum line lengths.
     // It moves out and the adjacent filler stacks.
     expect(dimensions.filter(({ row: name, textX }) => name === 'lower.inner' && textX !== undefined).map(row)).toEqual([
-      ['lower.inner', 'corner-gap', 0, 24.875, 0, -18, '24 7/8', 12.4375, -25.5],
-      ['lower.inner', 'piece', 24.875, 26.6875, 0, -18, '1 13/16', 25.78125, -33],
-      ['lower.inner', 'piece', 26.6875, 57.1875, 0, -18, '30 1/2', 41.9375, -25.5],
-      ['lower.inner', 'piece', 57.1875, 87.6875, 0, -18, '30 1/2', 72.4375, -25.5],
-      ['lower.inner', 'piece', 87.6875, 118.1875, 0, -18, '30 1/2', 102.9375, -25.5],
-      ['lower.inner', 'piece', 118.1875, 120, 0, -18, '1 13/16', 119.09375, -33],
+      ['lower.inner', 'corner-gap', 0, 24.875, 0, -12, '24 7/8', 12.4375, -19.5],
+      ['lower.inner', 'piece', 24.875, 26.6875, 0, -12, '1 13/16', 25.78125, -27],
+      ['lower.inner', 'piece', 26.6875, 57.1875, 0, -12, '30 1/2', 41.9375, -19.5],
+      ['lower.inner', 'piece', 57.1875, 87.6875, 0, -12, '30 1/2', 72.4375, -19.5],
+      ['lower.inner', 'piece', 87.6875, 118.1875, 0, -12, '30 1/2', 102.9375, -19.5],
+      ['lower.inner', 'piece', 118.1875, 120, 0, -12, '1 13/16', 119.09375, -27],
     ]);
     // Above the wall the 12 7/8" and the 1 13/16" beside it would overlap: the second goes a level further out.
     expect(dimensions.filter(({ row: name, textX }) => name === 'upper.inner' && textX !== undefined).map(row)).toEqual([
-      ['upper.inner', 'corner-gap', 0, 12.875, 96, 114, '12 7/8', 6.4375, 121.5],
-      ['upper.inner', 'piece', 12.875, 14.6875, 96, 114, '1 13/16', 13.78125, 129],
-      ['upper.inner', 'piece', 118.1875, 120, 96, 114, '1 13/16', 119.09375, 121.5],
+      ['upper.inner', 'corner-gap', 0, 12.875, 96, 108, '12 7/8', 6.4375, 115.5],
+      ['upper.inner', 'piece', 12.875, 14.6875, 96, 108, '1 13/16', 13.78125, 123],
+      ['upper.inner', 'piece', 118.1875, 120, 96, 108, '1 13/16', 119.09375, 115.5],
     ]);
     expect(dimensions).toHaveLength(14);
   });
 
   it('dimensions the wall below when there are no uppers; recesses only on faces without runs (G1 island, G5) (DM3)', () => {
     const g1 = room('G1 Euro kitchen');
-    expect(horizontal(elevationDimensions(g1, g1.walls[3], 'back', settings)).map(row).slice(3)).toEqual([
-      ['lower.outer', 'open', 0, 0.8125, 0, -18, '13/16', 0.40625, -21.75],
-      ['lower.outer', 'run', 0.8125, 90.6875, 0, -18, '89 7/8'],
-      ['lower.outer', 'open', 90.6875, 91.5, 0, -18, '13/16', 91.09375, -21.75],
-      ['wall', 'wall', 0, 91.5, 0, -30.75, '91 1/2'],
+    const island = horizontal(elevationDimensions(g1, g1.walls[3], 'back', settings));
+    // SL9: with no popped text in the first row, the first two rows are 6 and 12 below the drawing.
+    expect([...new Set(island.map(({ base, at }) => base - at))].slice(0, 2)).toEqual([6, 12]);
+    expect(island.map(row).slice(3)).toEqual([
+      ['lower.outer', 'open', 0, 0.8125, 0, -12, '13/16', 0.40625, -15.75],
+      ['lower.outer', 'run', 0.8125, 90.6875, 0, -12, '89 7/8'],
+      ['lower.outer', 'open', 90.6875, 91.5, 0, -12, '13/16', 91.09375, -15.75],
+      ['wall', 'wall', 0, 91.5, 0, -21.75, '91 1/2'],
     ]);
     const g5 = room('G5 Recess room');
     expect(elevationDimensions(g5, g5.walls[1], 'front', settings)
       .filter(({ row: name }) => name === 'openings' || name === 'wall').map(row)).toEqual([
-      ['wall', 'wall', 0, 200, 0, -30.75, '200'],
+      ['wall', 'wall', 0, 200, 0, -21.75, '200'],
     ]);
     const bare = structuredClone(document.rooms.find(({ name }) => name === 'G5 Recess room'));
     bare.walls[1].runs = [];
     const g5Bare = syncRoom(bare, settings);
     expect(elevationDimensions(g5Bare, g5Bare.walls[1], 'front', settings)
       .filter(({ row: name }) => name === 'openings').map(row)).toEqual([
-      ['openings', 'gap', 0, 32, 0, -18, '32'],
-      ['openings', 'recess', 32, 80, 0, -18, '48'],
-      ['openings', 'gap', 80, 140, 0, -18, '60'],
-      ['openings', 'recess', 140, 188, 0, -18, '48'],
-      ['openings', 'gap', 188, 200, 0, -18, '12'],
+      ['openings', 'gap', 0, 32, 0, -12, '32'],
+      ['openings', 'recess', 32, 80, 0, -12, '48'],
+      ['openings', 'gap', 80, 140, 0, -12, '60'],
+      ['openings', 'recess', 140, 188, 0, -12, '48'],
+      ['openings', 'gap', 188, 200, 0, -12, '12'],
     ]);
   });
 });

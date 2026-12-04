@@ -97,9 +97,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     // SL5.3: cut-end dimensions/edges and one overall wall height.
     // SL5.3.1: stub trims replace cut-edge spans.
     // DT2.2: the toe kick front moves from 21 to 21.875, three inches behind the face.
+    // SL9: rows are 1/4" apart; the first plan row and through lines stay 3/8" out.
     for (const [legs, hash] of [
-      [four, 'ca0fe42d161272cc4c6d59542998d9e4d855028f63ce909c6b3d896491fd0935'],
-      [[], '7a9c38e43c5bce978e956bc60306737d501a6de586f3aa9ee836d1418edad22e'],
+      [four, 'cf3f9c77f02687808a2acf111e8bb5c7dd098a3974636892c5b1136a4a8f86b5'],
+      [[], '8414fef0eaf9ea601c7cae6dc250f729a289499ac03ad6fee7473fea566f632e'],
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
       const payload = toDrawingPayload(input, settings);

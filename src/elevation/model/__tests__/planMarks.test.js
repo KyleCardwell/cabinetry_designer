@@ -24,7 +24,7 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       marker([expect.closeTo(-21.825, 10), -17.73125], 'A', [-1, 0]),
       marker([6.4375, 46.825], 'B', [0, 1]),
       marker([43.55, 33.3], 'C', [0, -1]),
-      marker([55.25, -41.05], 'D', [0, 1]),
+      marker([55.25, -38.05], 'D', [0, 1]),
       { kind: 'label', at: [-67.125, -12], text: 'W1 · 48"', rotation: 90 },
     ]);
   });
@@ -54,7 +54,7 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       // Its preferred point is blocked; the clear candidate is outward and sideways.
       ['C', [47.7, 46.8]],
       ['D', [43.55, 33.3]],
-      ['E', [55.25, -41.05]],
+      ['E', [55.25, -38.05]],
     ]);
   });
 });

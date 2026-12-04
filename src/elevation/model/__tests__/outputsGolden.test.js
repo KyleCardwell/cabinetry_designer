@@ -91,6 +91,7 @@ describe.sequential('GC0 golden outputs', () => {
       }
       goldenPayloads.push({ key, payload: outputs.payload });
       // DT2.2: payload toe kicks sit three inches behind the face, including corner returns.
+      // SL9: rows are 1/4" apart; the first plan row and through lines stay 3/8" out.
       // Compute every output before writing any snapshot for this room.
       for (const [file, value] of Object.entries(outputs)) {
         const path = fileURLToPath(new URL(`./__golden__/${key}/${file}.json`, import.meta.url));

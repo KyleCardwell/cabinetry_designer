@@ -8,8 +8,8 @@ import { runScene } from './runScene.js';
 import { formatDimension } from './units.js';
 import { wallExtent } from './wallExtent.js';
 
-/** Paper inches from the drawing to its first dimension row, and between rows (SPEC-43). */
-export const DIMENSION_ROW_SPACING = 0.375;
+/** Paper inches from the drawing to its first dimension row, and between rows (SL9). */
+export const DIMENSION_ROW_SPACING = 0.25;
 
 /**
  * Paper inches (SPEC-43.1): the dimension text height and the gap around it. Geometry's FF dimstyle
@@ -121,7 +121,7 @@ function labelRecords(placed, row, base, at, vertical) {
  * canvas's chains, one record per segment. Vertical records have `orientation: 'vertical'`; each
  * edge's columns are inner, middle, outer, bottom to top. Inner or middle columns repeating the
  * outer column's single wall-height segment are skipped.
- * Rows and columns start 3/8" (paper) past everything drawn and stack 3/8" apart, plus room for any
+ * Rows and columns start 1/4" (paper) past everything drawn and stack 1/4" apart, plus room for any
  * labels moved off the line (SPEC-43.1); an empty chain takes no space. `base` is where the extension
  * lines start (the drawing's bottom/top or left/right edge), `at` the dimension line, `textX`/`textZ`
  * a moved label's middle in drawing coordinates.
