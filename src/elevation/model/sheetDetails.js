@@ -22,7 +22,7 @@ function baseSection(room, wall, run, settings) {
   const box = sections.find(({ piece }) => piece === 'box');
   if (!box || (base.kind === 'toe_kick' && !toe)) return null;
   const hasFronts = [...runFaceLayouts(room, wall, run, settings).values()].some(({ faces }) =>
-    faces.some(({ type }) => ['door', 'drawer_front', 'false_front'].includes(type)));
+    faces.some(({ type }) => ['door', 'pair_door', 'drawer_front', 'false_front'].includes(type)));
   const faces = hasFronts || runTFiller(run) ? sections.find(({ piece }) => piece === 'faces') : null;
   const framed = Boolean(run._frame);
   const rail = { ...DEFAULT_SETTINGS.insetFrame, ...settings.insetFrame }.rail;

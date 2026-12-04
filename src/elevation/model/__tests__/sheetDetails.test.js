@@ -104,12 +104,14 @@ it('orders toe kicks before furniture bases and groups furniture bases by height
 
 it.each([
   { behaviour: 'sends the default toe kick section', runs: [{}], subtitles: ['4" TOE KICK - 3" SETBACK'] },
+  { behaviour: 'draws default pair doors in the toe kick detail', round: 'DT2.2',
+    runs: [{ items: [auto('pair')] }], subtitles: ['4" TOE KICK - 3" SETBACK'] },
   { behaviour: 'deduplicates matching base runs', runs: [{}, {}], subtitles: ['4" TOE KICK - 3" SETBACK'] },
   { behaviour: 'sends separate toe kick heights', runs: [{}, { overrides: { toeKickHeight: 5 } }],
     subtitles: ['4" TOE KICK - 3" SETBACK', '5" TOE KICK - 3" SETBACK'] },
   { behaviour: 'omits details for upper runs', runs: [{ cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54 }],
     subtitles: [] },
-])('$behaviour (DT1)', ({ runs, subtitles }) => {
+].map((row) => ({ round: 'DT1', ...row })))('$behaviour ($round)', ({ runs, subtitles }) => {
   const settings = { ...DEFAULT_SETTINGS };
   const design = syncRoom(room({ walls: [wall({ runs: runs.map((values, index) => run({
     id: `run-${index}`, x: index * 72, width: 60, autoCount: false,
