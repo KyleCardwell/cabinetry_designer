@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { connectWallStops } from './helpers/wallStops.js';
 import { room as buildRoom, run as buildRun, wall as buildWall } from '../../../test/builders.js';
 import { bandParts } from '../bandParts.js';
+import { bandPaths } from '../bandPaths.js';
+import { memberCaps } from '../bandSweep.js';
 import { CABINET_TYPE_IDS } from '../constants.js';
+import { frontDepth } from '../corners.js';
 import { toDrawingPayload } from '../drawingPayload.js';
+import { furnitureBaseGroups } from '../furnitureBaseGroups.js';
 import { runItems } from '../grid.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runBands } from '../runBands.js';
@@ -19,8 +23,8 @@ const OUTLINE = [[29.1875, 0, 0], [66.8125, 0, 0], [66.8125, 3.6875, 0],
   [66.5, 4, 0], [29.5, 4, 0], [29.1875, 3.6875, 0]];
 const line = (x1, x2, z) => ({ x1, z1: z, x2, z2: z });
 
-function setup({ profile = {}, runs = [{}], endPanels, wallStops = false } = {}, using = settings) {
-  const stored = buildRoom(structuredClone(document.rooms[0]));
+function setup({ profile = {}, runs = [{}], endPanels, wallStops = false, doorStyles } = {}, using = settings) {
+  const stored = buildRoom({ ...structuredClone(document.rooms[0]), ...(doorStyles ? { doorStyles } : {}) });
   stored.profile = { ...stored.profile, baseKind: 'furniture_base', ...profile };
   stored.walls = [buildWall({ ...stored.walls[0], x1: 0, y1: 0, x2: 120, y2: 0,
     connections: { start: null, end: null }, openings: [], joints: [], lines: [],
@@ -93,14 +97,49 @@ describe('SPEC-50.5 step 488 furniture base bands', () => {
     expect(shallow.furnitureBases[0].lines).toEqual([line(66.8125, 102.8125, 3.6875)]);
   });
 
-  it('squares both a furniture base and its touching toe kick at the shared side', () => {
-    const { bands: [deep, shallow] } = setup({ profile: { furnitureBaseProfileId: 'fb4' },
+  it('returns a furniture base past a shallower toe kick run (DT2.1)', () => {
+    const { room, wall, bands: [deep, shallow] } = setup({ profile: { furnitureBaseProfileId: 'fb4' },
       runs: [{}, { x: 66, depth: 21, overrides: { baseKind: 'toe_kick' }, ends: {} }] });
-    expect(deep.furnitureBases[0].outline).toEqual([[29.1875, 0, 0], [66, 0, 0], [66, 4, 0],
-      [29.5, 4, 0], [29.1875, 3.6875, 0]]);
-    expect(deep.furnitureBases[0].lines).toEqual([line(29.1875, 66, 3.6875)]);
-    expect(shallow.toeKicks[0]).toEqual({ x: 66, z: 0, width: 35.75, height: 4 });
+    expect(deep.furnitureBases[0].outline).toEqual(OUTLINE);
+    expect(deep.furnitureBases[0].lines).toEqual([line(29.1875, 66.8125, 3.6875)]);
+    expect(shallow.toeKicks[0]).toEqual({ x: 66.8125, z: 0, width: 34.9375, height: 4 });
     expect(shallow.furnitureBases).toEqual([]);
+    const { paths } = bandPaths(room, settings);
+    const base = paths.find(({ kind }) => kind === 'furnitureBase');
+    const toe = paths.find(({ kind }) => kind === 'toeKick');
+    const returnLength = base.segments[0].front - toe.segments[0].front;
+    expect(memberCaps(room, base, wall, wall.runs[0], settings)[1])
+      .toMatchObject({ type: 'return', x: 66.8125, returnLength });
+    expect(toe.start).toMatchObject({ type: 'die-in', against: { kind: 'run', id: 'base-0', band: 'furnitureBase' } });
+    expect(memberCaps(room, toe, wall, wall.runs[1], settings)[0]).toEqual({ type: 'square', x: 66.8125 });
+    expect(furnitureBaseGroups(room, settings)[0]).toMatchObject({ width: 37.625, orderedWidth: 37.625 });
+  });
+
+  it.each([
+    { behavior: 'returns left past a shallower toe kick', x: -6, depth: 21, side: 'left',
+      outline: OUTLINE, toeX: -5.75, toeWidth: 34.9375, capX: 29.1875, returns: true },
+    { behavior: 'squares both bands when the toe kick reaches farther forward', x: 66, depth: 30, side: 'right',
+      outline: [[29.1875, 0, 0], [66, 0, 0], [66, 4, 0],
+        [29.5, 4, 0], [29.1875, 3.6875, 0]], toeX: 66, toeWidth: 35.75, capX: 66, returns: false },
+    { behavior: 'returns past a shallower toe kick with doors beyond the base', x: 66, depth: 21, side: 'right',
+      thickDoors: true, outline: OUTLINE, toeX: 66.8125, toeWidth: 34.9375, capX: 66.8125, returns: true },
+  ])('$behavior (DT2.1)', ({ x, depth, side, thickDoors, outline, toeX, toeWidth, capX, returns }) => {
+    const { room, wall, bands: [baseBands, toeBands] } = setup({ profile: { furnitureBaseProfileId: 'fb4' },
+      doorStyles: thickDoors ? [{ ...settings.teamDoorStyle, id: 'thick', thickness: 6 }] : undefined,
+      runs: [{}, { x, depth, overrides: { baseKind: 'toe_kick' }, ends: {},
+        ...(thickDoors ? { doorStyleId: 'thick' } : {}) }] });
+    expect(baseBands.furnitureBases[0].outline).toEqual(outline);
+    expect(toeBands.toeKicks[0]).toEqual({ x: toeX, z: 0, width: toeWidth, height: 4 });
+    const { paths } = bandPaths(room, settings);
+    const base = paths.find(({ kind }) => kind === 'furnitureBase');
+    const toe = paths.find(({ kind }) => kind === 'toeKick');
+    const baseCap = memberCaps(room, base, wall, wall.runs[0], settings)[side === 'left' ? 0 : 1];
+    const toeCap = memberCaps(room, toe, wall, wall.runs[1], settings)[side === 'left' ? 1 : 0];
+    expect(baseCap).toMatchObject({ type: returns ? 'return' : 'square', x: capX,
+      ...(returns ? { returnLength: base.segments[0].front - toe.segments[0].front } : {}) });
+    expect(toeCap).toEqual({ type: 'square', x: capX });
+    if (thickDoors) expect(frontDepth(wall.runs[1], settings)).toBeGreaterThan(base.segments[0].front);
+    expect(furnitureBaseGroups(room, settings)[0].width).toBe(returns ? 37.625 : 36.8125);
   });
 
   it('keeps furnitureBase null throughout the golden rooms and preserves their payloads', () => {

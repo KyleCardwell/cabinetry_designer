@@ -6,7 +6,7 @@ import { frontDepth, runBackOffset } from './corners.js';
 import { runBase } from './furnitureBase.js';
 import { wallLength } from './geometry.js';
 import { compareRuns } from './parts.js';
-import { runBaseSegments } from './runBands.js';
+import { runBaseSegments, touching } from './runBands.js';
 import { runScene } from './runScene.js';
 import { edgeScribe } from './scribe.js';
 import { wallNumbers } from './topology.js';
@@ -15,7 +15,7 @@ import { WALL_SIDES, wallEndPanelAt, wallSideView } from './wallSides.js';
 const EPSILON = 1e-6;
 const same = (a, b) => Math.abs(a - b) <= EPSILON;
 
-function baseEntries(room, wall, run, settings) {
+function baseEntries(room, wall, run, settings, pathEnds) {
   const scene = runScene(room, wall, run, settings);
   const base = runBase(room, wall, run, settings, scene);
   if (base.kind !== 'furniture_base') return [];
@@ -27,12 +27,19 @@ function baseEntries(room, wall, run, settings) {
       if (!['return', 'square'].includes(end.type) && end.outline) {
         x = endEdgeX(frontContour(end.outline, index === 0 ? 1 : -1), 0, index === 0 ? 1 : -1);
       }
-      if (end.returnLength != null) x = end.side;
+      const wrapsToeKick = end.returnLength != null && touching(wall, run, side, true).some((other) => {
+        const toeEnd = pathEnds.get(`${other.id}|toeKick|0|${side === 'left' ? 'right' : 'left'}`);
+        return toeEnd?.type === 'die-in' && toeEnd.against?.band === 'furnitureBase'
+          && toeEnd.against.id === run.id;
+      });
+      // A return to a toe kick includes the proud, just like a free end; wall stops do not.
+      const wallReturn = end.returnLength != null && !wrapsToeKick;
+      if (wallReturn) x = end.side;
       // Ordered bases cover the wall end panel as well as the return beyond it.
       const reachesEnd = index === 0 ? same(start, run.x) : same(segmentEnd, run.x + run.width);
       const panel = reachesEnd && run.anchors?.[side] === true && wallEndPanelAt(room, wall, side, settings);
       if (panel) x += (index === 0 ? -1 : 1) * panel.width;
-      const squareStop = reachesEnd && (end.type === 'square' || end.returnLength != null);
+      const squareStop = reachesEnd && (end.type === 'square' || wallReturn);
       return { x, squareStop, panelStop: squareStop && Boolean(scene.panelBySide[side]) };
     });
     const allowance = settings.scribe ?? DEFAULT_SETTINGS.scribe;
@@ -105,7 +112,7 @@ export function furnitureBaseGroups(room, settings = DEFAULT_SETTINGS) {
     () => buildFurnitureBaseGroups(room, settings));
 }
 
-function groupsFromEntries(room, settings, members, links) {
+function groupsFromEntries(room, settings, members, links, pathEnds) {
   const byId = new Map((room?.walls ?? []).map((wall) => [wall.id, wall]));
   const walls = [...wallNumbers(room)].sort((a, b) => a[1] - b[1]).map(([id]) => byId.get(id));
   return walls.flatMap((source) => {
@@ -113,7 +120,7 @@ function groupsFromEntries(room, settings, members, links) {
       const wall = { ...wallSideView(source, side), length: wallLength(source) };
       return [...wall.runs].sort(compareRuns).flatMap((run) => {
         const match = members.get(`${source.id}|${side}|${run.id}`);
-        return baseEntries(room, wall, run, settings).map((entry) => ({ ...entry, ...match }));
+        return baseEntries(room, wall, run, settings, pathEnds).map((entry) => ({ ...entry, ...match }));
       });
     });
     const remaining = new Set(entries);
@@ -170,5 +177,5 @@ function buildFurnitureBaseGroups(room, settings) {
     }
     return Boolean(joins.get(a.member)?.has(b.member)) || against(a, b) || against(b, a);
   };
-  return groupsFromEntries(room, settings, members, links);
+  return groupsFromEntries(room, settings, members, links, ends);
 }

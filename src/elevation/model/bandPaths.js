@@ -80,6 +80,17 @@ function runEntries(room, source, face, settings) {
   });
 }
 
+/** A furniture base returns to a touching run's closed, shallower toe-kick face. */
+function baseWraps(room, settings, entries, entry, side, toeRun) {
+  const { view } = entry;
+  if (!carries(room, view, toeRun, 'toeKick', settings)
+    || floorEndOpen(toeRun, runScene(room, view, toeRun, settings), opposite(side)).open) return null;
+  const toe = entries.find((candidate) => candidate.run.id === toeRun.id
+    && candidate.view.id === view.id && candidate.view.side === view.side && candidate.kind === 'toeKick');
+  return toe && entry.segment.front > toe.segment.front + 1 / 64
+    ? { returnLength: entry.segment.front - toe.segment.front } : null;
+}
+
 function endRule(room, settings, entries, entry, side, neighbors, profiles = true) {
   const { run, view, scene, kind, z, height, segment } = entry;
   const rule = (type, against, extra) => ({ type, runId: run.id, side,
@@ -131,9 +142,27 @@ function endRule(room, settings, entries, entry, side, neighbors, profiles = tru
     if (siteBand(kind)) return link(other, opposite(side), 'step');
     return segment.front > other.segment.front ? rule('return') : rule('cope', againstRun(other.run));
   }
-  if ((furniture && touchingRuns.length)
-    || (kind === 'toeKick' && touchingRuns.some((other) => (floorEnd(other).open && floorEnd(other).onFloor)
-      || carries(room, view, other, 'furnitureBase', settings)))) return rule('square');
+  if (furniture && touchingRuns.length) {
+    const wraps = touchingRuns.map((other) => baseWraps(room, settings, entries, entry, side, other));
+    return wraps.every(Boolean)
+      ? rule('return', null, { returnLength: Math.min(...wraps.map(({ returnLength }) => returnLength)) })
+      : rule('square');
+  }
+  if (kind === 'toeKick') {
+    if (touchingRuns.some((other) => floorEnd(other).open && floorEnd(other).onFloor)) return rule('square');
+    const bases = touchingRuns.filter((other) => carries(room, view, other, 'furnitureBase', settings));
+    if (bases.length) {
+      const fb = bases.find((other) => {
+        if (floorEnd(other).open) return false;
+        const base = entries.find((candidate) => candidate.run.id === other.id
+          && candidate.view.id === view.id && candidate.view.side === view.side && candidate.kind === 'furnitureBase');
+        return base && baseWraps(room, settings, entries, base, opposite(side), run)
+          && touching(view, other, opposite(side), true)
+            .every((toe) => baseWraps(room, settings, entries, base, opposite(side), toe));
+      });
+      return fb ? rule('die-in', { ...againstRun(fb), band: 'furnitureBase' }) : rule('square');
+    }
+  }
 
   const edge = neighbors.get(entry)[side].corner;
   if (edge) {

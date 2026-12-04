@@ -118,6 +118,11 @@ function capFor(room, path, rule, view, settings) {
     const other = view.runs.find(({ id }) => id === rule.against?.id);
     return other ? returned(other, opposite(side)) : null;
   }
+  if (type === 'die-in' && rule.against?.band === 'furnitureBase') {
+    const base = view.runs.find(({ id }) => id === rule.against.id);
+    const x = freeEdge(room, view, base, opposite(side), 'furnitureBase', settings);
+    return { type, x, side: x, facing };
+  }
   const scene = runScene(room, view, run, settings);
   const panel = scene.panelBySide[side];
   const x = panel ? (side === 'left' ? Math.min(panel.x, edge) : Math.max(panel.x + panel.width, edge)) : edge;
