@@ -104,7 +104,10 @@ function furnitureBaseDrawing(section) {
         : rectangle(Bk, Bf, 0, h),
       ...cabinetParts(section),
     ],
-    lines: [{ start: point(B - 6, 0), end: point(Bf + 1.5, 0) }],
+    lines: [
+      { start: point(B - 6, 0), end: point(Bf + 1.5, 0) },
+      ...(Bk > B + 1e-6 ? [{ start: point(Bk, h), end: point(B, h) }] : []),
+    ],
     labels: [
       { text: 'FURNITURE BASE', at: point(B - 1, framed ? h / 4 : h / 2), align: 'right',
         target: point((Bk + Bf) / 2, framed ? h / 4 : h - 1) },

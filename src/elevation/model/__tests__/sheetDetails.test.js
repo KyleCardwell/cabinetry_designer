@@ -55,7 +55,10 @@ it.each([
         [Bk, faces.z + faces.height], [faces.back, faces.z + faces.height],
       ] } },
     ],
-    lines: [{ start: [18, 0], end: [Bf + 1.5, 0] }],
+    lines: [
+      { start: [18, 0], end: [Bf + 1.5, 0] },
+      { start: [Bk, 4], end: [24, 4] },
+    ],
     labels: [
       { text: 'FURNITURE BASE', at: [23, framed ? 1 : 2], align: 'right',
         target: [mid, framed ? 1 : 3] },
