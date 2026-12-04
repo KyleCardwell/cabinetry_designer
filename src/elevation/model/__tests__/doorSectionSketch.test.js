@@ -29,11 +29,11 @@ it.each([
     ] },
   },
   {
-    behaviour: 'sketches a slab with its overall thickness',
+    behaviour: 'sketches a 6" slab with its overall thickness (SL4.6)',
     style: { ...DEFAULT_DOOR_STYLE, designId: 'slab', thickness: 0.75 }, bodyCount: 1,
     expected: {
-      body: [{ closed: true, points: [[0, 0, 0], [3, 0, 0], [3, -0.75, 0], [0, -0.75, 0]] }],
-      cuts: [], applied: [], openX: 3,
+      body: [{ closed: true, points: [[0, 0, 0], [6, 0, 0], [6, -0.75, 0], [0, -0.75, 0]] }],
+      cuts: [], applied: [], openX: 6,
       dims: [{ side: 'left', start: -0.75, end: 0, text: '3/4"' }],
       labels: [{ text: 'SQUARE', x0: 0, x1: 0, top: 0 }],
     },
@@ -86,7 +86,7 @@ it('uses the widened slab body and labels outside and applied profiles in order 
     appliedMoldings: [{ profileId: 'am1', offset: 3 }],
   };
   const sketch = doorSectionSketch(style, findDoorDesign(style.designId), [outside, molding]);
-  expect(sketch.openX).toBe(5);
+  expect(sketch.openX).toBe(6);
   expect(sketch.cuts).toHaveLength(1);
   expect(sketch.cuts[0].closed).toBe(true);
   expect(sketch.applied).toEqual([{ closed: true, points: expect.any(Array) }]);

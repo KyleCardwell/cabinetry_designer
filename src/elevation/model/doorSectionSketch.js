@@ -3,6 +3,9 @@ import { sectionProfileBounds } from './sectionProfiles.js';
 import { shapeOutlines } from './sectionProfileOutline.js';
 import { formatInches, round6 } from './units.js';
 
+/** Section inches of slab drawn in the spec box sketch (SL4.6). */
+const SLAB_SKETCH_WIDTH = 6;
+
 const closedLoops = (geometry) => shapeOutlines(geometry)
   .map(({ outline }) => ({ closed: true, points: outline }));
 
@@ -12,10 +15,16 @@ export function doorSectionSketch(style, design, profiles) {
   const section = doorSection(style, design, profiles);
   if (section === null) return null;
 
-  const body = closedLoops(section.body);
+  const slab = design.construction === 'slab';
+  let body = closedLoops(section.body);
+  if (slab) {
+    // SL4.6: a slab sketch shows about as much door as a five-piece one (stile + 3"), never less.
+    const right = Math.max(...body.flatMap(({ points }) => points.map(([x]) => x)));
+    if (right < SLAB_SKETCH_WIDTH) body = body.map((loop) => ({ ...loop,
+      points: loop.points.map((point) => (point[0] >= right - 1e-6 ? [SLAB_SKETCH_WIDTH, ...point.slice(1)] : point)) }));
+  }
   const start = round6(-style.thickness);
   const dims = [{ side: 'left', start, end: 0, text: formatInches(style.thickness) }];
-  const slab = design.construction === 'slab';
   if (!slab) dims.push({
     side: 'right', start, end: round6(-(style.thickness - style.panel.thickness)),
     text: formatInches(style.panel.thickness),
