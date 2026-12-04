@@ -1,6 +1,8 @@
+import { runFaceLayouts } from './faceLayouts.js';
 import { runBaseProfile } from './furnitureBase.js';
 import { resolveWall } from './room.js';
 import { runSections } from './runSections.js';
+import { runTFiller } from './styles.js';
 import { formatInches, round6 } from './units.js';
 import { WALL_SIDES } from './wallSides.js';
 
@@ -17,13 +19,15 @@ function toeKickSection(room, wall, run, settings) {
   const sections = runSections(room, wall, run, settings);
   const toe = sections.find(({ piece }) => piece === 'toe_kick');
   const box = sections.find(({ piece }) => piece === 'box');
-  const faces = sections.find(({ piece }) => piece === 'faces');
   if (!toe || !box) return null;
+  const hasFronts = [...runFaceLayouts(room, wall, run, settings).values()].some(({ faces }) =>
+    faces.some(({ type }) => ['door', 'drawer_front', 'false_front'].includes(type)));
+  const faces = hasFronts || runTFiller(run) ? sections.find(({ piece }) => piece === 'faces') : null;
   return { h: base.height, B: box.front, t: toe.front, s: box.front - toe.front,
-    z: box.z, F: faces ? faces.front : box.front, box, faces };
+    z: box.z, F: faces ? faces.front : box.front, box, faces, hasFronts };
 }
 
-function toeKickDrawing({ h, B, t, s, z, F, box, faces }, run) {
+function toeKickDrawing({ h, B, t, s, z, F, box, faces, hasFronts }, run) {
   return {
     kind: 'toe_kick',
     title: 'Toe Kick Detail',
@@ -40,8 +44,8 @@ function toeKickDrawing({ h, B, t, s, z, F, box, faces }, run) {
       { text: 'TOE KICK', at: point(t - 1.75, h / 2),
         align: 'right', target: point(t - 0.375, h / 2 + 0.5) },
       { text: 'CABINET BOTTOM', at: point(B - 2.5, z + 2.5),
-        align: 'right', target: point(B - 2, z + 0.375) },
-      ...(faces ? [{ text: run._frame ? 'FACE FRAME' : 'CABINET DOOR',
+        align: 'right', target: point(B - 3.5, z + 0.375), leader: 'below' },
+      ...(faces ? [{ text: hasFronts ? (run._frame ? 'FACE FRAME' : 'CABINET DOOR') : 'T-FILLER',
         at: point(F + 0.5, z + 3), align: 'left', target: point((faces.back + F) / 2, z + 2.5) }] : []),
     ],
     dims: [
@@ -59,21 +63,22 @@ export function toeKickDetail(room, wall, run, settings) {
 
 /** Distinct toe kick details in wall, side and run order (DT1). */
 export function roomDetails(room, settings) {
-  const details = [];
-  const seen = new Set();
+  const groups = new Map();
   for (const wall of room.walls) {
     for (const side of WALL_SIDES) {
       const view = resolveWall(room, wall, side);
       for (const run of view.runs) {
         const section = toeKickSection(room, view, run, settings);
         if (!section) continue;
-        const key = JSON.stringify([round6(section.h), round6(section.s), Boolean(run._frame),
-          round6(section.F - section.B)]);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        details.push(toeKickDrawing(section, run));
+        const key = JSON.stringify([round6(section.h), round6(section.s), Boolean(run._frame)]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ section, run });
       }
     }
   }
-  return details;
+  return [...groups.values()].map((runs) => {
+    const { section, run } = runs.find(({ section }) => section.hasFronts)
+      ?? runs.find(({ run }) => !runTFiller(run)) ?? runs[0];
+    return toeKickDrawing(section, run);
+  });
 }

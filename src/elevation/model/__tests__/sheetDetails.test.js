@@ -19,7 +19,7 @@ it.each([
   const settings = { ...DEFAULT_SETTINGS };
   const design = syncRoom(room({ walls: [wall({ runs: runs.map((values, index) => run({
     id: `run-${index}`, x: index * 72, width: 60, autoCount: false,
-    items: [auto(`cab-${index}`)], ...values,
+    items: [{ ...auto(`cab-${index}`), face: { type: 'door', size: null } }], ...values,
   })) })] }), settings);
   const details = roomDetails(design, settings);
   expect(details.map(({ subtitle }) => subtitle)).toEqual(subtitles);
@@ -40,7 +40,7 @@ it.each([
     lines: [{ start: [18, 0], end: [26.375, 0] }],
     labels: [
       { text: 'TOE KICK', at: [19.25, 2], align: 'right', target: [20.625, 2.5] },
-      { text: 'CABINET BOTTOM', at: [21.5, 6.5], align: 'right', target: [22, 4.375] },
+      { text: 'CABINET BOTTOM', at: [21.5, 6.5], align: 'right', target: [20.5, 4.375], leader: 'below' },
       { text: 'CABINET DOOR', at: [25.375, 7], align: 'left', target: [24.46875, 6.5] },
     ],
     dims: [
@@ -59,29 +59,76 @@ it.each([
   ]);
 });
 
-it('distinguishes frame and face offsets in wall and side order (DT1)', () => {
+it('distinguishes frames and ignores face offsets in wall and side order (DT1.1)', () => {
   const settings = { ...DEFAULT_SETTINGS, insetFrame: { ...DEFAULT_SETTINGS.insetFrame, thickness: 0.875 } };
   const design = syncRoom(room({
     doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'thick', thickness: 1 }],
     walls: [
       wall({ id: 'first', runs: [
-        run({ id: 'frame', wallSide: 'back', width: 36, style: { cabinetStyleId: 14 }, items: [auto('a')] }),
-        run({ id: 'euro', width: 36, items: [auto('b')] }),
+        run({ id: 'frame', wallSide: 'back', width: 36, style: { cabinetStyleId: 14 },
+          items: [{ ...auto('a'), face: { type: 'door', size: null } }] }),
+        run({ id: 'euro', width: 36, items: [{ ...auto('b'), face: { type: 'door', size: null } }] }),
       ] }),
       wall({ id: 'second', y: 120, runs: [
-        run({ id: 'thick', width: 36, doorStyleId: 'thick', items: [auto('c')] }),
-        run({ id: 'duplicate', x: 72, width: 36, items: [auto('d')] }),
+        run({ id: 'thick', width: 36, doorStyleId: 'thick',
+          items: [{ ...auto('c'), face: { type: 'door', size: null } }] }),
+        run({ id: 'duplicate', x: 72, width: 36,
+          items: [{ ...auto('d'), face: { type: 'door', size: null } }] }),
       ] }),
     ],
   }), settings);
   const details = roomDetails(design, settings);
-  expect(details).toEqual([
-    ...['front', 'back'].map((side) => {
-      const view = resolveWall(design, design.walls[0], side);
-      return toeKickDetail(design, view, view.runs[0], settings);
-    }),
-    toeKickDetail(design, resolveWall(design, design.walls[1]), design.walls[1].runs[0], settings),
-  ]);
-  expect(details.map(({ labels }) => labels[2].text)).toEqual(['CABINET DOOR', 'FACE FRAME', 'CABINET DOOR']);
-  expect(details.map(({ window }) => window.maxX)).toEqual([26.375, 26.375, 26.5625]);
+  expect(details).toEqual(['front', 'back'].map((side) => {
+    const view = resolveWall(design, design.walls[0], side);
+    return toeKickDetail(design, view, view.runs[0], settings);
+  }));
+  expect(details.map(({ labels }) => labels[2].text)).toEqual(['CABINET DOOR', 'FACE FRAME']);
+  expect(details.map(({ window }) => window.maxX)).toEqual([26.375, 26.375]);
+});
+
+it('uses the first run with fronts for matching toe kicks in either walk order (DT1.1)', () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const type of ['door', 'drawer_front', 'false_front']) {
+    for (const tFillerFirst of [false, true]) {
+      const base = run({ id: 'base', width: 60, autoCount: false,
+        items: [{ ...auto('front'), face: { type, size: null } }] });
+      const tFiller = run({ id: 't-filler', x: 72, width: 60, autoCount: false, tFiller: 'all',
+        items: [{ ...auto('open'), face: { type: 'open', size: null } }] });
+      const design = syncRoom(room({ walls: [wall({
+        runs: tFillerFirst ? [tFiller, base] : [base, tFiller],
+      })] }), settings);
+      const details = roomDetails(design, settings);
+      expect(details).toHaveLength(1);
+      const view = resolveWall(design, design.walls[0]);
+      const subject = view.runs.find(({ id }) => id === 'base');
+      expect(details[0]).toEqual(toeKickDetail(design, view, subject, settings));
+      expect(details[0].subtitle).toBe('4" TOE KICK - 3" SETBACK');
+      expect(details[0].parts[3].loop.points[0][0]).toBe(subject.depth + settings.bumperThickness);
+      expect(details[0].labels[2].text).toBe('CABINET DOOR');
+    }
+  }
+});
+
+it('draws an open box without a face and labels the face for T-filler-only rooms (DT1.1)', () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const tFillers of [['none', 'none'], ['all', 'all'], ['all', 'none']]) {
+    const design = syncRoom(room({ walls: [wall({ runs: tFillers.map((tFiller, index) => run({
+      id: `run-${index}`, x: index * 72, width: 60, autoCount: false, tFiller,
+      items: [{ ...auto(`open-${index}`), face: { type: 'open', size: null } }],
+    })) })] }), settings);
+    const details = roomDetails(design, settings);
+    expect(details).toHaveLength(1);
+    const detail = details[0];
+    expect(detail.subtitle).toBe('4" TOE KICK - 3" SETBACK');
+    if (tFillers.every((tFiller) => tFiller === 'all')) {
+      expect(detail.parts).toHaveLength(4);
+      expect(detail.labels.map(({ text }) => text)).toEqual(['TOE KICK', 'CABINET BOTTOM', 'T-FILLER']);
+    } else {
+      expect(detail.parts).toHaveLength(3);
+      expect(detail.labels.map(({ text }) => text)).toEqual(['TOE KICK', 'CABINET BOTTOM']);
+      expect(detail.window.maxX).toBe(25.5);
+      expect(detail.dims[1].at).toBe(24.75);
+      expect(detail.lines[0].end).toEqual([25.5, 0]);
+    }
+  }
 });
