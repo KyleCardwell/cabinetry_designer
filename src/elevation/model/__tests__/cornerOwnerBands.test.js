@@ -61,7 +61,7 @@ describe('owner bands meet the return leg (CC7)', () => {
     })];
     const { bands } = resolved();
     span(bands.countertop, 25.625, 120.75);
-    span(bands.toeKicks[0], 21, 119.75);
+    span(bands.toeKicks[0], 21.875, 119.75);
     expect(bands.countertop.lines).toBeUndefined();
   });
 
@@ -77,7 +77,7 @@ describe('owner bands meet the return leg (CC7)', () => {
       coversBoxEdges: false, opaque: false,
     });
     expect(shapes[0].parts.find(({ kind }) => kind === 'toe_kick')).toMatchObject({
-      x: 0, width: 21, back: 0, front: 35.8125, opaque: false,
+      x: 0, width: 21.875, back: 0, front: 35.8125, opaque: false,
     });
   });
 
@@ -85,18 +85,18 @@ describe('owner bands meet the return leg (CC7)', () => {
     owner.ends.left.corner.kind = 45;
     const { bands } = resolved();
     span(bands.countertop, 25.625, 120.75);
-    span(bands.toeKicks[0], 21, 119.75);
+    span(bands.toeKicks[0], 21.875, 119.75);
     verticalTurn(bands.countertop, 36.3732);
-    verticalTurn(bands.toeKicks[0], 34.0074);
+    verticalTurn(bands.toeKicks[0], 34.8199);
   });
 
   it('uses the unequal-depth E45u owner fronts and independent miters', () => {
     Object.assign(owner.ends.left.corner, { kind: 45, depthB: 15 });
     const { bands } = resolved();
     span(bands.countertop, 16.625, 120.75);
-    span(bands.toeKicks[0], 12, 119.75);
+    span(bands.toeKicks[0], 12.875, 119.75);
     verticalTurn(bands.countertop, 36.2069);
-    verticalTurn(bands.toeKicks[0], 34.4726);
+    verticalTurn(bands.toeKicks[0], 35.2351);
   });
 
   it('mirrors right-hand leg bands and 45 owner turn lines', () => {
@@ -114,7 +114,7 @@ describe('owner bands meet the return leg (CC7)', () => {
     owner.ends.right.corner.kind = 45;
     result = resolved();
     verticalTurn(result.bands.countertop, 144 - 36.3732);
-    verticalTurn(result.bands.toeKicks[0], 144 - 34.0074);
+    verticalTurn(result.bands.toeKicks[0], 144 - 34.8199);
   });
 
   it('squashes every point of the picked crown contour, retaining its vertical endpoints', () => {

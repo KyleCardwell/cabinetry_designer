@@ -41,7 +41,7 @@ describe('SPEC-42 run bands', () => {
       chipLines: [],
     });
     // The base: joined to the taller tall on the left; in the right corner it meets wall B's base return (SPEC-42.3).
-    expect(bands.b822e8ac.toeKicks[0]).toEqual({ x: 29, z: 0, width: 118, height: 4 });
+    expect(bands.b822e8ac.toeKicks[0]).toEqual({ x: 29, z: 0, width: 117.125, height: 4 });
     expect(bands.b822e8ac.countertop).toEqual({ x: 30, z: 34.5, width: 112.375, height: 1.5 });
     // The upper: free on the left (end panel); in the right corner it meets wall B's upper return.
     expect(span(bands['434f1164'].topMold)).toEqual([108.25, 46.625]);
@@ -143,12 +143,12 @@ describe('SPEC-42 run bands', () => {
     // The tall (deeper) stops 1" short of its right end panel; the base's toe kick runs on to meet it,
     // and on into the right corner to meet wall B's return (SPEC-42.3).
     expect(span(a.b38f2f11.toeKicks[0])).toEqual([1, 28]);
-    expect(span(a.b822e8ac.toeKicks[0])).toEqual([29, 118]);
-    // G1 B: the left end meets wall A's return at 21" (SPEC-42.3); the right is a free filler end, 1/4" short.
-    expect(span(bandsOf(g1, 1)['4b64d096'].toeKicks[0])).toEqual([21, 98.75]);
+    expect(span(a.b822e8ac.toeKicks[0])).toEqual([29, 117.125]);
+    // G1 B: the left end meets wall A's return at 21 7/8" (SPEC-42.3); the right is a free filler end, 1/4" short.
+    expect(span(bandsOf(g1, 1)['4b64d096'].toeKicks[0])).toEqual([21.875, 97.875]);
     const g2 = bandsOf(syncRoom(stored('G2 Face frame kitchen'), settings), 0);
     expect(span(g2.a42e9a57.toeKicks[0])).toEqual([51, 24.5]);
-    expect(span(g2['860a1197'].toeKicks[0])).toEqual([75.5, 75.5]);
+    expect(span(g2['860a1197'].toeKicks[0])).toEqual([75.5, 74.6875]);
   });
 });
 

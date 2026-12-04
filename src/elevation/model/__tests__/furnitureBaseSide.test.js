@@ -70,7 +70,7 @@ describe('SPEC-50.5 step 489 furniture base side shapes', () => {
 
   it('preserves the existing toe kick side pieces', () => {
     expect(setup({ overrides: { baseKind: 'toe_kick' } }).pieces).toEqual([
-      { piece: 'toe_kick', z: 0, height: 4, back: 0, front: 21 },
+      { piece: 'toe_kick', z: 0, height: 4, back: 0, front: 21.875 },
       { piece: 'box', z: 4, height: 30.5, back: 0, front: 24 },
       { piece: 'faces', z: 4.125, height: 30.125, back: 24.0625, front: 24.875 },
       { piece: 'countertop', z: 34.5, height: 1.5, back: 0, front: 25.625 },

@@ -905,7 +905,7 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "Base-L:toe_kick",
           "kind": "toe_kick",
@@ -929,7 +929,7 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "Base-R:toe_kick",
           "kind": "toe_kick",

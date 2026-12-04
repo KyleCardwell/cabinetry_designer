@@ -42,9 +42,9 @@ describe('corner band turns (CC7)', () => {
   it('transfers countertop projection and toe kick setback to the shallower E90 leg', () => {
     const { corner } = anchor({ depthB: 15 });
     const top = cornerBandTurns(corner, 'countertop', 25.625);
-    const toe = cornerBandTurns(corner, 'toeKick', 21);
+    const toe = cornerBandTurns(corner, 'toeKick', 21.875);
     expect(top).toEqual({ frontA: 25.625, frontB: 16.625, a: [16.625, 25.625], b: [16.625, 25.625] });
-    expect(toe).toEqual({ frontA: 21, frontB: 12, a: [12, 21], b: [12, 21] });
+    expect(toe).toEqual({ frontA: 21.875, frontB: 12.875, a: [12.875, 21.875], b: [12.875, 21.875] });
   });
 
   it('offsets the E45 countertop from the door face', () => {
@@ -55,36 +55,36 @@ describe('corner band turns (CC7)', () => {
     point(turn.b, [25.625, 36.3732]);
   });
 
-  it('sets the E45 toe kick back from the box diagonal', () => {
+  it('sets the E45 toe kick back from the door face diagonal (DT2.2)', () => {
     const { corner } = anchor({ kind: 45 });
-    const turn = cornerBandTurns(corner, 'toeKick', 21);
-    expect(turn).toMatchObject({ frontA: 21, frontB: 21 });
-    point(turn.a, [34.0074, 21]);
-    point(turn.b, [21, 34.0074]);
+    const turn = cornerBandTurns(corner, 'toeKick', 21.875);
+    expect(turn).toMatchObject({ frontA: 21.875, frontB: 21.875 });
+    point(turn.a, [34.8199, 21.875]);
+    point(turn.b, [21.875, 34.8199]);
   });
 
   it('uses the F45 frame diagonal and framed door face independently', () => {
     const { corner } = anchor({ kind: 45, framed: true });
     const top = cornerBandTurns(corner, 'countertop', 25.5625);
-    const toe = cornerBandTurns(corner, 'toeKick', 21);
+    const toe = cornerBandTurns(corner, 'toeKick', 21.8125);
     expect(top.frontB).toBe(25.5625);
-    expect(toe.frontB).toBe(21);
+    expect(toe.frontB).toBe(21.8125);
     point(top.a, [36.6472, 25.5625]);
     point(top.b, [25.5625, 36.6472]);
-    point(toe.a, [34.7574, 21]);
-    point(toe.b, [21, 34.7574]);
+    point(toe.a, [35.0939, 21.8125]);
+    point(toe.b, [21.8125, 35.0939]);
   });
 
   it('intersects the unequal-depth E45u bands at each leg front', () => {
     const { corner } = anchor({ kind: 45, depthB: 15 });
     const top = cornerBandTurns(corner, 'countertop', 25.625);
-    const toe = cornerBandTurns(corner, 'toeKick', 21);
+    const toe = cornerBandTurns(corner, 'toeKick', 21.875);
     expect(top.frontB).toBe(16.625);
-    expect(toe.frontB).toBe(12);
+    expect(toe.frontB).toBe(12.875);
     point(top.a, [36.2069, 25.625]);
     point(top.b, [16.625, 36.5038]);
-    point(toe.a, [34.4726, 21]);
-    point(toe.b, [12, 33.4848]);
+    point(toe.a, [35.2351, 21.875]);
+    point(toe.b, [12.875, 34.2973]);
     for (const kind of ['furnitureBase', 'topMold', 'crown']) {
       expect(cornerBandTurns(corner, kind, 25.625)).toEqual(top);
     }
@@ -93,11 +93,11 @@ describe('corner band turns (CC7)', () => {
   it('extracts E90 fronts and copes owner bands at the return leg (CC7 step c)', () => {
     const { subject, view, owner } = anchor();
     expect(bandFronts(subject, view, owner, S)).toEqual({
-      toeKick: 21, furnitureBase: null, countertop: 25.625, topMold: null, crown: null,
+      toeKick: 21.875, furnitureBase: null, countertop: 25.625, topMold: null, crown: null,
     });
     expect(bandParts(subject, view, 'front', S)).toEqual([
-      { id: 'run-1:toe_kick', kind: 'toe_kick', runId: 'run-1', x: 21, z: 0,
-        width: 98.75, height: 4, back: 0, front: 21, coversBoxEdges: false },
+      { id: 'run-1:toe_kick', kind: 'toe_kick', runId: 'run-1', x: 21.875, z: 0,
+        width: 97.875, height: 4, back: 0, front: 21.875, coversBoxEdges: false },
       { id: 'run-1:countertop', kind: 'countertop', runId: 'run-1', x: 25.625, z: 34.5,
         width: 95.125, height: 1.5, back: 0, front: 25.625, coversBoxEdges: false },
     ]);
@@ -106,10 +106,9 @@ describe('corner band turns (CC7)', () => {
   it('keeps offsets distinct when the return leg has different face thickness', () => {
     const { corner } = anchor({ kind: 45, depthB: 15 });
     const changed = { ...corner, offsetB: corner.offsetB + 0.5 };
-    for (const kind of ['countertop', 'furnitureBase', 'topMold', 'crown']) {
+    for (const kind of ['toeKick', 'countertop', 'furnitureBase', 'topMold', 'crown']) {
       expect(cornerBandTurns(changed, kind, 25.625).frontB).toBe(17.125);
     }
-    expect(cornerBandTurns(changed, 'toeKick', 21)).toEqual(cornerBandTurns(corner, 'toeKick', 21));
   });
 
   it('extracts furniture base, molding and wood nosing fronts with run offsets and overrides', () => {

@@ -1049,12 +1049,12 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.8125,
           "height": 4,
           "id": "9cf5ff3d-594a-4cfa-b743-e9b86f1eae25:toe_kick",
           "kind": "toe_kick",
           "runId": "9cf5ff3d-594a-4cfa-b743-e9b86f1eae25",
-          "width": 67,
+          "width": 66.1875,
           "x": 172,
           "z": 0
         },
@@ -1067,8 +1067,8 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "19f01d1c-92a2-4615-a2f6-e8e7edd2b3b1",
-          "width": 21,
-          "x": 239,
+          "width": 21.8125,
+          "x": 238.1875,
           "z": 0
         },
         {
@@ -1206,13 +1206,13 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "a00760c5-47f5-450a-a832-47ef819890fb:toe_kick",
           "kind": "toe_kick",
           "runId": "a00760c5-47f5-450a-a832-47ef819890fb",
-          "width": 23.25,
-          "x": 21,
+          "width": 22.4375,
+          "x": 21.8125,
           "z": 0
         },
         {
@@ -1224,7 +1224,7 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "71ee242a-3872-4c8e-98a7-1fbf67df6828",
-          "width": 21,
+          "width": 21.8125,
           "x": 0,
           "z": 0
         },
@@ -2428,13 +2428,13 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.8125,
           "height": 4,
           "id": "19f01d1c-92a2-4615-a2f6-e8e7edd2b3b1:toe_kick",
           "kind": "toe_kick",
           "runId": "19f01d1c-92a2-4615-a2f6-e8e7edd2b3b1",
-          "width": 119,
-          "x": 21,
+          "width": 117.3125,
+          "x": 21.8125,
           "z": 0
         },
         {
@@ -2446,7 +2446,7 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "9cf5ff3d-594a-4cfa-b743-e9b86f1eae25",
-          "width": 21,
+          "width": 21.8125,
           "x": 0,
           "z": 0
         },
@@ -2483,8 +2483,8 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "15ece89c-d986-45fa-acf2-cc9dc131c305",
-          "width": 21,
-          "x": 140,
+          "width": 21.875,
+          "x": 139.125,
           "z": 0
         },
         {
@@ -3083,19 +3083,19 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "15ece89c-d986-45fa-acf2-cc9dc131c305:toe_kick",
           "kind": "toe_kick",
           "runId": "15ece89c-d986-45fa-acf2-cc9dc131c305",
-          "width": 32,
-          "x": 21,
+          "width": 31.1875,
+          "x": 21.8125,
           "z": 0
         },
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 20,
+          "front": 20.875,
           "height": 4,
           "id": "d86cf4c8-f075-4d1f-85b5-7d27c7c5953f:toe_kick",
           "kind": "toe_kick",
@@ -3119,12 +3119,12 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "32064fcd-99dc-4edc-8b34-7e467bf6ce06:toe_kick",
           "kind": "toe_kick",
           "runId": "32064fcd-99dc-4edc-8b34-7e467bf6ce06",
-          "width": 32,
+          "width": 31.1875,
           "x": 109,
           "z": 0
         },
@@ -3161,7 +3161,7 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "19f01d1c-92a2-4615-a2f6-e8e7edd2b3b1",
-          "width": 21,
+          "width": 21.8125,
           "x": 0,
           "z": 0
         },
@@ -3198,8 +3198,8 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "5003c53c-83ab-4f6e-9e6f-39eef61f0f1b",
-          "width": 21,
-          "x": 141,
+          "width": 21.8125,
+          "x": 140.1875,
           "z": 0
         },
         {
@@ -3762,13 +3762,13 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.8125,
           "height": 4,
           "id": "5003c53c-83ab-4f6e-9e6f-39eef61f0f1b:toe_kick",
           "kind": "toe_kick",
           "runId": "5003c53c-83ab-4f6e-9e6f-39eef61f0f1b",
-          "width": 49,
-          "x": 21,
+          "width": 48.125,
+          "x": 21.875,
           "z": 0
         },
         {
@@ -3780,7 +3780,7 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "32064fcd-99dc-4edc-8b34-7e467bf6ce06",
-          "width": 21,
+          "width": 21.875,
           "x": 0,
           "z": 0
         },
@@ -4183,12 +4183,12 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.8125,
           "height": 4,
           "id": "71ee242a-3872-4c8e-98a7-1fbf67df6828:toe_kick",
           "kind": "toe_kick",
           "runId": "71ee242a-3872-4c8e-98a7-1fbf67df6828",
-          "width": 69,
+          "width": 68.125,
           "x": 0,
           "z": 0
         },
@@ -4201,8 +4201,8 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "a00760c5-47f5-450a-a832-47ef819890fb",
-          "width": 21,
-          "x": 69,
+          "width": 21.875,
+          "x": 68.125,
           "z": 0
         },
         {

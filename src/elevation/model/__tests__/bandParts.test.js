@@ -97,20 +97,20 @@ const BASE = 'b822e8ac-1a44-47ca-acec-ecb93caf7b8a';
 const UPPER = '434f1164-3b6b-4a97-89e7-1c6438c4d95a';
 
 describe('SPEC-42 band parts', () => {
-  it('a toe kick sits back from the boxes; a top runs past the faces (G1 elevation A)', () => {
+  it('a toe kick sits back from the faces; a top runs past the faces (G1 elevation A)', () => {
     const parts = partsOf(room('G1 Euro kitchen'), 0);
     expect(parts.map(row)).toEqual([
-      [`${TALL}:toe_kick`, 'toe_kick', 1, 0, 28, 4, 0, 22, false],
+      [`${TALL}:toe_kick`, 'toe_kick', 1, 0, 28, 4, 0, 22.875, false],
       [`${TALL}:top_mold`, 'top_mold', -0.25, 90, 30.5, 3, 0, 26.125, false],
       [`${TALL}:crown`, 'crown', -3, 91.5, 36, 4.5, 0, 28.875, false],
-      [`${BASE}:toe_kick`, 'toe_kick', 29, 0, 118, 4, 0, 21, false],
+      [`${BASE}:toe_kick`, 'toe_kick', 29, 0, 117.125, 4, 0, 21.875, false],
       [`${BASE}:countertop`, 'countertop', 30, 34.5, 112.375, 1.5, 0, 25.625, false],
       [`${UPPER}:top_mold`, 'top_mold', 108.25, 90, 46.625, 3, 0, 13.125, false],
       [`${UPPER}:crown`, 'crown', 105.5, 91.5, 46.625, 4.5, 0, 15.875, false],
     ]);
     expect(parts[0]).toEqual({
       id: `${TALL}:toe_kick`, kind: 'toe_kick', runId: TALL,
-      x: 1, z: 0, width: 28, height: 4, back: 0, front: 22, coversBoxEdges: false,
+      x: 1, z: 0, width: 28, height: 4, back: 0, front: 22.875, coversBoxEdges: false,
     });
   });
 
@@ -121,7 +121,7 @@ describe('SPEC-42 band parts', () => {
       .toEqual([`${frameRun}:crown`, 'crown', 47, 91.5, 32.5, 4.5, 0, 28.8125, false]);
     const recessRun = 'e9abb5dc-e72c-44c9-ac96-d3279b7752d9';
     expect(partsOf(room('G5 Recess room'), 1).filter(({ runId }) => runId === recessRun).map(row)).toEqual([
-      [`${recessRun}:toe_kick`, 'toe_kick', 140, 0, 48, 4, -24, -6, false],
+      [`${recessRun}:toe_kick`, 'toe_kick', 140, 0, 48, 4, -24, -5.125, false],
       [`${recessRun}:countertop`, 'countertop', 140, 34.5, 48, 1.5, -24, -1.375, false],
     ]);
   });

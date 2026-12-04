@@ -20,14 +20,12 @@ const EPSILON = 1e-6;
 // corner members in bandPaths
 export function cornerBandTurns(corner, kind, frontA) {
   const { depthA, depthB, offsetA, offsetB, shape, faceLayout } = corner;
-  const toeKick = kind === 'toeKick';
-  const frontB = toeKick ? frontA - depthA + depthB
-    : frontA - (depthA + offsetA) + (depthB + offsetB);
+  const frontB = frontA - (depthA + offsetA) + (depthB + offsetB);
   if (corner.kind === 90) return { frontA, frontB, a: [frontB, frontA], b: [frontB, frontA] };
 
   const { normal } = shape.faces[0];
-  const from = toeKick ? shape.faces[0].from : faceLayout.feet.a;
-  const shift = toeKick ? frontA - depthA : frontA - depthA - offsetA;
+  const from = faceLayout.feet.a;
+  const shift = frontA - depthA - offsetA;
   const line = normal[0] * from[0] + normal[1] * from[1] + shift;
   return {
     frontA, frontB,

@@ -96,9 +96,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     // GC5: part number placement; GC5.2: smaller plan elevation markers
     // SL5.3: cut-end dimensions/edges and one overall wall height.
     // SL5.3.1: stub trims replace cut-edge spans.
+    // DT2.2: the toe kick front moves from 21 to 21.875, three inches behind the face.
     for (const [legs, hash] of [
-      [four, 'e3205079e6c11001e981789ec9f2143e6e251d8d5fb8574fa96c9de2af43494d'],
-      [[], '3e7870f9c026ccf54896a6993005d87dd16c2f1cde5ceb747638d8678a1b9daf'],
+      [four, 'ca0fe42d161272cc4c6d59542998d9e4d855028f63ce909c6b3d896491fd0935'],
+      [[], '7a9c38e43c5bce978e956bc60306737d501a6de586f3aa9ee836d1418edad22e'],
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
       const payload = toDrawingPayload(input, settings);

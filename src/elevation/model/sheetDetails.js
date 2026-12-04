@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from './constants.js';
+import { frontDepth } from './corners.js';
 import { runFaceLayouts } from './faceLayouts.js';
 import { runBaseProfile } from './furnitureBase.js';
 import { resolveWall } from './room.js';
@@ -30,7 +31,7 @@ function baseSection(room, wall, run, settings) {
   const furniture = sections.find(({ piece }) => piece === 'furniture_base');
   const Bk = furniture ? furniture.back : F;
   const Bf = base.picked ? furniture.front : Bk + Math.max(base.proud, 0.75);
-  return { base, h: base.height, B: box.front, t: toe?.front, s: toe && box.front - toe.front,
+  return { base, h: base.height, B: box.front, t: toe?.front, s: toe && frontDepth(run, settings) - toe.front,
     z: box.z, F, box, faces, hasFronts, framed, rail, rt: box.z + rail, furniture, Bk, Bf };
 }
 
@@ -82,7 +83,7 @@ function toeKickDrawing(section) {
       ...faceLabels(section, point(F + 0.5, framed ? rt + 2.5 : z + 3)),
     ],
     dims: [
-      { p1: point(t, h), p2: point(B, h), angle: 0, at: round6(h - 0.75), text: formatInches(s) },
+      { p1: point(t, h), p2: point(t + s, h), angle: 0, at: round6(h - 0.75), text: formatInches(s) },
       { p1: point(B, 0), p2: point(B, h), angle: 90, at: round6(F + 0.75), text: formatInches(h) },
       ...(framed ? [{ p1: point(B, z), p2: point(B, rt), angle: 90,
         at: round6(F + 0.75), text: formatInches(rail) }] : []),

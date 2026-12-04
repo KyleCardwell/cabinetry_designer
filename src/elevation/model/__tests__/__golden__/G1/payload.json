@@ -914,7 +914,7 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 22,
+          "front": 22.875,
           "height": 4,
           "id": "b38f2f11-5318-42f2-9d95-8b9b3d1b9087:toe_kick",
           "kind": "toe_kick",
@@ -994,12 +994,12 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "b822e8ac-1a44-47ca-acec-ecb93caf7b8a:toe_kick",
           "kind": "toe_kick",
           "runId": "b822e8ac-1a44-47ca-acec-ecb93caf7b8a",
-          "width": 118,
+          "width": 117.125,
           "x": 29,
           "z": 0
         },
@@ -1210,8 +1210,8 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "4b64d096-54b1-49d9-88e9-39c84bc14bb4",
-          "width": 21,
-          "x": 147,
+          "width": 21.875,
+          "x": 146.125,
           "z": 0
         },
         {
@@ -2429,13 +2429,13 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "4b64d096-54b1-49d9-88e9-39c84bc14bb4:toe_kick",
           "kind": "toe_kick",
           "runId": "4b64d096-54b1-49d9-88e9-39c84bc14bb4",
-          "width": 98.75,
-          "x": 21,
+          "width": 97.875,
+          "x": 21.875,
           "z": 0
         },
         {
@@ -2459,7 +2459,7 @@
           "kind": "toe_kick",
           "opaque": false,
           "runId": "b822e8ac-1a44-47ca-acec-ecb93caf7b8a",
-          "width": 21,
+          "width": 21.875,
           "x": 0,
           "z": 0
         },
@@ -3291,7 +3291,7 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 21,
+          "front": 21.875,
           "height": 4,
           "id": "19d681d0-c6a0-45e3-9c56-640aa9eae1af:toe_kick",
           "kind": "toe_kick",
@@ -3881,7 +3881,7 @@
         {
           "back": 0,
           "coversBoxEdges": false,
-          "front": 9,
+          "front": 9.875,
           "height": 4,
           "id": "ea6e45b1-6c75-4f5a-940d-4e257fedcb86:toe_kick",
           "kind": "toe_kick",

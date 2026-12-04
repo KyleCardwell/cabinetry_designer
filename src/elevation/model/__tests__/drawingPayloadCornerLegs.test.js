@@ -181,8 +181,8 @@ describe('return corner elevation payload (CC5)', () => {
       .filter(({ id }) => [`${key}:countertop`, `${key}:toe_kick`].includes(id));
     expect(parts).toEqual([
       { id: `${key}:toe_kick`, kind: 'toe_kick', runId: owner.id,
-        x: 108.1875, z: 0, width: 14.8125, height: 4,
-        back: 0, front: 21, coversBoxEdges: false },
+        x: 108.1875, z: 0, width: 13.9375, height: 4,
+        back: 0, front: 21.875, coversBoxEdges: false },
       { id: `${key}:countertop`, kind: 'countertop', runId: owner.id,
         x: 106.4375, z: 34.5, width: 11.9375, height: 1.5,
         back: 0, front: 25.625, coversBoxEdges: false },

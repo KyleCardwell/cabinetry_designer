@@ -90,6 +90,7 @@ describe.sequential('GC0 golden outputs', () => {
         throw error;
       }
       goldenPayloads.push({ key, payload: outputs.payload });
+      // DT2.2: payload toe kicks sit three inches behind the face, including corner returns.
       // Compute every output before writing any snapshot for this room.
       for (const [file, value] of Object.entries(outputs)) {
         const path = fileURLToPath(new URL(`./__golden__/${key}/${file}.json`, import.meta.url));

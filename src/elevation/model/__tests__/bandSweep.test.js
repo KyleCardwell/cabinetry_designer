@@ -105,7 +105,7 @@ describe('band sweep wall views', () => {
 
 // Forced uneven Corner 45 (shippingListCorners.test.js setup): the owner piece runs to the diagonal's far end.
 it.each([
-  { kind: 'toeKick', piece: 1, end: 151, line: 128.527 },
+  { kind: 'toeKick', piece: 1, end: 150.125, line: 127.765 },
   { kind: 'countertop', piece: 0, end: 146.375, line: 126.793 },
 ])('runs the $kind owner piece to the uneven Corner 45 diagonal end (D4 c.0)', ({ kind, piece, end, line }) => {
   const source = JSON.parse(readFileSync(new URL('./fixtures/room8cc.json', import.meta.url), 'utf8'));

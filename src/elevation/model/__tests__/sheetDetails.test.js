@@ -128,19 +128,19 @@ it.each([
     kind: 'toe_kick', title: 'Toe Kick Detail',
     window: { minX: 18, maxX: 26.375, minY: 0, maxY: 9 },
     parts: [
-      { fill: 'grey', loop: { closed: true, points: [[20.25, 0], [21, 0], [21, 4], [20.25, 4]] } },
+      { fill: 'grey', loop: { closed: true, points: [[21.125, 0], [21.875, 0], [21.875, 4], [21.125, 4]] } },
       { fill: 'none', loop: { closed: true, points: [[0, 4], [24, 4], [24, 34.5], [0, 34.5]] } },
       { fill: 'none', loop: { closed: true, points: [[0, 4], [24, 4], [24, 4.75], [0, 4.75]] } },
       { fill: 'none', loop: { closed: true, points: expect.any(Array) } },
     ],
     lines: [{ start: [18, 0], end: [26.375, 0] }],
     labels: [
-      { text: 'TOE KICK', at: [19.25, 2], align: 'right', target: [20.625, 2.5] },
+      { text: 'TOE KICK', at: [20.125, 2], align: 'right', target: [21.5, 2.5] },
       { text: 'CABINET BOTTOM', at: [21.5, 6.5], align: 'right', target: [20.5, 4.375], leader: 'below' },
       { text: 'CABINET DOOR', at: [25.375, 7], align: 'left', target: [24.46875, 6.5] },
     ],
     dims: [
-      { p1: [21, 4], p2: [24, 4], angle: 0, at: 3.25, text: '3"' },
+      { p1: [21.875, 4], p2: [24.875, 4], angle: 0, at: 3.25, text: '3"' },
       { p1: [24, 0], p2: [24, 4], angle: 90, at: 25.625, text: '4"' },
     ],
   });
@@ -169,6 +169,7 @@ it('draws the deck up, bottom rail and inset door in a face frame toe kick detai
   const faces = sections.find(({ piece }) => piece === 'faces');
   const z = box.z;
   const F = faces.front;
+  const t = F - 3;
   const mid = (faces.back + F) / 2;
   const detail = details[0];
   expect(toeKickDetail(design, view, view.runs[0], settings)).toEqual(detail);
@@ -176,7 +177,7 @@ it('draws the deck up, bottom rail and inset door in a face frame toe kick detai
     kind: 'toe_kick', title: 'Toe Kick Detail', subtitle: '4" TOE KICK - 3" SETBACK',
     window: { minX: 18, maxX: F + 1.5, minY: 0, maxY: z + 6 },
     parts: [
-      { fill: 'grey', loop: { closed: true, points: [[20.25, 0], [21, 0], [21, 4], [20.25, 4]] } },
+      { fill: 'grey', loop: { closed: true, points: [[t - 0.75, 0], [t, 0], [t, 4], [t - 0.75, 4]] } },
       { fill: 'none', loop: { closed: true, points: [
         [box.back, z], [24, z], [24, z + box.height], [box.back, z + box.height],
       ] } },
@@ -192,7 +193,7 @@ it('draws the deck up, bottom rail and inset door in a face frame toe kick detai
       ] } },
     ],
     labels: [
-      { text: 'TOE KICK', at: [19.25, 2], align: 'right', target: [20.625, 2.5] },
+      { text: 'TOE KICK', at: [t - 1.75, 2], align: 'right', target: [t - 0.375, 2.5] },
       { text: 'CABINET BOTTOM', at: [21.5, z + 3.5], align: 'right',
         target: [20.5, z + 1.125], leader: 'below' },
       { text: 'FACE FRAME', at: [F + 0.375, 1], align: 'right',
@@ -200,7 +201,7 @@ it('draws the deck up, bottom rail and inset door in a face frame toe kick detai
       { text: 'CABINET DOOR', at: [F + 0.5, z + 4], align: 'left', target: [mid, z + 3.5] },
     ],
     dims: [
-      { p1: [21, 4], p2: [24, 4], angle: 0, at: 3.25, text: '3"' },
+      { p1: [t, 4], p2: [F, 4], angle: 0, at: 3.25, text: '3"' },
       { p1: [24, 0], p2: [24, 4], angle: 90, at: F + 0.75, text: '4"' },
       { p1: [24, z], p2: [24, z + 1.5], angle: 90, at: F + 0.75, text: '1 1/2"' },
     ],

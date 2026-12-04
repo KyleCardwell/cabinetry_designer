@@ -119,7 +119,7 @@ describe('SPEC-42.2 corner returns', () => {
       [`left:${G1_A}:434f1164-3b6b-4a97-89e7-1c6438c4d95a`, 'return', G1_A],
     ]);
     expect(shapes[0].parts.map(row)).toEqual([
-      ['toe_kick', 'toe_kick', 0, 0, 21, 4, 24.875, 138, false],
+      ['toe_kick', 'toe_kick', 0, 0, 21.875, 4, 24.875, 138, false],
       ['box', 'section', 0, 4, 24, 30.5, 24.875, 138, true],
       ['faces', 'section', 24.0625, 4.125, 0.8125, 30.125, 24.875, 138, true],
       ['countertop', 'countertop', 0, 34.5, 25.625, 1.5, 24.875, 138, false],
@@ -145,7 +145,7 @@ describe('SPEC-42.2 corner returns', () => {
       ['return', G3_HOST, '5ac8edd3-2c75-476d-bc64-f80ade3f5fba'],
     ]);
     expect(partsOf(room('G3 Bath alcove'), 0).map(row)).toEqual([
-      ['toe_kick', 'toe_kick', 12, 0, 18, 4, 0, 72, false],
+      ['toe_kick', 'toe_kick', 11.125, 0, 18.875, 4, 0, 72, false],
       ['box', 'section', 9, 4, 21, 30.5, 0, 72, true],
       ['faces', 'section', 8.125, 4.125, 0.8125, 30.125, 0, 72, true],
       ['countertop', 'countertop', 7.375, 34.5, 22.625, 1.5, 0, 72, false],
@@ -164,7 +164,7 @@ describe('SPEC-42.2 corner returns', () => {
     const shapes = shapesOf(syncRoom(copy, settings), 1);
     expect(shapes.map(({ key }) => key)).toEqual([`landing:${G3_WING}:left:wing-base`]);
     expect(shapes[0].parts.map(row)).toEqual([
-      ['toe_kick', 'toe_kick', 76.5, 0, 18, 4, 0, 24, false],
+      ['toe_kick', 'toe_kick', 76.5, 0, 18.875, 4, 0, 24, false],
       ['box', 'section', 76.5, 4, 21, 30.5, 0, 24, true],
       ['faces', 'section', 97.5625, 4.125, 0.8125, 30.125, 0, 24, true],
       ['countertop', 'countertop', 76.5, 34.5, 22.625, 1.5, 0, 24, false],

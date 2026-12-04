@@ -16,7 +16,7 @@ const EPSILON = 1e-6;
  * A run seen from its side (SPEC-42.2): its floor base, box, faces, then the parts below the run (RS2), then its countertop or its top mold and
  * crown, each as { piece, z, height, back, front } with back and front measured from the run's wall face
  * (the plan view's numbers). With a molding profile, outline carries its placed closed loop. Otherwise,
- * the toe kick sits back from the box by its setback, the faces stand off the box (doors and bumper, or the frame), a top runs past the faces by
+ * the toe kick sits back from the faces by its setback, the faces stand off the box (doors and bumper, or the frame), a top runs past the faces by
  * its overhang or projection, and the top mold stops under the crown. `wall` is the run's resolved face.
  */
 export function runSections(room, wall, run, settings, { column = null } = {}) {
@@ -50,7 +50,7 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
   };
 
   if (base.kind === 'toe_kick') {
-    add('toe_kick', 0, base.height, back, boxFront - depths.toeKickSetback);
+    add('toe_kick', 0, base.height, back, faces - depths.toeKickSetback);
   } else if (base.kind === 'furniture_base') {
     addMolding('furniture_base', base.picked, base.height, 0, base.height, faces + base.proud,
       { from: faces, overhang: base.proud });

@@ -277,13 +277,14 @@ describe('DM8 step b end-view panel payload', () => {
 // RS1: return section faces at their true extents (door/frame drop, top reveal, bumper gap)
 // SL5.3: omit cut-end dimensions and duplicate overall wall heights.
 // SL5.3.1: replace full-height cut-edge spans with stub trims.
+// DT2.2: toe kick fronts and their corner extents follow the face setback.
 const preHP5PayloadHashes = {
-  'G1 Euro kitchen': '12d141026f10780e1942e57779e230cda45c7328c722ab9227b1ed633a4f8b81',
-  'G2 Face frame kitchen': '54a250c1f8f1891fdc25c4f0bed684ac9a1f264d94d3c93e389daa37380597fb',
-  'G3 Bath alcove': 'aa166c0bc64edfd3f0848ddb31067eb3d7cd9d32f820f47ce8ecb93e5642aae0',
-  'G4 T-filler run': '1e2c15f764ee263c30f93b86492ead583103df0db063e78d56b10002b3331499',
-  'G5 Recess room': 'b1a3a3fbd6fcb8562be58a3cd40215039c9aa3de9ad59ccb593b403c4c2af259',
-  'G6 Stacked runs': '98c82f4eeec38f843402e7e0fabc2fba1c96bc29057af2958f4446f3fee27375',
+  'G1 Euro kitchen': 'fbf82362944c2f37e7aa01b4f1f80d55a183d31487f0be976f6fdeb9c5d3b17b',
+  'G2 Face frame kitchen': '95285e268e226c2bc4402db64267a623bb39c16b73e3580248e7e21b3ea79886',
+  'G3 Bath alcove': '3fd9d66ce9a838203b101ef10b694ac675dc082947e93169e59b241789f15829',
+  'G4 T-filler run': '8d433c4507e4874eec987f0236257867065e0011ec3d562043e90fb2da9409ea',
+  'G5 Recess room': '6309348637462ba947e1b76ccccd532289e51d4c36d60376cfa87346766b8798',
+  'G6 Stacked runs': '475d48555820944d6af37b06250b704e6125c3e6395c87485b55d5aff1d6d076',
 };
 
 // GC5.2's depth text moves are covered by the payload goldens; restore their old positions

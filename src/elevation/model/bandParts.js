@@ -20,14 +20,13 @@ export function bandFronts(room, view, run, settings) {
   const base = runBaseProfile(room, view, run, settings);
   const top = runTop(view, run, profile);
   const drawn = runMoldings(view, run, profile, settings);
-  const boxFront = runBackOffset(run) + run.depth;
   const faces = frontDepth(run, settings);
   const nosing = top.kind === 'wood'
     ? moldingProfiles(profile, settings, run).nosing : null;
   const overhangs = topOverhangs(room, view, run, settings);
   const topFront = faces + overhangs.front + nosingProjection(nosing);
   return {
-    toeKick: base.kind === 'toe_kick' ? boxFront - depths.toeKickSetback : null,
+    toeKick: base.kind === 'toe_kick' ? faces - depths.toeKickSetback : null,
     furnitureBase: base.kind === 'furniture_base' ? faces + furnitureBasePast(base) : null,
     countertop: isCountertop(top.kind) ? topFront : null,
     topMold: drawn.topMold ? faces + moldingPast(moldings, 'topMold', settings) : null,
@@ -38,7 +37,7 @@ export function bandFronts(room, view, run, settings) {
 /**
  * The bands on one wall face as geometry draws them (SPEC-42): each run's toe kick, the parts below
  * it, then its countertop or its top mold and crown, with their depths from the wall face. Run by run
- * in view order. A part below a run is flush with the boxes; the toe kick sits back from them by its
+ * in view order. A part below a run is flush with the boxes; the toe kick sits back from the faces by its
  * setback; a top runs from the run's back to past its faces by its overhang or projection.
  */
 export function bandParts(room, wall, side, settings) {
