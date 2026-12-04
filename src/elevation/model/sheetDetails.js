@@ -191,14 +191,15 @@ function crownSection(room, wall, run, settings) {
   const crownPart = crownKnown ? moldingPart(crown)
     : rectangle(tmPoints ? tmPoints.maxX : F, F + bandDepths(settings).crownProjection, crownZ, top);
   const soffit = governingSoffit(wall, run, profile);
+  const ceiling = soffit ? soffit.bottom : wall.height;
   return { box, ...fronts, B: box.front, T, top, crownZ, profile, moldings,
     crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints,
-    crownPoints: partPoints(crownPart), soffit, ceiling: soffit ? soffit.bottom : wall.height };
+    crownPoints: partPoints(crownPart), soffit, ceiling, reaches: Math.abs(top - ceiling) <= 1 / 16 };
 }
 
 function crownDrawing(section) {
   const { box, B, T, F, faces, hasFronts, framed, rail, top, crownZ, profile, moldings,
-    crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints, crownPoints, ceiling, soffit } = section;
+    crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints, crownPoints, ceiling, soffit, reaches } = section;
   const Cf = crownPoints.maxX;
   const tmTop = tmPoints?.height ?? 0;
   const c1 = Cf + 0.75;
@@ -207,7 +208,6 @@ function crownDrawing(section) {
   const fTop = faces ? faces.z + faces.height : T;
   const yc = (Math.max(T + tmTop, crownZ) + top) / 2;
   const yt = (T + Math.min(T + tmTop, crownZ)) / 2;
-  const reaches = Math.abs(top - ceiling) <= 1 / 16;
   const unknown = !crownKnown ? crownPoints : topMoldPart && !topMoldKnown ? tmPoints : null;
   const vertical = (p1, p2, at, height) => ({ p1, p2, angle: 90, at: round6(at), text: formatInches(height) });
   return {
@@ -275,28 +275,44 @@ function representativeSection(runs) {
   return section;
 }
 
-/** Distinct base details, toe kicks first, each kind in wall, side and run order (DT2). */
+/** Distinct toe kick, furniture base and crown details, each kind in wall, side and run order (DT3). */
 export function roomDetails(room, settings) {
   const toeKicks = new Map();
   const furnitureBases = new Map();
+  const crowns = new Map();
   for (const wall of room.walls) {
     for (const side of WALL_SIDES) {
       const view = resolveWall(room, wall, side);
       for (const run of view.runs) {
         const section = baseSection(room, view, run, settings);
-        if (!section) continue;
-        const { base, h, s, framed } = section;
-        const groups = base.kind === 'toe_kick' ? toeKicks : furnitureBases;
-        const key = JSON.stringify(base.kind === 'toe_kick' ? [round6(h), round6(s), framed]
-          : ['furniture_base', base.picked ? base.picked.profile.id : null,
-            round6(h), round6(base.proud), framed]);
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push({ section, run });
+        if (section) {
+          const { base, h, s, framed } = section;
+          const groups = base.kind === 'toe_kick' ? toeKicks : furnitureBases;
+          const key = JSON.stringify(base.kind === 'toe_kick' ? [round6(h), round6(s), framed]
+            : ['furniture_base', base.picked ? base.picked.profile.id : null,
+              round6(h), round6(base.proud), framed]);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push({ section, run });
+        }
+        const crown = crownSection(room, view, run, settings);
+        if (crown) {
+          const { crownKnown, topMoldKnown, moldings, profile, framed } = crown;
+          const key = JSON.stringify(['crown', crownKnown ? moldings.crown.profile.id : null,
+            topMoldKnown ? moldings.topMold.profile.id : moldings.picked.topMold === 'none' ? 'none' : null,
+            round6(profile.crownStackHeight), round6(profile.crownHeight), round6(profile.topMoldHeight),
+            round6(moldings.overhang), framed]);
+          if (!crowns.has(key)) crowns.set(key, []);
+          crowns.get(key).push({ section: crown, run });
+        }
       }
     }
   }
   return [
     ...[...toeKicks.values()].map((runs) => toeKickDrawing(representativeSection(runs))),
     ...[...furnitureBases.values()].map((runs) => furnitureBaseDrawing(representativeSection(runs))),
+    ...[...crowns.values()].map((runs) => {
+      const reaching = runs.filter(({ section }) => section.reaches);
+      return crownDrawing(representativeSection(reaching.length ? reaching : runs));
+    }),
   ];
 }

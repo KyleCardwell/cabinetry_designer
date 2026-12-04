@@ -116,6 +116,37 @@ it('omits crown details for crown None and stone tops (DT3)', () => {
 });
 
 it.each([
+  { behaviour: 'groups matching crowns and draws the run at the ceiling',
+    runs: [{ z: 50, top: 'crown' }, { x: 72 }], kinds: ['crown'], stacks: ['6"'], tops: [97.5] },
+  { behaviour: 'orders toe kick details before crown details',
+    runs: [{ base: true }, { x: 72 }], kinds: ['toe_kick', 'crown'], stacks: ['6"'], tops: [97.5] },
+  { behaviour: 'separates crowns with different stacks across walls',
+    runs: [{ x: 72 }], secondStack: 7, kinds: ['crown', 'crown'], stacks: ['6"', '7"'], tops: [97.5, 98.5] },
+])('$behaviour (DT3)', ({ runs, secondStack, kinds, stacks, tops }) => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, crownProfileId: 'cr45', topMoldProfileId: 'tm3' } };
+  const design = syncRoom(room({ walls: [wall({ runs: runs.map(({ base, ...values }, index) => run({
+    id: `run-${index}`, width: 60, autoCount: false,
+    ...(!base ? { cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12 } : {}),
+    items: [{ ...auto(`front-${index}`), face: { type: 'door', size: null } }], ...values,
+  })) }), ...(secondStack ? [wall({ id: 'second', y: 120, profile: { crownStackHeight: secondStack },
+    runs: [run({ id: 'second-upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER,
+      z: 54, height: 36, depth: 12, width: 60, autoCount: false, top: 'crown',
+      items: [{ ...auto('second-front'), face: { type: 'door', size: null } }],
+    })] })] : [])] }), settings);
+  const details = roomDetails(design, settings);
+  expect(details.map(({ kind }) => kind)).toEqual(kinds);
+  const crowns = details.filter(({ kind }) => kind === 'crown');
+  expect(crowns.map(({ dims }) => dims[2].text)).toEqual(stacks);
+  expect(crowns.map(({ window }) => window.maxY)).toEqual(tops);
+  expect(crowns[0].window.minY).toBe(85);
+  expect(crowns[0].lines).toEqual([{ start: [6, 96], end: [20.625, 96] }]);
+  if (secondStack) expect(crowns[1].lines).toEqual([]);
+  const view = resolveWall(design, design.walls[0]);
+  expect(toeKickDetail(design, view, view.runs.find(({ cabinetTypeId }) => cabinetTypeId === CABINET_TYPE_IDS.UPPER), settings)).toBeNull();
+});
+
+it.each([
   { behaviour: 'draws the picked furniture base profile', profileId: 'fb4' },
   { behaviour: 'marks an unpicked furniture base TBD', profileId: null },
   { behaviour: 'gives a flush TBD furniture base room for its marker', profileId: null, proud: 0 },
@@ -217,8 +248,6 @@ it.each([
   { behaviour: 'deduplicates matching base runs', runs: [{}, {}], subtitles: ['4" TOE KICK - 3" SETBACK'] },
   { behaviour: 'sends separate toe kick heights', runs: [{}, { overrides: { toeKickHeight: 5 } }],
     subtitles: ['4" TOE KICK - 3" SETBACK', '5" TOE KICK - 3" SETBACK'] },
-  { behaviour: 'omits details for upper runs', runs: [{ cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54 }],
-    subtitles: [] },
 ].map((row) => ({ round: 'DT1', ...row })))('$behaviour ($round)', ({ runs, subtitles }) => {
   const settings = { ...DEFAULT_SETTINGS };
   const design = syncRoom(room({ walls: [wall({ runs: runs.map((values, index) => run({
