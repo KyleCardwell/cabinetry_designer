@@ -70,13 +70,13 @@ export function resolveSettings(chain = []) {
 }
 
 /** Set or remove a dotted leaf without mutating the input; prune empty parents on removal. */
-export function withOverride(values, key, value) {
+export function withOverride(values, key, value, { keepNull = false } = {}) {
   // Dotted paths may come from external input; never permit prototype traversal.
   const parts = key.split('.');
   if (parts.some((part) => !part || ['__proto__', 'prototype', 'constructor'].includes(part))) return { ...values };
   const isText = registryEntry(key)?.kind === 'text';
   if (isText && typeof value === 'string') value = value.trim();
-  return writeLeaf(values, parts, value, value === null || value === undefined || (isText && value === ''));
+  return writeLeaf(values, parts, value, (value === null && !keepNull) || value === undefined || (isText && value === ''));
 }
 
 /** Check a registered leaf's kind, including managed shop-standard settings. */

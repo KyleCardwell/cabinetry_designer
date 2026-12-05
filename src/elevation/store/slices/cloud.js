@@ -1,6 +1,7 @@
 import { current } from '@reduxjs/toolkit';
 import { allowedAt, registryEntry } from '../../model/settingsRegistry.js';
 import { isValidSettingValue, withOverride } from '../../model/settingsResolve.js';
+import { NULL_PROFILE_PICKS } from '../../model/profile.js';
 import { syncRoomAt } from './helpers.js';
 
 const LAYER_LEVELS = ['project', 'phase'];
@@ -16,14 +17,15 @@ function layerFrom(layer) {
 }
 
 export const cloudReducers = {
-  /** Set or clear one project/phase override (`value` null/undefined = inherit). */
+  /** Set or clear a layer override; null pins Plain/Square/None for the nullable profile picks. */
   setLayerSetting(state, action) {
     const { level, key, value } = action.payload;
     const layer = LAYER_LEVELS.includes(level) ? state.layers?.[level] : null;
     if (!layer || !registryEntry(key) || !allowedAt(key, level)) return;
-    const clearing = value === null || value === undefined;
+    const keepNull = key.startsWith('defaultProfile.') && NULL_PROFILE_PICKS.includes(key.slice('defaultProfile.'.length));
+    const clearing = (value === null && !keepNull) || value === undefined;
     if (!clearing && !isValidSettingValue(key, value)) return;
-    layer.values = withOverride(layer.values, key, clearing ? null : value);
+    layer.values = withOverride(layer.values, key, value, { keepNull });
     for (let index = 0; index < state.rooms.length; index += 1) syncRoomAt(state, index);
   },
 

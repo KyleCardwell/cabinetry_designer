@@ -2,9 +2,11 @@ import { runBelowBox } from './bottoms.js';
 import { CABINET_TYPE_IDS, DEFAULT_PROFILE } from './constants.js';
 import { moldingProfiles } from './moldingProfiles.js';
 
+export const NULL_PROFILE_PICKS = ['furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId'];
+
 function definedEntries(value) {
   return Object.entries(value ?? {}).filter(([key, entry]) => entry !== undefined
-    && (entry !== null || key === 'furnitureBaseProfileId' || key === 'baseCutoutProfileId' || key === 'nosingProfileId'));
+    && (entry !== null || NULL_PROFILE_PICKS.includes(key)));
 }
 
 export function mergeDefined(...values) {

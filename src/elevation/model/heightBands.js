@@ -1,13 +1,13 @@
 import { formatInches } from './units.js';
 import { CABINET_TYPE_IDS } from './constants.js';
 
-const SHOP_ROOM = ['shop', 'room'];
-const PROFILE_LEVELS = [...SHOP_ROOM, 'wall'];
+const LAYER_ROOM = ['shop', 'project', 'phase', 'room'];
+const PROFILE_LEVELS = [...LAYER_ROOM, 'wall'];
 const field = (key, label, type = 'number', options = {}) => ({
   key, label, type, levels: PROFILE_LEVELS, ...options,
 });
 const setting = (key, label, furnitureBaseOnly = false) => field(key, label, 'setting', {
-  levels: SHOP_ROOM, furnitureBaseOnly,
+  levels: LAYER_ROOM, furnitureBaseOnly,
 });
 const pick = (key, label, pickKind, furnitureBaseOnly = false) => field(key, label, 'pick', {
   pickKind, furnitureBaseOnly,
@@ -15,7 +15,7 @@ const pick = (key, label, pickKind, furnitureBaseOnly = false) => field(key, lab
 
 const HEIGHT_BANDS = [
   { id: 'wall', label: 'Wall', rows: [
-    [field('wallHeight', 'Wall height', 'number', { levels: SHOP_ROOM })],
+    [field('wallHeight', 'Wall height', 'number', { levels: LAYER_ROOM })],
   ] },
   { id: 'crown', label: 'Crown', rows: [
     [field('crownTop', 'Top of crown'), field('crownStackHeight', 'Crown total')],
@@ -26,7 +26,7 @@ const HEIGHT_BANDS = [
     [field('boxTop', 'Box top', 'number', { levels: ['run'], cabinetTypes: [CABINET_TYPE_IDS.TALL, CABINET_TYPE_IDS.UPPER] })],
   ] },
   { id: 'uppers', label: 'Uppers', rows: [
-    [field('upperClearance', 'Upper clearance', 'number', { levels: SHOP_ROOM })],
+    [field('upperClearance', 'Upper clearance', 'number', { levels: LAYER_ROOM })],
     [field('upperClearance', 'Clearance above counter', 'number', { levels: ['run'], cabinetTypes: [CABINET_TYPE_IDS.UPPER] })],
   ] },
   { id: 'countertop', label: 'Countertop', rows: [

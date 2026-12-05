@@ -3,6 +3,7 @@ import { FRAME_JOINS } from '../../model/constants.js';
 import { endFit, isEndLegs } from '../../model/endLegs.js';
 import { cellWidthsBlocker } from '../../model/cellWidths.js';
 import { isLegList } from '../../model/legs.js';
+import { NULL_PROFILE_PICKS } from '../../model/profile.js';
 import { applyRunWidthChoice as applyRunWidthChoicePure } from '../../model/runWidthChoices.js';
 import { cornerAt, cornerEndActive, cornerOwnersAt, cornerReturnRuns } from '../../model/corners.js';
 import { defaultLegA, normalizeCornerEnd } from '../../model/cornerEnd.js';
@@ -207,8 +208,7 @@ export const runReducers = {
     const location = runLocation(state, action.payload);
     if (!location) return;
     const { key, value } = action.payload;
-    if (value === undefined || (value === null && key !== 'furnitureBaseProfileId'
-      && key !== 'baseCutoutProfileId' && key !== 'nosingProfileId')) delete location.run.overrides[key];
+    if (value === undefined || (value === null && !NULL_PROFILE_PICKS.includes(key))) delete location.run.overrides[key];
     else location.run.overrides[key] = value;
     syncRoomAt(state, location.roomIndex);
   },

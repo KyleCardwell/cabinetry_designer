@@ -2,10 +2,17 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { groupsFor } from '../model/settingGroups.js';
 import { registryEntry } from '../model/settingsRegistry.js';
+import { NULL_PROFILE_PICKS } from '../model/profile.js';
 import SettingField, { ownSettingValue } from './SettingField.jsx';
 
 export function countOverrides(keys, overrides) {
-  return keys.filter((key) => ownSettingValue(overrides, key) !== null).length;
+  return keys.filter((key) => ownSettingValue(overrides, key) !== null
+    || (key.startsWith('defaultProfile.') && NULL_PROFILE_PICKS.includes(key.slice('defaultProfile.'.length))
+      && overrides?.defaultProfile?.[key.slice('defaultProfile.'.length)] === null)).length;
+}
+
+export function layerProfileCount(values) {
+  return Object.values(values?.defaultProfile ?? {}).filter((value) => value !== undefined).length;
 }
 
 export function matchingSettingGroups(scope, exclude = [], query = '') {
