@@ -25,6 +25,8 @@ import { useMeasure } from '../canvas/measureState.js';
 import { elevationMeasureGeometry } from '../model/measure.js';
 import { CABINET_TYPE_IDS, ELEVATION_BG } from '../model/constants.js';
 import { jointLineLock } from '../model/lineLocks.js';
+import { faceCrownLines } from '../model/crownLines.js';
+import { formatInches } from '../model/units.js';
 import { elevationKey } from '../model/topology.js';
 import {
   moveOpening,
@@ -133,7 +135,6 @@ function ElevationCanvas({
     adjustableShelves,
     rollouts,
     accessories,
-    profile,
   } = useWallOverlays({ room, wall, settings, doorsOff, stretchPreview });
   const viewKey = combined?.id ?? activeKey;
   const menuContext = `${room?.id}:${viewKey}:${activeKey}:${tool}:${doorsOff}`;
@@ -524,7 +525,10 @@ function ElevationCanvas({
             <WallFrame
               wall={wall}
               transform={transform}
-              crownTop={profile?.crownTop}
+              crownLines={faceCrownLines(room, wall.sideSource ?? wall, wall.side ?? 'front', settings).map((line) => ({
+                z: line.height,
+                label: `Top of crown ${formatInches(line.height)}${room.crownLines?.length ? ` (${line.short})` : ''}`,
+              }))}
               hiddenEdges={hiddenEdges.get(activeKey)}
             />
           </Layer>

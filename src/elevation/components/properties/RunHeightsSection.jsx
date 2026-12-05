@@ -14,6 +14,7 @@ import {
 import {
   freeRunStack,
   joinRunStack,
+  setRunCrownLine,
   setRunHeightMode,
   setRunOverride,
   setRunStackOffset,
@@ -25,6 +26,8 @@ import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import HeightBands from '../HeightBands.jsx';
 import { bandFieldsFor } from '../../model/heightBands.js';
+import { roomCrownLines, wallCrownLine } from '../../model/crownLines.js';
+import { formatInches } from '../../model/units.js';
 import Field, { ReadOnlyValue } from './Field.jsx';
 import RunTopFields from './RunTopFields.jsx';
 
@@ -47,7 +50,14 @@ export default function RunHeightsSection({
   const filled = Boolean(links.below && links.above);
   const floorBase = !links.below && [CABINET_TYPE_IDS.BASE, CABINET_TYPE_IDS.TALL].includes(run.cabinetTypeId);
   const base = runBase(room, wall, run, settings);
-  const heightFields = bandFieldsFor('run', { cabinetTypeId: run.cabinetTypeId, furnitureBase: base.kind === 'furniture_base' });
+  const crownLines = roomCrownLines(room, settings);
+  const inheritedCrownLine = wallCrownLine(room, wall, settings);
+  const boxTopSet = run.overrides.boxTop != null;
+  const heightFields = bandFieldsFor('run', { cabinetTypeId: run.cabinetTypeId, furnitureBase: base.kind === 'furniture_base' })
+    .map((band) => band.id === 'crown' && crownLines.length > 1 ? {
+      ...band,
+      rows: [[{ key: 'crownLineId', label: 'Crown line', type: 'crownLine' }], ...band.rows],
+    } : band);
   const topBandId = heightFields.some(({ id }) => id === 'countertop') ? 'countertop' : 'crown';
   const profileId = run.overrides.furnitureBaseProfileId;
   const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === 'furniture_base' && !entry.archived);
@@ -57,6 +67,23 @@ export default function RunHeightsSection({
   const setBaseOverride = (key, value) => dispatch(setRunOverride({ ...actionBase, key, value }));
 
   const renderHeightField = ({ key, label, type }) => {
+    if (type === 'crownLine') return (
+      <>
+        <Field label={label}>
+          <select
+            aria-label="Run Crown line"
+            value={run.crownLineId ?? ''}
+            disabled={boxTopSet}
+            onChange={(event) => dispatch(setRunCrownLine({ ...actionBase, lineId: event.target.value || null }))}
+            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none disabled:text-gray-500"
+          >
+            <option value="">{`Wall default (${inheritedCrownLine.short} · ${formatInches(inheritedCrownLine.height)})`}</option>
+            {crownLines.map((line) => <option key={line.id} value={line.id}>{`${line.label} · ${formatInches(line.height)}`}</option>)}
+          </select>
+        </Field>
+        {boxTopSet && <p className="mt-1 text-xs text-gray-500">Box top is set, so the crown sits on the box.</p>}
+      </>
+    );
     if (type === 'baseKind') return floorBase ? (
       <Field label="Base override">
         <select
@@ -113,7 +140,7 @@ export default function RunHeightsSection({
   };
 
   const overrideCount = Object.values(run.overrides ?? {}).filter((value) => value != null).length
-    + Number(run.heightMode === 'manual');
+    + Number(run.heightMode === 'manual') + Number(run.crownLineId != null);
 
   return (
       <PanelSection id="run.heights" title="Heights" badge={overrideCount}>
@@ -178,7 +205,7 @@ export default function RunHeightsSection({
             fields={heightFields}
             renderField={renderHeightField}
             extras={{ [topBandId]: <RunTopFields room={room} wall={wall} run={run} settings={settings} /> }}
-            isSet={(key) => run.overrides[key] !== undefined}
+            isSet={(key) => key === 'crownLineId' ? run.crownLineId !== undefined : run.overrides[key] !== undefined}
             warnings={floorBase ? base.warnings.filter((warning) => !warning.cutoutId) : []}
           />
         </div>

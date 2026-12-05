@@ -130,7 +130,7 @@ describe('room heights and soffit overrides (DB2)', () => {
 
   it('treats all editable numbers and Base proud as own values and keeps negative proud rejected', () => {
     for (const label of ['Wall height', 'Toe kick / base height', 'Base box height', 'Countertop thickness',
-      'Upper clearance', 'Top of crown', 'Top mold', 'Crown', 'Crown total', 'Top mold overhang']) {
+      'Upper clearance', 'Top of crown (Crown line 1)', 'Top mold', 'Crown', 'Crown total', 'Top mold overhang']) {
       expect(field(render(), `Room ${label}`).props.value).toBe('');
       expect(field(render(), `Reset ${label}`)).toBeUndefined();
       commit(`Room ${label}`, '0');

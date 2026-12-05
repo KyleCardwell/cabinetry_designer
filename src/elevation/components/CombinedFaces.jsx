@@ -7,7 +7,8 @@ import {
 } from '../canvas/transform.js';
 import { combinedCornerShapes } from '../model/cornerParts.js';
 import { openingGeometry } from '../model/openings.js';
-import { resolveProfile } from '../model/profile.js';
+import { faceCrownLines } from '../model/crownLines.js';
+import { formatInches } from '../model/units.js';
 import { resolveWall } from '../model/room.js';
 import { paintEntries, screenFace } from '../model/screenPaint.js';
 import { wallShowThrough } from '../model/showThrough.js';
@@ -64,7 +65,10 @@ function CombinedFace({
         <WallFrame
           wall={wall}
           transform={faceTransform}
-          crownTop={resolveProfile(settings, room, wall).crownTop}
+          crownLines={faceCrownLines(room, wall.sideSource ?? wall, face.side, settings).map((line) => ({
+            z: line.height,
+            label: `Top of crown ${formatInches(line.height)}${room.crownLines?.length ? ` (${line.short})` : ''}`,
+          }))}
           hiddenEdges={hiddenEdges}
         />
         <RecessShapes wall={wall} transform={faceTransform} onSelect={noop} />

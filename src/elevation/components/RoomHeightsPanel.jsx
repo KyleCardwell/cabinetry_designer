@@ -4,6 +4,9 @@ import { counterTop, crownOverlap, moldingStack, resolveProfile } from '../model
 import { formatInches } from '../model/units.js';
 import { resolveSetting, resolveSettings } from '../model/settingsResolve.js';
 import {
+  addCrownLine,
+  deleteCrownLine,
+  updateCrownLine,
   updateRoomProfile,
   useAutoHeightsForRoom as autoHeightsForRoom,
 } from '../store/elevationSlice.js';
@@ -17,6 +20,7 @@ import OverrideInput from './OverrideInput.jsx';
 import SettingField, { ownSettingValue } from './SettingField.jsx';
 import HeightBands from './HeightBands.jsx';
 import { BAND_SETTING_KEYS, bandFieldsFor } from '../model/heightBands.js';
+import { roomCrownLines } from '../model/crownLines.js';
 
 export default function RoomHeightsPanel({ query = '' } = {}) {
   const dispatch = useDispatch();
@@ -32,9 +36,11 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
   const moldings = moldingProfiles(resolvedProfile, settings);
   const base = runBase(room, null, { cabinetTypeId: CABINET_TYPE_IDS.BASE }, settings);
   const overlap = crownOverlap(resolvedProfile);
+  const extraCrownLines = roomCrownLines(room, settings).slice(1);
   const inheritedSource = (key) => resolveSetting(`defaultProfile.${key}`, inheritedChain).source;
 
   const renderField = ({ key, label, type, pickKind: kind }) => {
+    if (key === 'crownTop') label = 'Top of crown (Crown line 1)';
     if (type === 'setting') return <SettingField settingKey={key} scope="room" />;
     if (type === 'baseKind') return (
       <OverrideInput
@@ -128,6 +134,40 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
           : room.profile[key] !== undefined}
         warnings={[...moldings.warnings, ...base.warnings]}
         overlap={overlap}
+        extras={{ crown: (
+          <div className="mt-3 space-y-2">
+            {extraCrownLines.length > 0 && <>
+              <p className="text-xs font-medium text-gray-400">Crown lines</p>
+              {extraCrownLines.map((line) => (
+                <div key={line.id} className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Field label={line.label}>
+                      <InchInput
+                        aria-label={`Room ${line.label} height`}
+                        value={line.height}
+                        onCommit={(height) => {
+                          if (!Number.isFinite(height) || height <= 0) return false;
+                          dispatch(updateCrownLine({ roomId: room.id, lineId: line.id, height }));
+                        }}
+                      />
+                    </Field>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${line.label}`}
+                    onClick={() => dispatch(deleteCrownLine({ roomId: room.id, lineId: line.id }))}
+                    className="rounded bg-gray-700 px-2.5 py-1.5 text-xs text-gray-200 hover:bg-gray-600"
+                  >Delete</button>
+                </div>
+              ))}
+            </>}
+            <button
+              type="button"
+              onClick={() => dispatch(addCrownLine({ roomId: room.id }))}
+              className="w-full rounded bg-gray-700 px-3 py-2 text-xs font-medium text-gray-100 hover:bg-gray-600"
+            >Add crown line</button>
+          </div>
+        ) }}
       />
 
       {!searching && <>

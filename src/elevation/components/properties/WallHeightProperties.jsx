@@ -16,6 +16,8 @@ import {
   wallNumberWarnings,
 } from '../../model/index.js';
 import { resolveProfile } from '../../model/profile.js';
+import { roomCrownLines } from '../../model/crownLines.js';
+import { formatInches } from '../../model/units.js';
 import { cornerAt } from '../../model/corners.js';
 import { firstWallBlocker, wallHasCabinets, wallLabel } from '../../model/topology.js';
 import { resolveWall } from '../../model/room.js';
@@ -34,6 +36,7 @@ import {
   setWallEndPanel,
   setWallLanding,
   setWallCornerAngle,
+  setWallCrownLine,
   setWallLength,
   setWallRealEnd,
   setWallTFiller,
@@ -117,6 +120,13 @@ export default function WallHeightProperties({ room, wall, plan }) {
   const moldings = moldingProfiles(resolvedProfile, settings);
   const base = runBase(room, wall, { cabinetTypeId: CABINET_TYPE_IDS.BASE }, settings);
   const overlap = crownOverlap(resolvedProfile);
+  const crownLines = roomCrownLines(room, settings);
+  const mainCrownLine = crownLines[0];
+  const heightFields = bandFieldsFor('wall', { furnitureBase: resolvedProfile.baseKind === 'furniture_base' })
+    .map((band) => band.id === 'crown' && crownLines.length > 1 ? {
+      ...band,
+      rows: [[{ key: 'crownLineId', label: 'Crown line', type: 'crownLine' }, ...band.rows[0]], ...band.rows.slice(1)],
+    } : band);
   const frame = wallFrame(room, wall);
   const builtEnds = wallBuiltEnds(wall);
   const builtLength = frame.length + builtEnds.start + builtEnds.end;
@@ -161,6 +171,19 @@ export default function WallHeightProperties({ room, wall, plan }) {
   };
 
   const renderHeightField = ({ key, label, type, pickKind: kind }) => {
+    if (type === 'crownLine') return (
+      <Field label={label}>
+        <select
+          aria-label="Wall Crown line"
+          value={wall.crownLineId ?? ''}
+          onChange={(event) => dispatch(setWallCrownLine({ wallId: wall.id, lineId: event.target.value || null }))}
+          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+        >
+          <option value="">{`Room default (${mainCrownLine.short} · ${formatInches(mainCrownLine.height)})`}</option>
+          {crownLines.map((line) => <option key={line.id} value={line.id}>{`${line.label} · ${formatInches(line.height)}`}</option>)}
+        </select>
+      </Field>
+    );
     // Walls retain their existing override capabilities (no box-height override).
     if (key === 'baseBoxHeight') return null;
     if (type === 'baseKind') return (
@@ -694,9 +717,9 @@ export default function WallHeightProperties({ room, wall, plan }) {
         <p className="mb-3 text-xs text-gray-500">Blank values inherit from the room.</p>
         <HeightBands
           level="wall"
-          fields={bandFieldsFor('wall', { furnitureBase: resolvedProfile.baseKind === 'furniture_base' })}
+          fields={heightFields}
           renderField={renderHeightField}
-          isSet={(key) => wall.profile?.[key] !== undefined}
+          isSet={(key) => key === 'crownLineId' ? wall.crownLineId !== undefined : wall.profile?.[key] !== undefined}
           warnings={[...moldings.warnings, ...base.warnings]}
           overlap={overlap}
         />

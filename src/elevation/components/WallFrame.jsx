@@ -6,11 +6,10 @@ import {
 } from 'react-konva';
 import { wallRectToScreen, wallToScreen } from '../canvas/transform.js';
 import { uncoveredSpans } from '../model/recesses.js';
-import { formatInches } from '../model/units.js';
 
 /** `hiddenEdges` ({ left, right } lists of { bottom, top }) leaves those side spans undrawn (Kyle 2026-10-23). */
 export default function WallFrame({
-  wall, transform, crownTop, hiddenEdges,
+  wall, transform, crownLines = [], hiddenEdges,
 }) {
   const wallRect = wallRectToScreen({
     x: 0,
@@ -20,12 +19,6 @@ export default function WallFrame({
   }, transform);
   const floorStart = wallToScreen({ x: 0, z: 0 }, transform);
   const floorEnd = wallToScreen({ x: wall.length, z: 0 }, transform);
-  const crownStart = Number.isFinite(crownTop)
-    ? wallToScreen({ x: 0, z: crownTop }, transform)
-    : null;
-  const crownEnd = Number.isFinite(crownTop)
-    ? wallToScreen({ x: wall.length, z: crownTop }, transform)
-    : null;
   const open = Boolean(hiddenEdges?.left.length || hiddenEdges?.right.length);
   const sides = open ? [
     [0, 0, wall.length, 0], [0, wall.height, wall.length, wall.height],
@@ -84,8 +77,10 @@ export default function WallFrame({
       ))}
       {verticalGrid}
       {horizontalGrid}
-      {Number.isFinite(crownTop) && (
-        <>
+      {crownLines.filter(({ z }) => Number.isFinite(z)).map(({ z, label }, index) => {
+        const crownStart = wallToScreen({ x: 0, z }, transform);
+        const crownEnd = wallToScreen({ x: wall.length, z }, transform);
+        return <Group key={index}>
           <Line
             points={[crownStart.x, crownStart.y, crownEnd.x, crownEnd.y]}
             stroke="#fbbf24"
@@ -96,12 +91,12 @@ export default function WallFrame({
           <Text
             x={crownStart.x + 5}
             y={crownStart.y - 17 * (transform.text?.label ?? 1)}
-            text={`Top of crown ${formatInches(crownTop)}`}
+            text={label}
             fontSize={11 * (transform.text?.label ?? 1)}
             fill="#fbbf24"
           />
-        </>
-      )}
+        </Group>;
+      })}
       <Line
         points={[floorStart.x, floorStart.y, floorEnd.x, floorEnd.y]}
         stroke="#e2e8f0"
