@@ -1,5 +1,6 @@
 import { isPlainObject } from '@reduxjs/toolkit';
-import { FRAME_JOINS } from '../../model/constants.js';
+import { CABINET_TYPE_IDS, FRAME_JOINS } from '../../model/constants.js';
+import { MAIN_CROWN_LINE } from '../../model/crownLines.js';
 import { endFit, isEndLegs } from '../../model/endLegs.js';
 import { cellWidthsBlocker } from '../../model/cellWidths.js';
 import { isLegList } from '../../model/legs.js';
@@ -195,6 +196,16 @@ export const runReducers = {
       location.run.heightMode = 'auto';
       location.run.overrides = {};
     }
+    syncRoomAt(state, location.roomIndex);
+  },
+  setRunCrownLine(state, action) {
+    const location = runLocation(state, action.payload);
+    const { lineId } = action.payload;
+    if (!location || location.run.cabinetTypeId === CABINET_TYPE_IDS.BASE
+      || (lineId !== null && lineId !== MAIN_CROWN_LINE
+        && !location.room.crownLines?.some((line) => line.id === lineId))) return;
+    if (lineId === null) delete location.run.crownLineId;
+    else location.run.crownLineId = lineId;
     syncRoomAt(state, location.roomIndex);
   },
   setRunHeightMode(state, action) {

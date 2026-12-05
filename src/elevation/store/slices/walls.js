@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid';
 import { isPlainObject } from '@reduxjs/toolkit';
 import { FRAME_JOINS } from '../../model/constants.js';
+import { MAIN_CROWN_LINE } from '../../model/crownLines.js';
 import { isWallEndLegs } from '../../model/wallEndLegs.js';
 import { wallFrame } from '../../model/geometry.js';
 import { moveWallGroup as moveWallGroupPure } from '../../model/wallGroups.js';
@@ -421,6 +422,15 @@ export const wallReducers = {
       if (!location || firstWallBlocker(location.room, location.wall.id)) return;
       location.room.firstWallId = location.wall.id;
       location.wall.numberOverride = null;
+      syncRoomAt(state, location.roomIndex);
+    },
+    setWallCrownLine(state, action) {
+      const location = wallLocation(state, action.payload);
+      const { lineId } = action.payload;
+      if (!location || (lineId !== null && lineId !== MAIN_CROWN_LINE
+        && !location.room.crownLines?.some((line) => line.id === lineId))) return;
+      if (lineId === null) delete location.wall.crownLineId;
+      else location.wall.crownLineId = lineId;
       syncRoomAt(state, location.roomIndex);
     },
     updateWall(state, action) {

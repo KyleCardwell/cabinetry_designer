@@ -3,10 +3,12 @@ import { syncRoom } from '../../model/room.js';
 import { roundTo } from '../../model/units.js';
 import { allowedAt, registryEntry } from '../../model/settingsRegistry.js';
 import { cleanOverrides, withOverride } from '../../model/settingsResolve.js';
+import { MAIN_CROWN_LINE, roomCrownLines } from '../../model/crownLines.js';
 import {
   createRoom,
   roomIndexFor,
   syncRoomAt,
+  settingsFor,
   activateRoom,
 } from './helpers.js';
 
@@ -77,6 +79,48 @@ export const roomReducers = {
       if (roomIndex === -1 || (value !== null && !['none', 'seams', 'all'].includes(value))) return;
       if (value === null) delete state.rooms[roomIndex].tFiller;
       else state.rooms[roomIndex].tFiller = value;
+      syncRoomAt(state, roomIndex);
+    },
+    addCrownLine: {
+      reducer(state, action) {
+        const { roomId, id, height } = action.payload;
+        const roomIndex = roomIndexFor(state, roomId);
+        if (roomIndex === -1 || typeof id !== 'string' || !id.trim() || id === MAIN_CROWN_LINE) return;
+        const room = state.rooms[roomIndex];
+        if (room.crownLines?.some((line) => line.id === id)) return;
+        const value = height === undefined ? roomCrownLines(room, settingsFor(state, room))[0].height : height;
+        if (!Number.isFinite(value) || value <= 0) return;
+        room.crownLines ??= [];
+        room.crownLines.push({ id, height: value });
+        syncRoomAt(state, roomIndex);
+      },
+      prepare(payload = {}) {
+        return { payload: { ...payload, id: payload.id ?? uuid() } };
+      },
+    },
+    updateCrownLine(state, action) {
+      const { roomId, lineId, height } = action.payload;
+      const roomIndex = roomIndexFor(state, roomId);
+      if (roomIndex === -1 || !Number.isFinite(height) || height <= 0) return;
+      const line = state.rooms[roomIndex].crownLines?.find((line) => line.id === lineId);
+      if (!line) return;
+      line.height = height;
+      syncRoomAt(state, roomIndex);
+    },
+    deleteCrownLine(state, action) {
+      const { roomId, lineId } = action.payload;
+      const roomIndex = roomIndexFor(state, roomId);
+      if (roomIndex === -1) return;
+      const room = state.rooms[roomIndex];
+      const lineIndex = room.crownLines?.findIndex((line) => line.id === lineId) ?? -1;
+      if (lineIndex === -1) return;
+      room.crownLines.splice(lineIndex, 1);
+      for (const wall of room.walls) {
+        if (wall.crownLineId === lineId) delete wall.crownLineId;
+        for (const run of wall.runs) {
+          if (run.crownLineId === lineId) delete run.crownLineId;
+        }
+      }
       syncRoomAt(state, roomIndex);
     },
     useAutoHeightsForRoom(state, action) {
