@@ -4,6 +4,7 @@ import { cornerAt, spanCorner } from './corners.js';
 import { wallLength } from './geometry.js';
 import { landingProjection, landingsOn } from './landings.js';
 import { boxTopOf, moldingStack } from './profile.js';
+import { withRunCrownTop } from './crownLines.js';
 import { recessGeometry, recessesOn, uncoveredSpans } from './recesses.js';
 import { roundTo } from './units.js';
 import { featuresOn, wallSideOf, wallViewForRun } from './wallSides.js';
@@ -75,7 +76,8 @@ function soffitOverRun(wall, run) {
 export function governingSoffit(wall, run, profile) {
   const soffit = soffitOverRun(wallViewForRun(wall, run), run);
   if (!soffit) return null;
-  const crownTop = boxTopOf(profile) + moldingStack(profile);
+  const runProfile = withRunCrownTop(profile, run);
+  const crownTop = boxTopOf(runProfile) + moldingStack(runProfile);
   return soffit.bottom <= crownTop + SPAN_EPSILON ? soffit : null;
 }
 
@@ -227,6 +229,7 @@ export function soffitReturns(room, view) {
 
 /** Apply a covering soffit's box-top limit to a run profile. */
 export function profileUnderSoffit(profile, wall, run) {
+  profile = withRunCrownTop(profile, run);
   const soffit = governingSoffit(wall, run, profile);
   return soffit
     ? { ...profile, boxTop: soffit.bottom - soffitMoldingDrop(soffit.molding, profile) }

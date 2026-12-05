@@ -19,6 +19,10 @@ export {
   KIND_LABELS,
 } from './constants.js';
 export { insideEndSides } from './insideEnds.js';
+export {
+  MAIN_CROWN_LINE, roomCrownLines, wallCrownLine, runCrownLine,
+  runCrownTop, withRunCrownTop, faceCrownLines,
+} from './crownLines.js';
 export { endHeightMode } from './runEnds.js';
 export {
   isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, fitShapeBox,

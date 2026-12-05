@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { run as sharedRun } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import {
   counterTop,
@@ -7,21 +8,6 @@ import {
   resolveProfile,
   resolveVertical,
 } from '../profile.js';
-
-function run(type, overrides = {}) {
-  return {
-    id: `run-${type}`,
-    cabinetTypeId: type,
-    x: 0,
-    width: 60,
-    z: 0,
-    height: 1,
-    depth: type === CABINET_TYPE_IDS.UPPER ? 12 : 24,
-    heightMode: 'auto',
-    overrides: {},
-    ...overrides,
-  };
-}
 
 const room = { profile: { ...DEFAULT_SETTINGS.defaultProfile } };
 const wall = { profile: {}, height: 96 };
@@ -57,24 +43,24 @@ describe('height profiles', () => {
 
   it('resolves default auto heights and ceiling warnings', () => {
     const profile = resolveProfile(DEFAULT_SETTINGS, room, wall);
-    expect(resolveVertical(run(CABINET_TYPE_IDS.BASE), profile, [], wall)).toMatchObject({
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.BASE, heightMode: 'auto' }), profile, [], wall)).toMatchObject({
       z: 4,
       height: 30.5,
       warnings: [],
       errors: [],
     });
-    expect(resolveVertical(run(CABINET_TYPE_IDS.TALL), profile, [], wall)).toMatchObject({
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.TALL, heightMode: 'auto' }), profile, [], wall)).toMatchObject({
       z: 4,
       height: 86,
       warnings: [],
     });
-    expect(resolveVertical(run(CABINET_TYPE_IDS.UPPER), profile, [], wall)).toMatchObject({
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto' }), profile, [], wall)).toMatchObject({
       z: 54,
       height: 36,
       warnings: [],
     });
     expect(resolveVertical(
-      run(CABINET_TYPE_IDS.UPPER),
+      sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto' }),
       profile,
       [],
       { height: 95 },
@@ -83,44 +69,24 @@ describe('height profiles', () => {
 
   it('honors base countertop and upper-clearance overrides', () => {
     const profile = resolveProfile(DEFAULT_SETTINGS, room, wall);
-    const base = run(CABINET_TYPE_IDS.BASE, {
-      overrides: { countertopThickness: 3 },
-    });
-    expect(resolveVertical(run(CABINET_TYPE_IDS.UPPER), profile, [base], wall)).toMatchObject({
+    const base = sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.BASE, heightMode: 'auto', overrides: { countertopThickness: 3 } });
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto' }), profile, [base], wall)).toMatchObject({
       z: 55.5,
       height: 34.5,
     });
-    expect(resolveVertical(run(CABINET_TYPE_IDS.UPPER, {
-      overrides: { upperClearance: 20 },
-    }), profile, [], wall)).toMatchObject({ z: 56, height: 34 });
-  });
-
-  it('applies a wall crown-top override', () => {
-    const profile = resolveProfile(
-      DEFAULT_SETTINGS,
-      room,
-      { ...wall, profile: { crownTop: 90 } },
-    );
-    expect(resolveVertical(run(CABINET_TYPE_IDS.UPPER), profile, [], wall)).toMatchObject({
-      z: 54,
-      height: 30,
-    });
-    expect(resolveVertical(run(CABINET_TYPE_IDS.TALL), profile, [], wall)).toMatchObject({
-      z: 4,
-      height: 80,
-    });
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto', overrides: { upperClearance: 20 } }), profile, [], wall)).toMatchObject({ z: 56, height: 34 });
   });
 
   it('uses the tallest overlapping counter and warns for mixed heights', () => {
     const profile = resolveProfile(DEFAULT_SETTINGS, room, wall);
     const bases = [
-      run(CABINET_TYPE_IDS.BASE, { id: 'base-a' }),
-      run(CABINET_TYPE_IDS.BASE, {
-        id: 'base-b',
+      sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.BASE, heightMode: 'auto', id: 'base-a' }),
+      sharedRun({
+        cabinetTypeId: CABINET_TYPE_IDS.BASE, heightMode: 'auto', id: 'base-b',
         overrides: { countertopThickness: 3 },
       }),
     ];
-    const result = resolveVertical(run(CABINET_TYPE_IDS.UPPER), profile, bases, wall);
+    const result = resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto' }), profile, bases, wall);
     expect(result).toMatchObject({ z: 55.5, height: 34.5 });
     expect(result.warnings).toContainEqual({ code: 'mixed-counter-heights' });
   });
@@ -131,7 +97,7 @@ describe('height profiles', () => {
       { profile: { ...DEFAULT_SETTINGS.defaultProfile, crownTop: 60 } },
       wall,
     );
-    expect(resolveVertical(run(CABINET_TYPE_IDS.UPPER), profile, [], wall).errors)
+    expect(resolveVertical(sharedRun({ cabinetTypeId: CABINET_TYPE_IDS.UPPER, heightMode: 'auto' }), profile, [], wall).errors)
       .toContainEqual({ code: 'no-room-for-box' });
   });
 });

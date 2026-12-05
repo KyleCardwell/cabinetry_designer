@@ -1,6 +1,7 @@
 import { withBuildCache } from './buildCache.js';
 import { cellPieces } from './cells.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from './constants.js';
+import { runCrownLine } from './crownLines.js';
 import { cornerEndWarnings, cornerReturnWarnings } from './cornerEnd.js';
 import { cornerOwnersAt, frontDepth } from './corners.js';
 import { runDoorThickness } from './doorStyleResolve.js';
@@ -307,6 +308,17 @@ export function syncRoom(room, settings) {
   nextRoom = placeAttachedWalls(nextRoom);
   nextRoom = projectRoomLines(nextRoom);
   nextRoom.walls = nextRoom.walls.map((wall) => pruneStacks(pruneFollows(pruneJoints(pruneLines(dropWallPins(wall))))));
+  nextRoom.walls = nextRoom.walls.map((wall) => ({
+    ...wall,
+    runs: wall.runs.map((run) => {
+      if ([CABINET_TYPE_IDS.UPPER, CABINET_TYPE_IDS.TALL].includes(run.cabinetTypeId)) {
+        return { ...run, _crownTop: runCrownLine(nextRoom, wall, run, settings).height };
+      }
+      const { _crownTop, ...baseRun } = run;
+      void _crownTop;
+      return baseRun;
+    }),
+  }));
   // FX1: a wall's height is derived (team → … → room → wall.profile.wallHeight); only a typed wall height overrides.
   nextRoom.walls = nextRoom.walls.map((wall) => {
     // Saved walls and older fixtures bypass createWall; use the same legacy-value rule.

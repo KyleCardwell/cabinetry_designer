@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from './constants.js';
+import { wallCrownLine } from './crownLines.js';
 import { bandsCompatible, cornerAt } from './corners.js';
 import { clamp, wallFrame } from './geometry.js';
 import { gridFromItems } from './grid.js';
@@ -62,7 +63,7 @@ export function defaultsForType(typeId, settings, profile = settings.defaultProf
 export function createRun({ x, width, bottomZ, topZ }, ctx) {
   const { settings, room, wall, exactEdges = {} } = ctx;
   const cabinetTypeId = inferRunType(bottomZ, topZ);
-  const profile = resolveProfile(settings, room, wall);
+  const profile = { ...resolveProfile(settings, room, wall), crownTop: wallCrownLine(room, wall, settings).height };
   const typeDefaults = defaultsForType(cabinetTypeId, settings, profile);
   const length = wall ? wallFrame(room, wall).length : Number.POSITIVE_INFINITY;
   const maxRunOverhang = settings.maxRunOverhang ?? DEFAULT_SETTINGS.maxRunOverhang;

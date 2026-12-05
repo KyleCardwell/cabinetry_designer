@@ -1,6 +1,7 @@
 import { runBelowBox } from './bottoms.js';
 import { CABINET_TYPE_IDS, DEFAULT_PROFILE } from './constants.js';
 import { moldingProfiles } from './moldingProfiles.js';
+import { withRunCrownTop } from './crownLines.js';
 
 export const NULL_PROFILE_PICKS = ['furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId'];
 
@@ -15,7 +16,9 @@ export function mergeDefined(...values) {
 
 /** Resolve the inherited height profile for a wall. */
 export function resolveProfile(settings, room, wall) {
-  const profile = { ...DEFAULT_PROFILE, ...mergeDefined(settings.defaultProfile, room?.profile, wall?.profile) };
+  const wallProfile = Object.fromEntries(Object.entries(wall?.profile ?? {})
+    .filter(([key]) => key !== 'crownTop'));
+  const profile = { ...DEFAULT_PROFILE, ...mergeDefined(settings.defaultProfile, room?.profile, wallProfile) };
   const { topMold, crown } = moldingProfiles(profile, settings);
   return {
     ...profile,
@@ -62,7 +65,7 @@ export function resolveVertical(run, profile, baseRunsBelow = [], wallOrHeight) 
     return { z: run.z, height: run.height, warnings, errors };
   }
 
-  const q = mergeDefined(profile, run.overrides);
+  const q = mergeDefined(withRunCrownTop(profile, run), run.overrides);
   const boxTop = boxTopOf(q);
   let z;
   let height;

@@ -2,6 +2,7 @@
   "id": "05d7395a-9508-444c-a1a4-01525d2d0ce5",
   "name": "Room 10",
   "profile": {},
+  "crownLines": [{ "id": "room10-crown-2", "height": 109.5 }],
   "partNumberStart": 1,
   "partNumberOverrides": {},
   "reportParts": {},
@@ -1343,9 +1344,8 @@
           "offset": 26
         }
       },
-      "profile": {
-        "crownTop": 109.5
-      },
+      "profile": {},
+      "crownLineId": "room10-crown-2",
       "runs": [
         {
           "id": "5003c53c-83ab-4f6e-9e6f-39eef61f0f1b",

@@ -2,6 +2,7 @@ import { CABINET_TYPE_IDS } from './constants.js';
 import { moldingProfiles } from './moldingProfiles.js';
 import { boxTopOf, mergeDefined, moldingStack } from './profile.js';
 import { runMolding } from './soffits.js';
+import { withRunCrownTop } from './crownLines.js';
 
 export const TOP_LABELS = {
   stone: 'Stone countertop',
@@ -32,7 +33,7 @@ export function defaultRunTop(wall, run, profile) {
   if (run.cabinetTypeId === CABINET_TYPE_IDS.BASE) return 'stone';
   // FX13: a manual run whose box top lines up with the auto box top keeps the default molding.
   if (run.heightMode !== 'auto'
-    && Math.abs(run.z + run.height - boxTopOf(mergeDefined(profile, run.overrides))) > 1e-6) return 'none';
+    && Math.abs(run.z + run.height - boxTopOf(mergeDefined(withRunCrownTop(profile, run), run.overrides))) > 1e-6) return 'none';
   return runMolding(wall, run, profile);
 }
 

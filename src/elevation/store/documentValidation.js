@@ -46,6 +46,7 @@ import { SOFFIT_MOLDINGS } from '../model/soffits.js';
 import { isAttachment, isLayoutLine } from '../model/layoutLines.js';
 import { isRoomLine } from '../model/roomLines.js';
 import { RECESS_KINDS, RECESS_MOLDINGS } from '../model/recesses.js';
+import { MAIN_CROWN_LINE } from '../model/crownLines.js';
 
 /** Current persisted schema version. */
 export const ELEVATION_SCHEMA_VERSION = 4;
@@ -709,8 +710,48 @@ function isWall(wall, profileKeys = PROFILE_KEYS) {
     && (wall.landings === undefined || isLandings(wall.landings));
 }
 
+function isCrownLine(line) {
+  return isPlainObject(line) && typeof line.id === 'string' && line.id.trim().length > 0
+    && line.id !== MAIN_CROWN_LINE && isFiniteNumber(line.height) && line.height > 0;
+}
+
+/** Drop invalid crown lines and references, and retired wall crown heights on load. */
+export function normalizeRoomCrownLines(room) {
+  const { crownLines, ...rest } = room;
+  const lines = Array.isArray(crownLines) ? crownLines.filter(isCrownLine)
+    .map(({ id, height }) => ({ id, height })) : [];
+  const ids = new Set([MAIN_CROWN_LINE, ...lines.map(({ id }) => id)]);
+  const withValidLine = (value) => {
+    const { crownLineId, ...entity } = value;
+    return ids.has(crownLineId) ? { ...entity, crownLineId } : entity;
+  };
+  return {
+    ...rest,
+    ...(Array.isArray(crownLines) ? { crownLines: lines } : {}),
+    walls: Array.isArray(room.walls) ? room.walls.map((wall) => {
+      if (!isPlainObject(wall)) return wall;
+      return {
+        ...withValidLine(wall),
+        profile: isPlainObject(wall.profile)
+          ? Object.fromEntries(Object.entries(wall.profile).filter(([key]) => key !== 'crownTop'))
+          : wall.profile,
+        runs: Array.isArray(wall.runs)
+          ? wall.runs.map((run) => isPlainObject(run) ? withValidLine(run) : run)
+          : wall.runs,
+      };
+    }) : room.walls,
+  };
+}
+
 export function isRoom(room, profileKeys = PROFILE_KEYS) {
   return Boolean(room)
+    && (room.crownLines === undefined || (Array.isArray(room.crownLines) && room.crownLines.every(isCrownLine)))
+    && (() => {
+      const ids = new Set([MAIN_CROWN_LINE, ...(room.crownLines ?? []).map(({ id }) => id)]);
+      const hasLine = (entity) => entity.crownLineId === undefined || ids.has(entity.crownLineId);
+      return Array.isArray(room.walls) && room.walls.every((wall) => wall && hasLine(wall)
+        && Array.isArray(wall.runs) && wall.runs.every((run) => run && hasLine(run)));
+    })()
     && (room.firstWallId === undefined || typeof room.firstWallId === 'string')
     && (room.tFiller === undefined || T_FILLER_RUN_VALUES.includes(room.tFiller))
     && (room.roomLines === undefined || (Array.isArray(room.roomLines) && room.roomLines.every(isRoomLine)

@@ -18,7 +18,7 @@ const HEIGHT_BANDS = [
     [field('wallHeight', 'Wall height', 'number', { levels: LAYER_ROOM })],
   ] },
   { id: 'crown', label: 'Crown', rows: [
-    [field('crownTop', 'Top of crown'), field('crownStackHeight', 'Crown total')],
+    [field('crownTop', 'Top of crown', 'number', { levels: LAYER_ROOM }), field('crownStackHeight', 'Crown total')],
     [field('crownHeight', 'Crown'), pick('crownProfileId', 'Crown profile', 'crown')],
     [field('topMoldHeight', 'Top mold'), pick('topMoldProfileId', 'Top mold profile', 'top_mold')],
     [field('topMoldOverhang', 'Top mold overhang')],

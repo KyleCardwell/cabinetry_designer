@@ -51,8 +51,9 @@ function derived(room) {
         // FX8 adds a derived choice without changing the historical drawing comparison.
         return {
           ...wall,
-          runs: wall.runs.map(({ _tFiller, ...run }) => {
+          runs: wall.runs.map(({ _tFiller, _crownTop, ...run }) => {
             void _tFiller;
+            void _crownTop;
             return run;
           }),
         };

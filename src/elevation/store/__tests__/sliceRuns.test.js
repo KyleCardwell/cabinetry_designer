@@ -49,7 +49,6 @@ import elevationReducer, {
   splitItem,
   updateRun,
   updateRoomProfile,
-  updateWall,
   useAutoHeightsForRoom,
 } from '../elevationSlice.js';
 import {
@@ -286,16 +285,16 @@ describe('elevation run reducers', () => {
     expect(next.rooms[0].walls[0].runs[1]).toMatchObject({ z: 12, height: 18 });
   });
 
-  it('re-resolves an auto tall run after a wall crown override changes', () => {
+  it('re-resolves an auto tall run after the room crown height changes (ML2)', () => {
     const tall = run({
       cabinetTypeId: CABINET_TYPE_IDS.TALL,
       heightMode: 'auto',
       height: 86,
     });
 
-    const next = elevationReducer(stateWithRun(tall), updateWall({
-      wallId: 'wall-1',
-      changes: { profile: { crownTop: 90 } },
+    const next = elevationReducer(stateWithRun(tall), updateRoomProfile({
+      roomId: 'room-1',
+      changes: { crownTop: 90 },
     }));
 
     expect(currentRun(next)).toMatchObject({ z: 4, height: 80 });

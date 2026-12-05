@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { auto, room as testRoom, run as testRun, wall as testWall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_PREFS, DEFAULT_SETTINGS } from '../constants.js';
 import { landingProjection, landWallEnd } from '../landings.js';
 import {
@@ -21,73 +22,14 @@ import {
 } from '../soffits.js';
 import { wallSideView } from '../wallSides.js';
 
-function upper(id, overrides = {}) {
-  return {
-    id,
-    cabinetTypeId: CABINET_TYPE_IDS.UPPER,
-    x: 0,
-    width: 30,
-    z: 54,
-    height: 36,
-    depth: 12,
-    ends: {
-      left: { type: 'end_panel', width: null },
-      right: { type: 'end_panel', width: null },
-    },
-    autoCount: false,
-    maxCabinetWidth: null,
-    items: [{ id: `${id}-cabinet`, kind: 'cabinet', width: null }],
-    heightMode: 'auto',
-    overrides: {},
-    anchors: { left: false, right: false },
-    wallSide: 'front',
-    ...overrides,
-  };
-}
-
-function makeWall(id, x1, y1, x2, y2, overrides = {}) {
-  return {
-    id,
-    name: '',
-    numberOverride: null,
-    elevationForced: false,
-    x1,
-    y1,
-    x2,
-    y2,
-    height: 108,
-    thickness: 4.5,
-    flipped: false,
-    connections: { start: null, end: null },
-    profile: {},
-    openings: [],
-    joints: [],
-    runs: [],
-    endPanels: { start: null, end: null },
-    landings: { start: null, end: null },
-    soffits: [],
-    ...overrides,
-  };
-}
-
-function makeRoom(walls) {
-  return {
-    id: 'room',
-    name: 'Room',
-    profile: { ...DEFAULT_SETTINGS.defaultProfile },
-    wallOrder: walls.map((wall) => wall.id),
-    walls,
-  };
-}
-
 const wallById = (room, id) => room.walls.find((wall) => wall.id === id);
 
 function alcove() {
-  let room = makeRoom([
-    makeWall('H', 0, 0, 246, 0),
-    makeWall('W1', 60, 0, 60, 30, { thickness: 9 }),
-    makeWall('W2', 201, 0, 201, 30, { thickness: 12 }),
-  ]);
+  let room = testRoom({ id: 'room', name: 'Room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [
+    testWall({ id: 'H', x1: 0, y1: 0, x2: 246, y2: 0, height: 108, thickness: 4.5 }),
+    testWall({ id: 'W1', x1: 60, y1: 0, x2: 60, y2: 30, height: 108, thickness: 9 }),
+    testWall({ id: 'W2', x1: 201, y1: 0, x2: 201, y2: 30, height: 108, thickness: 12 }),
+  ] });
   room = landWallEnd(room, 'W1', 'start', { wallId: 'H', side: 'front', x: 60 });
   room = landWallEnd(room, 'W2', 'start', { wallId: 'H', side: 'front', x: 201 });
   return room;
@@ -104,9 +46,9 @@ const SF = (overrides = {}) => ({
   anchors: { left: false, right: false },
   ...overrides,
 });
-const soffitWall = (runs = [], soffit = SF()) => makeRoom([
-  makeWall('S', 0, 0, 144, 0, { soffits: [soffit], runs }),
-]);
+const soffitWall = (runs = [], soffit = SF()) => testRoom({ id: 'room', name: 'Room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [
+  testWall({ id: 'S', x1: 0, y1: 0, x2: 144, y2: 0, height: 108, thickness: 4.5, soffits: [soffit], runs }),
+] });
 const runById = (room, id) => wallById(room, 'S').runs.find((run) => run.id === id);
 
 describe('SPEC-19 soffit shape and helpers', () => {
@@ -188,7 +130,12 @@ describe('SPEC-19 soffit resolution', () => {
       ['none', 30],
     ]) {
       const room = syncRoom(soffitWall([
-        upper('U1', { x: 40, width: 60 }),
+        testRun({
+          id: 'U1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+          autoCount: false,
+          ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+          items: [auto('U1-cabinet')], x: 40, width: 60,
+        }),
       ], SF({ molding })), DEFAULT_SETTINGS);
       const run = runById(room, 'U1');
       expect({ z: run.z, height: run.height }).toEqual({ z: 54, height });
@@ -198,10 +145,30 @@ describe('SPEC-19 soffit resolution', () => {
 
   it('reports only partial or manual-height soffit conflicts', () => {
     const room = syncRoom(soffitWall([
-      upper('U1', { x: 40, width: 60 }),
-      upper('U2', { x: 100, width: 30 }),
-      upper('U3', { x: 90, width: 30, wallSide: 'back' }),
-      upper('U4', { x: 10, width: 40 }),
+      testRun({
+        id: 'U1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+        autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('U1-cabinet')], x: 40, width: 60,
+      }),
+      testRun({
+        id: 'U2', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+        autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('U2-cabinet')], x: 100, width: 30,
+      }),
+      testRun({
+        id: 'U3', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+        autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('U3-cabinet')], x: 90, width: 30, wallSide: 'back',
+      }),
+      testRun({
+        id: 'U4', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+        autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('U4-cabinet')], x: 10, width: 40,
+      }),
     ]), DEFAULT_SETTINGS);
     expect(['U1', 'U2', 'U3', 'U4'].map((id) => runById(room, id).height))
       .toEqual([24, 36, 36, 24]);
@@ -213,7 +180,11 @@ describe('SPEC-19 soffit resolution', () => {
     }
 
     const manual = soffitWall([
-      upper('M1', { x: 50, width: 30, heightMode: 'manual' }),
+      testRun({
+        id: 'M1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('M1-cabinet')], x: 50, width: 30, heightMode: 'manual',
+      }),
     ]);
     expect(roomDiagnostics(manual, DEFAULT_SETTINGS).M1.warnings
       .filter((warning) => warning.code === 'soffit-conflict'))
@@ -223,14 +194,21 @@ describe('SPEC-19 soffit resolution', () => {
   it('resolves and describes run anchors against soffit sides', () => {
     const settings = { ...DEFAULT_SETTINGS, runFlex: 0 }; // Anchor placement, independent of box rounding.
     const room = syncRoom(soffitWall([
-      upper('A1', {
-        x: 105,
+      testRun({
+        id: 'A1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 30, z: 54, height: 36, depth: 12,
+        heightMode: 'auto', autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('A1-cabinet')], x: 105,
         anchors: {
           left: { to: 'soffit', soffitId: 'SF', offset: 0 },
           right: false,
         },
       }),
-      upper('A2', {
+      testRun({
+        id: 'A2', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 30, z: 54, height: 36, depth: 12,
+        heightMode: 'auto', autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('A2-cabinet')],
         anchors: {
           left: false,
           right: { to: 'soffit', soffitId: 'SF', offset: 0.5 },
@@ -264,14 +242,24 @@ describe('SPEC-19 soffit resolution', () => {
     });
     expect(exposed.ends.left).toEqual({ type: 'end_panel', width: null });
 
-    const adjacent = create(soffitWall([upper('U1', { x: 40, width: 60 })]));
+    const adjacent = create(soffitWall([testRun({
+      id: 'U1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+      autoCount: false,
+      ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+      items: [auto('U1-cabinet')], x: 40, width: 60,
+    })]));
     expect(adjacent.ends.left).toEqual({ type: 'filler', width: null });
   });
 
   it('stretches a run edge to a soffit anchor', () => {
     const settings = { ...DEFAULT_SETTINGS, runFlex: 0 }; // Anchor placement, independent of box rounding.
     const room = syncRoom(soffitWall([
-      upper('B1', { x: 110, width: 30 }),
+      testRun({
+        id: 'B1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+        autoCount: false,
+        ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+        items: [auto('B1-cabinet')], x: 110, width: 30,
+      }),
     ]), settings);
     const result = stretchRun(room, 'S', 'B1', 'left', 101, settings);
     expect(result.ok).toBe(true);
@@ -285,15 +273,21 @@ describe('SPEC-19 soffit resolution', () => {
 
 describe('SPEC-20 partial soffit cover and flush ends', () => {
   it('uses the lowest overlapping soffit for height and molding', () => {
-    const room = syncRoom(makeRoom([
-      makeWall('S', 0, 0, 144, 0, {
+    const room = syncRoom(testRoom({ id: 'room', name: 'Room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [
+      testWall({
+        id: 'S', x1: 0, y1: 0, x2: 144, y2: 0, height: 108, thickness: 4.5,
         soffits: [
           SF(),
           SF({ id: 'SG', x: 100, width: 40, bottom: 90, molding: 'none' }),
         ],
-        runs: [upper('U5', { x: 90, width: 30 })],
+        runs: [testRun({
+          id: 'U5', cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, heightMode: 'auto',
+          autoCount: false,
+          ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+          items: [auto('U5-cabinet')], x: 90, width: 30,
+        })],
       }),
-    ]), DEFAULT_SETTINGS);
+    ] }), DEFAULT_SETTINGS);
     const wall = wallById(room, 'S');
     const run = runById(room, 'U5');
 
@@ -352,13 +346,19 @@ describe('SPEC-20 partial soffit cover and flush ends', () => {
 });
 
 describe('SPEC-21 crown line under soffits', () => {
-  const lowCrown = (crownTop) => syncRoom(makeRoom([makeWall('S', 0, 0, 144, 0, {
-    profile: { crownTop },
-    soffits: [SF({ molding: 'none' })],
-    runs: [upper('U1', { x: 40, width: 60 })],
-  })]), DEFAULT_SETTINGS);
+  const lowCrown = (crownTop) => syncRoom(testRoom({
+    crownLines: [{ id: 'L2', height: crownTop }],
+    walls: [testWall({
+      id: 'S', crownLineId: 'L2', soffits: [SF({ molding: 'none' })],
+      runs: [testRun({
+        id: 'U1', cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 40, width: 60, heightMode: 'auto',
+        autoCount: false, depth: 12, items: [auto('U1-cabinet')],
+        ends: { left: { type: 'end_panel' }, right: { type: 'end_panel' } },
+      })],
+    })],
+  }), DEFAULT_SETTINGS);
 
-  it('applies a soffit only when it governs the crown line', () => {
+  it('applies a soffit only when it governs the run crown line (ML2)', () => {
     for (const [crownTop, geometry, molding] of [
       [80, { z: 54, height: 20 }, 'crown'],
       [84, { z: 54, height: 30 }, 'none'],
