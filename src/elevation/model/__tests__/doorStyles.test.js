@@ -114,7 +114,9 @@ describe('SPEC-46 door style shapes', () => {
   it('accepts a complete style, with or without a name, and rejects anything off', () => {
     const { name, ...unnamed } = style();
     void name;
-    expect([style(), unnamed, style({ profiles: { inside: 'prof-og' } })].map(isDoorStyle)).toEqual([true, true, true]);
+    expect([style(), unnamed, style({ profiles: { inside: 'prof-og' } }), style({ verify: true })]
+      .map(isDoorStyle)).toEqual([true, true, true, true]);
+    expect(isDoorStyle(style({ verify: false }))).toBe(false);
     expect([
       null,
       [],

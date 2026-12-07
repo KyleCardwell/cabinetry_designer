@@ -101,9 +101,9 @@ export function findDoorDesign(designId, designs = DOOR_DESIGNS) {
 
 const DOOR_STYLE_FIELDS = [
   'id', 'label', 'name', 'material', 'designId', 'thickness', 'stiles', 'rails', 'mid',
-  'panel', 'profiles', 'appliedMoldings', 'arch', 'shortFace',
+  'panel', 'profiles', 'appliedMoldings', 'arch', 'shortFace', 'verify',
 ];
-const REQUIRED_DOOR_STYLE_FIELDS = DOOR_STYLE_FIELDS.filter((key) => !['name', 'material', 'appliedMoldings'].includes(key));
+const REQUIRED_DOOR_STYLE_FIELDS = DOOR_STYLE_FIELDS.filter((key) => !['name', 'material', 'appliedMoldings', 'verify'].includes(key));
 const PART_SIZE_KEYS = ['rails', 'stiles', 'layout', 'archRise', 'notes'];
 
 function isPlainObject(value) {
@@ -137,6 +137,7 @@ export function isDoorStyle(doorStyle) {
     && (doorStyle.name === undefined || typeof doorStyle.name === 'string')
     && (doorStyle.material === undefined
       || (typeof doorStyle.material === 'string' && doorStyle.material.trim().length <= 120))
+    && (doorStyle.verify === undefined || doorStyle.verify === true)
     && isPositive(doorStyle.thickness)
     && isPositivePair(doorStyle.stiles, ['left', 'right'])
     && isPositivePair(doorStyle.rails, ['top', 'bottom'])

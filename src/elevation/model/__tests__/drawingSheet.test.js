@@ -19,6 +19,36 @@ const title = {
 };
 
 it.each([
+  { behaviour: 'sends an unnamed warning for a single flagged door style', flags: [true],
+    expected: 'VERIFY DOOR STYLE' },
+  { behaviour: 'omits the warning when no door style is flagged', flags: [undefined], expected: undefined },
+  { behaviour: 'names the flagged drawer front style among multiple styles', flags: [undefined, true],
+    expected: 'VERIFY DOOR STYLE B' },
+  { behaviour: 'names multiple flagged styles in spec row order', flags: [true, true],
+    expected: 'VERIFY DOOR STYLES A, B' },
+])('$behaviour (DT4.2)', ({ flags, expected }) => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const design = syncRoom(room({
+    doorStyleId: 'style-a',
+    ...(flags.length > 1 ? { drawerFrontStyleId: 'style-b' } : {}),
+    doorStyles: flags.map((verify, index) => ({
+      ...DEFAULT_DOOR_STYLE,
+      id: index === 0 ? 'style-a' : 'style-b',
+      label: index === 0 ? 'A' : 'B',
+      ...(verify === true ? { verify } : {}),
+    })),
+    walls: [wall({ runs: [run({ width: 60, autoCount: false, items: [
+      { ...auto('cab'), face: flags.length === 1 ? { type: 'door' } : {
+        direction: 'vertical', children: [{ type: 'door', size: null }, { type: 'drawer_front', size: 8 }],
+      } },
+    ] })] })],
+  }), settings);
+  const spec = sheetSpec(design, settings);
+  if (expected === undefined) expect(spec).not.toHaveProperty('doorVerify');
+  else expect(spec.doorVerify).toBe(expected);
+});
+
+it.each([
   {
     behaviour: 'sends all spec rows for cabinets with doors and drawers',
     face: { direction: 'vertical', children: [
