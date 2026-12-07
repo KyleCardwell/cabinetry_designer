@@ -3,7 +3,7 @@ import { buildCacheFor } from './buildCache.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { pathNeighbors } from './bandNeighbors.js';
 import { cornerLegBandJointsForOwner } from './cornerLegBands.js';
-import { cornerAt, cornerEndActive, cornerReturnPoint, frontDepth, runBackOffset } from './corners.js';
+import { anchoredToCorner, cornerAt, cornerEndActive, cornerReturnPoint, frontDepth, runBackOffset } from './corners.js';
 import { floorEndOpen } from './floorOpenings.js';
 import { runBaseProfile } from './furnitureBase.js';
 import { elevationToPlan, lineIntersection, planPointToWallX, scale, subtract } from './geometry.js';
@@ -91,6 +91,25 @@ function baseWraps(room, settings, entries, entry, side, toeRun) {
     ? { returnLength: entry.segment.front - toe.segment.front } : null;
 }
 
+/** Different-height moldings meet the run, with a return only where its neighbour holds the end off the wall. */
+function cornerHeightMeet(room, entries, entry, side) {
+  if (!['crown', 'topMold'].includes(entry.kind)) return null;
+  const corner = cornerAt(room, entry.view, side);
+  if (corner.type !== 'inside' || !anchoredToCorner(entry.run.anchors?.[side], corner)) return null;
+  const top = entry.z + entry.height;
+  const other = entries.filter((candidate) => candidate.kind === entry.kind
+    && candidate.view.id === corner.neighborWallId && candidate.view.side === corner.neighborWallSide
+    && candidate.run.height > 0 && anchoredToCorner(candidate.run.anchors?.[corner.neighborSide], corner))
+    .sort((a, b) => b.z + b.height - a.z - a.height)[0];
+  if (!other || same(other.z + other.height, top)) return null;
+  const atWall = lineIntersection(elevationToPlan(entry.frame, 0, runBackOffset(entry.run)), entry.frame.r,
+    other.frame.leftPoint, other.frame.r);
+  const edge = side === 'left' ? entry.run.x : entry.run.x + entry.run.width;
+  const exposed = atWall && (side === 'left' ? -1 : 1)
+    * (planPointToWallX(entry.frame, atWall) - edge) > EPSILON;
+  return { other, lower: top < other.z + other.height - EPSILON, exposed };
+}
+
 function endRule(room, settings, entries, entry, side, neighbors, profiles = true) {
   const { run, view, scene, kind, z, height, segment } = entry;
   const rule = (type, against, extra) => ({ type, runId: run.id, side,
@@ -164,7 +183,11 @@ function endRule(room, settings, entries, entry, side, neighbors, profiles = tru
     }
   }
 
-  const edge = neighbors.get(entry)[side].corner;
+  const meet = cornerHeightMeet(room, entries, entry, side);
+  if (meet?.lower) return rule('die-in', againstRun(meet.other.run));
+  if (meet?.exposed) return rule('return');
+
+  const edge = !meet && neighbors.get(entry)[side].corner;
   if (edge) {
     const other = entries.find((candidate) => candidate.run.id === edge.entry.run.id
       && candidate.view.id === edge.entry.view.id && matching(candidate));
@@ -181,7 +204,7 @@ function endRule(room, settings, entries, entry, side, neighbors, profiles = tru
     }
     return rule('cope', againstRun(edge.entry.run), { neighbor: neighborData(edge) });
   }
-  const joint = profiles && neighbors.get(entry)[side].profile;
+  const joint = !meet && profiles && neighbors.get(entry)[side].profile;
   if (joint) {
     return rule(joint.relation === 'cope' ? 'cope' : 'return',
       joint.relation === 'cope' ? againstRun(joint.entry.run) : null, { neighbor: neighborData(joint) });
