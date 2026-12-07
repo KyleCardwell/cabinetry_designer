@@ -15,7 +15,7 @@ import {
   wallNumbers,
   wallNumberWarnings,
 } from '../../model/index.js';
-import { resolveProfile } from '../../model/profile.js';
+import { NULL_PROFILE_PICKS, resolveProfile, VERIFY_KEYS } from '../../model/profile.js';
 import { roomCrownLines } from '../../model/crownLines.js';
 import { formatInches } from '../../model/units.js';
 import { cornerAt } from '../../model/corners.js';
@@ -54,6 +54,7 @@ import { controlBorder } from '../overrideHelpers.js';
 import DoorStylePicks from './DoorStylePicks.jsx';
 import PullPicks from './PullPicks.jsx';
 import Field from './Field.jsx';
+import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import WallEndPanelFields from './WallEndPanelFields.jsx';
 import WallEndLegsFields from './WallEndLegsFields.jsx';
 import StretchInput from './StretchInput.jsx';
@@ -219,29 +220,41 @@ export default function WallHeightProperties({ room, wall, plan }) {
     if (type === 'pick') {
       const molding = kind === 'crown' || kind === 'top_mold';
       const pickedId = wall.profile[key];
+      const flag = VERIFY_KEYS[key];
       const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === kind && !entry.archived);
       const unavailable = pickedId && !(molding && pickedId === 'none') && !choices.some((entry) => entry.id === pickedId);
       const inheritedText = inheritedProfile[key] === 'none' ? 'None'
         : inheritedProfile[key] == null ? 'Not picked'
           : settings.sectionProfiles?.find((entry) => entry.id === inheritedProfile[key])?.name ?? 'Missing profile';
       return (
-        <label key={key} className="block text-xs text-gray-400">
-          {label}
-          <select
-            aria-label={`Wall ${label} override`}
-            value={molding ? pickedId ?? '' : pickedId === null ? 'plain' : pickedId ?? ''}
-            onChange={(event) => {
-              const value = event.target.value === 'plain' ? null : event.target.value || undefined;
-              dispatch(updateWall({ wallId: wall.id, changes: { profile: { [key]: value } } }));
-            }}
-            className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">{molding ? `Inherit (${inheritedText})` : 'Inherit'}</option>
-            {molding ? <option value="none">None</option> : <option value="plain">{kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain'}</option>}
-            {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
-        </label>
+        <div key={key}>
+          <label className="block text-xs text-gray-400">
+            {label}
+            <select
+              aria-label={`Wall ${label} override`}
+              value={molding ? pickedId ?? '' : pickedId === null ? 'plain' : pickedId ?? ''}
+              onChange={(event) => {
+                const value = event.target.value === 'plain' ? null : event.target.value || undefined;
+                dispatch(updateWall({ wallId: wall.id, changes: { profile: { [key]: value } } }));
+              }}
+              className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="">{molding ? `Inherit (${inheritedText})` : 'Inherit'}</option>
+              {molding ? <option value="none">None</option> : <option value="plain">{kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain'}</option>}
+              {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
+            </select>
+          </label>
+          {flag && (!molding || (resolvedProfile[key] != null && resolvedProfile[key] !== 'none')) && (
+            <VerifyCheckbox
+              ariaLabel={`Wall ${label} verify`}
+              setsPick={pickedId !== undefined && (pickedId !== null || NULL_PROFILE_PICKS.includes(key))}
+              own={wall.profile[flag] === true}
+              inherited={inheritedProfile[flag]}
+              onChange={(checked) => dispatch(updateWall({ wallId: wall.id, changes: { profile: { [flag]: checked || undefined } } }))}
+            />
+          )}
+        </div>
       );
     }
     const fromProfile = (key === 'crownHeight' && Boolean(moldings.crown))

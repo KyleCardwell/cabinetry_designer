@@ -22,6 +22,8 @@ import {
 } from '../../store/elevationSlice.js';
 import { runBelowBox } from '../../model/bottoms.js';
 import { runBase } from '../../model/furnitureBase.js';
+import { VERIFY_KEYS } from '../../model/profile.js';
+import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import HeightBands from '../HeightBands.jsx';
@@ -99,20 +101,29 @@ export default function RunHeightsSection({
       </Field>
     ) : null;
     if (key === 'furnitureBaseProfileId') return floorBase ? (
-      <Field label="Furniture base profile">
-        <select
-          aria-label="Run Furniture base profile override"
-          value={profileId === null ? 'plain' : profileId ?? ''}
-          onChange={(event) => setBaseOverride('furnitureBaseProfileId',
-            event.target.value === 'plain' ? null : event.target.value || undefined)}
-          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
-        >
-          <option value="">Inherit</option>
-          <option value="plain">Plain</option>
-          {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          {unavailable && <option value={profileId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === profileId)?.name ?? 'Missing profile'} (unavailable)</option>}
-        </select>
-      </Field>
+      <>
+        <Field label="Furniture base profile">
+          <select
+            aria-label="Run Furniture base profile override"
+            value={profileId === null ? 'plain' : profileId ?? ''}
+            onChange={(event) => setBaseOverride('furnitureBaseProfileId',
+              event.target.value === 'plain' ? null : event.target.value || undefined)}
+            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+          >
+            <option value="">Inherit</option>
+            <option value="plain">Plain</option>
+            {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            {unavailable && <option value={profileId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === profileId)?.name ?? 'Missing profile'} (unavailable)</option>}
+          </select>
+        </Field>
+        <VerifyCheckbox
+          ariaLabel={`Run ${label} verify`}
+          setsPick={profileId !== undefined}
+          own={run.overrides[VERIFY_KEYS[key]] === true}
+          inherited={profile[VERIFY_KEYS[key]]}
+          onChange={(checked) => setBaseOverride(VERIFY_KEYS[key], checked || undefined)}
+        />
+      </>
     ) : null;
     if (key === 'furnitureBaseProud') return floorBase ? (
       <Field label="Base proud (blank = inherit)">

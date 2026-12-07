@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { selectRoomInheritedChain, selectSettings } from '../store/selectors.js';
-import { counterTop, crownOverlap, moldingStack, resolveProfile } from '../model/profile.js';
+import { counterTop, crownOverlap, moldingStack, NULL_PROFILE_PICKS, resolveProfile, VERIFY_KEYS } from '../model/profile.js';
 import { formatInches } from '../model/units.js';
 import { resolveSetting, resolveSettings } from '../model/settingsResolve.js';
 import {
@@ -16,6 +16,7 @@ import { moldingProfiles } from '../model/moldingProfiles.js';
 import InchInput from './InchInput.jsx';
 import Field from './properties/Field.jsx';
 import OverrideField from './OverrideField.jsx';
+import VerifyCheckbox from './VerifyCheckbox.jsx';
 import OverrideInput from './OverrideInput.jsx';
 import SettingField, { ownSettingValue } from './SettingField.jsx';
 import HeightBands from './HeightBands.jsx';
@@ -60,6 +61,7 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
     if (type === 'pick') {
       const molding = kind === 'crown' || kind === 'top_mold';
       const pickedId = room.profile[key];
+      const flag = VERIFY_KEYS[key];
       const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === kind && !entry.archived);
       const unavailable = pickedId && !(molding && pickedId === 'none') && !choices.some((entry) => entry.id === pickedId);
       const plainLabel = kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain';
@@ -75,6 +77,16 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
           inheritedText={inheritedText}
           inheritedSource={inheritedSource(key)}
           onReset={() => dispatch(updateRoomProfile({ roomId: room.id, key, value: undefined }))}
+          note={flag && (!molding || (resolvedProfile[key] != null && resolvedProfile[key] !== 'none')) && (
+            <VerifyCheckbox
+              ariaLabel={`Room ${label} verify`}
+              setsPick={pickedId !== undefined && (pickedId !== null || NULL_PROFILE_PICKS.includes(key))}
+              own={room.profile[flag] === true}
+              inherited={inheritedProfile[flag]}
+              source={inheritedSource(key)}
+              onChange={(checked) => dispatch(updateRoomProfile({ roomId: room.id, key: flag, value: checked || undefined }))}
+            />
+          )}
         >
           {(borderClass) => <select
             aria-label={`Room ${label}`}

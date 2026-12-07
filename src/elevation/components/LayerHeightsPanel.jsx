@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { inheritedChain } from '../store/selectors.js';
-import { crownOverlap, resolveProfile } from '../model/profile.js';
+import { crownOverlap, resolveProfile, VERIFY_KEYS } from '../model/profile.js';
 import { resolveSetting, resolveSettings } from '../model/settingsResolve.js';
 import { setLayerSetting } from '../store/elevationSlice.js';
 import { CABINET_TYPE_IDS } from '../model/constants.js';
@@ -9,6 +9,7 @@ import { moldingProfiles } from '../model/moldingProfiles.js';
 import InchInput from './InchInput.jsx';
 import Field from './properties/Field.jsx';
 import OverrideField from './OverrideField.jsx';
+import VerifyCheckbox from './VerifyCheckbox.jsx';
 import OverrideInput from './OverrideInput.jsx';
 import SettingField, { ownSettingValue } from './SettingField.jsx';
 import HeightBands from './HeightBands.jsx';
@@ -51,6 +52,7 @@ export default function LayerHeightsPanel({ level }) {
     if (type === 'pick') {
       const molding = kind === 'crown' || kind === 'top_mold';
       const pickedId = profileValues[key];
+      const flag = VERIFY_KEYS[key];
       const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === kind && !entry.archived);
       const unavailable = pickedId && !(molding && pickedId === 'none') && !choices.some((entry) => entry.id === pickedId);
       const plainLabel = kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain';
@@ -67,6 +69,16 @@ export default function LayerHeightsPanel({ level }) {
           inheritedText={inheritedText}
           inheritedSource={inheritedSource(key)}
           onReset={() => setProfileValue(key, undefined)}
+          note={flag && (!molding || (resolvedProfile[key] != null && resolvedProfile[key] !== 'none')) && (
+            <VerifyCheckbox
+              ariaLabel={`${title} ${label} verify`}
+              setsPick={pickedId !== undefined}
+              own={profileValues[flag] === true}
+              inherited={inheritedProfile[flag]}
+              source={inheritedSource(key)}
+              onChange={(checked) => setProfileValue(flag, checked || undefined)}
+            />
+          )}
         >
           {(borderClass) => <select
             aria-label={`${title} ${label}`}
