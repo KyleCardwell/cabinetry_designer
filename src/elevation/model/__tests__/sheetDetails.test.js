@@ -8,6 +8,54 @@ import { room, wall, run, auto } from '../../../test/builders.js';
 import { profiles } from './fixtures/sectionProfiles.json';
 
 it.each([
+  { behaviour: 'flags a crown detail for its crown pick', flag: 'crownVerify', verify: true },
+  { behaviour: 'flags a crown detail for its top mold pick', flag: 'topMoldVerify', verify: true },
+  { behaviour: 'omits verification for top mold None', flag: 'topMoldVerify', topMold: 'none', verify: false },
+  { behaviour: 'omits verification for unflagged picks', verify: false },
+  { behaviour: 'flags a furniture base detail for its run pick', furniture: true, verify: true },
+])('$behaviour (DT4.1)', ({ flag, topMold = 'tm3', furniture = false, verify }) => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile,
+      crownProfileId: 'cr45', topMoldProfileId: topMold } };
+  const design = syncRoom(room({
+    profile: flag ? { crownProfileId: 'cr45', topMoldProfileId: topMold, [flag]: true } : {},
+    walls: [wall({ runs: [run({
+      ...(!furniture ? { cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12 } : {}),
+      width: 60, autoCount: false,
+      overrides: furniture ? { baseKind: 'furniture_base', furnitureBaseProfileId: 'fb4',
+        furnitureBaseProud: 0.8125, furnitureBaseVerify: true } : {},
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+    })] })],
+  }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  const subject = view.runs[0];
+  const drawing = furniture ? furnitureBaseDetail : crownDetail;
+  const detail = drawing(design, view, subject, settings);
+  if (verify) expect(detail.verify).toBe(true);
+  else expect(detail).not.toHaveProperty('verify');
+  const unflagged = drawing({ ...design, profile: {} }, view,
+    { ...subject, overrides: { ...subject.overrides, furnitureBaseVerify: undefined } }, settings);
+  expect(detail).toEqual({ ...unflagged, ...(verify ? { verify: true } : {}) });
+});
+
+it('flags a grouped crown when another wall has a flagged pick (DT4.1)', () => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: profiles,
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, crownProfileId: 'cr45', topMoldProfileId: 'tm3' } };
+  const design = syncRoom(room({ walls: [0, 1].map((index) => wall({
+    id: `wall-${index}`, y: index * 120,
+    profile: index ? { crownProfileId: 'cr45', crownVerify: true } : {},
+    runs: [run({ id: `upper-${index}`, cabinetTypeId: CABINET_TYPE_IDS.UPPER,
+      z: 54, height: 36, depth: 12, width: 60, autoCount: false,
+      items: [{ ...auto(`front-${index}`), face: { type: 'door', size: null } }],
+    })],
+  })) }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  expect(roomDetails(design, settings)).toEqual([
+    { ...crownDetail(design, view, view.runs[0], settings), verify: true },
+  ]);
+});
+
+it.each([
   { behaviour: 'draws the picked crown and overlapping top mold', picked: true },
   { behaviour: 'marks unpicked crown and top mold with placeholders', picked: false },
   { behaviour: 'draws a flush cabinet top and hanging top rail', picked: true, framed: true },

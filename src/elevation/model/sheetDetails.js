@@ -4,7 +4,7 @@ import { frontDepth } from './corners.js';
 import { runFaceLayouts } from './faceLayouts.js';
 import { runBaseProfile } from './furnitureBase.js';
 import { moldingProfiles } from './moldingProfiles.js';
-import { resolveProfile } from './profile.js';
+import { resolveProfile, runMoldingVerify } from './profile.js';
 import { resolveWall } from './room.js';
 import { runSections } from './runSections.js';
 import { governingSoffit } from './soffits.js';
@@ -42,7 +42,9 @@ function baseSection(room, wall, run, settings) {
   const furniture = sections.find(({ piece }) => piece === 'furniture_base');
   const Bk = furniture ? furniture.back : F;
   const Bf = base.picked ? furniture.front : Bk + Math.max(base.proud, 0.75);
-  return { base, h: base.height, B: box.front, t: toe?.front, s: toe && frontDepth(run, settings) - toe.front,
+  const verify = base.kind === 'furniture_base'
+    && runMoldingVerify(resolveProfile(settings, room, wall), run).furnitureBaseVerify;
+  return { base, verify, h: base.height, B: box.front, t: toe?.front, s: toe && frontDepth(run, settings) - toe.front,
     z: box.z, box, ...fronts, rt: box.z + fronts.rail, furniture, Bk, Bf };
 }
 
@@ -109,6 +111,7 @@ function furnitureBaseDrawing(section) {
     kind: 'furniture_base',
     title: 'Furniture Base Detail',
     subtitle: base.picked ? base.picked.profile.name.toUpperCase().slice(0, 60) : 'TBD',
+    ...(section.verify ? { verify: true } : {}),
     window: { minX: round6(B - 6), maxX: round6(Bf + 1.5), minY: 0,
       maxY: round6(framed ? rt + 4.5 : z + 5) },
     parts: [
@@ -180,7 +183,8 @@ function crownSection(room, wall, run, settings) {
     : rectangle(tmPoints ? tmPoints.maxX : F, F + bandDepths(settings).crownProjection, crownZ, top);
   const soffit = governingSoffit(wall, run, profile);
   const ceiling = soffit ? soffit.bottom : wall.height;
-  return { box, ...fronts, B: box.front, T, top, crownZ, profile, moldings,
+  const verify = profile.crownVerify || (moldings.picked.topMold !== 'none' && profile.topMoldVerify);
+  return { box, ...fronts, B: box.front, T, top, crownZ, profile, moldings, verify,
     crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints,
     crownPoints: partPoints(crownPart), soffit, ceiling, reaches: Math.abs(top - ceiling) <= 1 / 16 };
 }
@@ -199,6 +203,7 @@ function crownDrawing(section) {
   return {
     kind: 'crown', title: 'Crown Detail',
     subtitle: crownKnown ? moldings.crown.profile.name.toUpperCase().slice(0, 60) : 'TBD',
+    ...(section.verify ? { verify: true } : {}),
     window: { minX: round6(B - 6), maxX: round6(maxX), minY: round6(framed ? T - rail - 3.25 : T - 3),
       maxY: round6(top + 0.5) },
     parts: [crownPart, ...(topMoldPart ? [topMoldPart] : []),
@@ -292,10 +297,13 @@ export function roomDetails(room, settings) {
   }
   return [
     ...[...toeKicks.values()].map((runs) => toeKickDrawing(representativeSection(runs))),
-    ...[...furnitureBases.values()].map((runs) => furnitureBaseDrawing(representativeSection(runs))),
+    ...[...furnitureBases.values()].map((runs) => furnitureBaseDrawing({
+      ...representativeSection(runs), verify: runs.some(({ section }) => section.verify),
+    })),
     ...[...crowns.values()].map((runs) => {
       const reaching = runs.filter(({ section }) => section.reaches);
-      return crownDrawing(representativeSection(reaching.length ? reaching : runs));
+      return crownDrawing({ ...representativeSection(reaching.length ? reaching : runs),
+        verify: runs.some(({ section }) => section.verify) });
     }),
   ];
 }
