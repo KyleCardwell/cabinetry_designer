@@ -38,6 +38,7 @@ export default function LayerDoorStylesSection({ level }) {
             <div className="flex items-start justify-between gap-2 text-xs">
               <p>
                 <strong className="font-bold">{label}</strong>
+                {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
                 {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
                 {' · '}{formatInches(style.thickness)}
               </p>

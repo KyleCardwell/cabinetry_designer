@@ -56,7 +56,7 @@ export default function DoorStyleEditor({ styles, styleId, onSave, onClose }) {
       >
         <h2 id={titleId} className="mb-4 text-lg font-semibold text-gray-100">Door style {draft.label}</h2>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <label className="block text-xs text-gray-400">
               Label
               <input
@@ -84,6 +84,29 @@ export default function DoorStyleEditor({ styles, styleId, onSave, onClose }) {
                 className={`mt-1 ${INPUT_CLASS}`}
               />
             </label>
+            <div className="col-span-2 self-end space-y-1 md:col-span-1">
+              <label className="flex items-center gap-2 text-xs text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={draft.verify === true}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setDraft((previous) => {
+                      const next = { ...previous };
+                      if (checked) next.verify = true;
+                      else delete next.verify;
+                      return next;
+                    });
+                  }}
+                  aria-label="Unverified"
+                  aria-describedby={`${titleId}-verify-hint`}
+                />
+                Unverified
+              </label>
+              <p id={`${titleId}-verify-hint`} className="text-xs text-gray-400">
+                Client hasn&apos;t confirmed this style; prints VERIFY on the sheets.
+              </p>
+            </div>
           </div>
           <DoorStyleFields
             draft={draft}

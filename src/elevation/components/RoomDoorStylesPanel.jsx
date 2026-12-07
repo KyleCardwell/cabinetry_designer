@@ -71,6 +71,7 @@ function RoomDoorStylesContent({ room, settings }) {
               {inheritedStyles.map((style) => (
                 <p key={style.id} className="text-xs">
                   <strong className="font-bold">{style.label}</strong>
+                  {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
                   {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
                   {' · '}{formatInches(style.thickness)}
                 </p>
@@ -92,6 +93,7 @@ function RoomDoorStylesContent({ room, settings }) {
                 <div className="min-w-0 space-y-1">
                   <p>
                     <strong className="font-bold">{style.label}</strong>
+                    {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
                     {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
                     {' · '}{formatInches(style.thickness)}
                   </p>
