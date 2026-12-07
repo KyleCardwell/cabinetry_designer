@@ -85,7 +85,7 @@ export default function PropertiesHeader({
       </div>
       {issueCount > 0 && warningsOpen && (
         <div id="properties-warnings" className="absolute left-0 right-0 top-full max-h-80 overflow-y-auto border border-gray-700 bg-gray-800 p-4 shadow-lg">
-          <WarningsList layout={layout} />
+          <WarningsList layout={layout} room={room} />
         </div>
       )}
     </header>

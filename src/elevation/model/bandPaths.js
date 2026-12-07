@@ -1,12 +1,13 @@
 import { bandFronts } from './bandParts.js';
 import { buildCacheFor } from './buildCache.js';
 import { DEFAULT_SETTINGS } from './constants.js';
+import { runCrownLine } from './crownLines.js';
 import { pathNeighbors } from './bandNeighbors.js';
 import { cornerLegBandJointsForOwner } from './cornerLegBands.js';
 import { anchoredToCorner, cornerAt, cornerEndActive, cornerReturnPoint, frontDepth, runBackOffset } from './corners.js';
 import { floorEndOpen } from './floorOpenings.js';
 import { runBaseProfile } from './furnitureBase.js';
-import { elevationToPlan, lineIntersection, planPointToWallX, scale, subtract } from './geometry.js';
+import { dot, elevationToPlan, lineIntersection, planPointToWallX, scale, subtract } from './geometry.js';
 import { moldingProfiles } from './moldingProfiles.js';
 import { woodTopSection } from './nosing.js';
 import { wallEndPanelPartKey } from './parts.js';
@@ -366,6 +367,57 @@ export function bandPaths(room, settings) {
   return cache.byRoom('bandPaths', room, settings, build);
 }
 
+/** Both runs at each drawn molding meeting; reuse the path build used by diagnostics and drawing. */
+export function moldingMismatches(room, settings) {
+  return bandPaths(room, settings).mismatches;
+}
+
+function findMoldingMismatches(room, settings, entries, neighbors) {
+  const resolved = new Map();
+  const drawn = entries.filter(({ kind }) => kind === 'crown' || kind === 'topMold').map((entry) => {
+    if (!resolved.has(entry.run)) {
+      const profile = resolveProfile(settings, room, entry.view);
+      resolved.set(entry.run, { profile, moldings: moldingProfiles(profile, settings, entry.run),
+        crownTop: runCrownLine(room, entry.view, entry.run, settings).height });
+    }
+    const { profile, moldings, crownTop } = resolved.get(entry.run);
+    return { entry, crownTop, profileId: moldings[entry.kind]?.profile.id ?? profile[`${entry.kind}ProfileId`] };
+  });
+  const edgeAt = (entry, side) => elevationToPlan(entry.frame,
+    side === 'left' ? entry.run.x : entry.run.x + entry.run.width, runBackOffset(entry.run));
+  const meets = (entry, other) => {
+    if (entry.view.id === other.view.id && entry.view.side === other.view.side) {
+      return SIDES.some((side) => touching(entry.view, entry.run, side).includes(other.run));
+    }
+    return SIDES.some((side) => {
+      const end = neighbors.get(entry)[side];
+      if (end.corner?.entry === other || end.profile?.entry === other) return true;
+      const corner = cornerAt(room, entry.view, side);
+      if (corner.type === 'inside' && corner.neighborWallId === other.view.id
+        && corner.neighborWallSide === other.view.side
+        && anchoredToCorner(entry.run.anchors?.[side], corner)
+        && anchoredToCorner(other.run.anchors?.[corner.neighborSide], corner)) return true;
+      const endpoint = side === 'left' ? entry.frame.leftEndpoint : entry.frame.rightEndpoint;
+      if (corner.type !== 'straight' || entry.view.connections?.[endpoint]?.wallId !== other.view.id
+        || dot(entry.frame.n, other.frame.n) < 1 - EPSILON) return false;
+      const at = edgeAt(entry, side);
+      return SIDES.some((otherSide) => {
+        const there = edgeAt(other, otherSide);
+        return Math.hypot(at.x - there.x, at.y - there.y) <= EPSILON;
+      });
+    });
+  };
+  const result = [];
+  for (const [index, a] of drawn.entries()) for (const b of drawn.slice(index + 1)) {
+    if (a.entry.kind !== b.entry.kind || a.entry.run.id === b.entry.run.id
+      || !same(a.crownTop, b.crownTop) || a.profileId === b.profileId
+      || !(meets(a.entry, b.entry) || meets(b.entry, a.entry))) continue;
+    result.push({ runId: a.entry.run.id, otherRunId: b.entry.run.id, band: a.entry.kind },
+      { runId: b.entry.run.id, otherRunId: a.entry.run.id, band: a.entry.kind });
+  }
+  return result;
+}
+
 /** Raw run entries, before path links adjust their segments. */
 function bandPathEntries(room, settings) {
   const sources = new Map((room.walls ?? []).map((wall) => [wall.id, wall]));
@@ -386,6 +438,7 @@ function buildBandPaths(room, settings) {
     }));
     return [entry, ends];
   })));
+  const mismatches = findMoldingMismatches(room, settings, entries, neighbors);
   for (const entry of entries) for (const side of SIDES) {
     const { corner, profile } = neighbors.get(entry)[side];
     if (corner || profile || rules.get(endKey(entry, side)).neighbor?.kind === 'corner') {
@@ -478,5 +531,5 @@ function buildBandPaths(room, settings) {
     if (!visited.has(entry) && !rules.get(endKey(entry, side)).other) walk(entry, side);
   }
   for (const entry of entries) if (!visited.has(entry)) walk(entry, 'left');
-  return { paths, ends };
+  return { paths, ends, mismatches };
 }

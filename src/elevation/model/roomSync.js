@@ -1,4 +1,5 @@
 import { withBuildCache } from './buildCache.js';
+import { moldingMismatches } from './bandPaths.js';
 import { cellPieces } from './cells.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from './constants.js';
 import { runCrownLine } from './crownLines.js';
@@ -537,6 +538,9 @@ export function roomDiagnostics(room, settings) {
           ],
         };
       }
+    }
+    for (const { runId, otherRunId, band } of moldingMismatches(synced, settings)) {
+      diagnostics[runId]?.warnings.push({ code: 'molding-profile-mismatch', band, otherRunId });
     }
     for (const collision of findCollisions(synced, settings)) {
       diagnostics[collision.runId]?.warnings.push(collision);
