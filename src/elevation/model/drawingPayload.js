@@ -55,11 +55,13 @@ export function sheetSpec(room, settings) {
     if (!first || (first.type === 'slab' && page.type !== 'slab')) styles.set(page.styleId, page);
   }
   const doorSketches = [];
-  const verifyLabels = [];
+  const doorLabels = [];
+  let verifyDoorStyle = false;
   const doorDetail = [...styles.values()].map(({ styleId, header }) => {
     const style = styleId === 'default' ? teamDoorStyle(settings)
       : allDoorStyles(room, settings).find(({ id }) => id === styleId);
-    if (style.verify === true) verifyLabels.push(style.label);
+    if (style.verify === true) verifyDoorStyle = true;
+    doorLabels.push(style.label.toUpperCase());
     const design = findDoorDesign(style.designId, settings.doorDesigns ?? DOOR_DESIGNS);
     doorSketches.push(doorSectionSketch(style, design, settings.sectionProfiles ?? []));
     const parts = [
@@ -74,11 +76,8 @@ export function sheetSpec(room, settings) {
     wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish ?? '',
     doorDetail,
-    ...(verifyLabels.length ? {
-      doorVerify: (doorDetail.length === 1 ? 'VERIFY DOOR STYLE'
-        : `VERIFY DOOR STYLE${verifyLabels.length > 1 ? 'S' : ''} ${verifyLabels.join(', ')}`)
-        .toUpperCase().slice(0, 60),
-    } : {}),
+    ...(verifyDoorStyle ? { doorVerify: 'VERIFY DOOR STYLE' } : {}),
+    ...(doorDrawing(room).tags ? { doorLabels } : {}),
     doorSketches,
     details: roomDetails(room, settings),
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>

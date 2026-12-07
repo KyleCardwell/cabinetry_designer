@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { drawingSheet, sheetSpec, toDrawingPayload } from '../drawingPayload.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
+import { effectiveSettings } from '../effectiveSettings.js';
 import { syncRoom } from '../room.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
 
@@ -19,33 +20,42 @@ const title = {
 };
 
 it.each([
-  { behaviour: 'sends an unnamed warning for a single flagged door style', flags: [true],
+  { behaviour: 'sends a plain warning for a flagged door style with tags off', flags: [true],
     expected: 'VERIFY DOOR STYLE' },
-  { behaviour: 'omits the warning when no door style is flagged', flags: [undefined], expected: undefined },
-  { behaviour: 'names the flagged drawer front style among multiple styles', flags: [undefined, true],
-    expected: 'VERIFY DOOR STYLE B' },
-  { behaviour: 'names multiple flagged styles in spec row order', flags: [true, true],
-    expected: 'VERIFY DOOR STYLES A, B' },
-])('$behaviour (DT4.2)', ({ flags, expected }) => {
-  const settings = { ...DEFAULT_SETTINGS };
-  const design = syncRoom(room({
+  { behaviour: 'sends a plain warning for a flagged drawer front style with tags off', flags: [undefined, true],
+    expected: 'VERIFY DOOR STYLE' },
+  { behaviour: 'sends style labels in spec row order with tags on', flags: [undefined, true], tags: true,
+    expected: 'VERIFY DOOR STYLE', labels: ['A', 'B'] },
+  { behaviour: 'sends the displayed project style label in uppercase with tags on', flags: [undefined],
+    tags: true, projectStyle: true, labels: ['PROJ A'] },
+])('$behaviour (DT4.2.1)', ({ flags, tags = false, projectStyle, expected, labels }) => {
+  const doorStyles = flags.map((verify, index) => ({
+    ...DEFAULT_DOOR_STYLE,
+    id: index === 0 ? 'style-a' : 'style-b',
+    label: index === 0 ? 'A' : 'B',
+    ...(verify === true ? { verify } : {}),
+  }));
+  const document = room({
     doorStyleId: 'style-a',
+    doorStyleTags: tags,
     ...(flags.length > 1 ? { drawerFrontStyleId: 'style-b' } : {}),
-    doorStyles: flags.map((verify, index) => ({
-      ...DEFAULT_DOOR_STYLE,
-      id: index === 0 ? 'style-a' : 'style-b',
-      label: index === 0 ? 'A' : 'B',
-      ...(verify === true ? { verify } : {}),
-    })),
+    doorStyles: projectStyle ? [] : doorStyles,
     walls: [wall({ runs: [run({ width: 60, autoCount: false, items: [
       { ...auto('cab'), face: flags.length === 1 ? { type: 'door' } : {
         direction: 'vertical', children: [{ type: 'door', size: null }, { type: 'drawer_front', size: 8 }],
       } },
     ] })] })],
-  }), settings);
+  });
+  const settings = effectiveSettings({
+    settings: { ...DEFAULT_SETTINGS },
+    ...(projectStyle ? { layers: { project: { values: { doorStyles } } } } : {}),
+  }, document);
+  const design = syncRoom(document, settings);
   const spec = sheetSpec(design, settings);
   if (expected === undefined) expect(spec).not.toHaveProperty('doorVerify');
   else expect(spec.doorVerify).toBe(expected);
+  if (labels === undefined) expect(spec).not.toHaveProperty('doorLabels');
+  else expect(spec.doorLabels).toEqual(labels);
 });
 
 it.each([
