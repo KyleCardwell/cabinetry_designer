@@ -14,7 +14,11 @@ describe('settings resolver (DB1)', () => {
   it('falls back to code defaults for absent leaves', () => {
     expect(resolveSetting('roundTo', [team({}), room({})]))
       .toEqual({ value: 0.5, source: { level: 'default' } });
-    expect(resolveSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(resolveSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile,
+        crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false },
+    });
   });
 
   it('merges nested settings by leaf rather than by block', () => {

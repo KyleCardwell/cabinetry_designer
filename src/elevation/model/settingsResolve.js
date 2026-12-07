@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from './constants.js';
 import { cleanLayerDoorStyles } from './doorStyles.js';
+import { VERIFY_KEYS } from './profile.js';
 import { SETTINGS_REGISTRY, allowedAt, registryEntry } from './settingsRegistry.js';
 
 function leafValue(values, key) {
@@ -66,6 +67,12 @@ export function resolveSettings(chain = []) {
   for (const { key } of SETTINGS_REGISTRY) {
     result = writeLeaf(result, key.split('.'), copy(resolveSetting(key, chain).value));
   }
+  for (const [pick, flag] of Object.entries(VERIFY_KEYS)) {
+    const { source } = resolveSetting(`defaultProfile.${pick}`, chain);
+    const layer = chain.findLast(({ level }) => level === source.level);
+    result.defaultProfile[flag] = !['team', 'default'].includes(source.level)
+      && layer?.values?.defaultProfile?.[flag] === true;
+  }
   return result;
 }
 
@@ -100,6 +107,8 @@ export function cleanOverrides(values, level) {
   let result = ['project', 'phase'].includes(level) ? cleanLayerDoorStyles(values) : {};
   for (const entry of SETTINGS_REGISTRY) {
     const value = leafValue(values, entry.key);
+    if (Object.values(VERIFY_KEYS).some((flag) => entry.key === `defaultProfile.${flag}`)
+      && value !== true) continue;
     // allowedAt already refuses managed keys at room and below; above room they're plain settings.
     if (allowedAt(entry.key, level) && isValidSettingValue(entry.key, value)) {
       result = entry.kind === 'text'

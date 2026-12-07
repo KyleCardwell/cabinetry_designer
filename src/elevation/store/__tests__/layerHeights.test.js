@@ -67,3 +67,27 @@ it('offers the room height bands and rows at project and phase levels (ML1)', ()
     }
   }
 });
+
+it('removes the verify flag when clearing its layer pick (DT4.1)', () => {
+  const state = createInitialElevationState(null);
+  state.layers = { phase: { values: {
+    defaultProfile: { crownProfileId: 'cr45', crownVerify: true },
+  } } };
+  const next = elevationReducer(state, setLayerSetting({
+    level: 'phase', key: 'defaultProfile.crownProfileId', value: undefined,
+  }));
+  expect(next.layers.phase.values.defaultProfile ?? {}).not.toHaveProperty('crownProfileId');
+  expect(next.layers.phase.values.defaultProfile ?? {}).not.toHaveProperty('crownVerify');
+});
+
+it('sets and removes a layer verify flag without counting it as a profile override (DT4.1)', () => {
+  let state = createInitialElevationState(null);
+  state.layers = { project: { values: {} } };
+  const key = 'defaultProfile.crownVerify';
+  state = elevationReducer(state, setLayerSetting({ level: 'project', key, value: true }));
+  expect(state.layers.project.values.defaultProfile.crownVerify).toBe(true);
+  expect(layerProfileCount(state.layers.project.values)).toBe(0);
+  state = elevationReducer(state, setLayerSetting({ level: 'project', key, value: undefined }));
+  expect(state.layers.project.values.defaultProfile ?? {}).not.toHaveProperty('crownVerify');
+  expect(layerProfileCount(state.layers.project.values)).toBe(0);
+});

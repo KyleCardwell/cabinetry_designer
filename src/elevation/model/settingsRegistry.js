@@ -1,4 +1,5 @@
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from './constants.js';
+import { VERIFY_KEYS } from './profile.js';
 
 export const SETTING_LEVELS = ['team', 'project', 'phase', 'room', 'wall', 'run', 'cabinet', 'face'];
 export const LIBRARY_KEYS = ['teamDoorStyle', 'doorDesigns', 'sectionProfiles', 'shapes', 'pulls', 'slides', 'accessories'];
@@ -182,6 +183,10 @@ export const SETTINGS_REGISTRY = [
     kind: leaf.endsWith('Id') ? 'id' : leaf === 'baseKind' ? 'choice' : 'number',
     lowest: 'wall', managedBy: 'room.profile / wall.profile',
     ...(leaf === 'baseKind' ? { choices: ['toe_kick', 'furniture_base'] } : {}),
+  })),
+  ...Object.entries(VERIFY_KEYS).map(([pick, flag]) => ({
+    key: `defaultProfile.${flag}`, label: profileLabels[pick].replace(' profile', ' verify'),
+    kind: 'bool', highest: 'project', lowest: 'wall', managedBy: 'room.profile / wall.profile',
   })),
   ...Object.entries(DEFAULT_SETTINGS.faceReveals).flatMap(([type, reveals]) =>
     Object.keys(reveals).map((side) => ({

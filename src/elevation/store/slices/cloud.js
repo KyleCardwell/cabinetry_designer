@@ -1,7 +1,7 @@
 import { current } from '@reduxjs/toolkit';
 import { allowedAt, registryEntry } from '../../model/settingsRegistry.js';
 import { isValidSettingValue, withOverride } from '../../model/settingsResolve.js';
-import { NULL_PROFILE_PICKS } from '../../model/profile.js';
+import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../../model/profile.js';
 import { syncRoomAt } from './helpers.js';
 
 const LAYER_LEVELS = ['project', 'phase'];
@@ -22,10 +22,15 @@ export const cloudReducers = {
     const { level, key, value } = action.payload;
     const layer = LAYER_LEVELS.includes(level) ? state.layers?.[level] : null;
     if (!layer || !registryEntry(key) || !allowedAt(key, level)) return;
+    const leaf = key.startsWith('defaultProfile.') ? key.slice('defaultProfile.'.length) : null;
+    const isVerify = Object.values(VERIFY_KEYS).includes(leaf);
     const keepNull = key.startsWith('defaultProfile.') && NULL_PROFILE_PICKS.includes(key.slice('defaultProfile.'.length));
-    const clearing = (value === null && !keepNull) || value === undefined;
+    const clearing = (value === null && !keepNull) || value === undefined || (isVerify && value === false);
     if (!clearing && !isValidSettingValue(key, value)) return;
-    layer.values = withOverride(layer.values, key, value, { keepNull });
+    layer.values = withOverride(layer.values, key, clearing ? undefined : value, { keepNull });
+    if (clearing && VERIFY_KEYS[leaf]) {
+      layer.values = withOverride(layer.values, `defaultProfile.${VERIFY_KEYS[leaf]}`, undefined);
+    }
     for (let index = 0; index < state.rooms.length; index += 1) syncRoomAt(state, index);
   },
 

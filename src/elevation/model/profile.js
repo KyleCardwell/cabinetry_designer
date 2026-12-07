@@ -4,6 +4,11 @@ import { moldingProfiles } from './moldingProfiles.js';
 import { withRunCrownTop } from './crownLines.js';
 
 export const NULL_PROFILE_PICKS = ['furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId'];
+export const VERIFY_KEYS = {
+  crownProfileId: 'crownVerify',
+  topMoldProfileId: 'topMoldVerify',
+  furnitureBaseProfileId: 'furnitureBaseVerify',
+};
 
 function definedEntries(value) {
   return Object.entries(value ?? {}).filter(([key, entry]) => entry !== undefined
@@ -19,11 +24,25 @@ export function resolveProfile(settings, room, wall) {
   const wallProfile = Object.fromEntries(Object.entries(wall?.profile ?? {})
     .filter(([key]) => key !== 'crownTop'));
   const profile = { ...DEFAULT_PROFILE, ...mergeDefined(settings.defaultProfile, room?.profile, wallProfile) };
+  for (const [pick, flag] of Object.entries(VERIFY_KEYS)) {
+    profile[flag] = settings.defaultProfile?.[flag] === true;
+    for (const level of [room?.profile, wallProfile]) {
+      if (Object.hasOwn(mergeDefined(level), pick)) profile[flag] = level[flag] === true;
+    }
+  }
   const { topMold, crown } = moldingProfiles(profile, settings);
   return {
     ...profile,
     topMoldHeight: topMold?.height ?? profile.topMoldHeight,
     crownHeight: crown?.height ?? profile.crownHeight,
+  };
+}
+
+/** A run's verification follows its own furniture-base pick when set. */
+export function runMoldingVerify(profile, run) {
+  return {
+    furnitureBaseVerify: Object.hasOwn(mergeDefined(run?.overrides), 'furnitureBaseProfileId')
+      ? run.overrides.furnitureBaseVerify === true : profile.furnitureBaseVerify === true,
   };
 }
 

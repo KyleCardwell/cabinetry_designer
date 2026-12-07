@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { groupsFor } from '../model/settingGroups.js';
 import { registryEntry } from '../model/settingsRegistry.js';
-import { NULL_PROFILE_PICKS } from '../model/profile.js';
+import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../model/profile.js';
 import SettingField, { ownSettingValue } from './SettingField.jsx';
 
 export function countOverrides(keys, overrides) {
@@ -12,7 +12,8 @@ export function countOverrides(keys, overrides) {
 }
 
 export function layerProfileCount(values) {
-  return Object.values(values?.defaultProfile ?? {}).filter((value) => value !== undefined).length;
+  return Object.entries(values?.defaultProfile ?? {})
+    .filter(([key, value]) => value !== undefined && !Object.values(VERIFY_KEYS).includes(key)).length;
 }
 
 export function matchingSettingGroups(scope, exclude = [], query = '') {

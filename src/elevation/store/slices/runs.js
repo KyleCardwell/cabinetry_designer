@@ -4,7 +4,7 @@ import { MAIN_CROWN_LINE } from '../../model/crownLines.js';
 import { endFit, isEndLegs } from '../../model/endLegs.js';
 import { cellWidthsBlocker } from '../../model/cellWidths.js';
 import { isLegList } from '../../model/legs.js';
-import { NULL_PROFILE_PICKS } from '../../model/profile.js';
+import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../../model/profile.js';
 import { applyRunWidthChoice as applyRunWidthChoicePure } from '../../model/runWidthChoices.js';
 import { cornerAt, cornerEndActive, cornerOwnersAt, cornerReturnRuns } from '../../model/corners.js';
 import { defaultLegA, normalizeCornerEnd } from '../../model/cornerEnd.js';
@@ -219,8 +219,12 @@ export const runReducers = {
     const location = runLocation(state, action.payload);
     if (!location) return;
     const { key, value } = action.payload;
-    if (value === undefined || (value === null && !NULL_PROFILE_PICKS.includes(key))) delete location.run.overrides[key];
+    if (value === undefined || (value === null && !NULL_PROFILE_PICKS.includes(key))
+      || (key === VERIFY_KEYS.furnitureBaseProfileId && value !== true)) delete location.run.overrides[key];
     else location.run.overrides[key] = value;
+    if (key === 'furnitureBaseProfileId' && value === undefined) {
+      delete location.run.overrides[VERIFY_KEYS.furnitureBaseProfileId];
+    }
     syncRoomAt(state, location.roomIndex);
   },
   setRunTopOverhang(state, action) {

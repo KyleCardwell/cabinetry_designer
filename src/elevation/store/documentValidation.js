@@ -22,6 +22,7 @@ import { isLegList } from '../model/legs.js';
 import { isEndLegs } from '../model/endLegs.js';
 import { CORNER_KINDS, LEG_B_FACES, RETURN_PIECES } from '../model/cornerEnd.js';
 import { registryEntry } from '../model/settingsRegistry.js';
+import { VERIFY_KEYS } from '../model/profile.js';
 import { isWallEndLegs } from '../model/wallEndLegs.js';
 import {
   DOOR_STYLE_KEYS,
@@ -82,6 +83,7 @@ const RUN_OVERRIDE_KEYS = [
   'baseKind',
   'furnitureBaseProud',
   'furnitureBaseProfileId',
+  VERIFY_KEYS.furnitureBaseProfileId,
   'baseCutoutProfileId',
   'baseBoxHeight',
   'countertopThickness',
@@ -308,6 +310,7 @@ function isOptionalHeightProfile(value, profileKeys) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([key, entry]) => {
     if (!profileKeys.includes(key)) return false;
+    if (Object.values(VERIFY_KEYS).includes(key)) return entry === true;
     if (PROFILE_PICK_KEYS.includes(key)) return isMoldingProfileId(entry);
     if (key === 'baseKind') return isBaseKind(entry);
     if (key === 'furnitureBaseProud') return isFurnitureBaseProud(entry);
@@ -685,7 +688,7 @@ function isWall(wall, profileKeys = PROFILE_KEYS) {
     && typeof wall.flipped === 'boolean'
     && isConnection(wall.connections?.start)
     && isConnection(wall.connections?.end)
-    && isOptionalHeightProfile(wall.profile, profileKeys)
+    && isOptionalHeightProfile(wall.profile, [...profileKeys, ...Object.values(VERIFY_KEYS)])
     && Array.isArray(wall.runs)
     && wall.runs.every(isRun)
     && (wall.openings === undefined
@@ -767,7 +770,7 @@ export function isRoom(room, profileKeys = PROFILE_KEYS) {
     && hasStyleRefs(room)
     && typeof room.id === 'string'
     && typeof room.name === 'string'
-    && isOptionalHeightProfile(room.profile, profileKeys)
+    && isOptionalHeightProfile(room.profile, [...profileKeys, ...Object.values(VERIFY_KEYS)])
     && isStyle(room.style)
     && Array.isArray(room.walls)
     && Array.isArray(room.wallOrder)

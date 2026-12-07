@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../constants.js';
 import { DOOR_DESIGNS, DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { newSectionProfile } from '../sectionProfiles.js';
 import { SETTINGS_REGISTRY } from '../settingsRegistry.js';
+import { VERIFY_KEYS } from '../profile.js';
 import { BUILT_IN_SLIDES, isSlide } from '../slides.js';
 import { BUILT_IN_PULLS } from '../pulls.js';
 import {
@@ -182,10 +183,12 @@ describe('cloudRows', () => {
     expect(doorDesignFromRow({ design_id: DID, ...row })).toEqual(design);
   });
 
-  it('stores every registry leaf plus teamDoorStyle, and nothing else', () => {
+  it('stores shop settings leaves plus teamDoorStyle without project verify flags (DT4.1)', () => {
     const row = teamSettingsToRow({ ...DEFAULT_SETTINGS, doorDesigns: DOOR_DESIGNS, sectionProfiles: [], orthoWalls: true });
     const keys = leafKeys(row).filter((key) => !key.startsWith('teamDoorStyle.'));
-    expect(keys.sort()).toEqual(SETTINGS_REGISTRY.map(({ key }) => key).sort());
+    const verifyKeys = Object.values(VERIFY_KEYS).map((flag) => `defaultProfile.${flag}`);
+    expect(keys.sort()).toEqual(SETTINGS_REGISTRY.map(({ key }) => key)
+      .filter((key) => !verifyKeys.includes(key)).sort());
     expect(row.teamDoorStyle).toEqual(DEFAULT_DOOR_STYLE);
     expect(row).not.toHaveProperty('doorDesigns');
     expect(row).not.toHaveProperty('sectionProfiles');

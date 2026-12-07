@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../constants.js';
+import { VERIFY_KEYS } from '../profile.js';
 import { groupsFor } from '../settingGroups.js';
 import { cleanOverrides, resolveSetting, withOverride } from '../settingsResolve.js';
 import { LIBRARY_KEYS, PREF_KEYS, SETTING_LEVELS, SETTINGS_REGISTRY, allowedAt, registryEntry } from '../settingsRegistry.js';
@@ -55,12 +56,13 @@ it('registers wood top corners with Miter default and inheritance through room s
 });
 
 describe('settings registry (DB1)', () => {
-  it('registers 174 settings leaves with one half-inch Scribe default (RP3)', () => {
+  it('registers 177 settings leaves with project-level verify flags (DT4.1)', () => {
     const settings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS)
       .filter(([key]) => ![...LIBRARY_KEYS, ...PREF_KEYS].includes(key)));
     const keys = SETTINGS_REGISTRY.map(({ key }) => key);
-    expect(keys.toSorted()).toEqual(leaves(settings).toSorted());
-    expect(new Set(keys).size).toBe(174);
+    const verifyKeys = Object.values(VERIFY_KEYS).map((flag) => `defaultProfile.${flag}`);
+    expect(keys.toSorted()).toEqual([...leaves(settings), ...verifyKeys].toSorted());
+    expect(new Set(keys).size).toBe(177);
     expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
     expect(registryEntry('scribe')).toMatchObject({ label: 'Scribe', kind: 'number' });
     for (const key of ['furnitureBaseScribe', 'woodTopScribe']) {
@@ -81,10 +83,10 @@ describe('settings registry (DB1)', () => {
       if (entry.kind === 'choice') expect(entry.choices.length).toBeGreaterThan(0);
       expect(registryEntry(entry.key)).toBe(entry);
     }
-    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'wall')).toHaveLength(17);
+    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'wall')).toHaveLength(20);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'face')).toHaveLength(18);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'cabinet')).toHaveLength(2);
-    expect(SETTINGS_REGISTRY.filter(({ managedBy }) => managedBy)).toHaveLength(38);
+    expect(SETTINGS_REGISTRY.filter(({ managedBy }) => managedBy)).toHaveLength(41);
     expect(registryEntry('defaultProfile.nosingProfileId').kind).toBe('id');
     expect(registryEntry('drawerSlideId')).toEqual({
       key: 'drawerSlideId', label: 'Drawer slide', kind: 'slide', lowest: 'room',
@@ -102,7 +104,8 @@ describe('settings registry (DB1)', () => {
     for (const level of ['team', 'project', 'phase', 'room']) expect(allowedAt('roundTo', level)).toBe(true);
     for (const level of ['wall', 'run', 'cabinet', 'face', 'bogus']) expect(allowedAt('roundTo', level)).toBe(false);
     for (const entry of SETTINGS_REGISTRY.filter(({ managedBy }) => managedBy)) {
-      for (const level of ['team', 'project', 'phase']) expect(allowedAt(entry.key, level)).toBe(true);
+      expect(allowedAt(entry.key, 'team')).toBe(entry.highest !== 'project');
+      for (const level of ['project', 'phase']) expect(allowedAt(entry.key, level)).toBe(true);
       for (const level of ['room', 'wall', 'run', 'cabinet', 'face']) expect(allowedAt(entry.key, level)).toBe(false);
     }
   });
