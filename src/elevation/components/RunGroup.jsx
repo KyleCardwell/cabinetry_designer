@@ -345,12 +345,26 @@ function RunGroup({
             />
           )}
 
+          {bottomParts.map((part) => (
+            <Rect
+              key={part.id}
+              {...part.rect}
+              fill={part.behind ? 'transparent' : ELEVATION_BG}
+              opacity={0.9}
+              stroke={ELEVATION_LINE}
+              strokeWidth={1}
+              dash={part.behind || part.kind === 'corbels' ? [4, 3] : undefined}
+              listening={false}
+            />
+          ))}
+
           {[
             ['toeKicks', ELEVATION_LINE, 1],
             ['furnitureBases', FURNITURE_BASE.stroke, 1],
             ['countertops', '#64748b', 0.9],
             ['topMold', ELEVATION_LINE, 0.9],
             ['crown', ELEVATION_LINE, 0.82],
+            ['bottomParts', ELEVATION_LINE, 0.9],
           ].flatMap(([kind, stroke, opacity]) => {
             const segments = Array.isArray(bands[kind]) ? bands[kind] : [bands[kind]];
             return segments.flatMap((band, segmentIndex) => (band?.lines ?? []).map((line, index) => {
@@ -368,19 +382,6 @@ function RunGroup({
               );
             }));
           })}
-
-          {bottomParts.map((part) => (
-            <Rect
-              key={part.id}
-              {...part.rect}
-              fill={part.behind ? 'transparent' : ELEVATION_BG}
-              opacity={0.9}
-              stroke={ELEVATION_LINE}
-              strokeWidth={1}
-              dash={part.behind || part.kind === 'corbels' ? [4, 3] : undefined}
-              listening={false}
-            />
-          ))}
         </>
       )}
 

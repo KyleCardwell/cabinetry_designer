@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { room, run, wall } from '../../../test/builders.js';
+import { bandParts } from '../bandParts.js';
+import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { bandDepths, runBands } from '../runBands.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runScene } from '../runScene.js';
@@ -23,6 +26,38 @@ function bandsOf(room, wallIndex, side = 'front', using = settings) {
   ]));
 }
 const span = (rect) => rect && [rect.x, rect.width];
+
+it('draws picked light rail profile lines across the elevation and payload span and omits Standard lines (DT6)', () => {
+  const points = [[0, 0], [0, -2], [-0.75, -2], [-0.75, -0.5], [-2, -0.5], [-2, 0]];
+  const using = { ...DEFAULT_SETTINGS, sectionProfiles: [{
+    id: 'lr1', kind: 'light_rail', geometry: {
+      units: 'in', points: Object.fromEntries(points.map((point, i) => [String(i), point])),
+      loops: [{ id: 'loop', closed: true, segs: points.map((_, i) => ({
+        type: 'line', from: String(i), to: String((i + 1) % points.length),
+      })) }],
+    },
+  }] };
+  for (const profileId of ['lr1', null]) {
+    const synced = syncRoom(room({ profile: { lightRailProfileId: profileId }, walls: [wall({ runs: [run({
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 12, width: 30, z: 54, height: 30, depth: 12,
+      ends: { left: { type: 'none' }, right: { type: 'none' } },
+      bottom: [{ id: 'rail', kind: 'light_rail', doors: 'cover', front: 'box' }],
+    })] })] }), using);
+    const view = resolveWall(synced, synced.walls[0], 'front');
+    const upper = view.runs[0];
+    const [rail] = runBands(synced, view, upper, using, runScene(synced, view, upper, using)).bottomParts;
+    const payloadRail = bandParts(synced, synced.walls[0], 'front', using).find(({ id }) => id === 'rail');
+    expect(rail).toMatchObject({ x: 12, width: 30, z: profileId ? 52 : 52.5, height: profileId ? 2 : 1.5 });
+    if (profileId) {
+      const lines = [{ x1: 12, z1: 53.5, x2: 42, z2: 53.5 }];
+      expect(rail.lines).toEqual(lines);
+      expect(payloadRail.lines).toEqual(lines);
+    } else {
+      expect(rail).not.toHaveProperty('lines');
+      expect(payloadRail).not.toHaveProperty('lines');
+    }
+  }
+});
 
 describe('SPEC-42 run bands', () => {
   it('runs a band past a free end by its projection and stops it at a wall or a joined run (G1 elevation A)', () => {

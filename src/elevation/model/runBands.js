@@ -1,7 +1,7 @@
 import { bandPaths } from './bandPaths.js';
 import { attachStrips } from './bandStrips.js';
 import { memberCaps, viewRun } from './bandSweep.js';
-import { bottomPartSpan, runBottomParts } from './bottoms.js';
+import { bottomPartSpan, resolveLightRail, runBottomParts } from './bottoms.js';
 import { bandDepths, hasToeKick } from './bandDepths.js';
 import { cornerAt, frontDepth, runBackOffset } from './corners.js';
 import { endLegList } from './endLegs.js';
@@ -14,7 +14,7 @@ import { runScene } from './runScene.js';
 import { moldingPast, moldingProfiles } from './moldingProfiles.js';
 import { nosingProjection, woodTopSection } from './nosing.js';
 import { resolveProfile } from './profile.js';
-import { outlineBounds } from './sectionProfileOutline.js';
+import { outlineBounds, sectionProfileOutline } from './sectionProfileOutline.js';
 import { isCountertop, runMoldings, runTop } from './tops.js';
 import { topOverhangs } from './topOverhang.js';
 import { resolveTopSegments } from './topSegments.js';
@@ -372,16 +372,35 @@ export function runBands(room, wall, run, settings, scene) {
     { start: panelStart ?? run.x, end: panelEnd ?? runEnd },
     endBottom.chip > 0,
   );
-  const bottomParts = runBottomParts(run).map((part) => ({
-    id: part.id,
-    kind: part.kind,
-    doors: part.doors,
-    x: span.start,
-    z: part.z,
-    width: span.end - span.start,
-    height: part.height,
-    ...(part.behind ? { behind: true } : {}),
-  }));
+  const bottomParts = runBottomParts(run).map((part) => {
+    const picked = part.kind === 'light_rail' && resolveLightRail(profile, settings, run, part).picked;
+    const outline = picked && sectionProfileOutline(picked.geometry);
+    let lines;
+    if (outline) {
+      const { minY, maxY } = outlineBounds(outline);
+      const tolerance = 1 / 64;
+      const levels = outline.map(([, y]) => y)
+        .filter((y) => y > minY + tolerance && y < maxY - tolerance)
+        .sort((a, b) => a - b)
+        .reduce((distinct, y) => {
+          if (!distinct.length || y - distinct.at(-1) > tolerance) distinct.push(y);
+          return distinct;
+        }, []);
+      lines = levels.map((y) => ({ x1: span.start, z1: part.z + part.height + y,
+        x2: span.end, z2: part.z + part.height + y }));
+    }
+    return {
+      id: part.id,
+      kind: part.kind,
+      doors: part.doors,
+      x: span.start,
+      z: part.z,
+      width: span.end - span.start,
+      height: part.height,
+      ...(part.behind ? { behind: true } : {}),
+      ...(lines ? { lines } : {}),
+    };
+  });
   const chipLines = runChipLines(scene);
   if (base.kind === 'toe_kick') sweptBand('toeKick', 0, base.height);
   const toeKicks = sweptPieces.get('toeKick') ?? [];
