@@ -3,9 +3,116 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runSections } from '../runSections.js';
-import { crownDetail, furnitureBaseDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
+import { crownDetail, furnitureBaseDetail, lightRailDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
 import { profiles } from './fixtures/sectionProfiles.json';
+
+it.each([
+  { behaviour: 'draws a standard light rail at the box' },
+  { behaviour: 'draws a flush light rail at Euro faces', front: 'faces' },
+  { behaviour: 'draws a covered light rail behind the bottom frame rail', framed: true },
+  { behaviour: 'draws a flush light rail below the face frame', front: 'faces', framed: true },
+  { behaviour: 'draws the picked light rail outline and name', picked: true },
+  { behaviour: 'flags a light rail picked on the room', picked: true, verify: true },
+])('$behaviour (DT5)', ({ front = 'box', framed = false, picked = false, verify = false }) => {
+  const points = [[0, 0], [0, -2], [-0.75, -2], [-0.75, -0.5], [-2, -0.5], [-2, 0]];
+  const lr1 = { id: 'lr1', kind: 'light_rail', name: 'Cove Rail', geometry: {
+    units: 'in', points: Object.fromEntries(points.map((point, index) => [String(index), point])),
+    loops: [{ id: 'loop', closed: true, segs: points.map((_, index) => ({
+      type: 'line', from: String(index), to: String((index + 1) % points.length),
+    })) }],
+  } };
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [lr1], defaultProfile: {
+    ...DEFAULT_SETTINGS.defaultProfile, ...(picked && !verify ? { lightRailProfileId: 'lr1' } : {}),
+  } };
+  const design = syncRoom(room({
+    ...(verify ? { profile: { lightRailProfileId: 'lr1', lightRailVerify: true } } : {}),
+    walls: [wall({ runs: [run({
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, width: 60, autoCount: false,
+      ...(framed ? { style: { cabinetStyleId: 14 } } : {}),
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+      bottom: [{ id: 'lr', kind: 'light_rail', doors: 'cover', front }],
+    })] })],
+  }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  const expected = {
+    kind: 'light_rail', title: 'Light Rail Detail', subtitle: '1 1/2" LIGHT RAIL',
+    window: { minX: 6, maxX: 14.375, minY: 51, maxY: 59 },
+    parts: [
+      { fill: 'grey', loop: { closed: true, points:
+        [[11.25, 52.5], [12, 52.5], [12, 54], [8.75, 54], [8.75, 53.25], [11.25, 53.25]] } },
+      { fill: 'none', loop: { closed: true, points: [[0, 54], [12, 54], [12, 90], [0, 90]] } },
+      { fill: 'none', loop: { closed: true, points: [[0, 54], [12, 54], [12, 54.75], [0, 54.75]] } },
+      { fill: 'none', loop: { closed: true, points:
+        [[12.0625, 52.375], [12.875, 52.375], [12.875, 89.875], [12.0625, 89.875]] } },
+    ],
+    lines: [],
+    labels: [
+      { text: 'LIGHT RAIL', at: [8.25, 52], align: 'right', target: [10.375, 53.625] },
+      { text: 'CABINET BOTTOM', at: [9.5, 56.5], align: 'right', target: [8.5, 54.375], leader: 'below' },
+      { text: 'CABINET DOOR', at: [13.375, 57], align: 'left', target: [12.46875, 56.5] },
+    ],
+    dims: [{ p1: [12, 52.5], p2: [12, 54], angle: 90, at: 13.625, text: '1 1/2"' }],
+  };
+  if (front === 'faces') {
+    expected.title = 'Flush Light Rail Detail';
+    expected.parts[0].loop.points =
+      [[12.125, 52.5], [12.875, 52.5], [12.875, 54], [9.625, 54], [9.625, 53.25], [12.125, 53.25]];
+    expected.parts[3].loop.points =
+      [[12.0625, 54.125], [12.875, 54.125], [12.875, 89.875], [12.0625, 89.875]];
+    expected.labels[0] = { text: 'LIGHT RAIL', at: [9.125, 52], align: 'right', target: [11.25, 53.625] };
+    expected.dims[0] = { p1: [12.875, 52.5], p2: [12.875, 54], angle: 90, at: 13.625, text: '1 1/2"' };
+  }
+  if (framed) {
+    expected.window = { minX: 6, maxX: 14.3125, minY: 51, maxY: 59.25 };
+    expected.parts.splice(3, 1,
+      { fill: 'none', loop: { closed: true, points:
+        [[12, 52.5], [12.8125, 52.5], [12.8125, 54.75], [12, 54.75]] } },
+      { fill: 'none', loop: { closed: true, points:
+        [[12, 54.8125], [12.8125, 54.8125], [12.8125, 90], [12, 90]] } });
+    expected.labels.splice(2, 1,
+      { text: 'FACE FRAME', at: [13.3125, 55.75], align: 'left', target: [12.40625, 53.625] },
+      { text: 'CABINET DOOR', at: [13.3125, 57.25], align: 'left', target: [12.40625, 56.75] });
+    expected.dims[0].at = 13.5625;
+    if (front === 'faces') {
+      expected.window.minY = 50.25;
+      expected.parts[0].loop.points =
+        [[12.0625, 51.75], [12.8125, 51.75], [12.8125, 53.25],
+          [9.5625, 53.25], [9.5625, 52.5], [12.0625, 52.5]];
+      expected.parts[3].loop.points =
+        [[12, 53.25], [12.8125, 53.25], [12.8125, 54.75], [12, 54.75]];
+      expected.labels[0] = { text: 'LIGHT RAIL', at: [9.0625, 51.25],
+        align: 'right', target: [11.1875, 52.875] };
+      expected.labels[2].target = [12.40625, 54];
+      expected.dims[0] = { p1: [12.8125, 51.75], p2: [12.8125, 53.25],
+        angle: 90, at: 13.5625, text: '1 1/2"' };
+    }
+  }
+  if (picked) {
+    expected.subtitle = 'COVE RAIL';
+    expected.window.minY = 50.5;
+    expected.parts[0].loop.points = [[12, 54], [12, 52], [11.25, 52], [11.25, 53.5], [10, 53.5], [10, 54]];
+    expected.parts[3].loop.points =
+      [[12.0625, 51.875], [12.875, 51.875], [12.875, 89.875], [12.0625, 89.875]];
+    expected.labels[0] = { text: 'LIGHT RAIL', at: [9.5, 51.5], align: 'right', target: [11, 53.625] };
+    expected.dims[0] = { p1: [12, 52], p2: [12, 54], angle: 90, at: 13.625, text: '2"' };
+  }
+  if (verify) expected.verify = true;
+  expect(lightRailDetail(design, view, view.runs[0], settings)).toEqual(expected);
+});
+
+it('omits a light rail detail without a light rail section (DT5)', () => {
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const bottom of [undefined, [{ id: 'trough', kind: 'light_trough', height: 2, doors: 'cover' }]]) {
+    const design = syncRoom(room({ walls: [wall({ runs: [run({
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, width: 60, autoCount: false,
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+      ...(bottom ? { bottom } : {}),
+    })] })] }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    expect(lightRailDetail(design, view, view.runs[0], settings)).toBeNull();
+  }
+});
 
 it.each([
   { behaviour: 'flags a crown detail for its crown pick', flag: 'crownVerify', verify: true },

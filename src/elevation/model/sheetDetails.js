@@ -1,4 +1,5 @@
 import { bandDepths } from './bandDepths.js';
+import { resolveLightRail } from './bottoms.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { frontDepth } from './corners.js';
 import { runFaceLayouts } from './faceLayouts.js';
@@ -144,6 +145,67 @@ function furnitureBaseDrawing(section) {
 function moldingPart(piece) {
   return { loop: { closed: true, points: piece.outline.map(([x, y, bulge]) =>
     [...point(x, y), ...(bulge ? [round6(bulge)] : [])]) }, fill: 'grey' };
+}
+
+function insideAt(points, y) {
+  const crossings = points.flatMap(([x1, y1], index) => {
+    const [x2, y2] = points[(index + 1) % points.length];
+    return Math.min(y1, y2) <= y && y < Math.max(y1, y2)
+      ? [x1 + (y - y1) * (x2 - x1) / (y2 - y1)] : [];
+  }).sort((a, b) => a - b);
+  return (crossings[0] + crossings[1]) / 2;
+}
+
+function lightRailSections(room, wall, run, settings) {
+  const sections = runSections(room, wall, run, settings);
+  const box = sections.find(({ piece }) => piece === 'box');
+  if (!box) return [];
+  const fronts = frontSection(room, wall, run, settings, sections, box);
+  const profile = resolveProfile(settings, room, wall);
+  const parts = (run.bottom ?? []).filter(({ kind }) => kind === 'light_rail');
+  const upperDrop = { ...DEFAULT_SETTINGS.insetFrame, ...settings.insetFrame }.upperDrop;
+  return sections.filter(({ piece }) => piece === 'light_rail').map((piece, index) => ({
+    box, B: box.front, z: box.z, ...fronts, rt: box.z + fronts.rail - upperDrop,
+    r: resolveLightRail(profile, settings, run, parts[index]),
+    piece, rb: piece.z, rTop: piece.z + piece.height, rFront: piece.front, rBack: piece.back,
+  }));
+}
+
+function lightRailDrawing(section) {
+  const { box, B, z, F, faces, hasFronts, framed, rt, r, piece, rb, rTop, rFront, rBack } = section;
+  const railPart = piece.outline ? moldingPart(piece) : rectangle(rBack, rFront, rb, rTop, 'grey');
+  const c1 = Math.max(F, rFront) + 0.75;
+  const ty = rTop - 0.375;
+  return {
+    kind: 'light_rail', title: r.front === 'faces' ? 'Flush Light Rail Detail' : 'Light Rail Detail',
+    subtitle: r.picked ? r.picked.name.toUpperCase().slice(0, 60) : `${formatInches(rTop - rb)} LIGHT RAIL`,
+    ...(r.verify ? { verify: true } : {}),
+    window: { minX: round6(B - 6), maxX: round6(c1 + 0.75), minY: round6(rb - 1.5),
+      maxY: round6(framed ? rt + 4.5 : z + 5) },
+    parts: [railPart,
+      rectangle(box.back, B, z, z + box.height), rectangle(box.back, B, z, z + 0.75),
+      ...(faces ? framed ? [rectangle(faces.back, F, faces.z, rt),
+        rectangle(faces.back, F, rt + 1 / 16, faces.z + faces.height)]
+        : [rectangle(faces.back, F, faces.z, faces.z + faces.height)] : []),
+    ],
+    lines: [],
+    labels: [
+      { text: 'LIGHT RAIL', at: point(rBack - 0.5, rb - 0.5), align: 'right',
+        target: point(insideAt(railPart.loop.points, ty), ty) },
+      cabinetBottomLabel({ B, z, framed: false }),
+      ...(faces && framed ? [{ text: 'FACE FRAME', at: point(F + 0.5, rt + 1), align: 'left',
+        target: point((faces.back + F) / 2, (faces.z + rt) / 2) }] : []),
+      ...(!framed || hasFronts ? faceLabels(section, point(F + 0.5, framed ? rt + 2.5 : z + 3)) : []),
+    ],
+    dims: [{ p1: point(rFront, rb), p2: point(rFront, rTop), angle: 90,
+      at: round6(c1), text: formatInches(rTop - rb) }],
+  };
+}
+
+/** A run's first light rail section, flush with the box or faces (DT5). */
+export function lightRailDetail(room, wall, run, settings) {
+  const section = lightRailSections(room, wall, run, settings)[0];
+  return section ? lightRailDrawing(section) : null;
 }
 
 function partPoints(part) {
