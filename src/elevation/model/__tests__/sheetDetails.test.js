@@ -3,9 +3,99 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runSections } from '../runSections.js';
-import { crownDetail, furnitureBaseDetail, lightRailDetail, roomDetails, toeKickDetail } from '../sheetDetails.js';
+import { crownDetail, furnitureBaseDetail, lightRailDetail, roomDetails, toeKickDetail, woodTopDetail } from '../sheetDetails.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
 import { profiles } from './fixtures/sectionProfiles.json';
+
+it.each([{
+  behaviour: 'draws square and profiled wood tops with face frames and Verify',
+  cases: [{}, { picked: true }, { framed: true }, { roomVerify: true }, { runVerify: true }],
+}])('$behaviour (DT7)', ({ cases }) => {
+  const nz1 = {
+    id: 'nz1', name: 'Chamfer nosing', kind: 'nosing',
+    geometry: {
+      units: 'in', points: { a: [0, 0], b: [0.25, 0], c: [0.5, -0.25], d: [0.5, -1.5], e: [0, -1.5] },
+      loops: [{ id: 'L1', closed: true, segs: ['a', 'b', 'c', 'd', 'e'].map((from, i, ids) => ({
+        type: 'line', from, to: ids[(i + 1) % ids.length],
+      })) }],
+    },
+    drawnPoints: { elevation: ['c'] },
+  };
+  for (const { picked, framed, roomVerify, runVerify } of cases) {
+    const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [nz1],
+      defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, ...(picked ? { nosingProfileId: 'nz1' } : {}) } };
+    const design = syncRoom(room({
+      ...(roomVerify ? { profile: { nosingProfileId: 'nz1', nosingVerify: true } } : {}),
+      walls: [wall({ runs: [run({
+        cabinetTypeId: CABINET_TYPE_IDS.BASE, width: 60, autoCount: false, top: 'wood',
+        ...(framed ? { style: { cabinetStyleId: 14 } } : {}),
+        ...(runVerify ? { overrides: { nosingProfileId: 'nz1', nosingVerify: true } } : {}),
+        items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+      })] })],
+    }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    const expected = {
+      kind: 'nosing', title: 'Wood Top Detail', subtitle: 'SQUARE EDGE',
+      window: { minX: 18, maxX: 27.125, minY: 31.5, maxY: 38 },
+      parts: [
+        { fill: 'grey', loop: { closed: true, points: [[0, 34.5], [25.625, 34.5], [25.625, 36], [0, 36]] } },
+        { fill: 'none', loop: { closed: true, points: [[0, 4], [24, 4], [24, 34.5], [0, 34.5]] } },
+        { fill: 'none', loop: { closed: true, points: [[0, 33.75], [24, 33.75], [24, 34.5], [0, 34.5]] } },
+        { fill: 'none', loop: { closed: true, points:
+          [[24.0625, 4.125], [24.875, 4.125], [24.875, 34.375], [24.0625, 34.375]] } },
+      ],
+      lines: [],
+      labels: [
+        { text: 'WOOD TOP', at: [21.5, 37.5], align: 'right', target: [20.5, 35.625], leader: 'below' },
+        { text: 'CABINET TOP', at: [21.5, 32.5], align: 'right', target: [20.5, 34.125], leader: 'above' },
+        { text: 'CABINET DOOR', at: [25.375, 32.5], align: 'left', target: [24.46875, 33] },
+      ],
+      dims: [
+        { p1: [25.625, 34.5], p2: [25.625, 36], angle: 90, at: 26.375, text: '1 1/2"' },
+        { p1: [24.875, 34.375], p2: [25.625, 34.5], angle: 0, at: 33.625, text: '3/4"' },
+      ],
+    };
+    if (picked || roomVerify || runVerify) {
+      expected.subtitle = 'CHAMFER NOSING';
+      expected.window.maxX = 26.875;
+      expected.parts[0].loop.points = [[0, 34.5], [25.375, 34.5], [25.375, 35.75], [25.125, 36], [0, 36]];
+      expected.dims = [
+        { p1: [25.375, 34.5], p2: [25.125, 36], angle: 90, at: 26.125, text: '1 1/2"' },
+        { p1: [24.875, 34.375], p2: [25.375, 34.5], angle: 0, at: 33.625, text: '1/2"' },
+      ];
+    }
+    if (framed) {
+      expected.window = { minX: 18, maxX: 27.0625, minY: 29.75, maxY: 38 };
+      expected.parts[0].loop.points = [[0, 34.5], [25.5625, 34.5], [25.5625, 36], [0, 36]];
+      expected.parts.splice(3, 1,
+        { fill: 'none', loop: { closed: true, points: [[24, 33], [24.8125, 33], [24.8125, 34.5], [24, 34.5]] } },
+        { fill: 'none', loop: { closed: true, points:
+          [[24, 4], [24.8125, 4], [24.8125, 32.9375], [24, 32.9375]] } });
+      expected.labels.splice(2, 1,
+        { text: 'FACE FRAME', at: [25.3125, 31.25], align: 'left', target: [24.40625, 33.75] },
+        { text: 'CABINET DOOR', at: [25.3125, 30.25], align: 'left', target: [24.40625, 30.75] });
+      expected.dims = [
+        { p1: [25.5625, 34.5], p2: [25.5625, 36], angle: 90, at: 26.3125, text: '1 1/2"' },
+        { p1: [24.8125, 34.5], p2: [25.5625, 34.5], angle: 0, at: 32.25, text: '3/4"' },
+      ];
+    }
+    if (roomVerify || runVerify) expected.verify = true;
+    expect(woodTopDetail(design, view, view.runs[0], settings)).toEqual(expected);
+  }
+});
+
+it('omits wood top details for stone tops and uppers with crown (DT7)', () => {
+  for (const upper of [false, true]) {
+    const settings = { ...DEFAULT_SETTINGS };
+    const design = syncRoom(room({ walls: [wall({ runs: [run({
+      cabinetTypeId: CABINET_TYPE_IDS.BASE, width: 60, autoCount: false, top: 'stone',
+      ...(upper ? { cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, top: 'crown' } : {}),
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+    })] })] }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    expect(woodTopDetail(design, view, view.runs[0], settings)).toBeNull();
+  }
+});
 
 it.each([
   { behaviour: 'draws a standard light rail at the box' },

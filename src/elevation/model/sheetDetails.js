@@ -220,6 +220,65 @@ function partPoints(part) {
     front: points.filter((p) => p[0] === maxX).sort((a, b) => a[1] - b[1])[0].slice(0, 2) };
 }
 
+function woodTopSection(room, wall, run, settings) {
+  const profile = resolveProfile(settings, room, wall);
+  if (runTop(wall, run, profile).kind !== 'wood') return null;
+  const sections = runSections(room, wall, run, settings);
+  const box = sections.find(({ piece }) => piece === 'box');
+  const piece = sections.find(({ piece }) => piece === 'countertop');
+  if (!box || !piece) return null;
+  const fronts = frontSection(room, wall, run, settings, sections, box);
+  const T = box.z + box.height;
+  return { box, ...fronts, B: box.front, T,
+    fTop: fronts.faces ? fronts.faces.z + fronts.faces.height : T,
+    piece, tb: piece.z, tTop: piece.z + piece.height, tFront: piece.front, tBack: piece.back,
+    nosing: moldingProfiles(profile, settings, run).nosing,
+    verify: runMoldingVerify(profile, run).nosingVerify };
+}
+
+function woodTopDrawing(section) {
+  const { box, B, T, F, faces, hasFronts, framed, rail, fTop,
+    piece, tb, tTop, tFront, tBack, nosing } = section;
+  const topPart = piece.outline ? moldingPart(piece) : rectangle(tBack, tFront, tb, tTop, 'grey');
+  const p = partPoints(topPart);
+  return {
+    kind: 'nosing', title: 'Wood Top Detail',
+    subtitle: nosing ? nosing.profile.name.toUpperCase().slice(0, 60) : 'SQUARE EDGE',
+    ...(section.verify ? { verify: true } : {}),
+    window: { minX: round6(B - 6), maxX: round6(tFront + 1.5),
+      minY: round6(framed ? T - rail - 3.25 : T - 3), maxY: round6(tTop + 2) },
+    parts: [topPart,
+      rectangle(box.back, B, box.z, T), rectangle(box.back, B, T - 0.75, T),
+      ...(faces ? framed ? [rectangle(faces.back, F, T - rail, T),
+        rectangle(faces.back, F, faces.z, T - rail - 1 / 16)]
+        : [rectangle(faces.back, F, faces.z, fTop)] : []),
+    ],
+    lines: [],
+    labels: [
+      { text: 'WOOD TOP', at: point(B - 2.5, tTop + 1.5), align: 'right',
+        target: point(B - 3.5, tTop - 0.375), leader: 'below' },
+      { text: 'CABINET TOP', at: point(B - 2.5, T - 2), align: 'right',
+        target: point(B - 3.5, T - 0.375), leader: 'above' },
+      ...(faces && framed ? [{ text: 'FACE FRAME', at: point(F + 0.5, T - rail - 1.75), align: 'left',
+        target: point((faces.back + F) / 2, T - rail / 2) }] : []),
+      ...(!framed || hasFronts ? faceLabels(section,
+        point(F + 0.5, framed ? T - rail - 2.75 : T - 2),
+        faces && point((faces.back + F) / 2, framed ? T - rail - 2.25 : T - 1.5)) : []),
+    ],
+    dims: [
+      { p1: p.bottom, p2: p.top, angle: 90, at: round6(tFront + 0.75), text: formatInches(tTop - tb) },
+      { p1: point(F, fTop), p2: p.front, angle: 0,
+        at: round6((framed ? T - rail : fTop) - 0.75), text: formatInches(tFront - F) },
+    ],
+  };
+}
+
+/** A run's wood top section, with its nosing profile or a square edge (DT7). */
+export function woodTopDetail(room, wall, run, settings) {
+  const section = woodTopSection(room, wall, run, settings);
+  return section ? woodTopDrawing(section) : null;
+}
+
 function crownSection(room, wall, run, settings) {
   const profile = resolveProfile(settings, room, wall);
   const moldings = moldingProfiles(profile, settings, run);
