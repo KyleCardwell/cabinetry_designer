@@ -47,7 +47,7 @@ describe('shapes (SH2)', () => {
     const shape = newShape([], 'shape-1');
     expect(DEFAULT_SETTINGS.shapes).toEqual([]);
     expect(LIBRARY_KEYS).toContain('shapes');
-    expect(SHAPE_KINDS).toEqual({ accessory: 'Accessory', appliance: 'Appliance', leg: 'Leg / column', other: 'Other' });
+    expect(SHAPE_KINDS).toEqual({ accessory: 'Accessory', appliance: 'Appliance', fixture: 'Plumbing fixture', leg: 'Leg / column', other: 'Other' });
     expect(shape).toEqual({
       id: 'shape-1', name: 'New shape', kind: 'other', version: 1, archived: false,
       box: { x: 0, y: 0, z: 0, w: 12, h: 12, d: 12 }, stretch: {},

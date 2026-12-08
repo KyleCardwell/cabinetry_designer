@@ -36,6 +36,7 @@ export {
   stackHiddenBase, newStackDetail,
 } from './shapeBuilders.js';
 export { shapeOutlines } from './sectionProfileOutline.js';
+export { starterFixtureShapes } from './fixtureShapes.js';
 export { stepEndSides } from './stepEnds.js';
 export {
   LIBRARY_KEYS,

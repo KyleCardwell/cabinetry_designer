@@ -7,6 +7,7 @@ export const ACCESSORY_PLACES = ['section', 'drawer_box'];
 export const SHAPE_KINDS = {
   accessory: 'Accessory',
   appliance: 'Appliance',
+  fixture: 'Plumbing fixture',
   leg: 'Leg / column',
   other: 'Other',
 };

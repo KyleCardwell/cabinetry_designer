@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { SHAPE_KINDS } from '../elevation/model/constants.js';
 import { copyShape, newShape, shapeViewProfile } from '../elevation/model/libraryShapes.js';
+import { starterFixtureShapes } from '../elevation/model/fixtureShapes.js';
 import { formatInches } from '../elevation/model/units.js';
 import { addShape, deleteShape, setShapeArchived } from '../elevation/store/elevationSlice.js';
 import ProfileThumbnail from './ProfileThumbnail.jsx';
@@ -30,13 +31,15 @@ export default function ShapesPage() {
     && (kind === null || shape.kind === kind)
     && shape.name.toLowerCase().includes(search.trim().toLowerCase()));
   const selection = useLibrarySelection(filtered, JSON.stringify([search, kind, showArchived]));
+  const liveNames = new Set(shapes.filter((shape) => !shape.archived).map((shape) => shape.name.toLowerCase()));
+  const missingStarters = starterFixtureShapes().filter((shape) => !liveNames.has(shape.name.toLowerCase()));
 
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-gray-100">Shapes</h1>
-          <p className="mt-1 text-sm text-gray-400">Drawings for accessories, appliances, legs and other shapes.</p>
+          <p className="mt-1 text-sm text-gray-400">Drawings for accessories, appliances, plumbing fixtures, legs and other shapes.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {[['drawn', 'New shape'], ['extrude', 'New extrusion'], ['stack', 'New leg / column']].map(([type, label]) => (
@@ -47,6 +50,14 @@ export default function ShapesPage() {
               navigate(`/library/shapes/${shape.id}`);
             }}>{label}</button>
           ))}
+          <button type="button" className={BUTTON_CLASS} disabled={readOnly || missingStarters.length === 0}
+            title={missingStarters.length === 0 ? 'The starter fixtures are already in the library.' : undefined}
+            onClick={() => {
+              if (readOnly || missingStarters.length === 0) return;
+              setConfirmingId(null);
+              missingStarters.forEach((shape) => dispatch(addShape({ shape })));
+              setKind('fixture');
+            }}>Add starter fixtures</button>
           <LibraryTransfer listKey="shapes" selectedIds={selection.selectedIds} />
         </div>
       </div>
