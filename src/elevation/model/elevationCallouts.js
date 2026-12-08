@@ -11,7 +11,7 @@ export function runCallout(parts, settings) {
   const s = plotScale(settings);
   const low = Math.min(...parts.map(({ z }) => z));
   const x = target.x + target.width / 2;
-  const textTop = low - 3 / 8 * s;
+  const textTop = low - 3 / 16 * s;
   return {
     text: target.kind === 'light_rail' ? 'LIGHT RAIL' : 'LIGHT TROUGH',
     x: round6(x),
@@ -19,7 +19,7 @@ export function runCallout(parts, settings) {
     leader: {
       x1: round6(x),
       z1: round6(textTop + 1 / 32 * s),
-      x2: round6(Math.min(x + 1 / 4 * s, target.x + target.width)),
+      x2: round6(Math.min(x + 1 / 8 * s, target.x + target.width)),
       z2: round6(target.z + target.height / 2),
     },
   };

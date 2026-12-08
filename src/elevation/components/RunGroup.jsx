@@ -125,7 +125,11 @@ function RunGroup({
   const TopMoldShape = bands?.topMold?.outline ? Shape : Rect;
   const CrownShape = bands?.crown?.outline ? Shape : Rect;
   const bottomParts = (bands?.bottomParts ?? []).map((part) => ({ ...part, rect: toScreen(part) }));
-  const callout = showDimensions ? runCallout(bottomParts, settings) : null;
+  // DT5.1: the live canvas paints bands through screenPaint (bands is preview-only), so the callout reads the
+  // run's own bottom parts here.
+  const callout = useMemo(() => (showDimensions
+    ? runCallout((bands ?? runBands(room, wall, run, settings, scene)).bottomParts, settings) : null),
+  [showDimensions, bands, room, wall, run, settings, scene]);
   const calloutPoint = callout && wallToScreen(callout, transform);
   const calloutFontSize = DIMENSION_TEXT_HEIGHT * plotScale(settings) * transform.scale;
   const calloutWidth = callout ? callout.text.length * calloutFontSize : 0;

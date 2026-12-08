@@ -17,13 +17,13 @@ it.each([{ settings: DEFAULT_SETTINGS }])(
     const rail = { kind: 'light_rail', x: 0, z: 52.5, width: 60, height: 1.5 };
     const trough = { kind: 'light_trough', x: 10, z: 51, width: 8, height: 3 };
     for (const [parts, expected] of [
-      [[rail], { text: 'LIGHT RAIL', x: 30, z: 42.375,
-        leader: { x1: 30, z1: 44.25, x2: 36, z2: 53.25 } }],
+      [[rail], { text: 'LIGHT RAIL', x: 30, z: 46.875,
+        leader: { x1: 30, z1: 48.75, x2: 33, z2: 53.25 } }],
       [[rail, { kind: 'corbels', x: 0, z: 46.5, width: 60, height: 6 }],
-        { text: 'LIGHT RAIL', x: 30, z: 36.375,
-          leader: { x1: 30, z1: 38.25, x2: 36, z2: 53.25 } }],
-      [[trough], { text: 'LIGHT TROUGH', x: 14, z: 40.875,
-        leader: { x1: 14, z1: 42.75, x2: 18, z2: 52.5 } }],
+        { text: 'LIGHT RAIL', x: 30, z: 40.875,
+          leader: { x1: 30, z1: 42.75, x2: 33, z2: 53.25 } }],
+      [[trough], { text: 'LIGHT TROUGH', x: 14, z: 45.375,
+        leader: { x1: 14, z1: 47.25, x2: 17, z2: 52.5 } }],
       [[{ kind: 'panel', x: 0, z: 52.5, width: 60, height: 1.5 }], null],
       [[], null],
     ]) expect(runCallout(parts, settings)).toEqual(expected);
@@ -34,10 +34,10 @@ it.each([{ settings: DEFAULT_SETTINGS }])(
       { ...rail, runId: 'rail', behind: true },
       { kind: 'cabinet', runId: 'rail', z: 0 },
     ], settings)).toEqual([
-      { runId: 'trough', text: 'LIGHT TROUGH', x: 14, z: 40.875,
-        leader: { x1: 14, z1: 42.75, x2: 18, z2: 52.5 } },
-      { runId: 'rail', text: 'LIGHT RAIL', x: 30, z: 40.875,
-        leader: { x1: 30, z1: 42.75, x2: 36, z2: 53.25 } },
+      { runId: 'trough', text: 'LIGHT TROUGH', x: 14, z: 45.375,
+        leader: { x1: 14, z1: 47.25, x2: 17, z2: 52.5 } },
+      { runId: 'rail', text: 'LIGHT RAIL', x: 30, z: 45.375,
+        leader: { x1: 30, z1: 47.25, x2: 33, z2: 53.25 } },
     ]);
   },
 );
@@ -58,15 +58,15 @@ it('exports run callouts on single and combined elevations and omits empty callo
       wall({ id: 'B', x1: 100, x2: 200, runs: [upper] }),
     ],
   }), settings);
-  const expected = { runId: 'upper', text: 'LIGHT RAIL', x: 42, z: 42.375,
-    leader: { x1: 42, z1: 44.25, x2: 48, z2: 53.25 } };
+  const expected = { runId: 'upper', text: 'LIGHT RAIL', x: 42, z: 46.875,
+    leader: { x1: 42, z1: 48.75, x2: 45, z2: 53.25 } };
   const single = toDrawingPayload(design, settings).elevations.find(({ wallId }) => wallId === 'B');
   expect(single.callouts).toEqual([expected]);
   const combined = toDrawingPayload({ ...design,
     combinedElevations: [{ id: 'group', on: true, faces: ['A', 'B'] }],
   }, settings).elevations.find(({ faces }) => faces);
   expect(combined.callouts).toEqual([{ ...expected, x: 142,
-    leader: { ...expected.leader, x1: 142, x2: 148 } }]);
+    leader: { ...expected.leader, x1: 142, x2: 145 } }]);
 
   const withoutRail = syncRoom({ ...design,
     walls: design.walls.map((entry) => ({ ...entry,
