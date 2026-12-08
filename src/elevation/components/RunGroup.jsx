@@ -12,10 +12,14 @@ import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
 import { cornerSquashes, squashDoorDetails, squashFaceLayouts, squashPulls } from '../model/cornerSquash.js';
 import { cornerAt, frontDepth } from '../model/corners.js';
 import { doorDrawing, runDoorDetails } from '../model/doorDetails.js';
+import { plotScale } from '../model/drawingScale.js';
+import { runCallout } from '../model/elevationCallouts.js';
+import { DIMENSION_TEXT_HEIGHT } from '../model/elevationDimensions.js';
 import { regionOpenings } from '../model/frames.js';
 import { runItems } from '../model/grid.js';
 import { isFollowAnchor, isJointAnchor } from '../model/joints.js';
 import { placedAt } from '../model/layoutLines.js';
+import { leaderArcPoints } from '../model/leaderArc.js';
 import { runLegs } from '../model/legs.js';
 import { runLegFills } from '../model/legFills.js';
 import { centerlineMarkers } from '../model/dimensions.js';
@@ -121,6 +125,17 @@ function RunGroup({
   const TopMoldShape = bands?.topMold?.outline ? Shape : Rect;
   const CrownShape = bands?.crown?.outline ? Shape : Rect;
   const bottomParts = (bands?.bottomParts ?? []).map((part) => ({ ...part, rect: toScreen(part) }));
+  const callout = showDimensions ? runCallout(bottomParts, settings) : null;
+  const calloutPoint = callout && wallToScreen(callout, transform);
+  const calloutFontSize = DIMENSION_TEXT_HEIGHT * plotScale(settings) * transform.scale;
+  const calloutWidth = callout ? callout.text.length * calloutFontSize : 0;
+  const calloutLeader = callout && leaderArcPoints(
+    [callout.leader.x1, callout.leader.z1],
+    [callout.leader.x2, callout.leader.z2],
+  ).flatMap(([x, z]) => {
+    const point = wallToScreen({ x, z }, transform);
+    return [point.x, point.y];
+  });
   const chipLines = (bands?.chipLines ?? []).map((line) => {
     const from = wallToScreen({ x: line.x1, z: line.z }, transform);
     const to = wallToScreen({ x: line.x2, z: line.z }, transform);
@@ -580,6 +595,23 @@ function RunGroup({
       ))}
 
       <LegShapes {...legProps} legs={legs.filter(({ front }) => front >= legFront)} />
+
+      {callout && (
+        <Group listening={false}>
+          <Text
+            x={calloutPoint.x - calloutWidth / 2}
+            y={calloutPoint.y - calloutFontSize / 2}
+            width={calloutWidth}
+            height={calloutFontSize}
+            align="center"
+            verticalAlign="middle"
+            text={callout.text}
+            fontSize={calloutFontSize}
+            fill={ELEVATION_LINE}
+          />
+          <Line points={calloutLeader} stroke={ELEVATION_LINE} strokeWidth={0.75} />
+        </Group>
+      )}
 
       {showDimensions && (
         <CellChains
