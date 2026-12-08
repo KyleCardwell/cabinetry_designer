@@ -16,6 +16,7 @@ import { formatDimension } from '../model/units.js';
 import { wallSideFrame } from '../model/wallSides.js';
 import { PLAN_BACKGROUND_COLOR, PLAN_DIM_FONT_SIZE } from './constants.js';
 import { depthDimension } from './depthDimension.js';
+import PlanFixtures from './PlanFixtures.jsx';
 import PlanLegs from './PlanLegs.jsx';
 import { readableRotation } from './textRotation.js';
 
@@ -219,6 +220,12 @@ export default function PlanRunFootprint({
         />
       ))}
       <PlanLegs room={room} wall={wall} run={run} settings={settings}
+        frame={frame} scale={scale} stroke={outline}
+        onSelect={(event) => {
+          event.cancelBubble = true;
+          onSelect(event, { runId: run.id, wallId: wall.id });
+        }} />
+      <PlanFixtures room={room} wall={wall} run={run} settings={settings}
         frame={frame} scale={scale} stroke={outline}
         onSelect={(event) => {
           event.cancelBubble = true;

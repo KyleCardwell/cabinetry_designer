@@ -2,6 +2,7 @@ import { cellPieces } from './cells.js';
 import { layoutRun, runFaceLayouts } from './faceLayouts.js';
 import { runLegs } from './legs.js';
 import { runLegFills } from './legFills.js';
+import { runSinks } from './sinks.js';
 import { elevationToPlan, wallFrame } from './geometry.js';
 import { openingGeometry } from './openings.js';
 import { wallEndPanelPartKey } from './parts.js';
@@ -26,14 +27,18 @@ function planPoints(frame, points) {
   });
 }
 
-/** Placed leg outlines in the same y-up plan coordinates as the room's parts. */
+/** Placed leg and sink outlines in the same y-up plan coordinates as the room's parts. */
 export function planShapes(room, settings) {
   return room.walls.flatMap((stored) => (stored.runs ?? []).flatMap((run) => {
     const side = wallSideOf(run);
     const frame = wallSideFrame(room, stored, side);
     const wall = resolveWall(room, stored, side);
-    return runLegs(room, wall, run, settings).map(({ leg, plan }) => ({
-      id: leg.id, kind: 'leg', top: plan.top,
+    const shapes = [
+      ...runLegs(room, wall, run, settings).map(({ leg, plan }) => ({ id: leg.id, kind: 'leg', plan })),
+      ...runSinks(room, wall, run, settings).map(({ sink, plan }) => ({ id: sink.id, kind: 'fixture', plan })),
+    ];
+    return shapes.map(({ id, kind, plan }) => ({
+      id, kind, top: plan.top,
       loops: plan.loops.map(({ closed, points }) => ({ closed, points: planPoints(frame, points) })),
     }));
   }));
