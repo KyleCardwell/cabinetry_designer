@@ -21,6 +21,7 @@ import { autoInchProps } from '../autoInchProps.js';
 import { floatingShelfLayout } from '../../model/cells.js';
 import OverrideInput from '../OverrideInput.jsx';
 import RunBaseCutoutsSection from './RunBaseCutoutsSection.jsx';
+import RunSinksSection from './RunSinksSection.jsx';
 import CellDepthSection from './CellDepthSection.jsx';
 import InsideEndsSection from './InsideEndsSection.jsx';
 import StepEndsSection from './StepEndsSection.jsx';
@@ -238,6 +239,7 @@ export default function CellProperties({
                 {isCabinet && <CellWrapSection wall={wall} run={run} cellId={item.id} />}
                 <ColumnActionsSection wall={wall} run={run} cellId={piece.columnId ?? item.id} />
                 <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
+                <RunSinksSection room={room} wall={wall} run={run} piece={piece} settings={settings} />
               </>
             )}
             {active === 'style' && (
