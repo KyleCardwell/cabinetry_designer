@@ -417,6 +417,38 @@ export function isTopSegmentList(value) {
   });
 }
 
+const SINK_KEYS = ['id', 'shape', 'width', 'depth', 'radius', 'mount', 'height', 'setback', 'offset', 'from', 'to', 'at'];
+
+/** PL2 sinks use either a cell span or a typed centre within the run. */
+export function isSinkList(value) {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const ids = new Set();
+  return Array.from(value).every((sink) => {
+    if (!isPlainObject(sink)
+      || !Object.keys(sink).every((key) => SINK_KEYS.includes(key))
+      || typeof sink.id !== 'string' || sink.id.length === 0 || ids.has(sink.id)
+      || !['oval', 'round', 'rectangle'].includes(sink.shape)
+      || !['width', 'depth'].every((key) => isFiniteNumber(sink[key]) && sink[key] > 0)
+      || (sink.shape === 'round' && sink.depth !== sink.width)
+      || (sink.radius !== undefined && !(isFiniteNumber(sink.radius) && sink.radius >= 0))
+      || !['undermount', 'drop_in', 'vessel'].includes(sink.mount)
+      || (sink.height !== undefined && !(isFiniteNumber(sink.height) && sink.height > 0))
+      || !(isFiniteNumber(sink.setback) && sink.setback >= 0)
+      || (sink.offset !== undefined && !isFiniteNumber(sink.offset))) return false;
+    if (Object.hasOwn(sink, 'at')) {
+      if (Object.hasOwn(sink, 'from') || Object.hasOwn(sink, 'to')
+        || !isPlainObject(sink.at)
+        || !Object.keys(sink.at).every((key) => ['from', 'x'].includes(key))
+        || !['left', 'right'].includes(sink.at.from)
+        || !isFiniteNumber(sink.at.x)) return false;
+    } else if (!['from', 'to'].every((key) => typeof sink[key] === 'string' && sink[key].length > 0)) {
+      return false;
+    }
+    ids.add(sink.id);
+    return true;
+  });
+}
+
 const RUN_FLEX_BOX_KEYS = ['run', 'left', 'right'];
 
 /** SPEC-RF1: what the last sync's run flex did (how far each edge moved, the span it wrote, filler box sizes). */
@@ -468,6 +500,7 @@ function isRun(run) {
     && (run.legs === undefined || isLegList(run.legs))
     && (run.endLegs === undefined || isEndLegs(run.endLegs))
     && (run.topSegments === undefined || isTopSegmentList(run.topSegments))
+    && (run.sinks === undefined || isSinkList(run.sinks))
     && run.items === undefined
     && run.blind === undefined
     && isRunGrid(run.grid);
