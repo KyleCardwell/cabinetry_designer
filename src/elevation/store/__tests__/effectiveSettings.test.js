@@ -6,7 +6,7 @@ import { selectSettings } from '../selectors.js';
 import { settingsFor } from '../slices/helpers.js';
 
 const defaultProfile = {
-  ...DEFAULT_SETTINGS.defaultProfile, crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false, lightRailVerify: false,
+  ...DEFAULT_SETTINGS.defaultProfile, crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false, lightRailVerify: false, nosingVerify: false,
 };
 
 describe('room settings entry points (DB1)', () => {

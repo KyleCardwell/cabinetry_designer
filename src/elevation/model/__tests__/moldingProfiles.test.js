@@ -155,7 +155,7 @@ describe('SPEC-50.2 molding profile model', () => {
       sectionProfiles: [plain, { ...cr45, archived: true }],
     };
     expect(resolveProfile({ defaultProfile: {} }, {}, {})).toEqual({
-      ...DEFAULT_PROFILE, lightRailVerify: false, crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false,
+      ...DEFAULT_PROFILE, lightRailVerify: false, crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false, nosingVerify: false,
     });
     const resolved = resolveProfile(using, { profile: { topMoldHeight: 8, crownHeight: 9, topMoldOverhang: 0 } }, {});
     expect(resolved).toMatchObject({ topMoldHeight: 3, crownHeight: 4.5, topMoldOverhang: 0 });

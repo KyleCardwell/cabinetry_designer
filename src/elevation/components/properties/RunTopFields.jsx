@@ -14,6 +14,7 @@ import {
   setRunWaterfallBaseToLeg, toggleRunWaterfall,
 } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
+import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import Field from './Field.jsx';
 
@@ -52,23 +53,32 @@ export default function RunTopFields({ room, wall, run, settings }) {
       </label>
 
       {woodTop && (
-        <label className="block text-xs text-gray-400">
-          Nosing profile
-          <select
-            value={pickedId === null ? 'plain' : pickedId ?? ''}
-            onChange={(event) => {
-              const value = event.target.value === 'plain' ? null : event.target.value || undefined;
-              dispatch(setRunOverride({ ...at, key: 'nosingProfileId', value }));
-            }}
-            aria-label="Run Nosing profile"
-            className={`mt-1 ${SELECT_CLASS}`}
-          >
-            <option value="">Inherit</option>
-            <option value="plain">None</option>
-            {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
-        </label>
+        <div>
+          <label className="block text-xs text-gray-400">
+            Nosing profile
+            <select
+              value={pickedId === null ? 'plain' : pickedId ?? ''}
+              onChange={(event) => {
+                const value = event.target.value === 'plain' ? null : event.target.value || undefined;
+                dispatch(setRunOverride({ ...at, key: 'nosingProfileId', value }));
+              }}
+              aria-label="Run Nosing profile"
+              className={`mt-1 ${SELECT_CLASS}`}
+            >
+              <option value="">Inherit</option>
+              <option value="plain">None</option>
+              {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
+            </select>
+          </label>
+          <VerifyCheckbox
+            ariaLabel="Run Nosing profile verify"
+            setsPick={pickedId !== undefined}
+            own={run.overrides?.nosingVerify === true}
+            inherited={profile.nosingVerify}
+            onChange={(checked) => dispatch(setRunOverride({ ...at, key: 'nosingVerify', value: checked || undefined }))}
+          />
+        </div>
       )}
 
       {overhangDefaults && (

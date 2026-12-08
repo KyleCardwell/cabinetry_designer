@@ -68,11 +68,11 @@ const expectedGroups = [
 ];
 
 describe('setting groups and choice labels (DB2)', () => {
-  it('partitions every registry key exactly once with 43 ungrouped keys (DT4.1)', () => {
+  it('partitions every registry key exactly once with 44 ungrouped keys (DT7)', () => {
     const keys = [...SETTING_GROUPS.flatMap((group) => group.keys), ...UNGROUPED_KEYS];
     expect(keys.toSorted()).toEqual(SETTINGS_REGISTRY.map(({ key }) => key).toSorted());
     expect(new Set(keys).size).toBe(keys.length);
-    expect(UNGROUPED_KEYS).toHaveLength(43);
+    expect(UNGROUPED_KEYS).toHaveLength(44);
     expect(UNGROUPED_KEYS).toEqual(SETTINGS_REGISTRY.map(({ key }) => key)
       .filter((key) => /^(defaultProfile|faceReveals|defaultStyle)\./.test(key)));
   });

@@ -9,6 +9,7 @@ export const VERIFY_KEYS = {
   crownProfileId: 'crownVerify',
   topMoldProfileId: 'topMoldVerify',
   furnitureBaseProfileId: 'furnitureBaseVerify',
+  nosingProfileId: 'nosingVerify',
 };
 
 function definedEntries(value) {
@@ -39,11 +40,13 @@ export function resolveProfile(settings, room, wall) {
   };
 }
 
-/** A run's verification follows its own furniture-base pick when set. */
+/** A run's verification follows its own furniture-base and nosing picks when set. */
 export function runMoldingVerify(profile, run) {
   return {
     furnitureBaseVerify: Object.hasOwn(mergeDefined(run?.overrides), 'furnitureBaseProfileId')
       ? run.overrides.furnitureBaseVerify === true : profile.furnitureBaseVerify === true,
+    nosingVerify: Object.hasOwn(mergeDefined(run?.overrides), 'nosingProfileId')
+      ? run.overrides.nosingVerify === true : profile.nosingVerify === true,
   };
 }
 
