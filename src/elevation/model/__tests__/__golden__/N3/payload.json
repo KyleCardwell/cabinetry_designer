@@ -1,6 +1,20 @@
 {
   "elevations": [
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": 42.5,
+            "x2": 48.5,
+            "z1": 45.75,
+            "z2": 54.75
+          },
+          "runId": "43e9e27f-b268-4466-83c5-b8889c54f6c3",
+          "text": "LIGHT RAIL",
+          "x": 42.5,
+          "z": 43.875
+        }
+      ],
       "dimensions": [
         {
           "at": -6,
@@ -873,7 +887,7 @@
           "z": 4.125
         },
         {
-          "back": 0,
+          "back": 8.75,
           "coversBoxEdges": false,
           "front": 12,
           "height": 1.5,
@@ -1189,6 +1203,20 @@
       "wallLabel": "Wall 1"
     },
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": -45.570297,
+            "x2": -39.570297,
+            "z1": 45.75,
+            "z2": 54.75
+          },
+          "runId": "43e9e27f-b268-4466-83c5-b8889c54f6c3",
+          "text": "LIGHT RAIL",
+          "x": -45.570297,
+          "z": 43.875
+        }
+      ],
       "dimensions": [
         {
           "at": -6,

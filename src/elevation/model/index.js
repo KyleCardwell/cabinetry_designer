@@ -340,3 +340,5 @@ export { cellWidthsBlocker, isWidthFromCells } from './cellWidths.js';
 export { applyRunWidthChoice, runWidthChoices } from './runWidthChoices.js';
 
 export { planDepthPositions } from './planDepthPositions.js';
+export { LEADER_BULGE, leaderArcPoints } from './leaderArc.js';
+export { runCallout, elevationCallouts } from './elevationCallouts.js';

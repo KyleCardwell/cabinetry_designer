@@ -10,6 +10,7 @@ import { cornerParts } from './cornerParts.js';
 import { dropRepeatedWallHeight, elevationDimensions } from './elevationDimensions.js';
 import { faceCutEnds } from './cutEnds.js';
 import { elevationMarks } from './elevationMarks.js';
+import { elevationCallouts } from './elevationCallouts.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
 import { doorSectionSketch } from './doorSectionSketch.js';
@@ -263,6 +264,7 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     right: cut.right ? Math.max(...parts.map(({ x, width }) => x + width)) : null,
   };
   const dimensions = elevationDimensions(room, wall, side, settings, { ...options, cutEdges });
+  const callouts = elevationCallouts(parts, settings);
   const scale = plotScale(settings);
   const stub = CUT_END_STUB * scale;
   const trim = Object.fromEntries(['left', 'right'].filter((edge) => cut[edge])
@@ -300,6 +302,7 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     ...(shapes.length ? { shapes } : {}),
     ...(marks.length ? { glassMarks: marks } : {}),
     ...(notes.length ? { notes } : {}),
+    ...(callouts.length ? { callouts } : {}),
   };
 }
 
