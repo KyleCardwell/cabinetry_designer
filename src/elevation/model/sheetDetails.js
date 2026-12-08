@@ -384,12 +384,14 @@ function representativeSection(runs) {
   return section;
 }
 
-/** Distinct toe kick, furniture base, crown and light rail details in wall, side and run order (DT5). */
+/** Distinct toe kick, furniture base, crown, light rail and wood top details;
+ * each kind follows wall, side and run order (DT7). */
 export function roomDetails(room, settings) {
   const toeKicks = new Map();
   const furnitureBases = new Map();
   const crowns = new Map();
   const lightRails = new Map();
+  const woodTops = new Map();
   for (const wall of room.walls) {
     for (const side of WALL_SIDES) {
       const view = resolveWall(room, wall, side);
@@ -420,6 +422,14 @@ export function roomDetails(room, settings) {
           if (!lightRails.has(key)) lightRails.set(key, []);
           lightRails.get(key).push({ section: lightRail, run });
         }
+        const woodTop = woodTopSection(room, view, run, settings);
+        if (woodTop) {
+          const { nosing, tb, tTop, tFront, F, framed } = woodTop;
+          const key = JSON.stringify(['nosing', nosing ? nosing.profile.id : null,
+            round6(tTop - tb), round6(tFront - F), framed]);
+          if (!woodTops.has(key)) woodTops.set(key, []);
+          woodTops.get(key).push({ section: woodTop, run });
+        }
       }
     }
   }
@@ -438,5 +448,8 @@ export function roomDetails(room, settings) {
       return lightRailDrawing({ ...section,
         r: { ...section.r, verify: runs.some(({ section }) => section.r.verify) } });
     }),
+    ...[...woodTops.values()].map((runs) => woodTopDrawing({
+      ...representativeSection(runs), verify: runs.some(({ section }) => section.verify),
+    })),
   ];
 }

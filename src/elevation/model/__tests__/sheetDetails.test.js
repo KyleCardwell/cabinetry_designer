@@ -7,20 +7,21 @@ import { crownDetail, furnitureBaseDetail, lightRailDetail, roomDetails, toeKick
 import { room, wall, run, auto } from '../../../test/builders.js';
 import { profiles } from './fixtures/sectionProfiles.json';
 
+const nz1 = {
+  id: 'nz1', name: 'Chamfer nosing', kind: 'nosing',
+  geometry: {
+    units: 'in', points: { a: [0, 0], b: [0.25, 0], c: [0.5, -0.25], d: [0.5, -1.5], e: [0, -1.5] },
+    loops: [{ id: 'L1', closed: true, segs: ['a', 'b', 'c', 'd', 'e'].map((from, i, ids) => ({
+      type: 'line', from, to: ids[(i + 1) % ids.length],
+    })) }],
+  },
+  drawnPoints: { elevation: ['c'] },
+};
+
 it.each([{
   behaviour: 'draws square and profiled wood tops with face frames and Verify',
   cases: [{}, { picked: true }, { framed: true }, { roomVerify: true }, { runVerify: true }],
 }])('$behaviour (DT7)', ({ cases }) => {
-  const nz1 = {
-    id: 'nz1', name: 'Chamfer nosing', kind: 'nosing',
-    geometry: {
-      units: 'in', points: { a: [0, 0], b: [0.25, 0], c: [0.5, -0.25], d: [0.5, -1.5], e: [0, -1.5] },
-      loops: [{ id: 'L1', closed: true, segs: ['a', 'b', 'c', 'd', 'e'].map((from, i, ids) => ({
-        type: 'line', from, to: ids[(i + 1) % ids.length],
-      })) }],
-    },
-    drawnPoints: { elevation: ['c'] },
-  };
   for (const { picked, framed, roomVerify, runVerify } of cases) {
     const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [nz1],
       defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, ...(picked ? { nosingProfileId: 'nz1' } : {}) } };
@@ -81,6 +82,33 @@ it.each([{
     }
     if (roomVerify || runVerify) expected.verify = true;
     expect(woodTopDetail(design, view, view.runs[0], settings)).toEqual(expected);
+  }
+});
+
+it.each([{
+  behaviour: 'groups wood top setups after light rails and combines Verify flags',
+  cases: [
+    { second: {}, subtitles: ['SQUARE EDGE'] },
+    { second: { overrides: { nosingProfileId: 'nz1' } }, subtitles: ['SQUARE EDGE', 'CHAMFER NOSING'] },
+    { second: { cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, top: 'crown',
+      bottom: [{ id: 'lr', kind: 'light_rail', doors: 'cover', front: 'box' }] },
+    subtitles: ['SQUARE EDGE'], kinds: ['toe_kick', 'crown', 'light_rail', 'nosing'] },
+    { second: { overrides: { nosingProfileId: null, nosingVerify: true } },
+      subtitles: ['SQUARE EDGE'], verify: true },
+  ],
+}])('$behaviour (DT7)', ({ cases }) => {
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [nz1] };
+  for (const { second, subtitles, kinds, verify } of cases) {
+    const design = syncRoom(room({ walls: [wall({ runs: [{}, second].map((values, index) => run({
+      id: `run-${index}`, x: index * 72, cabinetTypeId: CABINET_TYPE_IDS.BASE,
+      width: 60, autoCount: false, top: 'wood',
+      items: [{ ...auto(`front-${index}`), face: { type: 'door', size: null } }], ...values,
+    })) })] }), settings);
+    const details = roomDetails(design, settings);
+    const woodTops = details.filter(({ kind }) => kind === 'nosing');
+    expect(woodTops.map(({ subtitle }) => subtitle)).toEqual(subtitles);
+    if (kinds) expect(details.map(({ kind }) => kind)).toEqual(kinds);
+    if (verify) expect(woodTops[0].verify).toBe(true);
   }
 });
 
