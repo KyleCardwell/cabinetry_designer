@@ -325,11 +325,12 @@ function representativeSection(runs) {
   return section;
 }
 
-/** Distinct toe kick, furniture base and crown details, each kind in wall, side and run order (DT3). */
+/** Distinct toe kick, furniture base, crown and light rail details in wall, side and run order (DT5). */
 export function roomDetails(room, settings) {
   const toeKicks = new Map();
   const furnitureBases = new Map();
   const crowns = new Map();
+  const lightRails = new Map();
   for (const wall of room.walls) {
     for (const side of WALL_SIDES) {
       const view = resolveWall(room, wall, side);
@@ -354,6 +355,12 @@ export function roomDetails(room, settings) {
           if (!crowns.has(key)) crowns.set(key, []);
           crowns.get(key).push({ section: crown, run });
         }
+        for (const lightRail of lightRailSections(room, view, run, settings)) {
+          const { r, rb, rTop, framed } = lightRail;
+          const key = JSON.stringify(['light_rail', r.profileId, round6(rTop - rb), r.front, r.doors, framed]);
+          if (!lightRails.has(key)) lightRails.set(key, []);
+          lightRails.get(key).push({ section: lightRail, run });
+        }
       }
     }
   }
@@ -366,6 +373,11 @@ export function roomDetails(room, settings) {
       const reaching = runs.filter(({ section }) => section.reaches);
       return crownDrawing({ ...representativeSection(reaching.length ? reaching : runs),
         verify: runs.some(({ section }) => section.verify) });
+    }),
+    ...[...lightRails.values()].map((runs) => {
+      const section = representativeSection(runs);
+      return lightRailDrawing({ ...section,
+        r: { ...section.r, verify: runs.some(({ section }) => section.r.verify) } });
     }),
   ];
 }

@@ -101,6 +101,30 @@ it.each([
   expect(lightRailDetail(design, view, view.runs[0], settings)).toEqual(expected);
 });
 
+it.each([
+  { behaviour: 'groups matching light rails into one room detail' },
+  { behaviour: 'orders box and flush light rail details by their first run', front: 'faces' },
+  { behaviour: 'places light rail details after toe kick and crown details', base: true },
+  { behaviour: 'flags a light rail group when another run has Verify', verify: true },
+])('$behaviour (DT5)', ({ front = 'box', base = false, verify = false }) => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const design = syncRoom(room({ walls: [wall({ runs: [0, 1].map((index) => run({
+    id: `run-${index}`, x: index * 72, width: 60, autoCount: false,
+    ...(base && index === 0 ? {} : {
+      cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12,
+      bottom: [{ id: `lr-${index}`, kind: 'light_rail', doors: 'cover',
+        front: index ? front : 'box', ...(index && verify ? { verify: true, profileId: null } : {}) }],
+    }),
+    items: [{ ...auto(`front-${index}`), face: { type: 'door', size: null } }],
+  })) })] }), settings);
+  const details = roomDetails(design, settings);
+  const rails = details.filter(({ kind }) => kind === 'light_rail');
+  expect(rails.map(({ title }) => title)).toEqual(front === 'faces'
+    ? ['Light Rail Detail', 'Flush Light Rail Detail'] : ['Light Rail Detail']);
+  if (base) expect(details.map(({ kind }) => kind)).toEqual(['toe_kick', 'crown', 'light_rail']);
+  if (verify) expect(rails[0].verify).toBe(true);
+});
+
 it('omits a light rail detail without a light rail section (DT5)', () => {
   const settings = { ...DEFAULT_SETTINGS };
   for (const bottom of [undefined, [{ id: 'trough', kind: 'light_trough', height: 2, doors: 'cover' }]]) {
