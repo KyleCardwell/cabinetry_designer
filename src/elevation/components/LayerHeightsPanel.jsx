@@ -55,7 +55,7 @@ export default function LayerHeightsPanel({ level }) {
       const flag = VERIFY_KEYS[key];
       const choices = (settings.sectionProfiles ?? []).filter((entry) => entry.kind === kind && !entry.archived);
       const unavailable = pickedId && !(molding && pickedId === 'none') && !choices.some((entry) => entry.id === pickedId);
-      const plainLabel = kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain';
+      const plainLabel = kind === 'light_rail' ? 'Standard' : kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain';
       const inheritedText = molding && inheritedProfile[key] === 'none' ? 'None'
         : molding && inheritedProfile[key] == null ? 'Not picked' : inheritedProfile[key]
         ? settings.sectionProfiles?.find((entry) => entry.id === inheritedProfile[key])?.name ?? 'Missing profile'
