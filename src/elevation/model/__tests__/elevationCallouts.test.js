@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import { room, run, wall, auto } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { toDrawingPayload } from '../drawingPayload.js';
-import { elevationCallouts, runCallout } from '../elevationCallouts.js';
+import { elevationCallouts, runCallouts } from '../elevationCallouts.js';
 import { leaderArcPoints } from '../leaderArc.js';
 import { syncRoom } from '../room.js';
 
 it.each([{ settings: DEFAULT_SETTINGS }])(
-  'places rail and trough text below all bottom parts with curved leaders (DT5.1)', ({ settings }) => {
+  'places rail callouts below bottom parts and wood top callouts above the widest top (DT7)', ({ settings }) => {
     const points = leaderArcPoints([0, 0], [0, 4]);
     expect(points).toHaveLength(13);
     expect([points[0], points[6], points[12]]).toEqual([[0, 0], [0.6, 2], [0, 4]]);
@@ -16,17 +16,26 @@ it.each([{ settings: DEFAULT_SETTINGS }])(
 
     const rail = { kind: 'light_rail', x: 0, z: 52.5, width: 60, height: 1.5 };
     const trough = { kind: 'light_trough', x: 10, z: 51, width: 8, height: 3 };
-    for (const [parts, expected] of [
-      [[rail], { text: 'LIGHT RAIL', x: 30, z: 46.875,
-        leader: { x1: 30, z1: 48.75, x2: 33, z2: 53.25 } }],
-      [[rail, { kind: 'corbels', x: 0, z: 46.5, width: 60, height: 6 }],
-        { text: 'LIGHT RAIL', x: 30, z: 40.875,
-          leader: { x1: 30, z1: 42.75, x2: 33, z2: 53.25 } }],
-      [[trough], { text: 'LIGHT TROUGH', x: 14, z: 45.375,
-        leader: { x1: 14, z1: 47.25, x2: 17, z2: 52.5 } }],
-      [[{ kind: 'panel', x: 0, z: 52.5, width: 60, height: 1.5 }], null],
-      [[], null],
-    ]) expect(runCallout(parts, settings)).toEqual(expected);
+    const top = { kind: 'countertop', x: 0, z: 34.5, width: 60, height: 1.5 };
+    const railCallout = { text: 'LIGHT RAIL', x: 30, z: 46.875,
+      leader: { x1: 30, z1: 48.75, x2: 33, z2: 53.25 } };
+    const topCallout = { text: 'WOOD TOP', x: 30, z: 41.625,
+      leader: { x1: 30, z1: 39.75, x2: 33, z2: 35.25 } };
+    for (const [parts, options, expected] of [
+      [[rail], {}, [railCallout]],
+      [[top], { woodTop: true }, [topCallout]],
+      [[top], {}, []],
+      [[top, { kind: 'countertop', x: 60, z: 34.5, width: 12, height: 1.5 }],
+        { woodTop: true }, [topCallout]],
+      [[rail, top], { woodTop: true }, [railCallout, topCallout]],
+      [[rail, { kind: 'corbels', x: 0, z: 46.5, width: 60, height: 6 }], {},
+        [{ text: 'LIGHT RAIL', x: 30, z: 40.875,
+          leader: { x1: 30, z1: 42.75, x2: 33, z2: 53.25 } }]],
+      [[trough], {}, [{ text: 'LIGHT TROUGH', x: 14, z: 45.375,
+        leader: { x1: 14, z1: 47.25, x2: 17, z2: 52.5 } }]],
+      [[{ kind: 'panel', x: 0, z: 52.5, width: 60, height: 1.5 }], {}, []],
+      [[], {}, []],
+    ]) expect(runCallouts(parts, settings, options)).toEqual(expected);
 
     expect(elevationCallouts([
       { ...trough, runId: 'trough' },
@@ -77,4 +86,26 @@ it('exports run callouts on single and combined elevations and omits empty callo
   expect(toDrawingPayload({ ...withoutRail,
     combinedElevations: [{ id: 'group', on: true, faces: ['A', 'B'] }],
   }, settings).elevations[0]).not.toHaveProperty('callouts');
+});
+
+it('exports WOOD TOP callouts for wood tops and omits callouts for stone tops (DT7)', () => {
+  const settings = DEFAULT_SETTINGS;
+  for (const top of ['wood', 'stone']) {
+    const base = run({
+      id: 'base', width: 60, autoCount: false, top,
+      items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+    });
+    const design = syncRoom(room({ walls: [wall({ runs: [base] })] }), settings);
+    const elevation = toDrawingPayload(design, settings).elevations[0];
+    if (top === 'wood') {
+      const parts = elevation.parts.filter(({ kind, runId }) => kind === 'countertop' && runId === base.id);
+      expect(parts.length).toBeGreaterThan(0);
+      expect(elevation.callouts).toEqual(runCallouts(parts, settings, { woodTop: true })
+        .map((callout) => ({ runId: base.id, ...callout })));
+      expect(elevation.callouts).toHaveLength(1);
+      expect(elevation.callouts[0].text).toBe('WOOD TOP');
+    } else {
+      expect(elevation).not.toHaveProperty('callouts');
+    }
+  }
 });

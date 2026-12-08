@@ -1753,6 +1753,20 @@
       "wallLabel": "Wall 2 · Wall 2"
     },
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": 49.28125,
+            "x2": 52.28125,
+            "z1": 33.75,
+            "z2": 29.25
+          },
+          "runId": "0f8a2992-b035-45af-9dcb-88e9196b28a8",
+          "text": "WOOD TOP",
+          "x": 49.28125,
+          "z": 35.625
+        }
+      ],
       "dimensions": [
         {
           "at": -6,
@@ -2329,6 +2343,20 @@
       "wallLabel": "Wall 4 · Wall 4"
     },
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": 29.71875,
+            "x2": 32.71875,
+            "z1": 33.75,
+            "z2": 29.25
+          },
+          "runId": "c3e90115-6035-4641-b50b-a0b5ba4079dc",
+          "text": "WOOD TOP",
+          "x": 29.71875,
+          "z": 35.625
+        }
+      ],
       "dimensions": [
         {
           "at": -6,

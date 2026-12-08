@@ -1,6 +1,20 @@
 {
   "elevations": [
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": 32.375,
+            "x2": 35.375,
+            "z1": 39.75,
+            "z2": 35.25
+          },
+          "runId": "8cf27dd8-2e21-408b-88fc-17d0a51eab7e",
+          "text": "WOOD TOP",
+          "x": 32.375,
+          "z": 41.625
+        }
+      ],
       "dimensions": [
         {
           "at": -6,
@@ -1939,6 +1953,20 @@
       "wallLabel": "Wall 1"
     },
     {
+      "callouts": [
+        {
+          "leader": {
+            "x1": 75.75,
+            "x2": 78.75,
+            "z1": 39.75,
+            "z2": 35.25
+          },
+          "runId": "20b65788-3176-44db-b582-5b2089bc0cfb",
+          "text": "WOOD TOP",
+          "x": 75.75,
+          "z": 41.625
+        }
+      ],
       "dimensions": [
         {
           "at": -6,

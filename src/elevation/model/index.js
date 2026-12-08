@@ -341,4 +341,7 @@ export { applyRunWidthChoice, runWidthChoices } from './runWidthChoices.js';
 
 export { planDepthPositions } from './planDepthPositions.js';
 export { LEADER_BULGE, leaderArcPoints } from './leaderArc.js';
-export { runCallout, elevationCallouts } from './elevationCallouts.js';
+export {
+  CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,
+  calloutAt, runCallouts, runBandCallouts, elevationCallouts,
+} from './elevationCallouts.js';

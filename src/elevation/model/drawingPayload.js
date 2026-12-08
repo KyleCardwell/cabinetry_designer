@@ -11,6 +11,8 @@ import { dropRepeatedWallHeight, elevationDimensions } from './elevationDimensio
 import { faceCutEnds } from './cutEnds.js';
 import { elevationMarks } from './elevationMarks.js';
 import { elevationCallouts } from './elevationCallouts.js';
+import { resolveProfile } from './profile.js';
+import { runTop } from './tops.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
 import { doorSectionSketch } from './doorSectionSketch.js';
@@ -264,7 +266,10 @@ export function facePayload(room, wall, side, key, letter, settings, options, by
     right: cut.right ? Math.max(...parts.map(({ x, width }) => x + width)) : null,
   };
   const dimensions = elevationDimensions(room, wall, side, settings, { ...options, cutEdges });
-  const callouts = elevationCallouts(parts, settings);
+  const profile = resolveProfile(settings, room, view);
+  const woodTopRunIds = new Set(view.runs.filter((run) => runTop(view, run, profile).kind === 'wood')
+    .map(({ id }) => id));
+  const callouts = elevationCallouts(parts, settings, woodTopRunIds);
   const scale = plotScale(settings);
   const stub = CUT_END_STUB * scale;
   const trim = Object.fromEntries(['left', 'right'].filter((edge) => cut[edge])

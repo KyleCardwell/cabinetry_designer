@@ -299,6 +299,12 @@ function payloadBeforeTextMoves(payload, name) {
   const copy = structuredClone(payload);
   // SL5.7's new spans are checked separately; keep the historical payload hashes.
   for (const elevation of copy.elevations) delete elevation.planSpan;
+  // DT7's new wood top callouts are checked separately from these historical hashes.
+  for (const elevation of copy.elevations) {
+    if (!elevation.callouts) continue;
+    elevation.callouts = elevation.callouts.filter(({ text }) => text !== 'WOOD TOP');
+    if (!elevation.callouts.length) delete elevation.callouts;
+  }
   if (name === 'G1 Euro kitchen') {
     // Assert PD3's clearance move before restoring that position too.
     const clearances = copy.plan.dimensions.filter(({ row, text }) => row === 'clearance' && text === '44 5/8');
