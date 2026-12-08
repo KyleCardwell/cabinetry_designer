@@ -92,6 +92,8 @@ const profileLabels = {
   countertopThickness: 'Countertop thickness',
   nosingProfileId: 'Nosing profile',
   upperClearance: 'Upper clearance',
+  lightRailHeight: 'Light rail height',
+  lightRailProfileId: 'Light rail profile',
   crownTop: 'Top of crown',
   topMoldHeight: 'Top mold',
   topMoldOverhang: 'Top mold overhang',

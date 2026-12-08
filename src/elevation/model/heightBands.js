@@ -29,6 +29,9 @@ const HEIGHT_BANDS = [
     [field('upperClearance', 'Upper clearance', 'number', { levels: LAYER_ROOM })],
     [field('upperClearance', 'Clearance above counter', 'number', { levels: ['run'], cabinetTypes: [CABINET_TYPE_IDS.UPPER] })],
   ] },
+  { id: 'lightRail', label: 'Light rail', rows: [
+    [field('lightRailHeight', 'Light rail height'), pick('lightRailProfileId', 'Light rail profile', 'light_rail')],
+  ] },
   { id: 'countertop', label: 'Countertop', rows: [
     [field('countertopThickness', 'Countertop thickness'), pick('nosingProfileId', 'Nosing profile', 'nosing')],
     [setting('bandDepths.countertopOverhang', 'Band depth countertop overhang')],
@@ -94,6 +97,7 @@ export const MOLDING_NOTES = {
 
 export function warningBandId({ code, slot }) {
   if (code.startsWith('furniture-base-') || ['furniture_base', 'base_cutout'].includes(slot)) return 'base';
+  if (slot === 'light_rail') return 'lightRail';
   if (slot === 'nosing') return 'countertop';
   return 'crown';
 }

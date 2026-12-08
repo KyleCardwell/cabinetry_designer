@@ -30,7 +30,7 @@ const expectedGroups = [
     'insetFrame.upperDrop', 'insetFrame.thickness',
   ]],
   ['Bases, tops & bands', [
-    'baseCutoutFoot', 'baseCutoutHeight', 'toeKickTopGap', 'bottomPartHeights.light_rail',
+    'baseCutoutFoot', 'baseCutoutHeight', 'toeKickTopGap',
     'bottomPartHeights.light_trough', 'bottomPartHeights.panel', 'bottomPartHeights.bottom_cap',
     'bottomPartHeights.corbels', 'belowRunOverhang', 'belowRunFlushReveal', 'bandDepths.toeKickSetback',
     'bandDepths.toeKickEndPanelSetback', 'bandDepths.toeKickSideSetback',
@@ -68,30 +68,30 @@ const expectedGroups = [
 ];
 
 describe('setting groups and choice labels (DB2)', () => {
-  it('partitions every registry key exactly once with 40 ungrouped keys (DT4.1)', () => {
+  it('partitions every registry key exactly once with 43 ungrouped keys (DT4.1)', () => {
     const keys = [...SETTING_GROUPS.flatMap((group) => group.keys), ...UNGROUPED_KEYS];
     expect(keys.toSorted()).toEqual(SETTINGS_REGISTRY.map(({ key }) => key).toSorted());
     expect(new Set(keys).size).toBe(keys.length);
-    expect(UNGROUPED_KEYS).toHaveLength(40);
+    expect(UNGROUPED_KEYS).toHaveLength(43);
     expect(UNGROUPED_KEYS).toEqual(SETTINGS_REGISTRY.map(({ key }) => key)
       .filter((key) => /^(defaultProfile|faceReveals|defaultStyle)\./.test(key)));
   });
 
-  it('groups 136 team keys in order with one scribe setting (RP3)', () => {
+  it('groups 135 team keys in order with one scribe setting (RP3)', () => {
     const groups = groupsFor('team');
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups.map(([label, keys]) => [label, keys.filter((key) => allowedAt(key, 'team'))]));
     expect(groups.flatMap(({ keys }) => keys)).not.toContain('report.jobNumber');
-    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 6, 15, 1, 14, 7, 18, 10, 13]);
-    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(136);
+    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 6, 14, 1, 14, 7, 18, 10, 13]);
+    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(135);
     expect(new Set(groups.map(({ id }) => id)).size).toBe(12);
     for (const { id } of groups) expect(id).toEqual(expect.any(String));
   });
 
-  it('filters room groups to 121 allowed keys (RP3)', () => {
+  it('filters room groups to 120 allowed keys (RP3)', () => {
     const groups = groupsFor('room');
     const keys = groups.flatMap((group) => group.keys);
-    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 6, 15, 1, 7, 7, 18, 10, 6]);
-    expect(keys).toHaveLength(121);
+    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 6, 14, 1, 7, 7, 18, 10, 6]);
+    expect(keys).toHaveLength(120);
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups
       .map(([label, groupKeys]) => [label, groupKeys.filter((key) => allowedAt(key, 'room'))]));
     expect(groups.map(({ id }) => id)).toEqual(SETTING_GROUPS.map(({ id }) => id));

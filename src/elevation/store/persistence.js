@@ -281,11 +281,12 @@ export function toRoomDocument(room) {
         ...persistedWall,
         thicknessOverride: wall.thicknessOverride ?? null,
         runs: wall.runs.map((run) => {
-          const { _returnPins, _pinWidths, _seamGap, _frame, _plane, _tFiller, _doorThickness, _endThickness, _panelMiters, _insideEnds, _stepEnds, _cornerLapWidth, _wallLegs, _wallEnds, _crownTop, ...persistedRun } = run;
+          const { _returnPins, _pinWidths, _seamGap, _frame, _bottom, _plane, _tFiller, _doorThickness, _endThickness, _panelMiters, _insideEnds, _stepEnds, _cornerLapWidth, _wallLegs, _wallEnds, _crownTop, ...persistedRun } = run;
           void _returnPins;
           void _pinWidths;
           void _seamGap;
           void _frame;
+          void _bottom;
           void _plane;
           void _tFiller;
           void _doorThickness;

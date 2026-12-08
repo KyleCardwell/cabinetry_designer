@@ -57,7 +57,7 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
   }
   add('box', column ? column.box.z : run.z, column ? column.box.height : run.height, back, boxFront);
   addFaces(room, run, settings, add, boxFront, faces, column);
-  pieces.push(...bottomPartSections(run, { back, boxFront, faceFront: faces })
+  pieces.push(...bottomPartSections(run, { back, boxFront, faceFront: faces }, settings)
     .filter((piece) => piece.height > EPSILON && piece.front - piece.back > EPSILON));
   if (isCountertop(top.kind)) {
     const overhangs = topOverhangs(room, wall, run, settings);

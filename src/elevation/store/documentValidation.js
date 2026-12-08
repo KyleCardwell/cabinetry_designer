@@ -77,7 +77,7 @@ const RUN_TYPE_IDS = new Set([
   CABINET_TYPE_IDS.TALL,
 ]);
 const PROFILE_KEYS = Object.keys(DEFAULT_PROFILE);
-const PROFILE_PICK_KEYS = ['topMoldProfileId', 'crownProfileId', 'furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId'];
+const PROFILE_PICK_KEYS = ['topMoldProfileId', 'crownProfileId', 'furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId', 'lightRailProfileId'];
 const RUN_OVERRIDE_KEYS = [
   'toeKickHeight',
   'baseKind',
@@ -289,7 +289,7 @@ function isCompleteProfile(profile, profileKeys = PROFILE_KEYS) {
     if (PROFILE_PICK_KEYS.includes(key)) return isMoldingProfileId(profile[key]);
     if (key === 'baseKind') return isBaseKind(profile[key]);
     if (key === 'furnitureBaseProud') return isFurnitureBaseProud(profile[key]);
-    if (key === 'topMoldOverhang' && profile[key] === undefined) return true;
+    if (['topMoldOverhang', 'lightRailHeight'].includes(key) && profile[key] === undefined) return true;
     return isFiniteNumber(profile[key]);
   });
 }

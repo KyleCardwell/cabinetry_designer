@@ -421,6 +421,7 @@ export const PROFILE_KINDS = {
   applied_molding: { label: 'Applied molding', axes: 'door', origin: 'the line the molding is applied along, at the front face' },
   crown: { label: 'Crown', axes: 'run', origin: "its back, at its top (placed on the top mold's face, at the top of crown line)" },
   top_mold: { label: 'Top mold', axes: 'run', origin: 'its front face, at its bottom (placed at the box top, past the faces by the top mold overhang)' },
+  light_rail: { label: 'Light rail', axes: 'run', origin: 'its front face, at its top (hung under the box, its front at the box front or the face fronts)' },
   furniture_base: { label: 'Furniture base', axes: 'run', origin: 'its front face, at its top (placed at the top of the base, proud of the faces)' },
   base_cutout: { label: 'Base cutout', axes: 'cutout', origin: "where the cutout leaves the floor; x toward the cutout's centre, y up" },
   toe_kick: { label: 'Toe kick', axes: 'run', origin: "the toe kick's face, at the floor" },

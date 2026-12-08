@@ -1,9 +1,10 @@
+import { resolveLightRail } from './bottoms.js';
 import { bandDepths } from './bandDepths.js';
 import { sectionProfileBounds, stretchProfileGeometry } from './sectionProfiles.js';
 
 /** SPEC-50.2 resolve molding picks, band heights and ordered warnings without fixing inputs. */
 export function moldingProfiles(profile, settings, run) {
-  const warnings = [];
+  const warnings = resolveLightRail(profile, settings, {}, {}).warnings;
   const pick = (id, kind) => {
     if (id === null || id === undefined || id === 'none') return null;
     const picked = (settings?.sectionProfiles ?? []).find((entry) => entry.id === id && entry.kind === kind);

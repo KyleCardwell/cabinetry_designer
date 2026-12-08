@@ -2,7 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { isPlainObject } from '@reduxjs/toolkit';
 import { FRAME_JOINS } from '../../model/constants.js';
 import { MAIN_CROWN_LINE } from '../../model/crownLines.js';
-import { VERIFY_KEYS } from '../../model/profile.js';
+import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../../model/profile.js';
 import { isWallEndLegs } from '../../model/wallEndLegs.js';
 import { wallFrame } from '../../model/geometry.js';
 import { moveWallGroup as moveWallGroupPure } from '../../model/wallGroups.js';
@@ -461,8 +461,7 @@ export const wallReducers = {
       const profileChanges = allowedChanges.profile ?? allowedChanges.profileOverrides;
       if (profileChanges) {
         for (const [key, value] of Object.entries(profileChanges)) {
-          const isMoldingPick = key === 'topMoldProfileId' || key === 'crownProfileId'
-            || key === 'furnitureBaseProfileId' || key === 'baseCutoutProfileId' || key === 'nosingProfileId';
+          const isMoldingPick = ['topMoldProfileId', 'crownProfileId', ...NULL_PROFILE_PICKS].includes(key);
           if (value === undefined || (value === null && !isMoldingPick)
             || (Object.values(VERIFY_KEYS).includes(key) && value !== true)) delete location.wall.profile[key];
           else location.wall.profile[key] = value;

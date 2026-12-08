@@ -17,7 +17,7 @@ describe('settings resolver (DB1)', () => {
     expect(resolveSettings()).toEqual({
       ...DEFAULT_SETTINGS,
       defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile,
-        crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false },
+        crownVerify: false, topMoldVerify: false, furnitureBaseVerify: false, lightRailVerify: false },
     });
   });
 

@@ -27,12 +27,12 @@ describe('SPEC-48.2 profile kinds; 0, 0 is the pin', () => {
   it('names one kind per profile, each with its axes and what 0, 0 means, and no pins', () => {
     expect(Object.keys(PROFILE_KINDS)).toEqual([
       'door_outside', 'door_inside', 'door_panel', 'applied_molding', 'crown', 'top_mold',
-      'furniture_base', 'base_cutout', 'toe_kick', 'nosing', 'other',
+      'light_rail', 'furniture_base', 'base_cutout', 'toe_kick', 'nosing', 'other',
     ]);
     expect(Object.values(PROFILE_KINDS).map((kind) => Object.keys(kind)))
-      .toEqual(Array(11).fill(['label', 'axes', 'origin']));
+      .toEqual(Array(12).fill(['label', 'axes', 'origin']));
     expect(Object.values(PROFILE_KINDS).map(({ axes }) => axes))
-      .toEqual(['door', 'door', 'door', 'door', 'run', 'run', 'run', 'cutout', 'run', 'run', 'free']);
+      .toEqual(['door', 'door', 'door', 'door', 'run', 'run', 'run', 'run', 'cutout', 'run', 'run', 'free']);
     expect([profileKindLabel('door_inside'), profileKindLabel('door_panel'), profileKindLabel('other'), profileKindLabel('shop_x')])
       .toEqual(['Door inside profile', 'Raised panel', 'Other', 'shop_x']);
     expect([
@@ -66,7 +66,7 @@ describe('SPEC-48.2 profile kinds; 0, 0 is the pin', () => {
     expect(migrateSectionProfile(old(['shop_ogee', 'crown', 'door_inside'], { box_top: 'a', box_front: 'a', frame_edge: 'b' })))
       .toEqual({ ...base, kind: 'crown' });
     expect(migrateSectionProfile(old(['slab_applied'], {}))).toEqual({ ...base, kind: 'applied_molding' });
-    expect(migrateSectionProfile(old(['countertop_edge', 'light_rail'], { door_edge: 'b' }))).toEqual({ ...base, kind: 'other' });
+    expect(migrateSectionProfile(old(['countertop_edge', 'light_rail'], { door_edge: 'b' }))).toEqual({ ...base, kind: 'light_rail' });
     expect(migrateSectionProfile({ ...base, tags: ['door_inside'] })).toEqual({ ...base, kind: 'door_inside' });
     expect(migrateSectionProfile({ ...base, kind: 'door_outside', attach: { door_edge: 'b' } }))
       .toEqual({ ...base, kind: 'door_outside', geometry: moved({ a: [-0.5, 0], b: [0, 0], c: [0, -0.5] }) });

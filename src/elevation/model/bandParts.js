@@ -1,3 +1,4 @@
+import { bottomPartSections } from './bottoms.js';
 import { partStrips, stripsOf } from './bandStrips.js';
 import { frontDepth, runBackOffset } from './corners.js';
 import { furnitureBasePast, runBaseProfile } from './furnitureBase.js';
@@ -69,8 +70,12 @@ export function bandParts(room, wall, side, settings) {
       addPart(band, `${run.id}:furniture_base${index ? `:${index + 1}` : ''}`, 'furniture_base',
         fronts.furnitureBase);
     });
+    const sections = bottomPartSections(run, { back, boxFront, faceFront: frontDepth(run, settings) }, settings);
+    let railIndex = 0;
+    const rails = sections.filter(({ piece }) => piece === 'light_rail');
     for (const part of bands.bottomParts) {
-      addPart(part, part.id, part.kind, boxFront);
+      const section = part.kind === 'light_rail' ? rails[railIndex++] : null;
+      addPart(part, part.id, part.kind, section?.front ?? boxFront, section?.back ?? back);
     }
     bands.countertops.forEach((band, index) => {
       addPart(band, `${run.id}:countertop${index ? `:${index + 1}` : ''}`, 'countertop', fronts.countertop, topBack);

@@ -48,6 +48,8 @@ export const DEFAULT_PROFILE = {
   countertopThickness: 1.5,
   nosingProfileId: null,
   upperClearance: 18,
+  lightRailHeight: 1.5,
+  lightRailProfileId: null,
   crownTop: 96,
   topMoldHeight: 3,
   topMoldOverhang: 0.25,
@@ -216,7 +218,7 @@ export const DEFAULT_SETTINGS = {
   shoeShelfClear: 6,
   belowRunOverhang: -0.125,
   belowRunFlushReveal: 0.125,
-  bottomPartHeights: { light_rail: 1.5, light_trough: 3, panel: 0.75, bottom_cap: 1.5, corbels: 6 },
+  bottomPartHeights: { light_trough: 3, panel: 0.75, bottom_cap: 1.5, corbels: 6 },
   bandDepths: {
     toeKickSetback: 3,
     toeKickEndPanelSetback: 1,

@@ -3,7 +3,7 @@ import { syncRoom } from '../../model/room.js';
 import { roundTo } from '../../model/units.js';
 import { allowedAt, registryEntry } from '../../model/settingsRegistry.js';
 import { cleanOverrides, withOverride } from '../../model/settingsResolve.js';
-import { VERIFY_KEYS } from '../../model/profile.js';
+import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../../model/profile.js';
 import { MAIN_CROWN_LINE, roomCrownLines } from '../../model/crownLines.js';
 import {
   createRoom,
@@ -67,8 +67,7 @@ export const roomReducers = {
       };
       for (const [key, value] of Object.entries(changes)) {
         // Profile picks use null for explicit Plain/None/Square; undefined inherits.
-        const profilePicker = ['topMoldProfileId', 'crownProfileId', 'nosingProfileId',
-          'furnitureBaseProfileId', 'baseCutoutProfileId'].includes(key);
+        const profilePicker = ['topMoldProfileId', 'crownProfileId', ...NULL_PROFILE_PICKS].includes(key);
         if (value === undefined || (value === null && !profilePicker)
           || (Object.values(VERIFY_KEYS).includes(key) && value !== true)) delete state.rooms[roomIndex].profile[key];
         else state.rooms[roomIndex].profile[key] = value;

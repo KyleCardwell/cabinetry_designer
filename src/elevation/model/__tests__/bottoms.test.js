@@ -27,7 +27,7 @@ describe('SPEC-35 parts below a run', () => {
     expect(runBottomParts(run).map(({ id, z }) => [id, z])).toEqual([['rail', 52.5], ['cap', 51]]);
     expect(runBottomHeight(run)).toBe(3);
     expect(runBottomHeight({ z: 54 })).toBe(0);
-    expect(createBottomPart('light_rail', S)).toMatchObject({ kind: 'light_rail', height: 1.5, doors: 'cover' });
+    expect(createBottomPart('light_rail', S)).toMatchObject({ kind: 'light_rail', front: 'box', doors: 'cover' });
     expect(createBottomPart('corbels', S)).toMatchObject({ kind: 'corbels', height: 6, doors: 'visible' });
     expect(isBottomPart(createBottomPart('panel', S))).toBe(true);
     expect(isBottomPart({ ...CAP, doors: 'cover' })).toBe(false);

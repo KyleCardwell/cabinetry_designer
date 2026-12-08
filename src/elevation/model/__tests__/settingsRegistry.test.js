@@ -56,20 +56,20 @@ it('registers wood top corners with Miter default and inheritance through room s
 });
 
 describe('settings registry (DB1)', () => {
-  it('registers 177 settings leaves with project-level verify flags (DT4.1)', () => {
+  it('registers 179 settings leaves with project-level verify flags (DT4.1)', () => {
     const settings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS)
       .filter(([key]) => ![...LIBRARY_KEYS, ...PREF_KEYS].includes(key)));
     const keys = SETTINGS_REGISTRY.map(({ key }) => key);
     const verifyKeys = Object.values(VERIFY_KEYS).map((flag) => `defaultProfile.${flag}`);
     expect(keys.toSorted()).toEqual([...leaves(settings), ...verifyKeys].toSorted());
-    expect(new Set(keys).size).toBe(177);
+    expect(new Set(keys).size).toBe(179);
     expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
     expect(registryEntry('scribe')).toMatchObject({ label: 'Scribe', kind: 'number' });
     for (const key of ['furnitureBaseScribe', 'woodTopScribe']) {
       expect(DEFAULT_SETTINGS).not.toHaveProperty(key);
       expect(registryEntry(key)).toBeUndefined();
     }
-    expect(SETTINGS_REGISTRY.filter(({ key }) => allowedAt(key, 'room'))).toHaveLength(121);
+    expect(SETTINGS_REGISTRY.filter(({ key }) => allowedAt(key, 'room'))).toHaveLength(120);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'team')).toHaveLength(15);
   });
 
@@ -83,10 +83,10 @@ describe('settings registry (DB1)', () => {
       if (entry.kind === 'choice') expect(entry.choices.length).toBeGreaterThan(0);
       expect(registryEntry(entry.key)).toBe(entry);
     }
-    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'wall')).toHaveLength(20);
+    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'wall')).toHaveLength(23);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'face')).toHaveLength(18);
     expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'cabinet')).toHaveLength(2);
-    expect(SETTINGS_REGISTRY.filter(({ managedBy }) => managedBy)).toHaveLength(41);
+    expect(SETTINGS_REGISTRY.filter(({ managedBy }) => managedBy)).toHaveLength(44);
     expect(registryEntry('defaultProfile.nosingProfileId').kind).toBe('id');
     expect(registryEntry('drawerSlideId')).toEqual({
       key: 'drawerSlideId', label: 'Drawer slide', kind: 'slide', lowest: 'room',

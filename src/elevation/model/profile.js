@@ -3,8 +3,9 @@ import { CABINET_TYPE_IDS, DEFAULT_PROFILE } from './constants.js';
 import { moldingProfiles } from './moldingProfiles.js';
 import { withRunCrownTop } from './crownLines.js';
 
-export const NULL_PROFILE_PICKS = ['furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId'];
+export const NULL_PROFILE_PICKS = ['furnitureBaseProfileId', 'baseCutoutProfileId', 'nosingProfileId', 'lightRailProfileId'];
 export const VERIFY_KEYS = {
+  lightRailProfileId: 'lightRailVerify',
   crownProfileId: 'crownVerify',
   topMoldProfileId: 'topMoldVerify',
   furnitureBaseProfileId: 'furnitureBaseVerify',

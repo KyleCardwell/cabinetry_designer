@@ -1,3 +1,4 @@
+import { resolveLightRail } from './bottoms.js';
 import { withBuildCache } from './buildCache.js';
 import { moldingMismatches } from './bandPaths.js';
 import { cellPieces } from './cells.js';
@@ -35,7 +36,7 @@ import { runEndThickness, wallPanelThickness } from './panelThickness.js';
 import { resolveProfile, resolveVertical } from './profile.js';
 import { runWidthRange, seedAutoItems, splitRun, syncAutoItems } from './splitRun.js';
 import { pruneStacks, resolveStacks } from './stacks.js';
-import { runFrame, runSeamGap } from './styles.js';
+import { isInsetStyle, resolveStyle, runFrame, runSeamGap } from './styles.js';
 import { profileUnderSoffit, soffitConflicts } from './soffits.js';
 import { computeWallOrder } from './topology.js';
 import { runTop } from './tops.js';
@@ -94,6 +95,24 @@ function withPanelOnlyDepth(run) {
   const depth = Math.max(...gridLeaves(run.grid)
     .filter((leaf) => leaf.kind === 'panel').map((leaf) => leaf.depth));
   return run.depth === depth ? run : { ...run, depth };
+}
+
+/** Resolve bottom parts before the frame reads their effective heights and door settings. */
+function withBottomParts(room, wall, run, settings) {
+  const rails = (run.bottom ?? []).filter((part) => part.kind === 'light_rail');
+  if (!rails.length) {
+    if (run._bottom === undefined) return run;
+    const { _bottom, ...rest } = run;
+    void _bottom;
+    return rest;
+  }
+  const profile = resolveProfile(settings, room, wall);
+  const framed = { ...run, _frame: isInsetStyle(resolveStyle(settings, room, run)) ? {} : null };
+  const bottom = Object.fromEntries(rails.map((part) => {
+    const { height, front, doors, profileId, verify } = resolveLightRail(profile, settings, framed, part);
+    return [part.id, { height, front, doors, profileId, verify }];
+  }));
+  return { ...run, _bottom: bottom };
 }
 
 /** A run with its derived face frame, stored only for inset styles. */
@@ -340,7 +359,9 @@ export function syncRoom(room, settings) {
       wall,
       withEndThickness(
         nextRoom, wall, withDoorThickness(
-          nextRoom, wall, withFrame(nextRoom, withSeamGap(nextRoom, run, settings), settings), settings,
+          nextRoom, wall, withFrame(
+            nextRoom, withBottomParts(nextRoom, wall, withSeamGap(nextRoom, run, settings), settings), settings,
+          ), settings,
         ), settings,
       ),
     )),
@@ -522,6 +543,8 @@ export function roomDiagnostics(room, settings) {
                 : []
             )),
             ...vertical.warnings,
+            ...(run.bottom ?? []).filter((part) => part.kind === 'light_rail')
+              .flatMap((part) => resolveLightRail(profile, settings, run, part).warnings),
             ...(overhang.left > 0 || overhang.right > 0 ? [overhang] : []),
             ...blockedOpenings,
             ...casingClearanceWarnings(run, wall, length, settings),
