@@ -94,6 +94,50 @@ describe('cabinet purpose persistence (IN1a)', () => {
   });
 });
 
+it.each([[{
+  valid: [
+    { kind: 'void', purpose: 'sink' },
+    { kind: 'void', purpose: 'sink', sink: { width: 30 } },
+    { kind: 'cabinet', purpose: 'sink', sink: { shape: 'round', width: 30, depth: 16 } },
+    { kind: 'cabinet', purpose: 'sink', sink: {
+      shape: 'rectangle', width: 30, depth: 18, radius: 0, mount: 'vessel',
+      height: 5, setback: 0, offset: -2, spanTo: 'missing',
+    } },
+    ...['oval', 'round', 'rectangle'].map((shape) => ({ kind: 'cabinet', purpose: 'sink', sink: { shape } })),
+    ...['undermount', 'drop_in', 'vessel'].map((mount) => ({ kind: 'void', purpose: 'sink', sink: { mount } })),
+  ],
+  invalid: [
+    { kind: 'void', purpose: 'trash' },
+    { kind: 'cabinet', purpose: 'trash', sink: { width: 30 } },
+    ...[{ shape: 'farm' }, {}, { width: 0 }, { faucet: {} },
+      { mount: 'wall' }, { spanTo: '' }, { spanTo: null },
+      ...['width', 'depth', 'height'].flatMap((key) => [0, -1, Infinity, NaN, '1', null, undefined]
+        .map((value) => ({ [key]: value }))),
+      ...['radius', 'setback'].flatMap((key) => [-1, Infinity, NaN, '1', null]
+        .map((value) => ({ [key]: value }))),
+      ...[Infinity, NaN, '1', null].map((offset) => ({ offset })),
+    ].map((sink) => ({ kind: 'cabinet', purpose: 'sink', sink })),
+    { kind: 'void', sink: { width: 30 } },
+    { kind: 'cabinet', sink: { width: 30 } },
+    { kind: 'panel', purpose: 'sink' },
+  ],
+}]])('validates sink overrides only on cabinet and open Sink cells (PL2.1)', ({ valid, invalid }) => {
+  const base = normalizeElevationDocument(currentDocument());
+  for (const [cases, expected] of [[valid, true], [invalid, false]]) {
+    for (const leaf of cases) {
+      const document = structuredClone(base);
+      document.rooms[0].walls[0].runs[0].grid.cells[0].node = { id: 'a-cab', ...leaf };
+      expect(isElevationDocument(document), JSON.stringify(leaf)).toBe(expected);
+    }
+  }
+  const document = structuredClone(base);
+  document.rooms[0].walls[0].runs[0].sinks = [{
+    id: 'sink-1', shape: 'oval', width: 19, depth: 16, mount: 'undermount', setback: 3,
+    from: 'a-cab', to: 'a-cab',
+  }];
+  expect(isElevationDocument(document)).toBe(false);
+});
+
 describe('cabinet box persistence (IN1b)', () => {
   it('accepts nonempty cabinet overrides and preserves them through save and load', () => {
     const base = normalizeElevationDocument(currentDocument());

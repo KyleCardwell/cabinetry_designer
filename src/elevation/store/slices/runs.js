@@ -29,7 +29,7 @@ import {
 } from '../../model/room.js';
 import { soffitEndType } from '../../model/soffits.js';
 import { wallViewForRun } from '../../model/wallSides.js';
-import { isBaseCutoutList, isSinkList, isTopSegmentList } from '../persistence.js';
+import { isBaseCutoutList, isTopSegmentList } from '../persistence.js';
 import {
   withoutAuto,
   wallLocation,
@@ -354,30 +354,6 @@ export const runReducers = {
     const location = runLocation(state, action.payload);
     if (!location?.run.topSegments) return;
     location.run.topSegments = location.run.topSegments.filter((segment) => segment.id !== action.payload.segmentId);
-  },
-  addSink(state, action) {
-    const location = runLocation(state, action.payload);
-    if (!location) return;
-    const sinks = [...(location.run.sinks ?? []), action.payload.sink];
-    if (isSinkList(sinks)) location.run.sinks = sinks;
-  },
-  updateSink(state, action) {
-    const location = runLocation(state, action.payload);
-    if (!location?.run.sinks) return;
-    const { sinkId, patch } = action.payload;
-    const sinks = location.run.sinks.map((sink) => (
-      sink.id === sinkId
-        ? Object.fromEntries(Object.entries({ ...sink, ...patch }).filter(([, value]) => value !== undefined))
-        : sink
-    ));
-    if (isSinkList(sinks)) location.run.sinks = sinks;
-  },
-  removeSink(state, action) {
-    const location = runLocation(state, action.payload);
-    if (!location?.run.sinks) return;
-    const sinks = location.run.sinks.filter((sink) => sink.id !== action.payload.sinkId);
-    if (sinks.length) location.run.sinks = sinks;
-    else delete location.run.sinks;
   },
   setRunAnchor(state, action) {
     const location = runLocation(state, action.payload);

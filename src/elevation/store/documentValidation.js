@@ -59,7 +59,7 @@ const LEAF_KIND_SET = new Set(LEAF_KINDS);
 /** Keys each non-cabinet cell kind may carry. */
 const CELL_KIND_KEYS = {
   panel: ['id', 'kind', 'depth', 'align', 'doors', 'extend', 'styleId', 'sizes', 'baseUnder'],
-  void: ['id', 'kind', 'baseUnder'],
+  void: ['id', 'kind', 'baseUnder', 'purpose', 'sink'],
   shelves: ['id', 'kind', 'depth', 'align', 'shelves'],
 };
 const PIN_ANCHORS = new Set(['center', 'left', 'right']);
@@ -417,36 +417,24 @@ export function isTopSegmentList(value) {
   });
 }
 
-const SINK_KEYS = ['id', 'shape', 'width', 'depth', 'radius', 'mount', 'height', 'setback', 'offset', 'from', 'to', 'at'];
+const CELL_SINK_VALUES = {
+  shape: (value) => ['oval', 'round', 'rectangle'].includes(value),
+  width: (value) => isFiniteNumber(value) && value > 0,
+  depth: (value) => isFiniteNumber(value) && value > 0,
+  radius: (value) => isFiniteNumber(value) && value >= 0,
+  mount: (value) => ['undermount', 'drop_in', 'vessel'].includes(value),
+  height: (value) => isFiniteNumber(value) && value > 0,
+  setback: (value) => isFiniteNumber(value) && value >= 0,
+  offset: isFiniteNumber,
+  spanTo: (value) => typeof value === 'string' && value.length > 0,
+};
 
-/** PL2 sinks use either a cell span or a typed centre within the run. */
-export function isSinkList(value) {
-  if (!Array.isArray(value) || value.length === 0) return false;
-  const ids = new Set();
-  return Array.from(value).every((sink) => {
-    if (!isPlainObject(sink)
-      || !Object.keys(sink).every((key) => SINK_KEYS.includes(key))
-      || typeof sink.id !== 'string' || sink.id.length === 0 || ids.has(sink.id)
-      || !['oval', 'round', 'rectangle'].includes(sink.shape)
-      || !['width', 'depth'].every((key) => isFiniteNumber(sink[key]) && sink[key] > 0)
-      || (sink.shape === 'round' && sink.depth !== sink.width)
-      || (sink.radius !== undefined && !(isFiniteNumber(sink.radius) && sink.radius >= 0))
-      || !['undermount', 'drop_in', 'vessel'].includes(sink.mount)
-      || (sink.height !== undefined && !(isFiniteNumber(sink.height) && sink.height > 0))
-      || !(isFiniteNumber(sink.setback) && sink.setback >= 0)
-      || (sink.offset !== undefined && !isFiniteNumber(sink.offset))) return false;
-    if (Object.hasOwn(sink, 'at')) {
-      if (Object.hasOwn(sink, 'from') || Object.hasOwn(sink, 'to')
-        || !isPlainObject(sink.at)
-        || !Object.keys(sink.at).every((key) => ['from', 'x'].includes(key))
-        || !['left', 'right'].includes(sink.at.from)
-        || !isFiniteNumber(sink.at.x)) return false;
-    } else if (!['from', 'to'].every((key) => typeof sink[key] === 'string' && sink[key].length > 0)) {
-      return false;
-    }
-    ids.add(sink.id);
-    return true;
-  });
+/** A sink stores only the cell's explicit overrides; defaults are resolved when drawn. */
+export function isCellSink(value) {
+  return isPlainObject(value) && Object.keys(value).length > 0
+    && Object.entries(value).every(([key, entry]) => (
+      Object.hasOwn(CELL_SINK_VALUES, key) && CELL_SINK_VALUES[key](entry)
+    ));
 }
 
 const RUN_FLEX_BOX_KEYS = ['run', 'left', 'right'];
@@ -500,7 +488,7 @@ function isRun(run) {
     && (run.legs === undefined || isLegList(run.legs))
     && (run.endLegs === undefined || isEndLegs(run.endLegs))
     && (run.topSegments === undefined || isTopSegmentList(run.topSegments))
-    && (run.sinks === undefined || isSinkList(run.sinks))
+    && run.sinks === undefined
     && run.items === undefined
     && run.blind === undefined
     && isRunGrid(run.grid);
@@ -518,6 +506,10 @@ function isLeafBlind(blind) {
 function isLeaf(leaf) {
   return Boolean(leaf) && typeof leaf.id === 'string'
     && LEAF_KIND_SET.has(leaf.kind) && isLeafBlind(leaf.blind)
+    && (leaf.purpose === undefined
+      || (leaf.kind === 'cabinet' && CABINET_PURPOSE_IDS.has(leaf.purpose))
+      || (leaf.kind === 'void' && leaf.purpose === 'sink'))
+    && (leaf.sink === undefined || (leaf.purpose === 'sink' && isCellSink(leaf.sink)))
     && (leaf.baseUnder === undefined
       || (['void', 'panel'].includes(leaf.kind) && leaf.baseUnder === true));
 }

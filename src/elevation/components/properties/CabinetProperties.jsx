@@ -11,7 +11,6 @@ import {
 import OverrideInput from '../OverrideInput.jsx';
 import RunBaseCutoutsSection from './RunBaseCutoutsSection.jsx';
 import RunTopSegmentsSection from './RunTopSegmentsSection.jsx';
-import RunSinksSection from './RunSinksSection.jsx';
 import CellDepthSection from './CellDepthSection.jsx';
 import InsideEndsSection from './InsideEndsSection.jsx';
 import StepEndsSection from './StepEndsSection.jsx';
@@ -141,7 +140,6 @@ export default function CabinetProperties({
 
                 <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
                 <RunTopSegmentsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
-                <RunSinksSection room={room} wall={wall} run={run} piece={piece} settings={settings} />
 
                 <section className="grid grid-cols-2 gap-2 rounded border border-gray-700 bg-gray-900/45 p-3 text-xs">
                   <div>

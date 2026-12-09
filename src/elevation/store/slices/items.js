@@ -1,4 +1,6 @@
 import { v4 as uuid } from 'uuid';
+import { isPlainObject } from '@reduxjs/toolkit';
+import { isCellSink } from '../persistence.js';
 import { blindCoversForRun } from '../../model/runAnchors.js';
 import { BOX_BACKS, BOX_KEYS, BOX_TOPS, CABINET_PURPOSE_IDS, PINNABLE_KINDS } from '../../model/constants.js';
 import {
@@ -128,20 +130,36 @@ export const itemReducers = {
     });
     syncRoomAt(state, location.roomIndex);
   },
-  /** IN1a: `purpose` on cabinets (any depth in the grid); null clears it. */
+  /** Purpose on cabinets and Sink on open cells at any grid depth; null clears it. */
   setCabinetPurpose(state, action) {
     const { itemIds = [], purpose } = action.payload;
     if (purpose !== null && !CABINET_PURPOSE_IDS.has(purpose)) return;
     const location = runLocation(state, action.payload);
     if (!location?.run.grid) return;
     const targets = gridLeaves(location.run.grid)
-      .filter((leaf) => leaf.kind === 'cabinet' && itemIds.includes(leaf.id));
+      .filter((leaf) => itemIds.includes(leaf.id)
+        && (leaf.kind === 'cabinet'
+          || (leaf.kind === 'void' && (purpose === 'sink' || purpose === null))));
     if (!targets.length) return;
     for (const target of targets) {
       if (purpose === null) delete target.purpose;
       else target.purpose = purpose;
+      if (target.purpose !== 'sink') delete target.sink;
     }
     syncRoomAt(state, location.roomIndex);
+  },
+  /** Merge explicit sink overrides, with undefined returning a field to its default. */
+  setCellSink(state, action) {
+    const { cellId, patch } = action.payload;
+    if (!isPlainObject(patch)) return;
+    const location = runLocation(state, action.payload);
+    if (!location?.run.grid) return;
+    const leaf = gridLeaves(location.run.grid).find((candidate) => candidate.id === cellId);
+    if (leaf?.purpose !== 'sink') return;
+    const sink = Object.fromEntries(Object.entries({ ...leaf.sink, ...patch })
+      .filter(([, value]) => value !== undefined));
+    if (Object.keys(sink).length === 0) delete leaf.sink;
+    else if (isCellSink(sink)) leaf.sink = sink;
   },
   /** A cabinet's slide pick at any grid depth; null restores inheritance. */
   setCabinetSlide(state, action) {
