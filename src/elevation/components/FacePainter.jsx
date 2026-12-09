@@ -44,7 +44,7 @@ function partGeometry(part, transform, doorsOff) {
 export default function FacePainter({ entries, transform, after, doorsOff = false }) {
   return (
     <Group listening={false}>
-      {entries.map(({ part, clip, doorDetail, pulls, swingMarks, legLoops }) => {
+      {entries.map(({ part, clip, doorDetail, pulls, swingMarks, shapeLoops }) => {
         const { hatch, ...style } = screenPartStyle(part);
         const { rect, geometry, clipFunc } = partGeometry(part, transform, doorsOff);
         const PartShape = part.outline || part.holes?.length ? Shape : Rect;
@@ -60,8 +60,8 @@ export default function FacePainter({ entries, transform, after, doorsOff = fals
         } : {};
         return (
           <Slice key={clip ? `${part.id}:${clip.z1}:${clip.z2}` : part.id} {...sliceProps}>
-            {part.kind === 'leg' ? (
-              <LegShapes legs={[{ leg: part, outlines: legLoops.map(({ closed, points }) => ({
+            {part.kind === 'leg' || part.kind === 'fixture' ? (
+              <LegShapes legs={[{ leg: part, outlines: shapeLoops.map(({ closed, points }) => ({
                 closed, outline: points,
               })) }]} transform={transform} listening={false} />
             ) : (

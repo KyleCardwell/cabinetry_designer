@@ -9,7 +9,7 @@ it('fills the frame around its holes, strokes only the outer edge solid, and das
   const transform = { offsetX: 0, offsetY: 0, wallHeight: 50, scale: 2 };
   const hole = { x: 1.5, z: 1.5, width: 27, height: 27 };
   const part = { id: 'frame', kind: 'frame', x: 0, z: 0, width: 30, height: 30, holes: [hole] };
-  const tree = FacePainter({ entries: [{ part, pulls: [], swingMarks: [], legLoops: [] }], transform, doorsOff: true });
+  const tree = FacePainter({ entries: [{ part, pulls: [], swingMarks: [], shapeLoops: [] }], transform, doorsOff: true });
   const children = tree.props.children[0].props.children.flat().filter(Boolean);
   const outer = children.find(({ type }) => type === Shape);
   const opening = children.find(({ type }) => type === Rect);

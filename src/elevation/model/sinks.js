@@ -92,6 +92,26 @@ export function sinkOutline(sink) {
   }));
 }
 
+/** Vessel front silhouette, x right from its centre and z up from the top surface. */
+export function vesselOutline(sink) {
+  const a = sink.width / 2;
+  const h = sink.height ?? 5;
+  const rc = sink.shape === 'rectangle'
+    ? Math.max(0, Math.min(sink.radius ?? 0, a, sink.depth / 2, h))
+    : Math.min(h, a);
+  if (rc === 0) return profileLoop([
+    { point: [-a, h] }, { point: [-a, 0] }, { point: [a, 0] }, { point: [a, h] },
+  ]);
+  return profileLoop([
+    { point: [-a, h] },
+    { point: [-a, rc], center: [-a + rc, rc] },
+    { point: [-a + rc, 0] },
+    { point: [a - rc, 0], center: [a - rc, rc] },
+    { point: [a, rc] },
+    { point: [a, h] },
+  ]);
+}
+
 const WARNING_TEXT = {
   'sink-span-missing': "This sink spans to a cell that isn't a sink.",
   'sink-no-countertop': "This run has no countertop, so its sinks aren't drawn.",
@@ -138,10 +158,18 @@ export function runSinks(room, wall, run, settings) {
     const sink = resolveSink(leaf.sink ?? {}, kind, right - left);
     const u = (left + right) / 2 + sink.offset;
     const vFront = top.front - sink.setback;
+    const vBack = vFront - sink.depth;
     const vCentre = vFront - sink.depth / 2;
     placed.push({
       id: `sink:${leaf.id}`, cellId: leaf.id, covers,
-      sink, runId: run.id, u, vFront, vBack: vFront - sink.depth, zTop,
+      sink, runId: run.id, u, vFront, vBack, zTop,
+      ...(sink.mount === 'vessel' ? { elevation: {
+        bounds: { x: u - sink.width / 2, z: zTop, width: sink.width, height: sink.height ?? 5 },
+        front: vFront, back: vBack,
+        outlines: shapeOutlines(vesselOutline(sink)).map(({ closed, outline }) => ({
+          closed, outline: transformOutline(outline, ([x, z]) => [u + x, zTop + z]),
+        })),
+      } } : {}),
       plan: {
         top: zTop + (sink.mount === 'vessel' ? sink.height ?? 0 : 0),
         loops: [

@@ -39,7 +39,7 @@ export function paintEntries(drawing, { doorsOff = false, runIds = null } = {}) 
   const details = new Map((drawing.doorDetails ?? []).map((entry) => [entry.partId, entry]));
   const pulls = byPartId(drawing.pulls);
   const swings = byPartId(drawing.swingMarks);
-  const legs = byPartId((drawing.shapes ?? []).filter(({ kind }) => kind === 'leg'));
+  const shapes = byPartId((drawing.shapes ?? []).filter(({ kind }) => kind === 'leg' || kind === 'fixture'));
   return parts.flatMap((part) => {
     const slices = part.strips?.length
       ? part.strips.map(({ z1, z2, front }) => ({ clip: { z1, z2 }, front }))
@@ -51,7 +51,7 @@ export function paintEntries(drawing, { doorsOff = false, runIds = null } = {}) 
       doorDetail: slice === deepest ? details.get(part.id) ?? null : null,
       pulls: slice === deepest ? pulls.get(part.id) ?? [] : [],
       swingMarks: slice === deepest ? swings.get(part.id) ?? [] : [],
-      legLoops: slice === deepest ? (legs.get(part.id) ?? []).flatMap(({ loops }) => loops) : [],
+      shapeLoops: slice === deepest ? (shapes.get(part.id) ?? []).flatMap(({ loops }) => loops) : [],
     }));
   }).sort((a, b) => a.front - b.front);
 }

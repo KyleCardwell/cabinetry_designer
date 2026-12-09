@@ -18,7 +18,7 @@ export function screenPartStyle(part) {
     style.fill = null;
     style.dash = [6, 4];
   }
-  if (part.opaque === false) {
+  if (part.opaque === false || part.kind === 'leg' || part.kind === 'fixture') {
     style.fill = null;
     style.stroke = ELEVATION_LINE;
   }

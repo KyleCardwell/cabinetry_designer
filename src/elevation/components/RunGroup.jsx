@@ -19,6 +19,7 @@ import { isFollowAnchor, isJointAnchor } from '../model/joints.js';
 import { placedAt } from '../model/layoutLines.js';
 import { runLegs } from '../model/legs.js';
 import { runLegFills } from '../model/legFills.js';
+import { runSinks } from '../model/sinks.js';
 import { centerlineMarkers } from '../model/dimensions.js';
 import { runStepSides } from '../model/columnSteps.js';
 import { runBands } from '../model/runBands.js';
@@ -85,6 +86,10 @@ function RunGroup({
   const highlight = runHighlight(selectedRun, selectedPieceId, selectedFacePath);
   const scene = useMemo(() => runScene(room, wall, run, settings), [room, run, settings, wall]);
   const legs = useMemo(() => runLegs(room, wall, run, settings), [room, wall, run, settings]);
+  const vessels = useMemo(() => runSinks(room, wall, run, settings)
+    .filter(({ elevation }) => elevation)
+    .map(({ id, elevation: { outlines } }) => ({ leg: { id }, outlines })),
+  [room, wall, run, settings]);
   // Fill bounds still supply the leg click targets when the painter owns the drawing.
   const legFills = useMemo(() => runLegFills(room, wall, run, settings), [room, wall, run, settings]);
   const legFront = frontDepth(run, settings) - 1e-6;
@@ -586,6 +591,8 @@ function RunGroup({
       ))}
 
       <LegShapes {...legProps} legs={legs.filter(({ front }) => front >= legFront)} />
+      <LegShapes legs={vessels} transform={transform} listening={!preview} hitOnly={!preview}
+        onSelect={selectRun} />
 
       {callouts.map((callout) => (
         <CalloutMark key={callout.text} callout={callout} settings={settings} transform={transform} />

@@ -5,7 +5,8 @@ import { faceDrawing, toDrawingPayload } from '../drawingPayload.js';
 import { runLegs } from '../legs.js';
 import { normalizeElevationDocument } from '../../store/persistence.js';
 import { syncRoom } from '../room.js';
-import { room, run, wall } from '../../../test/builders.js';
+import { paintEntries } from '../screenPaint.js';
+import { auto, room, run, wall } from '../../../test/builders.js';
 import { legShape } from './fixtures/legs.js';
 
 const LEG = legShape();
@@ -15,6 +16,32 @@ const R = run({ x: 10, width: 36, legs: [leg] });
 // Anchor wall: along +x, facing +y before the payload's y flip.
 const W = wall({ x1: 0, y1: 0, x2: 144, y2: 0, runs: [R] });
 const ROOM = room({ walls: [W] });
+
+it('exports a vessel fixture with front arcs and no number or dimension (PL3)', () => {
+  const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    width: 60, autoCount: false, top: 'wood', items: [{ ...auto('C'), purpose: 'sink',
+      sink: { mount: 'vessel', shape: 'rectangle', width: 20, depth: 16, radius: 2, height: 5 },
+      face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const drawing = faceDrawing(design, design.walls[0], 'front', settings);
+  const [elevation] = toDrawingPayload(design, settings).elevations;
+  const part = { id: 'sink:C', kind: 'fixture', runId: 'run-1',
+    x: 20, z: 36, width: 20, height: 5, front: 22.625, back: 6.625,
+    coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'] };
+  const bulge = 0.414214;
+  const shape = { partId: 'sink:C', kind: 'fixture', depth: 0, loops: [{ closed: true,
+    points: [[20, 41, 0], [20, 38, bulge], [22, 36, 0], [38, 36, bulge], [40, 38, 0], [40, 41, 0]],
+  }] };
+  for (const face of [drawing, elevation]) {
+    expect(face.parts.filter(({ kind }) => kind === 'fixture')).toEqual([part]);
+    expect(face.shapes.filter(({ kind }) => kind === 'fixture')).toEqual([shape]);
+  }
+  expect(elevation.partNumbers.some(({ key }) => key === 'sink:C')).toBe(false);
+  expect(elevation.dimensions.some(({ kind }) => kind === 'fixture')).toBe(false);
+  expect(JSON.stringify(elevation.dimensions)).not.toContain('sink:C');
+  expect(paintEntries(drawing).find(({ part }) => part.id === 'sink:C'))
+    .toMatchObject({ part, shapeLoops: shape.loops });
+});
 
 describe('legs in the drawing payload (SH7)', () => {
   it('omits leg parts, records and plan.shapes from every golden room', () => {

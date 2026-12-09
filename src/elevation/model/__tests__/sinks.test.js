@@ -3,9 +3,66 @@ import {
   DEFAULT_SETTINGS, resolveSink, runScene, runSinks, sinkDefaults, sinkOutline, sinkRoomKind,
 } from '../index.js';
 import { gridLeaves } from '../grid.js';
+import { faceDrawing } from '../drawingPayload.js';
+import { vesselOutline } from '../sinks.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { isProfileGeometry } from '../sectionProfiles.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
+
+it.each([{ cases: [
+  { sink: { shape: 'rectangle', radius: 2, height: 5 },
+    points: [[20, 41], [20, 38], [22, 36], [38, 36], [40, 38], [40, 41]],
+    centers: [[22, 38], [38, 38]] },
+  { sink: { shape: 'oval', height: 5 },
+    points: [[20, 41], [25, 36], [35, 36], [40, 41]], centers: [[25, 41], [35, 41]] },
+  { sink: { shape: 'round', width: 16, height: 6 },
+    points: [[22, 42], [28, 36], [32, 36], [38, 42]], centers: [[28, 42], [32, 42]] },
+  { sink: { shape: 'rectangle', radius: 0, height: 5 },
+    points: [[20, 41], [20, 36], [40, 36], [40, 41]], centers: [] },
+  { sink: { mount: 'undermount' } },
+  { sink: { mount: 'drop_in' } },
+] }])('places vessel front silhouettes and omits other mounts from elevations (PL3)', ({ cases }) => {
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const { sink, points, centers } of cases) {
+    const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+      width: 60, autoCount: false, top: 'wood', items: [{ ...auto('C'), purpose: 'sink',
+        sink: { mount: 'vessel', width: 20, depth: 16, ...sink },
+        face: { type: 'door', size: null } }],
+    })] })] }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    const [placed] = runSinks(design, view, view.runs[0], settings);
+    expect(placed).toMatchObject({ u: 30, zTop: 36, vFront: 22.625, vBack: 6.625 });
+    if (!points) {
+      expect(placed).not.toHaveProperty('elevation');
+      const drawing = faceDrawing(design, design.walls[0], 'front', settings);
+      expect(drawing.parts.filter(({ kind }) => kind === 'fixture')).toEqual([]);
+      expect(drawing.shapes.filter(({ kind }) => kind === 'fixture')).toEqual([]);
+      continue;
+    }
+    const geometry = vesselOutline(placed.sink);
+    expect(isProfileGeometry(geometry)).toBe(true);
+    expect(geometry.loops).toHaveLength(1);
+    expect(geometry.loops[0].closed).toBe(true);
+    expect(geometry.loops[0].segs.filter(({ type }) => type === 'arc')
+      .map(({ center: [x, z] }) => [placed.u + x, placed.zTop + z])).toEqual(centers);
+    expect(placed.elevation).toMatchObject({
+      bounds: { x: 30 - placed.sink.width / 2, z: 36, width: placed.sink.width, height: sink.height },
+      front: 22.625, back: 6.625,
+    });
+    expect(placed.elevation.outlines).toHaveLength(1);
+    const [{ closed, outline }] = placed.elevation.outlines;
+    expect(closed).toBe(true);
+    expect(outline.map(([x, z]) => [x, z])).toEqual(points);
+    const arcs = loopArcs(outline);
+    expect(arcs).toHaveLength(centers.length);
+    arcs.forEach(({ center, bulge }, i) => {
+      // Exported bulges are rounded to six decimals by the shared outline converter.
+      expect(center[0]).toBeCloseTo(centers[i][0], 4);
+      expect(center[1]).toBeCloseTo(centers[i][1], 4);
+      expect(bulge).toBeCloseTo(Math.tan(Math.PI / 8), 6);
+    });
+  }
+});
 
 it.each([{
   rooms: [

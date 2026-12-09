@@ -26,6 +26,7 @@ import { wallShowThrough } from './showThrough.js';
 import { glassMarks } from './glassMarks.js';
 import { openingGeometry } from './openings.js';
 import { runLegs } from './legs.js';
+import { runSinks } from './sinks.js';
 import { runLegFills } from './legFills.js';
 import { runScene } from './runScene.js';
 import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
@@ -184,11 +185,17 @@ export function faceDrawing(room, wall, side, settings, options) {
   const cornerLegs = cornerLegPayload(room, view, settings);
   const legs = view.runs.flatMap((run) => runLegs(room, view, run, settings)
     .map((placed) => ({ ...placed, runId: run.id })));
+  const fixtures = view.runs.flatMap((run) => runSinks(room, view, run, settings)
+    .filter(({ elevation }) => elevation));
   const sourceParts = faceParts(room, wall, side, settings, options);
   // Geometry accepts details in doorDetails only, never on the parts themselves.
   const parts = sourceParts.map(({ doorDetail, ...part }) => part); // eslint-disable-line no-unused-vars
   parts.push(...legs.map(({ leg, runId, bounds, front, back }) => ({
     id: leg.id, kind: 'leg', runId, ...bounds, front, back,
+    coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],
+  })));
+  parts.push(...fixtures.map(({ id, runId, elevation: { bounds, front, back } }) => ({
+    id, kind: 'fixture', runId, ...bounds, front, back,
     coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],
   })));
   parts.push(...view.runs.flatMap((run) => runLegFills(room, view, run, settings)
@@ -229,6 +236,10 @@ export function faceDrawing(room, wall, side, settings, options) {
     ...(!stretched && !leg.square ? { block: {
       name: shapeBlockName(shapeName, leg.shapeId), ...insert, mirror: leg.mirror === true,
     } } : {}),
+  })));
+  shapes.push(...fixtures.map(({ id, elevation: { outlines } }) => ({
+    partId: id, kind: 'fixture', depth: 0,
+    loops: outlines.map(({ closed, outline }) => ({ closed, points: outline })),
   })));
   const squashes = new Map(view.runs.flatMap((run) =>
     [...cornerSquashes(runScene(room, view, run, settings).faceLayouts)]));

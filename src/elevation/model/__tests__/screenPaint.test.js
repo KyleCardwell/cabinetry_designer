@@ -46,7 +46,7 @@ it.each([
       shapes: [{ partId: 'L', kind: 'leg', loops: [loop] },
         { partId: 'C', kind: 'accessory' }],
     },
-    ids: ['L', 'C'], attachments: { L: { legLoops: [loop] } },
+    ids: ['L', 'C'], attachments: { L: { shapeLoops: [loop] } },
   }]],
 ])('%s (GC6)', (_name, cases) => {
   for (const { drawing, options, ids, attachments = {} } of cases) {
@@ -55,7 +55,7 @@ it.each([
     expect(entries).toEqual(ids.map((id) => ({
       part: drawing.parts.find((part) => part.id === id),
       clip: null, front: drawing.parts.find((part) => part.id === id).front,
-      doorDetail: null, pulls: [], swingMarks: [], legLoops: [], ...attachments[id],
+      doorDetail: null, pulls: [], swingMarks: [], shapeLoops: [], ...attachments[id],
     })));
   }
 });
@@ -83,13 +83,13 @@ it.each([
 ])('%s (D7)', (_name, drawing, expected) => {
   const entries = paintEntries(drawing);
   expect(entries.map(({ part, clip, front }) => ({ id: part.id, clip, front }))).toEqual(expected);
-  expect(entries.map(({ doorDetail, pulls, swingMarks, legLoops }) => ({
-    doorDetail, pulls, swingMarks, legLoops,
+  expect(entries.map(({ doorDetail, pulls, swingMarks, shapeLoops }) => ({
+    doorDetail, pulls, swingMarks, shapeLoops,
   }))).toEqual(expected.map((_entry, index) => ({
     doorDetail: index === entries.length - 1 ? drawing.doorDetails?.[0] ?? null : null,
     pulls: index === entries.length - 1 ? drawing.pulls ?? [] : [],
     swingMarks: index === entries.length - 1 ? drawing.swingMarks ?? [] : [],
-    legLoops: index === entries.length - 1 ? drawing.shapes?.[0].loops ?? [] : [],
+    shapeLoops: index === entries.length - 1 ? drawing.shapes?.[0].loops ?? [] : [],
   })));
 });
 
