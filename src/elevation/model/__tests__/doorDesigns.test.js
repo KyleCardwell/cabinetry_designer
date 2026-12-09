@@ -103,7 +103,7 @@ describe('Step 527 door design migration and shape', () => {
 it.each([
   { construction: 'five_piece', seed: DOOR_DESIGNS[0],
     expected: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' } },
-  { construction: 'slab', seed: DOOR_DESIGNS[1], expected: { outside: 'Square' } },
+  { construction: 'slab', seed: DOOR_DESIGNS[1], expected: { outside: 'Square', slab: 'Slab' } },
 ])('fills missing or invalid profile names for $construction designs (SL4.4)', ({ seed, expected }) => {
   const saved = structuredClone(seed);
   delete saved.profileNames;
@@ -115,4 +115,18 @@ it.each([
   const named = { ...saved, profileNames: { ...expected, outside: 'x'.repeat(40) } };
   expect(isDoorDesign(named)).toBe(true);
   expect(migrateDoorDesign(named)).toBe(named);
+});
+
+it('validates optional slab face names as trimmed nonempty strings up to 40 characters (DT8.2)', () => {
+  for (const [profileNames, valid] of [
+    [{ outside: 'Square' }, true],
+    [{ outside: 'Square', slab: 'S1' }, true],
+    [{ outside: 'Square', slab: 'x'.repeat(40) }, true],
+    [{ outside: 'Square', slab: '' }, false],
+    [{ outside: 'Square', slab: ' Slab' }, false],
+    [{ outside: 'Square', slab: 'Slab ' }, false],
+    [{ outside: 'Square', slab: 'x'.repeat(41) }, false],
+    [{ outside: 'Square', slab: null }, false],
+    [{ outside: 'Square', slab: 1 }, false],
+  ]) expect(isDoorDesign({ ...DOOR_DESIGNS[1], profileNames })).toBe(valid);
 });

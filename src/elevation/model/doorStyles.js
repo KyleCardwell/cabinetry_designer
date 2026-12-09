@@ -37,7 +37,7 @@ export const DOOR_DESIGNS = [
     topRail: { shape: 'flat' },
     bottomRail: { shape: 'flat' },
     slots: ['outside', 'applied'],
-    profileNames: { outside: 'Square' },
+    profileNames: { outside: 'Square', slab: 'Slab' },
     defaults: { thickness: 0.8125 },
   },
   {
@@ -51,7 +51,7 @@ export const DOOR_DESIGNS = [
     topRail: { shape: 'flat' },
     bottomRail: { shape: 'flat' },
     slots: ['outside', 'applied'],
-    profileNames: { outside: 'Square' },
+    profileNames: { outside: 'Square', slab: 'Slab' },
     defaults: { thickness: 0.75 },
   },
 ];

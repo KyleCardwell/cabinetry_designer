@@ -61,6 +61,7 @@ export function doorSectionSketch(style, design, profiles) {
     }];
     return [];
   });
+  if (slab) labels.push({ text: (design.profileNames.slab ?? 'Slab').toUpperCase(), x0: 0, x1: openX, top: 0 });
 
   return {
     body,

@@ -8,7 +8,7 @@ export const SEEDED_DESIGN_IDS = ['five-piece-square', 'slab', 'slab-mdf'];
 
 export const DEFAULT_PROFILE_NAMES = {
   five_piece: { outside: 'Square', inside: 'Square', flatPanel: 'Flat' },
-  slab: { outside: 'Square' },
+  slab: { outside: 'Square', slab: 'Slab' },
 };
 
 export function profileNamesFor(construction) {
@@ -39,8 +39,8 @@ const isRail = (value) => hasKeys(value, ['shape']) && RAIL_SHAPES.includes(valu
 
 function isProfileNames(names, construction) {
   const keys = Object.keys(DEFAULT_PROFILE_NAMES[construction]);
-  return hasKeys(names, keys)
-    && keys.every((key) => isTrimmedString(names[key]) && names[key].length <= 40);
+  return hasKeys(names, keys, keys.filter((key) => key !== 'slab'))
+    && Reflect.ownKeys(names).every((key) => isTrimmedString(names[key]) && names[key].length <= 40);
 }
 
 export function isDoorDesign(design) {

@@ -102,7 +102,7 @@ describe('Step 529 Library door design cores and defaults', () => {
   });
 });
 
-it('saves shop profile names with trimmed defaults and construction-specific keys (SL4.4)', () => {
+it('saves shop profile names with trimmed defaults and construction-specific keys (DT8.2)', () => {
   const draft = {
     ...DOOR_DESIGNS[0],
     profileNames: { outside: '  Square - E1  ', inside: '  ', flatPanel: '  Flat - P2  ' },
@@ -111,8 +111,12 @@ it('saves shop profile names with trimmed defaults and construction-specific key
   expect(saved.profileNames).toEqual({ outside: 'Square - E1', inside: 'Square', flatPanel: 'Flat - P2' });
   expect(isDoorDesign(saved)).toBe(true);
   const slab = doorDesignForSave(doorDesignWithConstruction({ ...MICRO_SHAKER, profileNames: saved.profileNames }, 'slab'));
-  expect(slab.profileNames).toEqual({ outside: 'Square - E1' });
+  expect(slab.profileNames).toEqual({ outside: 'Square - E1', slab: 'Slab' });
   expect(isDoorDesign(slab)).toBe(true);
+  for (const [name, expected] of [['  S1  ', 'S1'], ['  ', 'Slab'], [undefined, 'Slab']]) {
+    expect(doorDesignForSave({ ...slab, profileNames: { outside: 'Square - E1', slab: name } }).profileNames)
+      .toEqual({ outside: 'Square - E1', slab: expected });
+  }
   const fivePiece = doorDesignForSave(doorDesignWithConstruction(slab, 'five_piece'));
   expect(fivePiece.profileNames).toEqual({ outside: 'Square - E1', inside: 'Square', flatPanel: 'Flat' });
   expect(isDoorDesign(fivePiece)).toBe(true);

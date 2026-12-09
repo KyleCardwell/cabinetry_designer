@@ -32,7 +32,12 @@ it.each([
     ] },
   },
   {
-    behaviour: 'sketches only the slab thickness and labels its outside profile width',
+    behaviour: 'sketches the slab thickness and labels its outside profile width and face',
+    slabNames: [
+      [{ outside: 'Square', slab: 'Slab' }, 'SLAB'],
+      [{ outside: 'Square', slab: 'S1' }, 'S1'],
+      [{ outside: 'Square' }, 'SLAB'],
+    ],
     style: { ...DEFAULT_DOOR_STYLE, designId: 'slab', thickness: 0.75,
       profiles: { outside: 'out38', inside: null, panel: null },
     }, sectionProfiles: [reachingOutside], bodyCount: 1, hasCuts: true,
@@ -40,7 +45,10 @@ it.each([
       body: [{ closed: true, points: [[0, 0, 0], [6, 0, 0], [6, -0.75, 0], [0, -0.75, 0]] }],
       applied: [], openX: 6,
       dims: [{ side: 'left', start: -0.75, end: 0, text: '3/4"' }],
-      labels: [{ text: '7/8" ROUND 3/8', x0: -0.5, x1: 0.375, top: 0 }],
+      labels: [
+        { text: '7/8" ROUND 3/8', x0: -0.5, x1: 0.375, top: 0 },
+        { text: 'SLAB', x0: 0, x1: 6, top: 0 },
+      ],
     },
   },
   {
@@ -74,18 +82,25 @@ it.each([
       { text: '1" APPLIED 1', x0: 1.75, x1: 2.75, top: 0.375 },
     ] },
   },
-])('$behaviour (DT8)', ({ style, design = findDoorDesign(style.designId), sectionProfiles = [], bodyCount, hasCuts, expected }) => {
+])('$behaviour (DT8.2)', ({ style, design = findDoorDesign(style.designId), sectionProfiles = [], bodyCount, hasCuts, expected, slabNames = [] }) => {
   const sketch = doorSectionSketch(style, design, sectionProfiles);
   expect(sketch.body).toHaveLength(bodyCount);
   expect(sketch).toMatchObject(expected);
   expect(sketch.dims).toEqual(expected.dims);
+  expect(sketch.labels).toEqual(expected.labels);
+  for (const [profileNames, text] of slabNames) {
+    const named = doorSectionSketch(style, { ...design, profileNames }, sectionProfiles);
+    expect(named.labels).toEqual([
+      ...expected.labels.slice(0, -1), { text, x0: 0, x1: 6, top: 0 },
+    ]);
+  }
   if (hasCuts) expect(sketch.cuts.length).toBeGreaterThanOrEqual(1);
   for (const loop of [...sketch.body, ...sketch.cuts, ...sketch.applied]) {
     expect(loop.closed).toBe(true);
   }
 });
 
-it('uses the widened slab body and labels outside and applied profile widths in order (DT8)', () => {
+it('labels outside and applied profile widths before the slab face (DT8.2)', () => {
   const style = { ...DEFAULT_DOOR_STYLE, designId: 'slab', thickness: 0.75,
     profiles: { outside: 'out38', inside: null, panel: null },
     appliedMoldings: [{ profileId: 'am1', offset: 3 }],
@@ -98,6 +113,7 @@ it('uses the widened slab body and labels outside and applied profile widths in 
   expect(sketch.labels).toEqual([
     { text: '3/8" ROUND 3/8', x0: 0, x1: 0.375, top: 0 },
     { text: '1" APPLIED 1', x0: 3, x1: 4, top: 0.375 },
+    { text: 'SLAB', x0: 0, x1: 6, top: 0 },
   ]);
   expect(sketch.dims).toEqual([
     { side: 'left', start: -0.75, end: 0, text: '3/4"' },

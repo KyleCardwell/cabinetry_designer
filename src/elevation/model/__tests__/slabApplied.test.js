@@ -15,7 +15,7 @@ function inset(height, sizes) {
 }
 
 describe('SPEC-46.1 slab with applied molding (P17)', () => {
-  it('seeds two slab cores with applied slots', () => {
+  it('seeds two slab cores with applied slots and a slab face name (DT8.2)', () => {
     expect(SLAB_AM).toEqual({
       id: 'slab-mdf',
       code: 'Slab - MDF Core',
@@ -26,7 +26,7 @@ describe('SPEC-46.1 slab with applied molding (P17)', () => {
       topRail: { shape: 'flat' },
       bottomRail: { shape: 'flat' },
       slots: ['outside', 'applied'],
-      profileNames: { outside: 'Square' },
+      profileNames: { outside: 'Square', slab: 'Slab' },
     });
     expect(SLAB.slots).toEqual(['outside', 'applied']);
     expect(findDoorDesign('slab-mdf', DOOR_DESIGNS)).toBe(SLAB_AM);

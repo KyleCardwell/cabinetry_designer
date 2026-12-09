@@ -7,7 +7,7 @@ import InchInput from '../elevation/components/InchInput.jsx';
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
-const PROFILE_NAME_LABELS = { outside: 'Outside edge', inside: 'Inside edge', flatPanel: 'Flat panel' };
+const PROFILE_NAME_LABELS = { outside: 'Outside edge', inside: 'Inside edge', flatPanel: 'Flat panel', slab: 'Slab face' };
 const CONSTRUCTION_LABELS = {
   five_piece: '5-piece',
   slab: 'Slab',
@@ -20,7 +20,7 @@ export function doorDesignForSave(draft) {
     vendor: (draft.vendor ?? '').trim() || null,
     description: draft.description.trim(),
     profileNames: Object.fromEntries(Object.entries(profileNamesFor(draft.construction))
-      .map(([key, fallback]) => [key, draft.profileNames[key].trim() || fallback])),
+      .map(([key, fallback]) => [key, (draft.profileNames[key] ?? fallback).trim() || fallback])),
     slots: DESIGN_SLOTS[draft.construction],
   };
 }
@@ -131,7 +131,7 @@ export default function DoorDesignEditor({ design, designs, onClose }) {
                 <label key={key} className="block text-xs text-gray-400">
                   {PROFILE_NAME_LABELS[key]}
                   <input
-                    value={draft.profileNames[key]}
+                    value={draft.profileNames[key] ?? placeholder}
                     placeholder={placeholder}
                     maxLength={40}
                     aria-label={PROFILE_NAME_LABELS[key]}
