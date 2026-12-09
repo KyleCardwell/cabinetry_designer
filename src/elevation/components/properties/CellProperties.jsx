@@ -10,6 +10,7 @@ import {
   runItems,
 } from '../../model/index.js';
 import {
+  setCabinetPurpose,
   setCellBlind,
   setCellShelves,
   setItemWidth,
@@ -21,6 +22,7 @@ import { autoInchProps } from '../autoInchProps.js';
 import { floatingShelfLayout } from '../../model/cells.js';
 import OverrideInput from '../OverrideInput.jsx';
 import RunBaseCutoutsSection from './RunBaseCutoutsSection.jsx';
+import CellSinkSection from './CellSinkSection.jsx';
 import CellDepthSection from './CellDepthSection.jsx';
 import InsideEndsSection from './InsideEndsSection.jsx';
 import StepEndsSection from './StepEndsSection.jsx';
@@ -238,6 +240,22 @@ export default function CellProperties({
                 {isCabinet && <CellWrapSection wall={wall} run={run} cellId={item.id} />}
                 <ColumnActionsSection wall={wall} run={run} cellId={piece.columnId ?? item.id} />
                 <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
+                {item.kind === 'void' && (
+                  <Field label="Purpose">
+                    <select
+                      value={item.purpose ?? ''}
+                      onChange={(event) => dispatch(setCabinetPurpose({
+                        ...actionBase, itemIds: [item.id], purpose: event.target.value || null,
+                      }))}
+                      aria-label="Cell purpose"
+                      className={SELECT_CLASS}
+                    >
+                      <option value="">None</option>
+                      <option value="sink">Sink</option>
+                    </select>
+                  </Field>
+                )}
+                <CellSinkSection room={room} wall={wall} run={run} piece={piece} item={item} settings={settings} />
               </>
             )}
             {active === 'style' && (
