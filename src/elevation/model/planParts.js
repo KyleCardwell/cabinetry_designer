@@ -35,7 +35,7 @@ export function planShapes(room, settings) {
     const wall = resolveWall(room, stored, side);
     const shapes = [
       ...runLegs(room, wall, run, settings).map(({ leg, plan }) => ({ id: leg.id, kind: 'leg', plan })),
-      ...runSinks(room, wall, run, settings).map(({ sink, plan }) => ({ id: sink.id, kind: 'fixture', plan })),
+      ...runSinks(room, wall, run, settings).map(({ id, plan }) => ({ id, kind: 'fixture', plan })),
     ];
     return shapes.map(({ id, kind, plan }) => ({
       id, kind, top: plan.top,

@@ -8,19 +8,19 @@ import { runSinks } from '../sinks.js';
 import { wallSideFrame } from '../wallSides.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 
-it('maps placed sink loops into fixture plan shapes and the drawing payload (PL2)', () => {
+it('maps placed sink loops into fixture plan shapes and the drawing payload (PL2.1)', () => {
   const settings = { ...DEFAULT_SETTINGS };
-  const sink = { id: 'sink', shape: 'rectangle', width: 20, depth: 16, radius: 2,
-    mount: 'undermount', setback: 3, from: 'C', to: 'C' };
+  const sink = { shape: 'rectangle', width: 20, depth: 16, radius: 2,
+    mount: 'undermount', setback: 3 };
   const design = syncRoom(room({ walls: [wall({ x1: 0, y1: 0, x2: 120, y2: 0, runs: [run({
-    width: 60, autoCount: false, top: 'wood', sinks: [sink],
-    items: [{ ...auto('C'), face: { type: 'door', size: null } }],
+    width: 60, autoCount: false, top: 'wood',
+    items: [{ ...auto('C'), purpose: 'sink', sink, face: { type: 'door', size: null } }],
   })] })] }), settings);
   const stored = design.walls[0];
   const view = resolveWall(design, stored);
   const frame = wallSideFrame(design, stored, 'front');
   const [placed] = runSinks(design, view, view.runs[0], settings);
-  const expected = [{ id: sink.id, kind: 'fixture', top: 36,
+  const expected = [{ id: 'sink:C', kind: 'fixture', top: 36,
     loops: placed.plan.loops.map(({ closed, points }) => ({ closed,
       points: points.map(([u, v, bulge]) => {
         const point = elevationToPlan(frame, u, v);
@@ -28,7 +28,7 @@ it('maps placed sink loops into fixture plan shapes and the drawing payload (PL2
       }),
     })),
   }];
-  expect(expected[0].loops).toHaveLength(1);
+  expect(expected[0].loops).toHaveLength(2);
   expect(planShapes(design, settings)).toEqual(expected);
   expect(toDrawingPayload(design, settings).plan.shapes).toEqual(expected);
 });

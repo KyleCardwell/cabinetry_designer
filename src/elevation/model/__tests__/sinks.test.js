@@ -1,79 +1,59 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, runScene, runSinks, shapeOutlines, sinkCentre, sinkOutline } from '../index.js';
+import {
+  DEFAULT_SETTINGS, resolveSink, runScene, runSinks, sinkDefaults, sinkOutline, sinkRoomKind,
+} from '../index.js';
+import { gridLeaves } from '../grid.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { isProfileGeometry } from '../sectionProfiles.js';
-import { outlineBounds } from '../sectionProfileOutline.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 
 it.each([{
-  cases: [
-    [{ from: 'c2', to: 'c2' }, { u: 42.75 }],
-    [{ from: 'c1', to: 'c2' }, { u: 27.75 }],
-    [{ from: 'c2', to: 'c2', offset: -1.5 }, { u: 41.25 }],
-    [{ at: { from: 'right', x: 12 } }, { u: 46 }],
-    [{ from: 'gone', to: 'c2' }, { warning: 'sink-orphaned' }],
+  rooms: [
+    ['Master Bath', 'bath'], ['Powder Room', 'bath'], ['Hall Vanity', 'bath'], ['WC', 'bath'],
+    ['Kitchen', 'kitchen'], ['Wet Bar', 'kitchen'], ['Lavender Pantry', 'kitchen'], ['', 'kitchen'],
+    ['PEDESTAL', 'bath'], ['Lavatory', 'bath'], ['Ensuite', 'bath'], ['En Suite', 'bath'],
+    ['Restroom', 'bath'], ['Guest lav', 'bath'], ['Laundry', 'kitchen'],
   ],
-}])('centres sinks over cell spans or from a run end and flags missing cells (PL2)', ({ cases }) => {
-  const support = run({ x: 10, width: 48 });
-  const pieces = [{ id: 'c1', x: 0.75, width: 30 }, { id: 'c2', x: 30.75, width: 24 }];
-  for (const [sink, expected] of cases) expect(sinkCentre(sink, support, pieces)).toEqual(expected);
+  sinks: [
+    [{}, 'bath', 24, { shape: 'oval', width: 19, depth: 16, setback: 3 }],
+    [{}, 'bath', 18, { shape: 'oval', width: 14, depth: 16 }],
+    [{}, 'kitchen', 36, { shape: 'rectangle', width: 30, depth: 18, radius: 1 }],
+    [{}, 'kitchen', 42, { shape: 'rectangle', width: 33, depth: 18, radius: 1 }],
+    [{}, 'kitchen', 12, { shape: 'rectangle', width: 8, depth: 18, radius: 1 }],
+    [{ shape: 'round' }, 'kitchen', 36, { shape: 'round', width: 18, depth: 18 }],
+    [{ shape: 'rectangle', width: 25 }, 'bath', 24,
+      { shape: 'rectangle', width: 25, depth: 16, radius: 1 }],
+    [{ shape: 'round', depth: 30 }, 'bath', 24, { width: 16, depth: 16 }],
+    [{ shape: 'round', width: 22, depth: 30 }, 'kitchen', 42, { width: 22, depth: 22 }],
+    [{ mount: 'vessel' }, 'bath', 24, { mount: 'vessel', height: 5 }],
+    [{ width: 28, radius: 0, setback: 0, mount: 'vessel', height: 6, offset: -2 }, 'kitchen', 42,
+      { width: 28, radius: 0, setback: 0, mount: 'vessel', height: 6, offset: -2 }],
+  ],
+}])('resolves room defaults and explicit sink overrides (PL2.1)', ({ rooms, sinks }) => {
+  for (const [name, kind] of rooms) expect(sinkRoomKind(name)).toBe(kind);
+  for (const [stored, kind, width, expected] of sinks) {
+    expect(resolveSink(stored, kind, width)).toMatchObject({ offset: 0, ...expected });
+  }
+  expect(sinkDefaults('bath', 10)).toMatchObject({ width: 8, mount: 'undermount', drainDiameter: 1.75 });
+  expect(sinkDefaults('kitchen', 36)).toMatchObject({ mount: 'undermount', setback: 3, drainDiameter: 3.5 });
 });
 
-function expectPoints(actual, expected, tolerance = 1e-6) {
-  expect(actual).toHaveLength(expected.length);
-  // Compare without depending on where the closed loop starts or which way it is traced.
-  for (const [x, y] of expected) {
-    expect(actual.some(([ax, ay]) => Math.abs(ax - x) < tolerance && Math.abs(ay - y) < tolerance)).toBe(true);
+it('draws a true elliptical bowl with 72 straight segments (PL2.1)', () => {
+  const geometry = sinkOutline({ shape: 'oval', width: 20, depth: 16 });
+  expect(isProfileGeometry(geometry)).toBe(true);
+  expect(geometry.loops).toHaveLength(1);
+  expect(geometry.loops[0].closed).toBe(true);
+  const segments = geometry.loops[0].segs;
+  expect(segments).toHaveLength(72);
+  expect(segments.every(({ type }) => type === 'line')).toBe(true);
+  for (const [k, [x, y]] of [[0, [10, 0]], [18, [0, 8]], [36, [-10, 0]], [54, [0, -8]],
+    [9, [7.071068, 5.656854]]]) {
+    const point = geometry.points[segments[k].from];
+    expect(point[0]).toBeCloseTo(x, 6);
+    expect(point[1]).toBeCloseTo(y, 6);
   }
-}
-
-it.each([{
-  cases: [
-    { shape: 'rectangle', width: 20, depth: 16, radius: 2,
-      centres: [[8, -6], [8, 6], [-8, 6], [-8, -6]], radii: [2, 2, 2, 2], lines: 4,
-      points: [[-8, -8], [8, -8], [10, -6], [10, 6], [8, 8], [-8, 8], [-10, 6], [-10, -6]] },
-    ...[8, 12].map((radius) => ({ shape: 'rectangle', width: 20, depth: 16, radius,
-      centres: [[2, 0], [2, 0], [-2, 0], [-2, 0]], radii: [8, 8, 8, 8], lines: 2,
-      points: [[-2, -8], [2, -8], [10, 0], [2, 8], [-2, 8], [-10, 0]],
-      sides: [[[-2, -8], [2, -8]], [[2, 8], [-2, 8]]] })),
-    { shape: 'oval', width: 20, depth: 16,
-      centres: [[3.6, 0], [0, -3.25], [-3.6, 0], [0, 3.25]], radii: [6.4, 11.25, 6.4, 11.25], lines: 0,
-      points: [[8.350515, -4.288660], [8.350515, 4.288660], [-8.350515, 4.288660], [-8.350515, -4.288660]] },
-    { shape: 'oval', width: 16, depth: 20,
-      centres: [[0, 3.6], [3.25, 0], [0, -3.6], [-3.25, 0]], radii: [6.4, 11.25, 6.4, 11.25], lines: 0,
-      points: [[4.288660, 8.350515], [-4.288660, 8.350515], [-4.288660, -8.350515], [4.288660, -8.350515]] },
-    { shape: 'round', width: 16, depth: 16,
-      centres: [[0, 0], [0, 0]], radii: [8, 8], lines: 0, points: [[8, 0], [-8, 0]] },
-    { shape: 'oval', width: 16, depth: 16,
-      centres: [[0, 0], [0, 0]], radii: [8, 8], lines: 0, points: [[8, 0], [-8, 0]] },
-    { shape: 'rectangle', width: 20, depth: 16,
-      centres: [], radii: [], lines: 4, points: [[-10, -8], [10, -8], [10, 8], [-10, 8]] },
-  ],
-}])('draws rounded rectangles, clamped racetracks, four-centre ovals and circles (PL2)', ({ cases }) => {
-  for (const { centres, radii, lines, points, sides, ...sink } of cases) {
-    const geometry = sinkOutline(sink);
-    expect(isProfileGeometry(geometry)).toBe(true);
-    expect(geometry.loops).toHaveLength(1);
-    expect(geometry.loops[0].closed).toBe(true);
-    const arcs = geometry.loops[0].segs.filter(({ type }) => type === 'arc');
-    const straight = geometry.loops[0].segs.filter(({ type }) => type === 'line');
-    expectPoints(arcs.map(({ center }) => center), centres);
-    expectPoints(Object.values(geometry.points), points);
-    expect(straight).toHaveLength(lines);
-    arcs.forEach(({ from, to, center, ccw }, i) => {
-      for (const id of [from, to]) {
-        const point = geometry.points[id];
-        expect(Math.hypot(point[0] - center[0], point[1] - center[1])).toBeCloseTo(radii[i], 6);
-      }
-      expect(ccw).toBe(true);
-    });
-    if (sides) expect(straight.map(({ from, to }) => [geometry.points[from], geometry.points[to]])).toEqual(sides);
-    const bounds = outlineBounds(shapeOutlines(geometry)[0].outline);
-    // Outlines store bulges rounded to six decimals, so recovered extremes have that rounding error.
-    for (const [key, value] of Object.entries({
-      minX: -sink.width / 2, maxX: sink.width / 2, minY: -sink.depth / 2, maxY: sink.depth / 2,
-    })) expect(bounds[key]).toBeCloseTo(value, 5);
-  }
+  expect(sinkOutline({ shape: 'oval', width: 16, depth: 16 }))
+    .toEqual(sinkOutline({ shape: 'round', width: 16, depth: 16 }));
 });
 
 // Decode placed bulges independently so the placement test checks both reflection and arc centres.
@@ -86,39 +66,108 @@ function loopArcs(points) {
   });
 }
 
-it('places sinks behind the countertop front and warns when their support is missing (PL2)', () => {
+it('places cell sinks with room drains, spans and support warnings (PL2.1)', () => {
   const settings = { ...DEFAULT_SETTINGS };
-  const sink = { id: 'sink', shape: 'rectangle', width: 20, depth: 16, radius: 2,
-    mount: 'undermount', setback: 3, from: 'C', to: 'C' };
-  const design = syncRoom(room({ walls: [wall({ runs: [run({
-    width: 60, autoCount: false, top: 'wood', sinks: [sink],
-    items: [{ ...auto('C'), face: { type: 'door', size: null } }],
+  const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    width: 60, autoCount: false, top: 'wood',
+    items: [{ ...auto('C'), purpose: 'sink', face: { type: 'door', size: null } }],
   })] })] }), settings);
   const view = resolveWall(design, design.walls[0]);
   const support = view.runs[0];
   const cabinet = runScene(design, view, support, settings).cells.pieces.find(({ id }) => id === 'C');
   const u = cabinet.x + cabinet.width / 2;
-  const placed = runSinks(design, view, support, settings);
-  expect(placed).toHaveLength(1);
-  expect(placed.warnings).toEqual([]);
-  expect(placed[0]).toMatchObject({ sink, runId: support.id, u, vFront: 22.625, vBack: 6.625,
-    zTop: 36, plan: { top: 36 } });
-  expect(placed[0].plan.loops).toHaveLength(1);
-  expect(placed[0].plan.loops[0].closed).toBe(true);
-  const arcs = loopArcs(placed[0].plan.loops[0].points);
-  expectPoints(arcs.map(({ center }) => center),
-    [[u - 8, 20.625], [u + 8, 20.625], [u - 8, 8.625], [u + 8, 8.625]], 1e-5);
-  expect(arcs.every(({ bulge }) => bulge < 0)).toBe(true);
+  for (const [name, shape, width, depth, vBack, drainRadius, drainY] of [
+    ['Kitchen', 'rectangle', Math.min(cabinet.width - 6, 33), 18, 4.625, 1.75, 11.625],
+    ['Master Bath', 'oval', 19, 16, 6.625, 0.875, 12.625],
+  ]) {
+    const placed = runSinks({ ...design, name }, view, support, settings);
+    expect(placed).toHaveLength(1);
+    expect(placed.warnings).toEqual([]);
+    expect(placed[0]).toMatchObject({ id: 'sink:C', cellId: 'C', covers: [],
+      sink: { shape, width, depth, setback: 3, mount: 'undermount', ...(shape === 'rectangle' ? { radius: 1 } : {}) },
+      runId: support.id, u, vFront: 22.625, vBack, zTop: 36, plan: { top: 36 } });
+    expect(placed[0].plan.loops).toHaveLength(2);
+    expect(placed[0].plan.loops.every(({ closed }) => closed)).toBe(true);
+    const drain = placed[0].plan.loops[1].points;
+    const arcs = loopArcs(drain);
+    expect(arcs).toHaveLength(2);
+    for (const { center, bulge } of arcs) {
+      expect(center[0]).toBeCloseTo(u, 6);
+      expect(center[1]).toBeCloseTo(drainY, 6);
+      expect(bulge).toBe(-1);
+    }
+    for (const [x, y] of drain) expect(Math.hypot(x - u, y - drainY)).toBeCloseTo(drainRadius, 6);
+  }
 
-  const noTop = runSinks(design, view, { ...support, top: 'none' }, settings);
+  for (const mount of ['drop_in', 'vessel']) {
+    const mounted = structuredClone(support);
+    gridLeaves(mounted.grid).find(({ id }) => id === 'C').sink = { mount, offset: 2, setback: 4 };
+    const [placed] = runSinks(design, view, mounted, settings);
+    expect(placed).toMatchObject({ u: u + 2, vFront: 21.625, zTop: 36,
+      plan: { top: mount === 'vessel' ? 41 : 36 } });
+    expect(placed.plan.loops).toHaveLength(2);
+  }
+
+  const pair = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    width: 60, autoCount: false, top: 'wood',
+    items: [
+      { ...auto('A'), purpose: 'sink', sink: { spanTo: 'B' }, face: { type: 'door', size: null } },
+      { ...auto('B'), purpose: 'sink', face: { type: 'door', size: null } },
+    ],
+  })] })] }), settings);
+  const pairView = resolveWall(pair, pair.walls[0]);
+  const pairRun = pairView.runs[0];
+  const pieces = runScene(pair, pairView, pairRun, settings).cells.pieces;
+  const a = pieces.find(({ id }) => id === 'A');
+  const b = pieces.find(({ id }) => id === 'B');
+  const spanWidth = b.x + b.width - a.x;
+  const spanCentre = (a.x + b.x + b.width) / 2;
+  const span = runSinks(pair, pairView, pairRun, settings);
+  expect(span).toHaveLength(1);
+  expect(span.warnings).toEqual([]);
+  expect(span[0]).toMatchObject({ id: 'sink:A', cellId: 'A', covers: ['B'], u: spanCentre,
+    sink: { shape: 'rectangle', width: Math.max(8, Math.min(spanWidth - 6, 33)), depth: 18 } });
+
+  const reciprocal = structuredClone(pairRun);
+  gridLeaves(reciprocal.grid).find(({ id }) => id === 'B').sink = { spanTo: 'A' };
+  expect(runSinks(pair, pairView, reciprocal, settings)).toEqual(span);
+  const missing = structuredClone(pairRun);
+  gridLeaves(missing.grid).find(({ id }) => id === 'A').sink = { spanTo: 'gone' };
+  const separate = runSinks(pair, pairView, missing, settings);
+  expect(separate).toHaveLength(2);
+  expect(separate.map(({ id, covers, u }) => ({ id, covers, u }))).toEqual([
+    { id: 'sink:A', covers: [], u: a.x + a.width / 2 },
+    { id: 'sink:B', covers: [], u: b.x + b.width / 2 },
+  ]);
+  expect(separate.warnings).toEqual([{ code: 'sink-span-missing', cellId: 'A', runId: pairRun.id,
+    message: "This sink spans to a cell that isn't a sink." }]);
+  const noTop = runSinks(pair, pairView, { ...pairRun, top: 'none' }, settings);
   expect(noTop).toHaveLength(0);
-  expect(noTop.warnings).toEqual([{ code: 'sink-no-countertop', sinkId: sink.id, runId: support.id,
-    message: 'This run has no countertop for its sinks.' }]);
-  const orphan = runSinks(design, view, { ...support, sinks: [{ ...sink, from: 'gone' }] }, settings);
-  expect(orphan).toHaveLength(0);
-  expect(orphan.warnings).toEqual([{ code: 'sink-orphaned', sinkId: sink.id, runId: support.id,
-    message: "A sink's cabinet is missing." }]);
-  const [vessel] = runSinks(design, view, { ...support, sinks: [{ ...sink, mount: 'vessel', height: 5 }] }, settings);
-  expect(vessel.zTop).toBe(36);
-  expect(vessel.plan.top).toBe(41);
+  expect(noTop.warnings).toEqual(['A', 'B'].map((cellId) => ({
+    code: 'sink-no-countertop', cellId, runId: pairRun.id,
+    message: "This run has no countertop, so its sinks aren't drawn.",
+  })));
+
+  const nested = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    width: 90, autoCount: false, top: 'wood', items: [
+      { ...auto('A'), purpose: 'sink', sink: { spanTo: 'B' } },
+      { ...auto('middle'), grid: {
+        id: 'inner', cols: [{ id: 'inner-col', size: null, sizeMode: 'auto' }],
+        rows: [{ id: 'inner-row', size: null, sizeMode: 'auto' }],
+        cells: [{ col: 0, row: 0, colSpan: 1, rowSpan: 1,
+          node: { id: 'open', kind: 'void', purpose: 'sink', sink: { spanTo: 'gone' } } }],
+      } },
+      { ...auto('B'), purpose: 'sink' },
+    ],
+  })] })] }), settings);
+  const nestedView = resolveWall(nested, nested.walls[0]);
+  const nestedRun = nestedView.runs[0];
+  const covered = runSinks(nested, nestedView, nestedRun, settings);
+  expect(covered).toHaveLength(1);
+  expect(covered[0]).toMatchObject({ id: 'sink:A', covers: ['open', 'B'] });
+  expect(covered.warnings).toEqual([]);
+  const ownOpen = structuredClone(nestedRun);
+  gridLeaves(ownOpen.grid).find(({ id }) => id === 'A').sink = undefined;
+  gridLeaves(ownOpen.grid).find(({ id }) => id === 'open').sink = undefined;
+  expect(runSinks(nested, nestedView, ownOpen, settings).map(({ cellId }) => cellId)).toEqual(['A', 'open', 'B']);
 });

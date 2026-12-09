@@ -1,19 +1,44 @@
+import { gridLeaves } from './grid.js';
 import { resolveProfile } from './profile.js';
 import { runScene } from './runScene.js';
 import { runSections } from './runSections.js';
 import { shapeOutlines, transformOutline } from './sectionProfileOutline.js';
 import { isCountertop, runTop } from './tops.js';
 
-/** A sink follows the span of its cells, or a dimension from either end of the run. */
-export function sinkCentre(sink, run, pieces) {
-  const offset = sink.offset ?? 0;
-  if (sink.at) {
-    return { u: (sink.at.from === 'left' ? run.x + sink.at.x : run.x + run.width - sink.at.x) + offset };
+export const SINK_BATH_WORDS = [
+  'bath', 'vanity', 'powder', 'pedestal', 'lavatory', 'ensuite', 'en suite', 'restroom', 'lav', 'wc',
+];
+const BATH_PATTERN = new RegExp(SINK_BATH_WORDS
+  .map((word) => ['lav', 'wc'].includes(word) ? `\\b${word}\\b` : word).join('|'), 'i');
+
+export function sinkRoomKind(name) {
+  return BATH_PATTERN.test(name ?? '') ? 'bath' : 'kitchen';
+}
+
+/** Defaults follow the current room name and the cell's (or span's) resolved width. */
+export function sinkDefaults(kind, w) {
+  const bath = kind === 'bath';
+  return {
+    shape: bath ? 'oval' : 'rectangle',
+    width: bath ? (w < 23 ? Math.max(w - 4, 8) : 19) : Math.max(8, Math.min(w - 6, 33)),
+    depth: bath ? 16 : 18,
+    ...(!bath ? { radius: 1 } : {}),
+    mount: 'undermount', setback: 3,
+    drainDiameter: bath ? 1.75 : 3.5,
+  };
+}
+
+/** Only explicit overrides stick when a room is renamed or its support is resized. */
+export function resolveSink(stored, kind, w) {
+  const defaults = sinkDefaults(kind, w);
+  const sink = { ...defaults, ...stored, offset: stored.offset ?? 0 };
+  if (sink.shape === 'rectangle') sink.radius ??= 1;
+  if (sink.shape === 'round') {
+    sink.width = stored.width ?? defaults.depth;
+    sink.depth = sink.width;
   }
-  const a = pieces.find(({ id }) => id === sink.from);
-  const b = pieces.find(({ id }) => id === sink.to);
-  if (!a || !b) return { warning: 'sink-orphaned' };
-  return { u: (Math.min(a.x, b.x) + Math.max(a.x + a.width, b.x + b.width)) / 2 + offset };
+  if (sink.mount === 'vessel') sink.height ??= 5;
+  return sink;
 }
 
 // Each vertex carries the centre of its outgoing arc, or no centre for a straight side.
@@ -61,58 +86,70 @@ export function sinkOutline(sink) {
     ]);
   }
   if (a === b) return circle(a);
-  const p = Math.max(a, b);
-  const q = Math.min(a, b);
-  const re = q * q / p;
-  const rs = ((p - re) ** 2 + q * q - re * re) / (2 * (q - re));
-  const end = p - re;
-  const side = rs - q;
-  const distance = Math.hypot(end, side);
-  const tx = rs * end / distance;
-  const ty = -side + rs * side / distance;
-  // Rotate the wide oval through 90 degrees for a sink whose long axis is y.
-  const orient = ([x, y]) => a > b ? [x, y] : [-y, x];
-  return profileLoop([
-    { point: [tx, -ty], center: [end, 0] },
-    { point: [tx, ty], center: [0, -side] },
-    { point: [-tx, ty], center: [-end, 0] },
-    { point: [-tx, -ty], center: [0, side] },
-  ].map(({ point, center }) => ({ point: orient(point), center: orient(center) })));
+  return profileLoop(Array.from({ length: 72 }, (_, k) => {
+    const theta = 2 * Math.PI * k / 72;
+    return { point: [a * Math.cos(theta), b * Math.sin(theta)] };
+  }));
 }
 
 const WARNING_TEXT = {
-  'sink-orphaned': "A sink's cabinet is missing.",
-  'sink-no-countertop': 'This run has no countertop for its sinks.',
+  'sink-span-missing': "This sink spans to a cell that isn't a sink.",
+  'sink-no-countertop': "This run has no countertop, so its sinks aren't drawn.",
 };
 
-/** Placed plan loops and warnings for sinks skipped because their support is missing. */
+/** Place one bowl and drain per Sink cell, with spanning cells covering their neighbours. */
 export function runSinks(room, wall, run, settings) {
   const placed = Object.assign([], { warnings: [] });
-  if (!run.sinks?.length) return placed;
-  const warn = (code, sink) => placed.warnings.push({ code, sinkId: sink.id, runId: run.id, message: WARNING_TEXT[code] });
+  const leaves = gridLeaves(run.grid).filter((leaf) => leaf.purpose === 'sink');
+  if (!leaves.length) return placed;
+  const pieces = new Map(runScene(room, wall, run, settings).cells.pieces.map((piece) => [piece.id, piece]));
+  const cells = leaves.map((leaf) => ({ leaf, piece: pieces.get(leaf.id) }))
+    .filter(({ piece }) => piece).sort((a, b) => a.piece.x - b.piece.x);
+  const byId = new Map(cells.map((cell) => [cell.leaf.id, cell]));
+  const warn = (code, cellId) => placed.warnings.push({ code, cellId, runId: run.id, message: WARNING_TEXT[code] });
   const profile = resolveProfile(settings, room, wall);
   if (!isCountertop(runTop(wall, run, profile).kind)) {
-    run.sinks.forEach((sink) => warn('sink-no-countertop', sink));
+    cells.forEach(({ leaf }) => warn('sink-no-countertop', leaf.id));
     return placed;
+  }
+  const covered = new Set();
+  const spans = new Map();
+  for (const { leaf, piece } of cells) {
+    if (covered.has(leaf.id) || !leaf.sink?.spanTo) continue;
+    const target = byId.get(leaf.sink.spanTo);
+    if (!target) continue;
+    const left = Math.min(piece.x, target.piece.x);
+    const right = Math.max(piece.x + piece.width, target.piece.x + target.piece.width);
+    const covers = cells.filter((cell) => {
+      const centre = cell.piece.x + cell.piece.width / 2;
+      return cell.leaf.id !== leaf.id && centre >= left && centre <= right;
+    }).map((cell) => cell.leaf.id);
+    covers.forEach((id) => covered.add(id));
+    spans.set(leaf.id, { left, right, covers });
   }
   const top = runSections(room, wall, run, settings).find(({ piece }) => piece === 'countertop');
   const zTop = top.z + top.height;
-  const pieces = runScene(room, wall, run, settings).cells.pieces;
-  for (const sink of run.sinks) {
-    const { u, warning } = sinkCentre(sink, run, pieces);
-    if (warning) {
-      warn(warning, sink);
-      continue;
-    }
+  const kind = sinkRoomKind(room.name);
+  for (const { leaf, piece } of cells) {
+    if (covered.has(leaf.id)) continue;
+    if (leaf.sink?.spanTo && !byId.has(leaf.sink.spanTo)) warn('sink-span-missing', leaf.id);
+    const { left, right, covers } = spans.get(leaf.id)
+      ?? { left: piece.x, right: piece.x + piece.width, covers: [] };
+    const sink = resolveSink(leaf.sink ?? {}, kind, right - left);
+    const u = (left + right) / 2 + sink.offset;
     const vFront = top.front - sink.setback;
     const vCentre = vFront - sink.depth / 2;
     placed.push({
+      id: `sink:${leaf.id}`, cellId: leaf.id, covers,
       sink, runId: run.id, u, vFront, vBack: vFront - sink.depth, zTop,
       plan: {
         top: zTop + (sink.mount === 'vessel' ? sink.height ?? 0 : 0),
-        loops: shapeOutlines(sinkOutline(sink)).map(({ closed, outline }) => ({
-          closed, points: transformOutline(outline, ([x, y]) => [u + x, vCentre - y], true),
-        })),
+        loops: [
+          { geometry: sinkOutline(sink), back: 0 },
+          { geometry: circle(sink.drainDiameter / 2), back: 2 },
+        ].flatMap(({ geometry, back }) => shapeOutlines(geometry).map(({ closed, outline }) => ({
+          closed, points: transformOutline(outline, ([x, y]) => [u + x, vCentre - y - back], true),
+        }))),
       },
     });
   }
