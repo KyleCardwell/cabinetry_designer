@@ -186,6 +186,7 @@ export function faceDrawing(room, wall, side, settings, options) {
   const legs = view.runs.flatMap((run) => runLegs(room, view, run, settings)
     .map((placed) => ({ ...placed, runId: run.id })));
   const fixtures = view.runs.flatMap((run) => runSinks(room, view, run, settings)
+    .flatMap((sink) => [sink, ...(sink.faucet ? [{ ...sink.faucet, runId: run.id }] : [])])
     .filter(({ elevation }) => elevation));
   const sourceParts = faceParts(room, wall, side, settings, options);
   // Geometry accepts details in doorDetails only, never on the parts themselves.

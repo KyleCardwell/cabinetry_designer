@@ -27,7 +27,7 @@ function planPoints(frame, points) {
   });
 }
 
-/** Placed leg and sink outlines in the same y-up plan coordinates as the room's parts. */
+/** Placed leg, sink and faucet outlines in the same y-up plan coordinates as the room's parts. */
 export function planShapes(room, settings) {
   return room.walls.flatMap((stored) => (stored.runs ?? []).flatMap((run) => {
     const side = wallSideOf(run);
@@ -35,7 +35,9 @@ export function planShapes(room, settings) {
     const wall = resolveWall(room, stored, side);
     const shapes = [
       ...runLegs(room, wall, run, settings).map(({ leg, plan }) => ({ id: leg.id, kind: 'leg', plan })),
-      ...runSinks(room, wall, run, settings).map(({ id, plan }) => ({ id, kind: 'fixture', plan })),
+      ...runSinks(room, wall, run, settings)
+        .flatMap((sink) => [sink, ...(sink.faucet ? [sink.faucet] : [])])
+        .map(({ id, plan }) => ({ id, kind: 'fixture', plan })),
     ];
     return shapes.map(({ id, kind, plan }) => ({
       id, kind, top: plan.top,

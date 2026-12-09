@@ -8,6 +8,8 @@ import { syncRoom } from '../room.js';
 import { paintEntries } from '../screenPaint.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { legShape } from './fixtures/legs.js';
+import { starterFixtureShapes } from '../fixtureShapes.js';
+import { planShapes } from '../planParts.js';
 
 const LEG = legShape();
 const settings = { ...DEFAULT_SETTINGS, shapes: [LEG] };
@@ -16,6 +18,44 @@ const R = run({ x: 10, width: 36, legs: [leg] });
 // Anchor wall: along +x, facing +y before the payload's y flip.
 const W = wall({ x1: 0, y1: 0, x2: 144, y2: 0, runs: [R] });
 const ROOM = room({ walls: [W] });
+
+it('exports faucet fixture parts and shapes in elevation and plan (PL4)', () => {
+  const shapes = starterFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name));
+  const settings = { ...DEFAULT_SETTINGS, shapes };
+  const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    width: 60, autoCount: false, top: 'wood', items: [{ ...auto('C'), purpose: 'sink',
+      sink: { width: 20, depth: 16, radius: 2, faucet: { shapeId: shapes[0].id, mount: 'deck' } },
+      face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const drawing = faceDrawing(design, design.walls[0], 'front', settings);
+  const payload = toDrawingPayload(design, settings);
+  const [elevation] = payload.elevations;
+  const part = { id: 'sink:C:faucet', kind: 'fixture', runId: 'run-1',
+    x: 29, z: 36, width: 2, height: 7, front: 9.625, back: 3.625,
+    coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'] };
+  const shape = { partId: 'sink:C:faucet', kind: 'fixture', depth: 0, loops: [{ closed: true,
+    points: [[29, 36, 0], [31, 36, 0], [31, 37, 0], [30.5, 37, 0],
+      [30.5, 42.5, 1], [29.5, 42.5, 0], [29.5, 37, 0], [29, 37, 0]],
+  }] };
+  for (const face of [drawing, elevation]) {
+    expect(face.parts.filter(({ kind }) => kind === 'fixture')).toEqual([part]);
+    expect(face.shapes.filter(({ kind }) => kind === 'fixture')).toEqual([shape]);
+  }
+  const plan = planShapes(design, settings);
+  expect(plan.map(({ id, kind, top }) => ({ id, kind, top }))).toEqual([
+    { id: 'sink:C', kind: 'fixture', top: 36 }, { id: 'sink:C:faucet', kind: 'fixture', top: 43 },
+  ]);
+  expect(plan[1].loops).toEqual([
+    { closed: true, points: [[31, -4.625, 1], [29, -4.625, 1]] },
+    { closed: true, points: [[29.625, -9.625, 0], [30.375, -9.625, 0],
+      [30.375, -5.625, 0], [29.625, -5.625, 0]] },
+  ]);
+  expect(payload.plan.shapes).toEqual(plan);
+  expect(elevation.partNumbers.some(({ key }) => key === part.id)).toBe(false);
+  expect(JSON.stringify(elevation.dimensions)).not.toContain(part.id);
+  expect(paintEntries(drawing).find(({ part }) => part.id === 'sink:C:faucet'))
+    .toMatchObject({ part, shapeLoops: shape.loops });
+});
 
 it('exports a vessel fixture with front arcs and no number or dimension (PL3)', () => {
   const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({

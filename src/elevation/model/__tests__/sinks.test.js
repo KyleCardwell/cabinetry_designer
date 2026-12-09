@@ -5,9 +5,74 @@ import {
 import { gridLeaves } from '../grid.js';
 import { faceDrawing } from '../drawingPayload.js';
 import { vesselOutline } from '../sinks.js';
+import { starterFixtureShapes } from '../fixtureShapes.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { isProfileGeometry } from '../sectionProfiles.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
+
+it.each([{ cases: [
+  { name: 'Bath faucet', faucet: { mount: 'deck' },
+    bounds: { x: 29, z: 36, width: 2, height: 7 }, front: 9.625, back: 3.625, top: 43,
+    planCircle: [30, 4.625, 1], spout: [[29.625, 9.625], [30.375, 9.625], [30.375, 5.625], [29.625, 5.625]] },
+  { name: 'Bath faucet', faucet: { mount: 'deck', offset: 4, behind: 1 },
+    bounds: { x: 33, z: 36, width: 2, height: 7 }, front: 10.625, back: 4.625, top: 43,
+    planCircle: [34, 5.625, 1] },
+  { name: 'Wall-mount bath faucet', faucet: { mount: 'wall' },
+    bounds: { x: 28.5, z: 44.5, width: 3, height: 3 }, front: 8, back: 0, top: 47.5,
+    frontCircles: [[30, 46, 1.5], [30, 46, 0.375]] },
+  { name: 'Wall-mount bath faucet', faucet: { mount: 'wall', height: 12 },
+    bounds: { x: 28.5, z: 46.5, width: 3, height: 3 }, front: 8, back: 0, top: 49.5,
+    frontCircles: [[30, 48, 1.5], [30, 48, 0.375]] },
+  { faucet: { shapeId: 'gone', mount: 'deck' } },
+] }])('places deck and wall faucets and warns for missing shapes (PL4)', ({ cases }) => {
+  const settings = { ...DEFAULT_SETTINGS,
+    shapes: starterFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name)) };
+  const checkCircle = (points, [x, y, radius], expectedBulge) => {
+    const arcs = loopArcs(points);
+    expect(arcs).toHaveLength(2);
+    for (const { center, bulge } of arcs) {
+      expect(center[0]).toBeCloseTo(x, 6);
+      expect(center[1]).toBeCloseTo(y, 6);
+      expect(bulge).toBe(expectedBulge);
+    }
+    for (const [px, py] of points) expect(Math.hypot(px - x, py - y)).toBeCloseTo(radius, 6);
+  };
+  for (const { name, faucet, bounds, front, back, top, planCircle, spout, frontCircles } of cases) {
+    const shape = settings.shapes.find((shape) => shape.name === name);
+    const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
+      width: 60, autoCount: false, top: 'wood', items: [{ ...auto('C'), purpose: 'sink',
+        sink: { width: 20, depth: 16, radius: 2, faucet: { shapeId: shape?.id, ...faucet } },
+        face: { type: 'door', size: null } }],
+    })] })] }), settings);
+    const view = resolveWall(design, design.walls[0]);
+    const placed = runSinks(design, view, view.runs[0], settings);
+    const [sink] = placed;
+    expect(sink).toMatchObject({ u: 30, vFront: 22.625, vBack: 6.625, zTop: 36 });
+    if (!shape) {
+      expect(sink).not.toHaveProperty('faucet');
+      expect(placed.warnings).toEqual([{ code: 'faucet-shape-missing', cellId: 'C', runId: 'run-1',
+        message: "A faucet's shape is missing from the library." }]);
+      const support = structuredClone(view.runs[0]);
+      delete gridLeaves(support.grid).find(({ id }) => id === 'C').sink.faucet;
+      expect(sink.plan).toEqual(runSinks(design, view, support, settings)[0].plan);
+      continue;
+    }
+    expect(placed.warnings).toEqual([]);
+    expect(sink.faucet).toMatchObject({ id: 'sink:C:faucet', shapeName: name,
+      plan: { top }, elevation: { bounds, front, back } });
+    expect(sink.faucet.plan.loops).toHaveLength(2);
+    expect(sink.faucet.plan.loops.every(({ closed }) => closed)).toBe(true);
+    if (planCircle) checkCircle(sink.faucet.plan.loops[0].points, planCircle, -1);
+    if (spout) expect(sink.faucet.plan.loops[1].points).toEqual(spout.map(([x, y]) => [x, y, 0]));
+    if (frontCircles) {
+      expect(sink.faucet.elevation.outlines).toHaveLength(2);
+      sink.faucet.elevation.outlines.forEach(({ closed, outline }, i) => {
+        expect(closed).toBe(true);
+        checkCircle(outline, frontCircles[i], 1);
+      });
+    }
+  }
+});
 
 it.each([{ cases: [
   { sink: { shape: 'rectangle', radius: 2, height: 5 },

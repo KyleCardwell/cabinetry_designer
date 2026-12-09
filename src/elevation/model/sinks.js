@@ -1,4 +1,5 @@
 import { gridLeaves } from './grid.js';
+import { shapeView } from './libraryShapes.js';
 import { resolveProfile } from './profile.js';
 import { runScene } from './runScene.js';
 import { runSections } from './runSections.js';
@@ -115,7 +116,31 @@ export function vesselOutline(sink) {
 const WARNING_TEXT = {
   'sink-span-missing': "This sink spans to a cell that isn't a sink.",
   'sink-no-countertop': "This run has no countertop, so its sinks aren't drawn.",
+  'faucet-shape-missing': "A faucet's shape is missing from the library.",
 };
+
+function placeFaucet(shape, faucet, id, u, vBack, zTop) {
+  const b = shape.box;
+  const uF = u + (faucet.offset ?? 0);
+  const vF = faucet.mount === 'wall' ? 0 : vBack - (faucet.behind ?? 2);
+  const zF = zTop + (faucet.mount === 'wall' ? faucet.height ?? 10 : 0);
+  return {
+    id: `${id}:faucet`, shapeName: shape.name,
+    plan: {
+      top: zF + b.z + b.h,
+      loops: shapeOutlines(shapeView(shape, 'plan')).map(({ closed, outline }) => ({
+        closed, points: transformOutline(outline, ([x, y]) => [uF + x, vF - y], true),
+      })),
+    },
+    elevation: {
+      bounds: { x: uF + b.x, z: zF + b.z, width: b.w, height: b.h },
+      front: vF - b.y, back: vF - (b.y + b.d),
+      outlines: shapeOutlines(shapeView(shape, 'front')).map(({ closed, outline }) => ({
+        closed, outline: transformOutline(outline, ([x, z]) => [uF + x, zF + z]),
+      })),
+    },
+  };
+}
 
 /** Place one bowl and drain per Sink cell, with spanning cells covering their neighbours. */
 export function runSinks(room, wall, run, settings) {
@@ -160,9 +185,12 @@ export function runSinks(room, wall, run, settings) {
     const vFront = top.front - sink.setback;
     const vBack = vFront - sink.depth;
     const vCentre = vFront - sink.depth / 2;
+    const faucetShape = sink.faucet && settings.shapes?.find(({ id }) => id === sink.faucet.shapeId);
+    if (sink.faucet && !faucetShape) warn('faucet-shape-missing', leaf.id);
     placed.push({
       id: `sink:${leaf.id}`, cellId: leaf.id, covers,
       sink, runId: run.id, u, vFront, vBack, zTop,
+      ...(faucetShape ? { faucet: placeFaucet(faucetShape, sink.faucet, `sink:${leaf.id}`, u, vBack, zTop) } : {}),
       ...(sink.mount === 'vessel' ? { elevation: {
         bounds: { x: u - sink.width / 2, z: zTop, width: sink.width, height: sink.height ?? 5 },
         front: vFront, back: vBack,
