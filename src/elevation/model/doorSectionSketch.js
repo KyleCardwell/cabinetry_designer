@@ -1,4 +1,5 @@
 import { doorSection, doorSectionDimensions } from './doorSection.js';
+import { doorProfileOffsets } from './doorProfileLines.js';
 import { sectionProfileBounds } from './sectionProfiles.js';
 import { shapeOutlines } from './sectionProfileOutline.js';
 import { formatInches, round6 } from './units.js';
@@ -30,7 +31,11 @@ export function doorSectionSketch(style, design, profiles) {
     text: formatInches(style.panel.thickness),
   });
   const { below, above } = doorSectionDimensions(style, design, profiles);
-  for (const [side, chain] of [['bottom', below], ['top', above]]) {
+  const hasAppliedProfile = doorProfileOffsets(style, design, profiles).applied
+    .some(({ profileId }) => profileId !== null);
+  const bottom = below.filter(({ label }) => label !== 'molding');
+  const top = hasAppliedProfile ? above.filter(({ label }) => label === 'flat') : [];
+  for (const [side, chain] of [['bottom', bottom], ['top', top]]) {
     dims.push(...chain.map(({ from, to, value }) => ({
       side, start: round6(from), end: round6(to), text: formatInches(value),
     })));
@@ -42,7 +47,9 @@ export function doorSectionSketch(style, design, profiles) {
     const placed = section.placed.filter((item) => item.slot === slot);
     if (placed.length) return placed.map((item) => {
       const { minX, maxX, maxY } = sectionProfileBounds(item);
-      return { text: item.name.toUpperCase(), x0: round6(minX), x1: round6(maxX), top: round6(maxY) };
+      const width = maxX - minX;
+      const text = `${width > 0 ? `${formatInches(width)} ` : ''}${item.name.toUpperCase()}`;
+      return { text, x0: round6(minX), x1: round6(maxX), top: round6(maxY) };
     });
     if (slot === 'applied' || style.profiles?.[slot] != null) return [];
     if (slot === 'outside') return [{ text: design.profileNames.outside.toUpperCase(), x0: 0, x1: 0, top: 0 }];
