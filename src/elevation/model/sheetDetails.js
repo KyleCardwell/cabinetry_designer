@@ -220,6 +220,26 @@ function partPoints(part) {
     front: points.filter((p) => p[0] === maxX).sort((a, b) => a[1] - b[1])[0].slice(0, 2) };
 }
 
+/** The frontmost (max x) point of a closed outline, arcs included; lowest y on ties (DT7.1). */
+function outlineFront(points) {
+  const candidates = points.map((p) => p.slice(0, 2));
+  points.forEach(([x1, y1, bulge], index) => {
+    if (!bulge) return;
+    const [x2, y2] = points[(index + 1) % points.length];
+    const k = (1 - bulge * bulge) / (4 * bulge);
+    const cx = (x1 + x2) / 2 - (y2 - y1) * k;
+    const cy = (y1 + y2) / 2 + (x2 - x1) * k;
+    const r = Math.hypot(x2 - x1, y2 - y1) * (1 + bulge * bulge) / (4 * Math.abs(bulge));
+    const sweep = 4 * Math.atan(Math.abs(bulge));
+    const start = Math.atan2(y1 - cy, x1 - cx);
+    const turn = 2 * Math.PI;
+    const toRight = bulge > 0 ? ((-start % turn) + turn) % turn : ((start % turn) + turn) % turn;
+    if (toRight <= sweep + 1e-9) candidates.push([cx + r, cy]);
+  });
+  const maxX = Math.max(...candidates.map(([x]) => x));
+  return point(...candidates.filter(([x]) => x >= maxX - 1e-9).sort((a, b) => a[1] - b[1])[0]);
+}
+
 function woodTopSection(room, wall, run, settings) {
   const profile = resolveProfile(settings, room, wall);
   if (runTop(wall, run, profile).kind !== 'wood') return null;
@@ -267,7 +287,7 @@ function woodTopDrawing(section) {
     ],
     dims: [
       { p1: p.bottom, p2: p.top, angle: 90, at: round6(tFront + 0.75), text: formatInches(tTop - tb) },
-      { p1: point(F, fTop), p2: p.front, angle: 0,
+      { p1: point(F, fTop), p2: outlineFront(topPart.loop.points), angle: 0,
         at: round6((framed ? T - rail : fTop) - 0.75), text: formatInches(tFront - F) },
     ],
   };

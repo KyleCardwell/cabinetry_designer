@@ -709,3 +709,32 @@ it('draws an open box without a face and labels the face for T-filler-only rooms
     }
   }
 });
+
+it('puts the wood top overhang dimension at the front of a rounded nosing (DT7.1)', () => {
+  const bullnose = {
+    id: 'bn1', name: 'Bullnose', kind: 'nosing',
+    geometry: {
+      units: 'in', points: { a: [0, 0], b: [0.25, 0], c: [0.25, -1.5], d: [0, -1.5] },
+      loops: [{ id: 'L1', closed: true, segs: [
+        { type: 'line', from: 'a', to: 'b' },
+        { type: 'arc', from: 'b', to: 'c', center: [0.25, -0.75], ccw: false },
+        { type: 'line', from: 'c', to: 'd' },
+        { type: 'line', from: 'd', to: 'a' },
+      ] }],
+    },
+    drawnPoints: { elevation: ['b'] },
+  };
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [bullnose],
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, nosingProfileId: 'bn1' } };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({
+    cabinetTypeId: CABINET_TYPE_IDS.BASE, width: 60, autoCount: false, top: 'wood',
+    items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  const detail = woodTopDetail(design, view, view.runs[0], settings);
+  const overhang = detail.dims.find(({ angle }) => angle === 0);
+  const vertices = detail.parts[0].loop.points.map(([x]) => x);
+  expect(overhang.p2[0]).toBeGreaterThan(Math.max(...vertices));
+  expect(overhang.p2[0]).toBeCloseTo(detail.window.maxX - 1.5, 6);
+  expect(overhang.p2[1]).toBeCloseTo(35.25, 6);
+});
