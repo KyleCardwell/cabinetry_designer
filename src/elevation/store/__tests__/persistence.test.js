@@ -138,6 +138,37 @@ it.each([[{
   expect(isElevationDocument(document)).toBe(false);
 });
 
+it.each([[{
+  valid: [
+    { shapeId: 'f1', mount: 'deck' },
+    { shapeId: 'f1', mount: 'wall', height: 10, offset: -2 },
+    { shapeId: 'missing', mount: 'deck', behind: 0, offset: 0, height: -2 },
+    { shapeId: 'f1', mount: 'deck', behind: 2, offset: 4, height: 0 },
+  ],
+  invalid: [
+    { mount: 'deck' },
+    { shapeId: 'f1' },
+    { shapeId: 'f1', mount: 'ceiling' },
+    { shapeId: 'f1', mount: 'deck', behind: -1 },
+    { shapeId: 'f1', mount: 'deck', extra: true },
+    ...['', null, 1].map((shapeId) => ({ shapeId, mount: 'deck' })),
+    ...['offset', 'behind', 'height'].flatMap((key) => [Infinity, -Infinity, NaN, '1', null]
+      .map((value) => ({ shapeId: 'f1', mount: 'deck', [key]: value }))),
+    {}, null, [], 'f1',
+  ],
+}]])('validates faucet fields on Sink cells (PL4)', ({ valid, invalid }) => {
+  const base = normalizeElevationDocument(currentDocument());
+  for (const [cases, expected] of [[valid, true], [invalid, false]]) {
+    for (const faucet of cases) {
+      const document = structuredClone(base);
+      document.rooms[0].walls[0].runs[0].grid.cells[0].node = {
+        ...fixed('a-cab', 45), purpose: 'sink', sink: { faucet },
+      };
+      expect(isElevationDocument(document), JSON.stringify(faucet)).toBe(expected);
+    }
+  }
+});
+
 describe('cabinet box persistence (IN1b)', () => {
   it('accepts nonempty cabinet overrides and preserves them through save and load', () => {
     const base = normalizeElevationDocument(currentDocument());

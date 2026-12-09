@@ -417,6 +417,15 @@ export function isTopSegmentList(value) {
   });
 }
 
+function isCellSinkFaucet(value) {
+  return isPlainObject(value)
+    && Object.keys(value).every((key) => ['shapeId', 'mount', 'offset', 'behind', 'height'].includes(key))
+    && typeof value.shapeId === 'string' && value.shapeId.length > 0
+    && ['deck', 'wall'].includes(value.mount)
+    && ['offset', 'height'].every((key) => value[key] === undefined || isFiniteNumber(value[key]))
+    && (value.behind === undefined || (isFiniteNumber(value.behind) && value.behind >= 0));
+}
+
 const CELL_SINK_VALUES = {
   shape: (value) => ['oval', 'round', 'rectangle'].includes(value),
   width: (value) => isFiniteNumber(value) && value > 0,
@@ -427,6 +436,7 @@ const CELL_SINK_VALUES = {
   setback: (value) => isFiniteNumber(value) && value >= 0,
   offset: isFiniteNumber,
   spanTo: (value) => typeof value === 'string' && value.length > 0,
+  faucet: isCellSinkFaucet,
 };
 
 /** A sink stores only the cell's explicit overrides; defaults are resolved when drawn. */
