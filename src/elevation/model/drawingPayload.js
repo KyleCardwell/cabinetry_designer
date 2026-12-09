@@ -50,8 +50,14 @@ const up = (point) => [point.x + 0, 0 - point.y];
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
   const report = settings.report ?? {};
-  const faceStyles = new Set(doorLines(room, settings).items
-    .filter(({ faceType }) => faceType).map(({ style }) => style.id));
+  const faceStyles = new Map();
+  for (const { faceType, style } of doorLines(room, settings).items) {
+    if (!faceType) continue;
+    const usage = faceStyles.get(style.id) ?? { doors: false, drawers: false };
+    if (faceType === 'door') usage.doors = true;
+    if (faceType === 'drawer_front' || faceType === 'false_front') usage.drawers = true;
+    faceStyles.set(style.id, usage);
+  }
   const styles = new Map();
   for (const page of doorOrder(room, settings).pages) {
     if (!faceStyles.has(page.styleId)) continue;
@@ -60,12 +66,15 @@ export function sheetSpec(room, settings) {
   }
   const doorSketches = [];
   const doorLabels = [];
+  const doorHeadings = [];
   let verifyDoorStyle = false;
   const doorDetail = [...styles.values()].map(({ styleId, header }) => {
     const style = styleId === 'default' ? teamDoorStyle(settings)
       : allDoorStyles(room, settings).find(({ id }) => id === styleId);
     if (style.verify === true) verifyDoorStyle = true;
     doorLabels.push(style.label.toUpperCase());
+    const { doors, drawers } = faceStyles.get(styleId);
+    doorHeadings.push(doors && drawers ? 'Door/Drawer Detail:' : doors ? 'Door Detail:' : 'Drawer Detail:');
     const design = findDoorDesign(style.designId, settings.doorDesigns ?? DOOR_DESIGNS);
     doorSketches.push(doorSectionSketch(style, design, settings.sectionProfiles ?? []));
     const parts = [
@@ -80,6 +89,7 @@ export function sheetSpec(room, settings) {
     wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish ?? '',
     doorDetail,
+    doorHeadings,
     ...(verifyDoorStyle ? { doorVerify: 'VERIFY DOOR STYLE' } : {}),
     ...(doorDrawing(room).tags ? { doorLabels } : {}),
     doorSketches,

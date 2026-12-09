@@ -59,6 +59,34 @@ it.each([
 });
 
 it.each([
+  { behaviour: 'sends a shared heading for one style on doors and drawer fronts',
+    drawerType: 'drawer_front', expected: ['Door/Drawer Detail:'] },
+  { behaviour: 'sends separate headings for door and drawer front styles in spec row order',
+    drawerType: 'drawer_front', separateStyles: true, expected: ['Door Detail:', 'Drawer Detail:'] },
+  { behaviour: 'counts false fronts as drawers in a shared style heading',
+    drawerType: 'false_front', expected: ['Door/Drawer Detail:'] },
+  { behaviour: 'sends no headings for a room with no doors', empty: true, expected: [] },
+])('$behaviour (DT8)', ({ drawerType, separateStyles, empty, expected }) => {
+  const document = room({
+    doorStyleId: 'style-a',
+    ...(separateStyles ? { drawerFrontStyleId: 'style-b' } : {}),
+    doorStyles: [
+      { ...DEFAULT_DOOR_STYLE, id: 'style-a', label: 'A' },
+      { ...DEFAULT_DOOR_STYLE, id: 'style-b', label: 'B' },
+    ],
+    walls: [wall({ runs: [run({ width: 60, autoCount: false, items: empty ? [] : [
+      { ...auto('cab'), face: {
+        direction: 'vertical', children: [{ type: 'door', size: null }, { type: drawerType, size: 8 }],
+      } },
+    ] })] })],
+  });
+  const settings = effectiveSettings({ settings: { ...DEFAULT_SETTINGS } }, document);
+  const spec = sheetSpec(syncRoom(document, settings), settings);
+  expect(spec.doorHeadings).toEqual(expected);
+  expect(spec.doorDetail).toHaveLength(expected.length);
+});
+
+it.each([
   {
     behaviour: 'sends all spec rows for cabinets with doors and drawers',
     face: { direction: 'vertical', children: [
@@ -99,6 +127,7 @@ it.each([
     expect(spec).toEqual({
       wood: 'Maple - WIRE BRUSHED', finish: '',
       doorDetail: face ? ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'] : [],
+      doorHeadings: face ? [drawers ? 'Door/Drawer Detail:' : 'Door Detail:'] : [],
       doorSketches: face ? spec.doorDetail.map(() => expect.any(Object)) : [],
       details: expect.any(Array),
       interiors, drawers,
