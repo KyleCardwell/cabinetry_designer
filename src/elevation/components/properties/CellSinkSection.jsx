@@ -5,6 +5,7 @@ import { setCellSink } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
+import SinkFaucetFields from './SinkFaucetFields.jsx';
 import WarningsList from './WarningsList.jsx';
 
 const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
@@ -92,6 +93,7 @@ export default function CellSinkSection({ room, wall, run, piece, item, settings
         {sink.mount === 'vessel' && inchField('height', 'Height')}
         {inchField('setback', 'Setback')}
         {inchField('offset', 'Offset')}
+        <SinkFaucetFields settings={settings} value={stored.faucet} onChange={(faucet) => patch('faucet', faucet)} />
         {warnings.length > 0 && <WarningsList layout={{ errors: [], warnings }} room={room} />}
       </div>
     </PanelSection>
