@@ -27,6 +27,7 @@ import { glassMarks } from './glassMarks.js';
 import { openingGeometry } from './openings.js';
 import { runLegs } from './legs.js';
 import { runSinks } from './sinks.js';
+import { wallItems } from './wallItems.js';
 import { runLegFills } from './legFills.js';
 import { runScene } from './runScene.js';
 import { cornerSquashes, squashRect, squashX } from './cornerSquash.js';
@@ -198,6 +199,8 @@ export function faceDrawing(room, wall, side, settings, options) {
   const fixtures = view.runs.flatMap((run) => runSinks(room, view, run, settings)
     .flatMap((sink) => [sink, ...(sink.faucet ? [{ ...sink.faucet, runId: run.id }] : [])])
     .filter(({ elevation }) => elevation));
+  fixtures.push(...wallItems(room, wall, side, settings)
+    .map(({ item, elevation }) => ({ id: item.id, elevation })));
   const sourceParts = faceParts(room, wall, side, settings, options);
   // Geometry accepts details in doorDetails only, never on the parts themselves.
   const parts = sourceParts.map(({ doorDetail, ...part }) => part); // eslint-disable-line no-unused-vars
@@ -206,7 +209,7 @@ export function faceDrawing(room, wall, side, settings, options) {
     coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],
   })));
   parts.push(...fixtures.map(({ id, runId, elevation: { bounds, front, back } }) => ({
-    id, kind: 'fixture', runId, ...bounds, front, back,
+    id, kind: 'fixture', ...(runId === undefined ? {} : { runId }), ...bounds, front, back,
     coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],
   })));
   parts.push(...view.runs.flatMap((run) => runLegFills(room, view, run, settings)

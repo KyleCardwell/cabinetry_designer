@@ -1,14 +1,17 @@
 import { Shape } from 'react-konva';
 import { elevationToPlan } from '../model/geometry.js';
 import { runSinks } from '../model/sinks.js';
+import { wallItems } from '../model/wallItems.js';
 import { outlineGeometry } from '../components/outlinePath.js';
 
 const PLAN_TRANSFORM = { scale: 1, offsetX: 0, offsetY: 0, wallHeight: 0 };
 
-export default function PlanFixtures({ room, wall, run, settings, frame, scale, stroke, onSelect }) {
+export default function PlanFixtures({ room, wall, side, run, settings, frame, scale, stroke, onSelect }) {
   const orientation = Math.sign(frame.r.x * frame.n.y - frame.r.y * frame.n.x);
-  return runSinks(room, wall, run, settings)
+  const fixtures = run ? runSinks(room, wall, run, settings)
     .flatMap((sink) => [sink, ...(sink.faucet ? [sink.faucet] : [])])
+    : wallItems(room, wall, side, settings).map(({ item, plan }) => ({ id: item.id, plan }));
+  return fixtures
     .flatMap(({ id, plan }) => plan.loops
       .map(({ closed, points }, index) => {
         // The shared tracer expects z-up; map plan y to -z and reverse bulges for that reflection.
@@ -19,7 +22,7 @@ export default function PlanFixtures({ room, wall, run, settings, frame, scale, 
         return (
           <Shape key={`${id}:${index}`} {...outlineGeometry(outline, PLAN_TRANSFORM, { closed })}
             stroke={stroke} strokeWidth={1 / scale} fillEnabled={false} hitStrokeWidth={8 / scale}
-            onClick={onSelect} />
+            listening={Boolean(onSelect)} onClick={onSelect} />
         );
       }));
 }

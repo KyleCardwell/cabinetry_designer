@@ -288,7 +288,7 @@ export function returnsView(room, key) {
 }
 
 /**
- * Return the elevation letter for every face that has cabinets (a front can be forced in), fronts in wall
+ * Return the elevation letter for every face that has cabinets or wall items (a front can be forced in), fronts in wall
  * order, then backs. A combined elevation takes one letter, at its lead, when any of its faces would.
  */
 export function elevationLetters(room) {
@@ -296,7 +296,9 @@ export function elevationLetters(room) {
   const qualifies = (key) => {
     const { wallId, side } = faceKeyParts(key);
     const wall = wallById.get(wallId);
-    return side === 'back' ? wallHasCabinets(wall, 'back') : wallHasCabinets(wall) || Boolean(wall?.elevationForced);
+    return wallHasCabinets(wall, side)
+      || (wall?.items ?? []).some((item) => wallSideOf(item) === side)
+      || (side === 'front' && Boolean(wall?.elevationForced));
   };
   const groupOf = new Map(combinedGroups(room).flatMap((group) => group.faces.map((key) => [key, group])));
   const letters = new Map();

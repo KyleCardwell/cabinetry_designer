@@ -3,6 +3,7 @@ import { layoutRun, runFaceLayouts } from './faceLayouts.js';
 import { runLegs } from './legs.js';
 import { runLegFills } from './legFills.js';
 import { runSinks } from './sinks.js';
+import { wallItems } from './wallItems.js';
 import { elevationToPlan, wallFrame } from './geometry.js';
 import { openingGeometry } from './openings.js';
 import { wallEndPanelPartKey } from './parts.js';
@@ -12,7 +13,7 @@ import { openingPlanDepths, projectionTightSides, recessPlanShape } from './rece
 import { resolveWall } from './room.js';
 import { wallEndPanelPolygon, wallEndPanels } from './wallEndPanels.js';
 import { wallOutline } from './wallOutline.js';
-import { wallSideFrame, wallSideOf } from './wallSides.js';
+import { WALL_SIDES, wallSideFrame, wallSideOf } from './wallSides.js';
 
 function flipPoint({ x, y }) {
   return [x + 0, 0 - y];
@@ -27,23 +28,29 @@ function planPoints(frame, points) {
   });
 }
 
-/** Placed leg, sink and faucet outlines in the same y-up plan coordinates as the room's parts. */
+/** Placed leg, sink, faucet and wall item outlines in the room's y-up plan coordinates. */
 export function planShapes(room, settings) {
-  return room.walls.flatMap((stored) => (stored.runs ?? []).flatMap((run) => {
-    const side = wallSideOf(run);
-    const frame = wallSideFrame(room, stored, side);
-    const wall = resolveWall(room, stored, side);
-    const shapes = [
-      ...runLegs(room, wall, run, settings).map(({ leg, plan }) => ({ id: leg.id, kind: 'leg', plan })),
-      ...runSinks(room, wall, run, settings)
-        .flatMap((sink) => [sink, ...(sink.faucet ? [sink.faucet] : [])])
-        .map(({ id, plan }) => ({ id, kind: 'fixture', plan })),
-    ];
-    return shapes.map(({ id, kind, plan }) => ({
-      id, kind, top: plan.top,
-      loops: plan.loops.map(({ closed, points }) => ({ closed, points: planPoints(frame, points) })),
-    }));
+  const inPlan = (frame, shapes) => shapes.map(({ id, kind, plan }) => ({
+    id, kind, top: plan.top,
+    loops: plan.loops.map(({ closed, points }) => ({ closed, points: planPoints(frame, points) })),
   }));
+  return room.walls.flatMap((stored) => [
+    ...(stored.runs ?? []).flatMap((run) => {
+      const side = wallSideOf(run);
+      const frame = wallSideFrame(room, stored, side);
+      const wall = resolveWall(room, stored, side);
+      const shapes = [
+        ...runLegs(room, wall, run, settings).map(({ leg, plan }) => ({ id: leg.id, kind: 'leg', plan })),
+        ...runSinks(room, wall, run, settings)
+          .flatMap((sink) => [sink, ...(sink.faucet ? [sink.faucet] : [])])
+          .map(({ id, plan }) => ({ id, kind: 'fixture', plan })),
+      ];
+      return inPlan(frame, shapes);
+    }),
+    ...WALL_SIDES.flatMap((side) => inPlan(wallSideFrame(room, stored, side),
+      wallItems(room, stored, side, settings)
+        .map(({ item, plan }) => ({ id: item.id, kind: 'fixture', plan })))),
+  ]);
 }
 
 function rectangle(u0, u1, v0, v1) {

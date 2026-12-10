@@ -4,9 +4,10 @@ import { CABINET_TYPE_IDS, KIND_COLORS } from '../model/constants.js';
 import { elevationToPlan } from '../model/geometry.js';
 import { planDepthPositions } from '../model/planDepthPositions.js';
 import { wallEndPanelPolygon, wallEndPanelReturnPolygons, wallEndPanels } from '../model/wallEndPanels.js';
-import { wallSideFrame } from '../model/wallSides.js';
+import { WALL_SIDES, wallSideFrame } from '../model/wallSides.js';
 import PlanClearances from './PlanClearances.jsx';
 import PlanOpening from './PlanOpening.jsx';
+import PlanFixtures from './PlanFixtures.jsx';
 import PlanRecess, { PlanRecessDepth } from './PlanRecess.jsx';
 import PlanWallShape, { PlanWallDimensions } from './PlanWallShape.jsx';
 import PlanRunFootprint, { PlanCollisionLabel, PlanRunDepth } from './PlanRunFootprint.jsx';
@@ -116,6 +117,11 @@ export default function PlanScene({
           settings={settings}
         />
       ))}
+      {walls.flatMap((wall) => WALL_SIDES.map((side) => (
+        <PlanFixtures key={`${wall.id}:${side}:items`}
+          room={room} wall={wall} side={side} settings={settings}
+          frame={wallSideFrame(room, wall, side)} scale={scale} stroke="#334155" />
+      )))}
       {walls.flatMap((wall) => (wall.recesses ?? []).map((recess) => (
         <PlanRecess
           key={`${wall.id}:${recess.id}`}
