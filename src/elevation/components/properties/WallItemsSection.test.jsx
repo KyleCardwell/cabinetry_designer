@@ -2,43 +2,39 @@ import { expect, it } from 'vitest';
 import { room, wall } from '../../../test/builders.js';
 import { starterFixtureShapes } from '../../model/fixtureShapes.js';
 import { wallSideView } from '../../model/wallSides.js';
-import elevationReducer, { addWallItem, createInitialElevationState } from '../../store/elevationSlice.js';
+import elevationReducer, { createInitialElevationState, setSelection } from '../../store/elevationSlice.js';
 import WallItemsSection from './WallItemsSection.jsx';
 
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
 
-it('adds a centred floor toilet on the shown face and requires a live fixture shape (PL5)', () => {
+it('lists both faces with front first and selects an item on its face (PL5.1)', () => {
   const shapes = starterFixtureShapes();
   const toilet = shapes.find(({ name }) => name === 'Toilet');
   let state = createInitialElevationState({
-    settings: { shapes: shapes.map((shape) => shape.id === toilet.id ? { ...shape, name: 'tOiLeT' } : shape) },
-    rooms: [room({ walls: [wall({ x2: 120 })] })],
+    settings: { shapes },
+    rooms: [room({ walls: [wall({ x2: 120, items: [
+      { id: 'back-item', shapeId: toilet.id, wallSide: 'back', from: 'right', x: 24, z: 0, gap: 1 },
+      { id: 'front-item', shapeId: toilet.id, from: 'left', x: 37.5, z: 0, gap: 1 },
+    ] })] })],
     activeRoomId: 'room-1', activeWallId: 'wall-1',
   });
-  const button = (side = 'front', settings = state.settings) => nodes(WallItemsSection({
-    room: state.rooms[0], wall: wallSideView(state.rooms[0].walls[0], side), settings,
-    onAdd: (item) => { state = elevationReducer(state, addWallItem({ wallId: 'wall-1', item })); },
-  })).find(({ type, props }) => type === 'button' && props.children === 'Add toilet');
-
-  for (const side of ['front', 'back']) {
-    expect(button(side).props.disabled).toBe(false);
-    button(side).props.onClick();
-    expect(state.rooms[0].walls[0].items.at(-1)).toEqual({
-      id: expect.any(String), shapeId: toilet.id, from: 'left', x: 60, z: 0, gap: 1,
-      ...(side === 'back' ? { wallSide: 'back' } : {}),
+  for (const shownSide of ['front', 'back']) {
+    const tree = WallItemsSection({
+      wall: wallSideView(state.rooms[0].walls[0], shownSide), settings: state.settings,
+      onSelect: (itemId) => { state = elevationReducer(state, setSelection({ itemId })); },
     });
+    expect(tree.props.title).toBe('Items on this wall');
+    const rows = nodes(tree).filter(({ type }) => type === 'button');
+    expect(rows.map(({ props }) => props.children)).toEqual([
+      'Toilet · Front · 37 1/2" from left',
+      'Toilet · Back · 24" from right',
+    ]);
+    for (const [index, side] of ['front', 'back'].entries()) {
+      rows[index].props.onClick();
+      expect(state.selection).toMatchObject({ wallId: 'wall-1', itemId: `${side}-item` });
+      expect(state.activeWallSide).toBe(side);
+    }
   }
-  expect(new Set(state.rooms[0].walls[0].items.map(({ id }) => id)).size).toBe(2);
-  const fallback = shapes.find(({ id }) => id !== toilet.id);
-  button('front', { shapes: [fallback, { ...toilet, archived: true }] }).props.onClick();
-  expect(state.rooms[0].walls[0].items.at(-1).shapeId).toBe(fallback.id);
-
-  for (const unavailable of [[], [{ ...toilet, archived: true }], [{ ...toilet, kind: 'leg' }]]) {
-    const disabled = button('front', { shapes: unavailable });
-    expect(disabled.props.disabled).toBe(true);
-    expect(disabled.props.title).toBe('Add a Plumbing fixture shape first (Shapes → Add starter fixtures).');
-    disabled.props.onClick();
-    expect(state.rooms[0].walls[0].items).toHaveLength(3);
-  }
+  expect(WallItemsSection({ wall: wall(), settings: state.settings })).toBeNull();
 });

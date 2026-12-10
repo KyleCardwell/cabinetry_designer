@@ -1,37 +1,24 @@
-import { v4 as uuid } from 'uuid';
-import { wallItems } from '../../model/wallItems.js';
-import { wallSideFrame } from '../../model/wallSides.js';
+import { formatInches } from '../../model/units.js';
+import { featuresOn, WALL_SIDES } from '../../model/wallSides.js';
 import PanelSection from '../panel/PanelSection.jsx';
-import { WallItemFields } from './WallItemProperties.jsx';
-import WarningsList from './WarningsList.jsx';
 
-export default function WallItemsSection({ room, wall, settings, onAdd, onUpdate, onRemove }) {
-  const source = wall.sideSource ?? wall;
-  const side = wall.side ?? 'front';
-  const shapes = (settings.shapes ?? []).filter((shape) => shape.kind === 'fixture' && !shape.archived);
-  const toilet = shapes.find(({ name }) => name.toLowerCase() === 'toilet') ?? shapes[0];
-  const warnings = ['front', 'back'].flatMap((face) => wallItems(room, source, face, settings).warnings);
+export default function WallItemsSection({ wall, settings, onSelect }) {
+  const items = WALL_SIDES.flatMap((side) => featuresOn('items', wall, side).map((item) => ({ item, side })));
+  if (!items.length) return null;
+
   return (
-    <PanelSection id="wall.items" title="Wall items" level={2}>
-      <button type="button" disabled={!toilet}
-        title={!toilet ? 'Add a Plumbing fixture shape first (Shapes → Add starter fixtures).' : undefined}
-        onClick={() => {
-          if (!toilet) return;
-          onAdd({
-            id: uuid(), shapeId: toilet.id, from: 'left',
-            x: wallSideFrame(room, source, side).length / 2, z: 0, gap: 1,
-            ...(side === 'back' ? { wallSide: 'back' } : {}),
-          });
-        }}
-        className="rounded bg-blue-700 px-2.5 py-1.5 text-xs text-white hover:bg-blue-600 disabled:opacity-40">
-        Add toilet
-      </button>
-      <div className="mt-2 space-y-2.5">
-        {(source.items ?? []).map((item) => (
-          <WallItemFields key={item.id} room={room} wall={source} item={item} shapes={shapes} settings={settings}
-            onUpdate={onUpdate} onRemove={onRemove} />
-        ))}
-        {warnings.length > 0 && <WarningsList layout={{ errors: [], warnings }} room={room} />}
+    <PanelSection id="wall.items" title="Items on this wall" level={2}>
+      <p className="mb-2 text-xs text-gray-500">Add items with Items in the toolbar.</p>
+      <div className="space-y-1">
+        {items.map(({ item, side }) => {
+          const name = settings.shapes?.find(({ id }) => id === item.shapeId)?.name ?? 'Item';
+          return (
+            <button key={item.id} type="button" onClick={() => onSelect(item.id)}
+              className="block w-full rounded border border-gray-700 bg-gray-900/45 px-3 py-2 text-left text-xs text-gray-200 hover:bg-gray-700">
+              {`${name} · ${side === 'back' ? 'Back' : 'Front'} · ${formatInches(item.x)} from ${item.from}`}
+            </button>
+          );
+        })}
       </div>
     </PanelSection>
   );
