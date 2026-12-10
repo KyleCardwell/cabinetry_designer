@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectSettings } from '../elevation/store/selectors.js';
 import { drawingRevision } from '../elevation/model/roomVersions.js';
-import { COPIES } from './copies.js';
+import { COPIES, copiesFor } from './copies.js';
 import { reportHeader } from './header.js';
 import { doorOrder } from './doorOrder.js';
 import { doorOrderDocument, doorOrderFileName } from './doorOrderPdf.js';
@@ -10,13 +10,17 @@ import { shippingList } from './shippingList.js';
 import { shippingListDocument, shippingListFileName } from './shippingListPdf.js';
 import { proBoxOrder } from './proBoxOrder.js';
 import { proBoxOrderDocument, proBoxOrderFileName } from './proBoxOrderPdf.js';
-import { downloadPdf } from './pdf.js';
+import { mergePdfs, pdfBytes } from './pdf.js';
+import { reportFileName } from './pdfParts.js';
+import { saveBlob } from '../api/drawings.js';
 
 const copiesKey = 'ff.reportCopies';
 const reportsKey = 'ff.reports';
+// Packet order (Kyle 2026-12-10): Main first, then cabinet order and door check-in (when built), doors, drawers,
+// drawings.
 const REPORTS = [
-  { id: 'door_order', label: 'Door Order Form' },
   { id: 'shipping_list', label: 'Main Shipping List' },
+  { id: 'door_order', label: 'Door Order Form' },
   { id: 'probox_order', label: 'ProBox Drawer Box Order' },
 ];
 
@@ -56,7 +60,9 @@ export default function ReportsDialog({ onClose }) {
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
-  const canDownload = Boolean(room && selected.length && copies.length && !building);
+  // None or all checked = every report the picked copies get, skipped ones unmentioned (Kyle 2026-12-10, SR1).
+  const pickAll = selected.length === 0 || selected.length === REPORTS.length;
+  const canDownload = Boolean(room && copies.length && !building);
 
   function toggleReport(id, checked) {
     const next = REPORTS.filter((report) => report.id === id ? checked : selected.includes(report.id)).map((report) => report.id);
@@ -82,23 +88,46 @@ export default function ReportsDialog({ onClose }) {
     const reportWarnings = [];
     try {
       const header = reportHeader({ project: cloud?.project, room, settings, revision: drawingRevision(source, cloud?.room) });
-      if (selected.includes('door_order')) {
-        const order = doorOrder(room, settings);
-        reportWarnings.push(...order.warnings);
-        if (!order.pages.length) messages.push('No doors, drawer fronts or panels in this room.');
-        else await downloadPdf(doorOrderDocument(order, header, copies), doorOrderFileName(header, room.name));
-      }
-      if (selected.includes('shipping_list')) {
+      const reportCopies = (id, label) => {
+        if (!pickAll && !selected.includes(id)) return [];
+        const ids = copiesFor(id, copies);
+        if (!ids.length && !pickAll) messages.push(`${label}: none of the picked copies get it.`);
+        return ids;
+      };
+      // Each built report: the copies it prints for, its one-copy definition and its own file name.
+      const built = [];
+      const shippingCopies = reportCopies('shipping_list', 'Main Shipping List');
+      if (shippingCopies.length) {
         const list = shippingList(room, settings, shop);
         reportWarnings.push(...list.warnings);
         if (!list.rows.some((row) => row.kind !== 'adjustable_shelves')) messages.push('No parts in this room.');
-        else await downloadPdf(shippingListDocument(list, header, copies), shippingListFileName(header, room.name));
+        else built.push({ copies: shippingCopies, document: (copy) => shippingListDocument(list, header, [copy]),
+          fileName: shippingListFileName(header, room.name) });
       }
-      if (selected.includes('probox_order')) {
+      const doorCopies = reportCopies('door_order', 'Door Order Form');
+      if (doorCopies.length) {
+        const order = doorOrder(room, settings);
+        reportWarnings.push(...order.warnings);
+        if (!order.pages.length) messages.push('No doors, drawer fronts or panels in this room.');
+        else built.push({ copies: doorCopies, document: (copy) => doorOrderDocument(order, header, [copy]),
+          fileName: doorOrderFileName(header, room.name) });
+      }
+      const proBoxCopies = reportCopies('probox_order', 'ProBox Drawer Box Order');
+      if (proBoxCopies.length) {
         const order = proBoxOrder(room, settings, header);
         reportWarnings.push(...order.warnings);
         if (!order.lines.length) messages.push('No drawer boxes or roll-outs in this room.');
-        else await downloadPdf(proBoxOrderDocument(order, header, copies), proBoxOrderFileName(header, room.name));
+        else built.push({ copies: proBoxCopies, document: (copy) => proBoxOrderDocument(order, header, [copy]),
+          fileName: proBoxOrderFileName(header, room.name) });
+      }
+      // One PDF, grouped by copy (each copy's packet together, reports in packet order).
+      const parts = [];
+      for (const { id } of COPIES) {
+        for (const report of built) if (report.copies.includes(id)) parts.push(await pdfBytes(report.document(id)));
+      }
+      if (parts.length) {
+        const fileName = built.length === 1 ? built[0].fileName : reportFileName(header, room.name, 'Reports');
+        saveBlob(new Blob([await mergePdfs(parts)], { type: 'application/pdf' }), fileName);
       }
     } catch (failure) {
       messages.push(failure.message || String(failure));
@@ -116,6 +145,7 @@ export default function ReportsDialog({ onClose }) {
       <form onSubmit={download} className="space-y-4">
         <fieldset disabled={building} className="space-y-2">
           <legend className="mb-2 font-medium">Reports</legend>
+          <p className="text-sm text-gray-400">None or all checked: every report the picked copies get.</p>
           {REPORTS.map(({ id, label }, index) => <label key={id} className="flex items-center gap-2">
             <input type="checkbox" autoFocus={index === 0} checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
             {label}

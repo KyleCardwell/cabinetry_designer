@@ -47,7 +47,7 @@ function texts(value) {
 
 describe('door order PDF definition', () => {
   it('repeats every form in canonical copy order with page breaks', () => {
-    expect(COPIES).toEqual([
+    expect(COPIES.map(({ id, label }) => ({ id, label }))).toEqual([
       { id: 'master', label: 'MASTER COPY' }, { id: 'shop', label: 'SHOP COPY' },
       { id: 'install', label: 'INSTALL COPY' }, { id: 'nike', label: 'NIKE COPY' },
       { id: 'order', label: null },

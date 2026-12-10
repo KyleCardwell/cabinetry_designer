@@ -11,7 +11,8 @@ import { shippingList } from '../shippingList.js';
 import { shippingListDocument } from '../shippingListPdf.js';
 import { proBoxOrder } from '../proBoxOrder.js';
 import { proBoxOrderDocument } from '../proBoxOrderPdf.js';
-import { downloadPdf } from '../pdf.js';
+import { mergePdfs, pdfBytes } from '../pdf.js';
+import { saveBlob } from '../../api/drawings.js';
 
 vi.mock('react', async (original) => ({ ...await original(), useState: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: vi.fn(), useSelector: vi.fn() }));
@@ -22,7 +23,8 @@ vi.mock('../shippingList.js', async (original) => ({ ...await original(), shippi
 vi.mock('../shippingListPdf.js', async (original) => ({ ...await original(), shippingListDocument: vi.fn() }));
 vi.mock('../proBoxOrder.js', async (original) => ({ ...await original(), proBoxOrder: vi.fn() }));
 vi.mock('../proBoxOrderPdf.js', async (original) => ({ ...await original(), proBoxOrderDocument: vi.fn() }));
-vi.mock('../pdf.js', () => ({ downloadPdf: vi.fn() }));
+vi.mock('../pdf.js', () => ({ pdfBytes: vi.fn(), mergePdfs: vi.fn() }));
+vi.mock('../../api/drawings.js', () => ({ saveBlob: vi.fn() }));
 
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
@@ -87,7 +89,8 @@ beforeEach(() => {
   shippingListDocument.mockReturnValue({ content: ['Main Shipping List'] });
   proBoxOrder.mockReturnValue({ lines: [{ cab: 1 }], warnings: [] });
   proBoxOrderDocument.mockReturnValue({ content: ['ProBox Drawer Box Order'] });
-  downloadPdf.mockResolvedValue(undefined);
+  pdfBytes.mockImplementation(async (definition) => definition.content[0]);
+  mergePdfs.mockResolvedValue(new Uint8Array([1]));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -108,4 +111,49 @@ describe('Reports (RP2)', () => {
     expect(checkbox(openDialog().dialog.tree, 'ProBox Drawer Box Order').props.checked).toBe(false);
   });
 
+
+  it('prints each checked report only for the picked copies that get it (SR1)', async () => {
+    storage.set('ff.reports', '["door_order","probox_order"]');
+    storage.set('ff.reportCopies', '["install","nike"]');
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    dialog.render();
+    expect(doorOrderDocument).not.toHaveBeenCalled();
+    expect(shippingListDocument).not.toHaveBeenCalled();
+    expect(proBoxOrderDocument.mock.calls.map((call) => call[2])).toEqual([['nike']]);
+    expect(mergePdfs).toHaveBeenCalledWith(['ProBox Drawer Box Order']);
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - ProBox Drawer Box Order.pdf');
+    expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert'))).toBe('Door Order Form: none of the picked copies get it.');
+  });
+
+  it('prints every report the picked copies get when none or all are checked (SR1)', async () => {
+    for (const saved of ['[]', '["door_order","shipping_list","probox_order"]']) {
+      vi.clearAllMocks();
+      storage.set('ff.reports', saved);
+      storage.set('ff.reportCopies', '["install"]');
+      const { dialog } = openDialog();
+      expect(button(dialog.tree, 'Download').props.disabled).toBe(false);
+      await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+      dialog.render();
+      expect(shippingListDocument.mock.calls.map((call) => call[2])).toEqual([['install']]);
+      expect(doorOrderDocument).not.toHaveBeenCalled();
+      expect(proBoxOrderDocument).not.toHaveBeenCalled();
+      expect(nodes(dialog.tree).find((node) => node.props?.role === 'alert')).toBeUndefined();
+    }
+  });
+
+  it('merges every report into one PDF grouped by copy, in packet order (Kyle 2026-12-10)', async () => {
+    storage.set('ff.reports', '[]');
+    storage.set('ff.reportCopies', '["master","nike"]');
+    shippingListDocument.mockImplementation((_list, _header, [copy]) => ({ content: [`Main ${copy}`] }));
+    doorOrderDocument.mockImplementation((_order, _header, [copy]) => ({ content: [`Doors ${copy}`] }));
+    proBoxOrderDocument.mockImplementation((_order, _header, [copy]) => ({ content: [`Drawers ${copy}`] }));
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    expect(mergePdfs).toHaveBeenCalledWith([
+      'Main master', 'Doors master', 'Drawers master', 'Main nike', 'Drawers nike',
+    ]);
+    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Reports.pdf');
+  });
 });
