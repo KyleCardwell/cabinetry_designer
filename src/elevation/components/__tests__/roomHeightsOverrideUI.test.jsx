@@ -8,6 +8,7 @@ import RoomHeightsPanel from '../RoomHeightsPanel.jsx';
 import ElevationToolbar from '../ElevationToolbar.jsx';
 
 vi.mock('../AddToolMenu.jsx', () => ({ default: () => null }));
+vi.mock('../ItemsMenu.jsx', () => ({ default: () => null }));
 vi.mock('../ExportDxfButton.jsx', () => ({ default: () => null }));
 const { profiles } = JSON.parse(readFileSync(new URL('../../model/__tests__/fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
 

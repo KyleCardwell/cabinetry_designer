@@ -12,6 +12,8 @@ export const SHAPE_KINDS = {
   other: 'Other',
 };
 
+export const ITEM_KINDS = ['fixture'];
+
 export const FRAME_RETURN_WIDTH = 6;
 
 /** Root items a pin can place (SPEC-8): cabinets and open (void) cells. */

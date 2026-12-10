@@ -77,6 +77,7 @@ export function createInitialElevationState(document = loadElevationDocument()) 
     interiorPath: null,
     interiorDivider: null,
     tool: emptyActiveRoom ? 'wall' : 'select',
+    itemShapeId: null,
     message: null,
     // Hold-refusal corner action (WL3). Never saved; shown only for its matching message.
     messageAction: null,
@@ -334,6 +335,7 @@ export const {
   clearSelection,
   setClipboard,
   setTool,
+  setItemTool,
   setMessage,
   startCenterPick,
   endCenterPick,

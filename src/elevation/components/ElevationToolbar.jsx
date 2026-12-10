@@ -3,6 +3,7 @@ import { selectSettings } from '../store/selectors.js';
 import { resolveSetting } from '../model/settingsResolve.js';
 import { overrideTitle } from './overrideHelpers.js';
 import AddToolMenu from './AddToolMenu.jsx';
+import ItemsMenu from './ItemsMenu.jsx';
 import CombinedElevationControl from './CombinedElevationControl.jsx';
 import ReturnsViewControl from './ReturnsViewControl.jsx';
 import { nextWallId, wallLabel } from '../model/topology.js';
@@ -11,6 +12,7 @@ import {
   setActiveWall,
   setActiveWallSide,
   setTool,
+  setItemTool,
   setView,
   setPref,
   setRoomSetting,
@@ -27,6 +29,7 @@ export default function ElevationToolbar({
   const dispatch = useDispatch();
   const {
     tool,
+    itemShapeId,
     view,
     doorsOff,
     rooms,
@@ -99,6 +102,15 @@ export default function ElevationToolbar({
             disabledTools={view === 'elevation' && activeWallSide === 'back' ? ['door', 'window'] : []}
             disabledTitle="Add doors and windows from the front"
             onPick={(name) => dispatch(setTool(name))}
+          />
+        )}
+        {!readOnly && view === 'elevation' && (
+          <ItemsMenu
+            shapes={settings.shapes ?? []}
+            tool={tool}
+            itemShapeId={itemShapeId}
+            onPick={(shapeId) => dispatch(setItemTool({ shapeId }))}
+            onCancel={() => dispatch(setTool('select'))}
           />
         )}
         {!readOnly && view === 'elevation' && tool === 'soffit' && (

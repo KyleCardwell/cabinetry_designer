@@ -100,6 +100,13 @@ export const uiReducers = {
     setTool(state, action) {
       if (!['select', 'draw', 'measure', 'soffit', 'recess', 'wall', 'door', 'window', 'line', 'roomLine'].includes(action.payload)) return;
       state.tool = action.payload;
+      state.itemShapeId = null;
+    },
+    setItemTool(state, action) {
+      const shapeId = action.payload?.shapeId;
+      if (typeof shapeId !== 'string' || !shapeId) return;
+      state.tool = 'item';
+      state.itemShapeId = shapeId;
     },
     /** Generic copy buffer (MR5): `null` or `{ kind, data }`. Not saved; survives room loads. */
     setClipboard(state, action) {
@@ -139,6 +146,7 @@ export const uiReducers = {
       if (view !== 'plan' && view !== 'elevation') return;
       state.view = view;
       state.tool = 'select';
+      state.itemShapeId = null;
       const room = roomFor(state);
       if (view === 'elevation' && !room?.walls.some((wall) => wall.id === state.activeWallId)) {
         const face = defaultElevationFace(room);

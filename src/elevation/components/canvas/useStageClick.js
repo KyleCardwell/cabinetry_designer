@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
+import { useSelector } from 'react-redux';
 import { v4 as uuid } from 'uuid';
 import { screenToWall } from '../../canvas/transform.js';
 import { screenPointToWallSnapped } from '../../canvas/drag.js';
+import { ITEM_KINDS } from '../../model/constants.js';
 import {
   createOpening,
   openingGeometry,
@@ -18,9 +20,34 @@ import {
   addRoomLine,
   addOpening,
   addRecess,
+  addWallItem,
   setMessage,
   setSelection,
+  setTool,
 } from '../../store/elevationSlice.js';
+
+/** Place at the face's snapped centreline; item height always starts at the floor. */
+export function placeWallItemAtPointer({ room, wall, settings, shapeId, pointer, transform, dispatch, showMessage }) {
+  if (!room || !wall || !transform || !pointer) return;
+  const shape = (settings.shapes ?? []).find((candidate) => candidate.id === shapeId
+    && ITEM_KINDS.includes(candidate.kind) && !candidate.archived);
+  if (!shape) {
+    showMessage('That item shape is no longer in the library.');
+    dispatch(setTool('select'));
+    return;
+  }
+  const rawPoint = screenToWall(pointer, transform);
+  if (rawPoint.x < 0 || rawPoint.x > wall.length) return;
+  const { x } = screenPointToWallSnapped(pointer, wall, transform, settings.openingSnap, 0);
+  dispatch(addWallItem({
+    roomId: room.id,
+    wallId: wall.id,
+    item: {
+      id: uuid(), shapeId, from: 'left', x, z: 0, gap: 1,
+      ...(wall.side === 'back' ? { wallSide: 'back' } : {}),
+    },
+  }));
+}
 
 /** LL3: a new line on the face being viewed, measured from the nearer wall end; selected after it's added. */
 export function layoutLineAt(wall, x) {
@@ -53,6 +80,7 @@ export default function useStageClick({
   showMessage,
   messageTimeoutRef,
 }) {
+  const itemShapeId = useSelector((state) => state.elevation.itemShapeId);
   const handleStageClick = useCallback((event) => {
     if (suppressClickRef.current) return;
     if (tool === 'measure') {
@@ -79,6 +107,14 @@ export default function useStageClick({
     }
     if (tool === 'select') {
       dispatch(setSelection({}));
+      return;
+    }
+    if (tool === 'item') {
+      if (event.evt.button !== 0 || panRef.current || spacePressedRef.current) return;
+      placeWallItemAtPointer({
+        room, wall, settings, shapeId: itemShapeId, transform, dispatch, showMessage,
+        pointer: stageRef.current?.getPointerPosition(),
+      });
       return;
     }
     if (tool === 'line' || tool === 'roomLine') {
@@ -145,7 +181,7 @@ export default function useStageClick({
     dispatch(setMessage(null));
     dispatch(addOpening({ wallId: wall.id, opening: placed }));
     dispatch(setSelection({ openingId: placed.id }));
-  }, [commitEntry, dispatch, entry, measure.click, room, settings, showMessage, tool, transform, updateEntry, wall]);
+  }, [commitEntry, dispatch, entry, itemShapeId, measure.click, room, settings, showMessage, tool, transform, updateEntry, wall]);
 
   return { handleStageClick };
 }
