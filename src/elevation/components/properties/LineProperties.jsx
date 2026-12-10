@@ -19,9 +19,18 @@ export const AT_LABELS = { left: 'left edge', center: 'centre', right: 'right ed
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
-function attachedRows(wall, line) {
+export function wallItemRowText(item, settings) {
+  const name = settings?.shapes?.find(({ id }) => id === item.shapeId)?.name ?? 'Item';
+  return `${name} · ${AT_LABELS.center} · ${formatInches(item.attach.offset)}`;
+}
+
+function attachedRows(wall, line, settings) {
   const source = wall.sideSource ?? wall;
   return attachmentsTo(source, line.id).map((target) => {
+    if (target.kind === 'wallItem') {
+      const item = source.items.find((candidate) => candidate.id === target.wallItemId);
+      return { key: `item:${item.id}`, text: wallItemRowText(item, settings), selection: { itemId: item.id } };
+    }
     if (target.kind === 'opening') {
       const opening = source.openings.find((candidate) => candidate.id === target.openingId);
       return {
@@ -47,7 +56,7 @@ export default function LineProperties({ wall, line, settings }) {
   const dispatch = useDispatch();
   const base = { wallId: wall.id, lineId: line.id };
   const update = (changes) => dispatch(updateLayoutLine({ ...base, ...changes }));
-  const rows = attachedRows(wall, line);
+  const rows = attachedRows(wall, line, settings);
   const front = { ...(wall.sideSource ?? wall), length: wall.length };
   const warnings = [
     ...(line.value > wall.length + 1e-9 ? [`${line.label} is past the wall end`] : []),
@@ -137,7 +146,7 @@ export default function LineProperties({ wall, line, settings }) {
           Attached
         </h3>
         {rows.length === 0 ? (
-          <p className="text-xs text-gray-500">Nothing is attached. Attach a door or window from its properties.</p>
+          <p className="text-xs text-gray-500">Nothing is attached. Attach a door, window, cabinet or item from its properties.</p>
         ) : (
           <ul className="space-y-1">
             {rows.map((row) => (

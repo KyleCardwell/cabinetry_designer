@@ -70,6 +70,12 @@ describe('layout line helpers (LL2)', () => {
       { kind: 'column', runId: 'run-1', itemId: 'B' },
     ]);
     expect(attachmentsTo(attachedWall(), 'A')).toEqual([{ kind: 'run', runId: 'run-1' }]);
+    const withItem = { ...attachedWall(), items: [{ id: 't1', shapeId: 's', from: 'left', x: 60, z: 0, gap: 1,
+      attach: { lineId: 'A', at: 'center', offset: 0 } }] };
+    expect(attachmentsTo(withItem, 'A')).toEqual([
+      { kind: 'run', runId: 'run-1' },
+      { kind: 'wallItem', wallItemId: 't1' },
+    ]);
   });
 });
 

@@ -190,7 +190,7 @@ export default function PropertiesPanel() {
         {cornerOwner ? (
           <CornerLegProperties room={room} {...cornerOwner} settings={settings} />
         ) : roomLine ? (
-          <RoomLineProperties room={room} wall={view === 'plan' ? null : wall} line={roomLine} />
+          <RoomLineProperties room={room} wall={view === 'plan' ? null : wall} line={roomLine} settings={settings} />
         ) : !wall ? (
           <p className="text-sm leading-relaxed text-gray-500">
             Select a wall, run or opening to edit it.

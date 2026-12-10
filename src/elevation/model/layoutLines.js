@@ -113,6 +113,9 @@ export function attachmentsTo(wall, lineId) {
       if (item.attach?.lineId === lineId) found.push({ kind: 'column', runId: run.id, itemId: item.id });
     }
   }
+  for (const item of wall.items ?? []) {
+    if (item.attach?.lineId === lineId) found.push({ kind: 'wallItem', wallItemId: item.id });
+  }
   return found;
 }
 

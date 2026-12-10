@@ -16,12 +16,13 @@ import InchInput from '../InchInput.jsx';
 import TextInput from '../TextInput.jsx';
 import Field from './Field.jsx';
 import { roomLineSquareMessage } from './LineAttachSection.jsx';
+import { wallItemRowText } from './LineProperties.jsx';
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const faceKey = (wallId, side) => JSON.stringify([wallId, side]);
 
 /** Shared by elevation and plan: the stored reference distance, with attachments across the room. */
-export default function RoomLineProperties({ room, wall, line }) {
+export default function RoomLineProperties({ room, wall, line, settings }) {
   const dispatch = useDispatch();
   const base = { roomId: room.id, roomLineId: line.id };
   const update = (changes) => dispatch(updateRoomLine({ ...base, ...changes }));
@@ -33,6 +34,16 @@ export default function RoomLineProperties({ room, wall, line }) {
       : []
   )));
   const rows = room.walls.flatMap((candidate) => attachmentsTo(candidate, line.id).map((target) => {
+    if (target.kind === 'wallItem') {
+      const item = candidate.items.find((each) => each.id === target.wallItemId);
+      return {
+        key: `${candidate.id}:item:${item.id}`,
+        wallId: candidate.id,
+        side: wallSideOf(item),
+        text: `${wallLabel(room, candidate)} · ${wallItemRowText(item, settings)}`,
+        selection: { itemId: item.id },
+      };
+    }
     const runIndex = candidate.runs.findIndex((run) => run.id === target.runId);
     const run = candidate.runs[runIndex];
     const opening = candidate.openings.find((opening) => opening.id === target.openingId);
