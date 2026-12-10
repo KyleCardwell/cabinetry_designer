@@ -8,7 +8,7 @@ import Field from './Field.jsx';
 // the thing sits on it, and the offset from it. Callers give the heading/section around it.
 
 export const NEW_LINE = '__new';
-const POINTS = [['left', 'Left edge'], ['center', 'Centre'], ['right', 'Right edge']];
+const POINTS = [['left', 'Left edge'], ['center', 'Center'], ['right', 'Right edge']];
 const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export function roomLineSquareMessage(room, line) {

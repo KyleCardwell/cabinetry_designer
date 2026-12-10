@@ -15,7 +15,7 @@ import InchInput from '../InchInput.jsx';
 import TextInput from '../TextInput.jsx';
 import Field from './Field.jsx';
 
-export const AT_LABELS = { left: 'left edge', center: 'centre', right: 'right edge' };
+export const AT_LABELS = { left: 'left edge', center: 'center', right: 'right edge' };
 
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 

@@ -132,7 +132,7 @@ describe('setting groups and choice labels (DB2)', () => {
       filler: 'Filler', end_panel: 'End panel', none: 'None', crown: 'Crown', topMold: 'Top mold',
       jamb: 'Jamb', casing: 'Outside casing', toe_kick: 'Toe kick', furniture_base: 'Furniture base',
       auto: 'Auto', 'top-corner': 'Top corner', 'bottom-corner': 'Bottom corner', height: 'Tall pull height',
-      center: 'Centred', 'top-rail': 'On top rail', 'bottom-rail': 'On bottom rail',
+      center: 'Centered', 'top-rail': 'On top rail', 'bottom-rail': 'On bottom rail',
       vertical: 'Vertical', horizontal: 'Horizontal', miter: 'Miter', butt: 'Butt',
     });
     expect(choiceOptions('defaultSoffitMolding')).toEqual([

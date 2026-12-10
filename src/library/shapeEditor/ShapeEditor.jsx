@@ -342,7 +342,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
           </div>
           {sectionMode && <div className="absolute bottom-2 left-2 z-10 flex items-center gap-2 rounded bg-gray-800 px-2 py-1 text-sm text-gray-200">
             {detailMode ? `Section ${section + 1} · detail ${detail + 1}` : `Section ${section + 1} profile`} ·{' '}
-            {detailMode ? "x = out from the leg's surface (− cuts in), y = height" : 'x = radius from the centre line, y = height'}
+            {detailMode ? "x = out from the leg's surface (− cuts in), y = height" : 'x = radius from the center line, y = height'}
             <button type="button" className={BUTTON_CLASS} onClick={() => { setSection(null); setDetail(null); setSelection(null); setTool('select'); }}>Back to views</button>
           </div>}
           {!sectionMode && builder && isMadeView(draft, view) && <p className="absolute bottom-2 left-2 z-10 rounded bg-gray-800 px-2 py-1 text-xs text-gray-300">{MADE_NOTE[builder.type]}</p>}

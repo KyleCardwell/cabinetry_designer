@@ -41,7 +41,7 @@ export default function ColumnLineSection({ wall, run, item, piece, nested = fal
         onNewLine={() => dispatch(attachColumnToNewLine({ ...actionBase, at: 'center' }))}
         extraOptions={(wall.openings ?? []).map((opening) => ({
           value: `opening:${opening.id}`,
-          label: `Centre on ${opening.label}`,
+          label: `Center on ${opening.label}`,
           onSelect: () => dispatch(attachColumnToOpening({ ...actionBase, openingId: opening.id })),
         }))}
         note={line ? `Moves with ${line.label}. To move this ${noun}, change ${line.label} or detach.` : undefined}

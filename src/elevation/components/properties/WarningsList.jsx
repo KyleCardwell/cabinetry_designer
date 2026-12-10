@@ -28,7 +28,7 @@ function moldingMessage(warning, room) {
   const label = view ? `${wallLabel(room, view)}${view.side === 'back' ? ' · Back' : ''} · Run ${
     view.runs.findIndex((run) => run.id === warning.otherRunId) + 1}` : warning.otherRunId;
   const band = warning.band === 'crown' ? 'crown' : 'top mold';
-  return `${band === 'crown' ? 'Crown' : 'Top mold'} meets a different ${band} at the same height (${label}). They can't mitre: change one ${band}${warning.band === 'crown' ? ' or its crown line' : ''}.`;
+  return `${band === 'crown' ? 'Crown' : 'Top mold'} meets a different ${band} at the same height (${label}). They can't miter: change one ${band}${warning.band === 'crown' ? ' or its crown line' : ''}.`;
 }
 
 export default function WarningsList({ layout, room }) {

@@ -7,7 +7,7 @@ import { sectionMeasureGeometry } from '../model/measure.js';
 import MeasureReadout from './MeasureReadout.jsx';
 import MeasureSvg from './MeasureSvg.jsx';
 
-const MEASURE_HINT = 'Click a corner, midpoint, centre or edge · Shift: point on an edge · Esc: clear';
+const MEASURE_HINT = 'Click a corner, midpoint, center or edge · Shift: point on an edge · Esc: clear';
 
 /**
  * Measuring layer over one section. It only exists while measuring, so the measure hooks never run

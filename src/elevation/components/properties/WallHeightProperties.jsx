@@ -421,7 +421,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
             >
               <option value="near">Near face</option>
               <option value="far">Far face</option>
-              <option value="center">Centre</option>
+              <option value="center">Center</option>
             </select>
           </Field>
           <Field label="Distance">

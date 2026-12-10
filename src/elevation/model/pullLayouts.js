@@ -19,7 +19,7 @@ export function pullPositionLabel(at) {
     'top-corner': 'Top corner',
     'bottom-corner': 'Bottom corner',
     height: 'Tall pull height',
-    center: 'Centred',
+    center: 'Centered',
     'top-rail': 'On top rail',
     'bottom-rail': 'On bottom rail',
     'top-edge': 'Top edge',

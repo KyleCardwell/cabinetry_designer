@@ -93,7 +93,7 @@ export default function PinSection({ room, wall, run, item, piece, settings, nes
             >
               <option value="left">Left</option>
               <option value="right">Right</option>
-              <option value="center">Centre</option>
+              <option value="center">Center</option>
               <option value="both">Both</option>
             </select>
           </Field>

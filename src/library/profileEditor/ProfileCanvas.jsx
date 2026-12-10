@@ -36,7 +36,7 @@ function hitSelection(target) {
 
 const LINE_FAILURE = 'A closed shape needs at least 3 points, an open line at least 2.';
 const sameXY = (a, b) => a[0] === b[0] && a[1] === b[1];
-const MEASURE_HINT = 'Click a corner, midpoint, centre or edge · Shift: point on an edge · Esc: clear';
+const MEASURE_HINT = 'Click a corner, midpoint, center or edge · Shift: point on an edge · Esc: clear';
 const modelPoint = (view, size, screen) => { const [x, y] = toModel(view, size, screen); return { x, y }; };
 
 function baseTopHeight(profile) {

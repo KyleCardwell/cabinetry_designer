@@ -98,7 +98,7 @@ describe('live centerRunOver (LL4)', () => {
     expect(runItems(runOf(result, BASE)).find(({ id }) => id === VOID).attach).toEqual(attach('N'));
     expect(result.target.rect.x).toBe(112.5);
     expect(centerOverTargets(result.room, WALL, HOOD, settings8).find(({ itemId }) => itemId === VOID).rect.x).toBe(112.5);
-    expect(centerOverMessage(result)).toBe('Centred on L1. Move L1 to move both.');
+    expect(centerOverMessage(result)).toBe('Centered on L1. Move L1 to move both.');
     expect(stored.walls.find(({ id }) => id === WALL).lines).toBeUndefined();
     expect(runOf(result, HOOD)).toMatchObject({ x: 96.5, width: 80 });
     expect(runOf(result, LEFT_UPPER)).toMatchObject({ x: 38, width: 58.5 });
@@ -142,7 +142,7 @@ describe('live centerRunOver (LL4)', () => {
     expect(result.room.walls[0].runs.find(({ id }) => id === 'up').x).toBeCloseTo(cells[1].center - 15, 9);
     expect(result).toMatchObject({ ok: true, lineId: 'N', targetAttached: false });
     expect(runItems(result.room.walls[0].runs[0]).every((item) => !item.attach)).toBe(true);
-    expect(centerOverMessage(result)).toBe("Centred on L2. That cell can't attach to a line yet, so L2 won't follow it.");
+    expect(centerOverMessage(result)).toBe("Centered on L2. That cell can't attach to a line yet, so L2 won't follow it.");
   });
 
   it('refuses a run anchored to the wall end', () => {

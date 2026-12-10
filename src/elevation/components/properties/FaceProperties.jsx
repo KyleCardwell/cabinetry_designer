@@ -66,7 +66,7 @@ const WARNING_MESSAGES = {
   'door-profile-panel-too-small': 'The panel (or molding) opening is too small for the door style\'s profiles.',
   'mid-layout-overfull': "Panel sizes don't fit. Clear or reduce a typed panel.",
   'panel-material-needs-frame': (material) => `A ${material} panel needs a 5-piece door — this face's style is a slab here.`,
-  'pull-needs-hinge': 'Set a hinge side (or pick a centred or rail pull position) so this door\'s pull can be placed.',
+  'pull-needs-hinge': 'Set a hinge side (or pick a centered or rail pull position) so this door\'s pull can be placed.',
   'pull-too-long': 'This pull is longer than the space it sits in on this face.',
 };
 

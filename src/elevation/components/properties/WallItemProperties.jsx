@@ -26,7 +26,7 @@ export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, o
     </Field>
   );
   const inches = (label, value, onCommit, props = {}) => (
-    <Field label={label} tag={label === 'Centreline' ? line?.label : undefined}>
+    <Field label={label} tag={label === 'Centerline' ? line?.label : undefined}>
       <InchInput aria-label={`Wall item ${item.id} ${label}`} value={value} onCommit={onCommit} {...props} />
     </Field>
   );
@@ -64,7 +64,7 @@ export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, o
         {select('Measure from', item.from, [['left', 'Left'], ['right', 'Right']], (from) => {
           if (from !== item.from) update({ from, x: length - item.x });
         })}
-        {inches('Centreline', item.x, dimension('x'), { readOnly: Boolean(item.attach) })}
+        {inches('Centerline', item.x, dimension('x'), { readOnly: Boolean(item.attach) })}
         {select('Height from', item.zFrom ?? 'floor', [
           ['floor', 'Floor', item.zFrom === 'ceiling' && wall.height - item.z < 0],
           ['ceiling', 'Ceiling', !item.zFrom && wall.height - item.z < 0],

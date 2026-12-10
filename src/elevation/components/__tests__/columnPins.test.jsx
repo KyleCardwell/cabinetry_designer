@@ -121,7 +121,7 @@ describe('return pin properties (DR3b)', () => {
   it('maps every return edge to its anchor and accepts signed offsets while retaining a typed width', () => {
     dispatch(setItemWidth({ wallId: 'wall-1', runId: 'run-1', itemId: 'B', width: 40 }));
     expect(nodes(control(pinSection(), 'Pinned return edge')).filter(({ type }) => type === 'option').map(text))
-      .toEqual(['Left', 'Right', 'Centre', 'Both']);
+      .toEqual(['Left', 'Right', 'Center', 'Both']);
     for (const [edge, value, left] of [
       ['left', 0, 35.125], ['center', 0, 27.5625],
       ['left', 1.5, 33.625], ['left', -1.5, 36.625],

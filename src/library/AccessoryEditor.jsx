@@ -224,7 +224,7 @@ export default function AccessoryEditor({ accessory, accessories, slides = [], s
                 Depth anchor
                 <select value={draft.depthAnchor.at} aria-label="Depth anchor" className={`mt-1 ${INPUT_CLASS}`}
                   onChange={(event) => change('depthAnchor', { ...draft.depthAnchor, at: event.target.value })}>
-                  {[['front', 'Front'], ['centre', 'Centre'], ['back', 'Back']].map(([value, label]) =>
+                  {[['front', 'Front'], ['centre', 'Center'], ['back', 'Back']].map(([value, label]) =>
                     <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>

@@ -129,14 +129,14 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
         <p className="text-xs text-gray-400">
           {design?.construction === 'slab'
             ? "Offset from the door edge to the molding's outer edge."
-            : 'Offset from the stile/rail line; + toward the centre.'}
+            : 'Offset from the stile/rail line; + toward the center.'}
         </p>
       </fieldset>
       <p className="text-xs text-gray-400">
         Pick from the profile library. To make or change a profile, go to Library → Profiles.
       </p>
       {DOOR_PROFILE_SLOTS.some((slot) => !design?.slots.includes(slot)) && (
-        <p className="text-xs text-gray-400">Greyed slots aren't used by this design — kept if you switch back.</p>
+        <p className="text-xs text-gray-400">Grayed slots aren't used by this design — kept if you switch back.</p>
       )}
     </div>
   );

@@ -128,7 +128,7 @@ export const CHOICE_LABELS = {
   'top-corner': 'Top corner',
   'bottom-corner': 'Bottom corner',
   height: 'Tall pull height',
-  center: 'Centred',
+  center: 'Centered',
   'top-rail': 'On top rail',
   'bottom-rail': 'On bottom rail',
   vertical: 'Vertical',

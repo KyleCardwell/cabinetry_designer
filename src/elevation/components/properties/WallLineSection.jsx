@@ -7,7 +7,7 @@ import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
 
 const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const POINTS = [['left', 'Left end'], ['center', 'Centre'], ['right', 'Right end']];
+const POINTS = [['left', 'Left end'], ['center', 'Center'], ['right', 'Right end']];
 
 /** Wall attachments always use the stored wall's front frame, in either view. */
 export default function WallLineSection({ room, wall }) {

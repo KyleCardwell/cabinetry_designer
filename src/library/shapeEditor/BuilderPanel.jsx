@@ -79,7 +79,7 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-400">Sections, top to bottom. 0,0,0 is the centre at the bottom.</p>
+      <p className="text-xs text-gray-400">Sections, top to bottom. 0,0,0 is the center at the bottom.</p>
       {sections.map((entry, index) => (
         <div key={index} className={`space-y-2 rounded border p-2 ${section === index ? 'border-blue-500' : 'border-gray-700'}`}>
           <div className="flex items-center gap-2 text-sm text-gray-200">

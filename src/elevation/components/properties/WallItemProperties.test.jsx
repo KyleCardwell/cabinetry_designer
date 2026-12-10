@@ -27,7 +27,7 @@ it('renders the selected item fields and uses Item for a missing shape header (P
     const html = renderToStaticMarkup(<Provider store={store}><PropertiesPanel /></Provider>);
     const header = html.match(/<header[\s\S]*?<\/header>/)[0];
     expect(header).toContain(`<span>${missing ? 'Item' : 'Toilet'}</span>`);
-    for (const label of ['Shape', 'Face', 'Layout line', 'Offset', 'Measure from', 'Centreline', 'Height from', 'Height', 'Gap from wall']) {
+    for (const label of ['Shape', 'Face', 'Layout line', 'Offset', 'Measure from', 'Centerline', 'Height from', 'Height', 'Gap from wall']) {
       expect(html).toContain(`aria-label="Wall item toilet ${label}"`);
     }
     expect(html).toContain('aria-label="Delete wall item toilet"');

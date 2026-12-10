@@ -76,7 +76,7 @@ describe('pull placement pickers (HP4)', () => {
     for (const type of ['drawer_front', 'false_front']) {
       edit(() => { item().face = { type, size: null, pullId: 'pull-4' }; });
       expect(options(find(face(), 'Pull position'))).toEqual([
-        ['', 'Auto (Centred)'], ['center', 'Centred'], ['top-rail', 'On top rail'],
+        ['', 'Auto (Centered)'], ['center', 'Centered'], ['top-rail', 'On top rail'],
       ]);
       expect(options(find(face(), 'Pull direction'))[0]).toEqual(['', 'Auto (Horizontal)']);
       expect(options(find(face(), 'Pulls across'))).toEqual([[1, '1'], [2, '2'], [3, '3'], [4, '4']]);

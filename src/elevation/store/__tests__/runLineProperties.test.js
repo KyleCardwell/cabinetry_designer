@@ -45,7 +45,7 @@ describe('run line actions (LL4)', () => {
     expect(wall.lines).toEqual([{ id: action.payload.lineId, label: 'L1', from: 'right', value: 98.5 }]);
     expect(wall.runs.find(({ id }) => id === HOOD)).toMatchObject({ x: 96.5, width: 80, attach: attach(action.payload.lineId) });
     expect(runItems(wall.runs.find(({ id }) => id === BASE)).find(({ id }) => id === VOID).attach).toEqual(attach(action.payload.lineId));
-    expect(next.message).toBe('Centred on L1. Move L1 to move both.');
+    expect(next.message).toBe('Centered on L1. Move L1 to move both.');
     const moved = elevationReducer(next, updateLayoutLine({ wallId: WALL, lineId: action.payload.lineId, value: 99 }));
     expect(moved.rooms[0].walls.find(({ id }) => id === WALL).runs.find(({ id }) => id === HOOD).x).toBe(96);
     expect(elevationReducer(state, centerRunOnLine({ wallId: WALL, runId: HOOD, targetKey: 'missing' }))).toBe(state);

@@ -106,7 +106,7 @@ describe('canvas pick mode (CV1)', () => {
     expect(ui.chooser.candidates.map(({ label }) => label)).toEqual(['Open 48"', 'Whole base run · 197"']);
     useHook().closeChooser();
     expect(centerPick).toBeNull();
-    expect(showMessage).toHaveBeenCalledWith('Centred on L1. Move L1 to move both.');
+    expect(showMessage).toHaveBeenCalledWith('Centered on L1. Move L1 to move both.');
   });
 
   it('a click on a filler (only the whole run under it) centers and ends the mode at once', () => {
@@ -143,7 +143,7 @@ describe('canvas pick mode (CV1)', () => {
     useHook().click({ evt: { button: 0 } });
     useHook().closeChooser();
     expect(committedRoom().walls.find(({ id }) => id === WALL).runs.find(({ id }) => id === HOOD).x).toBe(17);
-    expect(showMessage).toHaveBeenCalledWith('Centred on L1. Move L1 to move both.');
+    expect(showMessage).toHaveBeenCalledWith('Centered on L1. Move L1 to move both.');
   });
 
   it('is off on another tool, another wall face, or for a missing run', () => {
@@ -168,9 +168,9 @@ describe('refusals and messages (CV1)', () => {
 
   it('words results', () => {
     const result = { ok: true, room: { walls: [{ lines: [{ id: 'N', label: 'L2' }] }] }, lineId: 'N' };
-    expect(centerResultMessage({ ...result, targetAttached: true })).toBe('Centred on L2. Move L2 to move both.');
+    expect(centerResultMessage({ ...result, targetAttached: true })).toBe('Centered on L2. Move L2 to move both.');
     expect(centerResultMessage({ ...result, targetAttached: false }))
-      .toBe("Centred on L2. That cell can't attach to a line yet, so L2 won't follow it.");
+      .toBe("Centered on L2. That cell can't attach to a line yet, so L2 won't follow it.");
     expect(centerResultMessage({ ok: false, reason: 'anchored' })).toBe(CENTER_ANCHORED);
     expect(centerResultMessage({ ok: false, reason: 'over-constrained' })).toBe('over-constrained');
   });

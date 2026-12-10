@@ -170,7 +170,7 @@ describe('SPEC-48.2 the door ghost and what 0, 0 means', () => {
       top_mold: 'its front face, at its bottom (placed at the box top, past the faces by the top mold overhang)',
       light_rail: 'its front face, at its top (hung under the box, its front at the box front or the face fronts)',
       furniture_base: 'its front face, at its top (placed at the top of the base, proud of the faces)',
-      base_cutout: "where the cutout leaves the floor; x toward the cutout's centre, y up",
+      base_cutout: "where the cutout leaves the floor; x toward the cutout's center, y up",
       toe_kick: "the toe kick's face, at the floor",
       nosing: "the top's front edge, at its top surface (its back edge sits on the faces, plus any front overhang)",
       other: null,

@@ -423,7 +423,7 @@ export const PROFILE_KINDS = {
   top_mold: { label: 'Top mold', axes: 'run', origin: 'its front face, at its bottom (placed at the box top, past the faces by the top mold overhang)' },
   light_rail: { label: 'Light rail', axes: 'run', origin: 'its front face, at its top (hung under the box, its front at the box front or the face fronts)' },
   furniture_base: { label: 'Furniture base', axes: 'run', origin: 'its front face, at its top (placed at the top of the base, proud of the faces)' },
-  base_cutout: { label: 'Base cutout', axes: 'cutout', origin: "where the cutout leaves the floor; x toward the cutout's centre, y up" },
+  base_cutout: { label: 'Base cutout', axes: 'cutout', origin: "where the cutout leaves the floor; x toward the cutout's center, y up" },
   toe_kick: { label: 'Toe kick', axes: 'run', origin: "the toe kick's face, at the floor" },
   nosing: { label: 'Nosing', axes: 'run', origin: "the top's front edge, at its top surface (its back edge sits on the faces, plus any front overhang)" },
   other: { label: 'Other', axes: 'free', origin: null },

@@ -145,7 +145,7 @@ describe('SPEC-50.6 step 492 base cutout data', () => {
     expect(isSectionProfile(profile)).toBe(true);
     expect(PROFILE_KINDS.base_cutout).toEqual({
       label: 'Base cutout', axes: 'cutout',
-      origin: "where the cutout leaves the floor; x toward the cutout's centre, y up",
+      origin: "where the cutout leaves the floor; x toward the cutout's center, y up",
     });
     expect([...Object.keys(PROFILE_SLOTS), 'base_cutout'].every((slot) => !profileFitsSlot(profile, slot))).toBe(true);
     const saved = savedDocument();

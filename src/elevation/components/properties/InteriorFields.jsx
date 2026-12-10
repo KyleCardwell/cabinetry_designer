@@ -481,7 +481,7 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
               );
             })}
             {shelfData.accessories?.items.some(({ accessory }) => accessory?.attachesTo === 'section') && (
-              <p className="text-xs text-gray-400">Height from the bottom of the section to the accessory's centre.</p>
+              <p className="text-xs text-gray-400">Height from the bottom of the section to the accessory's center.</p>
             )}
             {shelfData.accessories?.warnings.map((warning) => (
               <p key={warning.code} className="text-xs text-amber-400">{accessoryWarning(warning)}</p>

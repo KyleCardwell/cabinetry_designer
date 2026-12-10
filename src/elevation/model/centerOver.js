@@ -169,6 +169,6 @@ export function centerRunOver(room, wallId, runId, targetKey, settings, { lineId
 export function centerOverMessage(result) {
   const line = result.room.walls.flatMap((wall) => wall.lines ?? []).find(({ id }) => id === result.lineId);
   return result.targetAttached
-    ? `Centred on ${line.label}. Move ${line.label} to move both.`
-    : `Centred on ${line.label}. That cell can't attach to a line yet, so ${line.label} won't follow it.`;
+    ? `Centered on ${line.label}. Move ${line.label} to move both.`
+    : `Centered on ${line.label}. That cell can't attach to a line yet, so ${line.label} won't follow it.`;
 }

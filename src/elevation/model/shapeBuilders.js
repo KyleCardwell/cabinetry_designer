@@ -142,7 +142,7 @@ export function builderProblemText(problem) {
     case 'size': return `Section ${n} needs a width and a height.`;
     case 'taper': return `Section ${n} needs a top width, a bottom width and a height.`;
     case 'turned': return `Section ${n}'s profile must be one open line from its bottom to its top.`;
-    case 'axis': return `Section ${n}'s profile crosses the centre line.`;
+    case 'axis': return `Section ${n}'s profile crosses the center line.`;
     case 'detail-profile': return `Section ${n}, detail ${k} must be one open line from its bottom to its top, with both ends at 0.`;
     case 'detail-outside': return `Section ${n}, detail ${k} doesn't fit in its section.`;
     case 'detail-overlap': return `Section ${n}, details ${k} and ${problem.otherDetailIndex + 1} overlap.`;
