@@ -31,6 +31,7 @@ it.each([{ length: 120, openingSnap: 0.5, clickX: 37.3, snappedX: 37.5 }])(
         ...(side === 'back' ? { wallSide: 'back' } : {}),
       });
       expect(state.tool).toBe('item');
+      expect(state.selection).toMatchObject({ wallId: 'wall-1', itemId: state.rooms[0].walls[0].items.at(-1).id });
       const before = state;
       for (const x of [-0.1, length + 0.1]) placeAt(x);
       expect(state).toBe(before);

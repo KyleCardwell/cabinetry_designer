@@ -4,7 +4,7 @@ import { wallRectToScreen } from '../canvas/transform.js';
 import { useMenuInCanvas } from './canvas/menuPosition.js';
 
 const KIND_NAMES = {
-  face: 'Face', piece: 'Part', run: 'Run', end_panel: 'Wall end', opening: 'Opening',
+  face: 'Face', piece: 'Part', run: 'Run', end_panel: 'Wall end', opening: 'Opening', item: 'Item',
   soffit: 'Soffit', recess: 'Recess', wall: 'Wall', cabinet: 'Cabinet', void: 'Open', column: 'Column',
 };
 

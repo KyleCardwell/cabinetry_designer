@@ -28,6 +28,7 @@ import {
   setSelection,
 } from '../store/elevationSlice.js';
 import OpeningProperties from './properties/OpeningProperties.jsx';
+import WallItemProperties from './properties/WallItemProperties.jsx';
 import CornerLegProperties from './properties/CornerLegProperties.jsx';
 import LineProperties from './properties/LineProperties.jsx';
 import RoomLineProperties from './properties/RoomLineProperties.jsx';
@@ -72,6 +73,7 @@ export default function PropertiesPanel() {
   const opening = wall?.openings.find(
     (candidate) => candidate.id === selection.openingId,
   ) ?? null;
+  const item = storedWall?.items?.find((candidate) => candidate.id === selection.itemId) ?? null;
   const soffit = wall
     ? soffitsOn(wall).find((candidate) => candidate.id === selection.soffitId) ?? null
     : null;
@@ -145,6 +147,10 @@ export default function PropertiesPanel() {
   }, [dispatch, opening, selection.openingId]);
 
   useEffect(() => {
+    if (selection.itemId && !item) dispatch(clearSelection());
+  }, [dispatch, item, selection.itemId]);
+
+  useEffect(() => {
     if (selection.recessId && !recess) dispatch(clearSelection());
   }, [dispatch, recess, selection.recessId]);
 
@@ -163,11 +169,13 @@ export default function PropertiesPanel() {
   return (
     <aside className="w-80 shrink-0 overflow-y-auto border-l border-gray-700 bg-gray-800/50 p-4">
       <PropertiesHeader
-        key={`${roomLine?.id}/${wall?.id}/${line?.id}/${opening?.id}/${soffit?.id}/${recess?.id}/${endPanel?.endpoint}/${run?.id}/${selectionContext?.piece.id}`}
+        key={`${roomLine?.id}/${wall?.id}/${line?.id}/${opening?.id}/${item?.id}/${soffit?.id}/${recess?.id}/${endPanel?.endpoint}/${run?.id}/${selectionContext?.piece.id}`}
         room={room}
         wall={wall}
         run={run}
         opening={opening}
+        item={item}
+        itemShape={settings.shapes?.find((shape) => shape.id === item?.shapeId)}
         soffit={soffit}
         recess={recess}
         endPanel={endPanel}
@@ -187,6 +195,8 @@ export default function PropertiesPanel() {
           <p className="text-sm leading-relaxed text-gray-500">
             Select a wall, run or opening to edit it.
           </p>
+        ) : item ? (
+          <WallItemProperties room={room} wall={wall} item={item} settings={settings} />
         ) : opening ? (
           <OpeningProperties
             wall={wall}

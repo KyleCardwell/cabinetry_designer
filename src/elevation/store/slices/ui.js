@@ -34,21 +34,22 @@ export const uiReducers = {
       state.facePath = action.payload ?? null;
     },
     setSelection(state, action) {
-      const openingId = action.payload.openingId ?? null;
-      const recessId = openingId ? null : action.payload.recessId ?? null;
-      const soffitId = openingId || recessId ? null : action.payload.soffitId ?? null;
-      const runId = openingId || recessId || soffitId ? null : action.payload.runId ?? null;
-      const endPanel = openingId || recessId || soffitId || runId
+      const itemId = action.payload.itemId ?? null;
+      const openingId = itemId ? null : action.payload.openingId ?? null;
+      const recessId = itemId || openingId ? null : action.payload.recessId ?? null;
+      const soffitId = itemId || openingId || recessId ? null : action.payload.soffitId ?? null;
+      const runId = itemId || openingId || recessId || soffitId ? null : action.payload.runId ?? null;
+      const endPanel = itemId || openingId || recessId || soffitId || runId
         || !['start', 'end'].includes(action.payload.endPanel)
         ? null
         : action.payload.endPanel;
-      const lineId = openingId || recessId || soffitId || runId || endPanel
+      const lineId = itemId || openingId || recessId || soffitId || runId || endPanel
         ? null
         : action.payload.lineId ?? null;
-      const roomLineId = openingId || recessId || soffitId || runId || endPanel || lineId
+      const roomLineId = itemId || openingId || recessId || soffitId || runId || endPanel || lineId
         ? null : action.payload.roomLineId ?? null;
       const corner = action.payload.cornerOf;
-      const cornerOf = ['runId', 'pieceId', 'openingId', 'soffitId', 'recessId', 'endPanel', 'lineId', 'roomLineId']
+      const cornerOf = ['itemId', 'runId', 'pieceId', 'openingId', 'soffitId', 'recessId', 'endPanel', 'lineId', 'roomLineId']
         .every((key) => action.payload[key] == null)
         && corner && typeof corner.wallId === 'string' && typeof corner.runId === 'string'
         && ['left', 'right'].includes(corner.side)
@@ -60,12 +61,19 @@ export const uiReducers = {
         soffitId,
         recessId,
         wallId: state.selection.wallId ?? null,
+        ...(itemId ? { itemId } : {}),
         ...(endPanel ? { endPanel } : {}),
         ...(lineId ? { lineId } : {}),
         ...(roomLineId ? { roomLineId } : {}),
         ...(cornerOf ? { cornerOf } : {}),
       };
-      if (runId) {
+      if (itemId) {
+        const selectedItem = roomFor(state)?.walls
+          .find((wall) => wall.id === state.activeWallId)?.items
+          ?.find((item) => item.id === itemId);
+        state.selection.wallId = state.activeWallId;
+        if (selectedItem) state.activeWallSide = wallSideOf(selectedItem);
+      } else if (runId) {
         const selectedRun = roomFor(state)?.walls
           .flatMap((wall) => wall.runs)
           .find((run) => run.id === runId);

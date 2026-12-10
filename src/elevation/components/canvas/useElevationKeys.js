@@ -11,12 +11,22 @@ import {
   deleteSoffit,
   removeCell,
   removeItem,
+  removeWallItem,
   setActiveWall,
   setFacePath,
   setInteriorPath,
   setSelection,
   setTool,
 } from '../../store/elevationSlice.js';
+
+export function deleteSelectedWallItem(event, selection, wall, dispatch) {
+  if (!['Delete', 'Backspace'].includes(event.key)
+    || !wall?.items?.some((item) => item.id === selection?.itemId)) return false;
+  event.preventDefault();
+  dispatch(removeWallItem({ wallId: wall.id, itemId: selection.itemId }));
+  dispatch(setSelection({}));
+  return true;
+}
 
 export default function useElevationKeys({
   cancelDrag,
@@ -127,6 +137,7 @@ export default function useElevationKeys({
       const currentSelection = selectionRef.current;
       const currentWall = wallRef.current;
       if (!currentWall) return;
+      if (deleteSelectedWallItem(event, currentSelection, currentWall, dispatch)) return;
       if (currentSelection.openingId) {
         const selectedOpening = (currentWall.openings ?? []).find(
           (opening) => opening.id === currentSelection.openingId,

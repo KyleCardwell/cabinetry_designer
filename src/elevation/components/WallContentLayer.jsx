@@ -5,6 +5,7 @@ import { openingGeometry } from '../model/openings.js';
 import { lineHeldJoints } from '../model/linePlacement.js';
 import { paintEntries } from '../model/screenPaint.js';
 import FacePainter from './FacePainter.jsx';
+import WallItemShapes from './WallItemShapes.jsx';
 import JointMarkers from './JointMarkers.jsx';
 import LayoutLines from './LayoutLines.jsx';
 import OpeningShape from './OpeningShape.jsx';
@@ -94,6 +95,14 @@ export default function WallContentLayer({
               />
             ))}
             <FacePainter entries={entries} transform={transform} after={showThroughSlot} doorsOff={doorsOff} />
+            <WallItemShapes
+              room={room}
+              wall={wall}
+              settings={settings}
+              transform={transform}
+              selectedItemId={selection.itemId}
+              onSelect={tool === 'select' ? pick : undefined}
+            />
             <SoffitShapes
               wall={wall}
               transform={transform}

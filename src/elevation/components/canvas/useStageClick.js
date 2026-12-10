@@ -39,14 +39,16 @@ export function placeWallItemAtPointer({ room, wall, settings, shapeId, pointer,
   const rawPoint = screenToWall(pointer, transform);
   if (rawPoint.x < 0 || rawPoint.x > wall.length) return;
   const { x } = screenPointToWallSnapped(pointer, wall, transform, settings.openingSnap, 0);
+  const itemId = uuid();
   dispatch(addWallItem({
     roomId: room.id,
     wallId: wall.id,
     item: {
-      id: uuid(), shapeId, from: 'left', x, z: 0, gap: 1,
+      id: itemId, shapeId, from: 'left', x, z: 0, gap: 1,
       ...(wall.side === 'back' ? { wallSide: 'back' } : {}),
     },
   }));
+  dispatch(setSelection({ itemId }));
 }
 
 /** LL3: a new line on the face being viewed, measured from the nearer wall end; selected after it's added. */

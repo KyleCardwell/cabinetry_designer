@@ -5,6 +5,7 @@ import { squashFaceLayouts } from './cornerSquash.js';
 import { faceFeatures } from './faceFeatures.js';
 import { FACE_TYPE_LABELS } from './faces.js';
 import { wallInteriors } from './interiors.js';
+import { wallItems } from './wallItems.js';
 import { runScene } from './runScene.js';
 import { wallLabel } from './topology.js';
 import { formatDimension, formatInches } from './units.js';
@@ -32,7 +33,7 @@ function size(rect) {
 
 /**
  * Everything under a point on an elevation (SPEC-39.1), front to back: faces (or interiors), then pieces (as drawn,
- * T-fillers first), then runs, wall end panels, openings, soffits, recesses and projections, and last
+ * T-fillers first), then runs, wall end panels, items, openings, soffits, recesses and projections, and last
  * the wall itself. `point` is in the view's coordinates ({ x, z }, inches). Each candidate:
  * { kind, key, label, rect, selection, facePath, interior }, where `selection` is a setSelection payload
  * (null for the wall: clear the selection), `facePath` is set only on faces, and `interior` only on interiors.
@@ -183,6 +184,12 @@ export function pickStack(room, wall, settings, point, { doorsOff = false, scale
     }] : [];
   });
   const stored = wall.sideSource ?? wall;
+  const items = wallItems(room, stored, side, settings).flatMap(({ item, shapeName, elevation }) => (
+    contains(elevation.bounds, point) ? [{
+      kind: 'item', key: `item:${item.id}`, label: `Item: ${shapeName}`, rect: elevation.bounds,
+      selection: { itemId: item.id }, facePath: null,
+    }] : []
+  ));
   const features = faceFeatures(room, stored, side, settings).flatMap((feature) => {
     if (feature.kind === 'landing') return [];
     const rect = { x: feature.x, z: feature.bottom, width: feature.width, height: feature.top - feature.bottom };
@@ -223,6 +230,7 @@ export function pickStack(room, wall, settings, point, { doorsOff = false, scale
     ...corners,
     ...runs,
     ...endPanels,
+    ...items,
     ...features,
     {
       kind: 'wall',
