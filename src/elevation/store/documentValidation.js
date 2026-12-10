@@ -705,6 +705,26 @@ function isRecess(recess) {
     && RECESS_MOLDINGS.includes(recess.molding);
 }
 
+/** Wall items store their shape's zero point in their own face's coordinates (PL5). */
+export function isWallItemList(value) {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const keys = ['id', 'shapeId', 'wallSide', 'from', 'x', 'attach', 'zFrom', 'z', 'gap'];
+  const ids = new Set();
+  return Array.from(value).every((item) => {
+    if (!isPlainObject(item) || !Object.keys(item).every((key) => keys.includes(key))
+      || !['id', 'shapeId'].every((key) => typeof item[key] === 'string' && item[key].length > 0)
+      || ids.has(item.id)
+      || (item.wallSide !== undefined && item.wallSide !== 'back')
+      || !['left', 'right'].includes(item.from)
+      || !isFiniteNumber(item.x)
+      || (item.attach !== undefined && (!isAttachment(item.attach) || item.attach.at !== 'center'))
+      || (item.zFrom !== undefined && item.zFrom !== 'ceiling')
+      || !['z', 'gap'].every((key) => isFiniteNumber(item[key]) && item[key] >= 0)) return false;
+    ids.add(item.id);
+    return true;
+  });
+}
+
 function isWall(wall, profileKeys = PROFILE_KEYS) {
   return Boolean(wall)
     && (wall.tFiller === undefined || T_FILLER_RUN_VALUES.includes(wall.tFiller))
@@ -726,6 +746,7 @@ function isWall(wall, profileKeys = PROFILE_KEYS) {
     && isOptionalHeightProfile(wall.profile, [...profileKeys, ...Object.values(VERIFY_KEYS)])
     && Array.isArray(wall.runs)
     && wall.runs.every(isRun)
+    && (wall.items === undefined || isWallItemList(wall.items))
     && (wall.openings === undefined
       || (Array.isArray(wall.openings) && wall.openings.every(isOpening)))
     && (wall.soffits === undefined

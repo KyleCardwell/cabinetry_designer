@@ -123,12 +123,17 @@ function withoutAttach(entity) {
 }
 
 /**
- * Drop attachments whose line is missing from this wall, or (runs and columns) on the other face.
+ * Drop attachments whose line is missing from this wall, or (runs, columns and wall items) on the other face.
  * Returns the same wall object when nothing is dropped.
  */
 export function pruneLines(wall) {
   const faces = new Map(WALL_SIDES.map((side) => [side, new Set(linesOn(wall, side).map((line) => line.id))]));
   let changed = false;
+  const items = wall.items?.map((item) => {
+    if (!item.attach || faces.get(wallSideOf(item)).has(item.attach.lineId)) return item;
+    changed = true;
+    return withoutAttach(item);
+  });
   const openings = wall.openings?.map((opening) => {
     if (!opening?.attach || WALL_SIDES.some((side) => faces.get(side).has(opening.attach.lineId))) return opening;
     changed = true;
@@ -156,5 +161,6 @@ export function pruneLines(wall) {
     ...wall,
     ...(openings ? { openings } : {}),
     ...(runs ? { runs } : {}),
+    ...(items ? { items } : {}),
   };
 }

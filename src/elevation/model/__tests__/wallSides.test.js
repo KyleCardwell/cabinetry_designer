@@ -125,6 +125,21 @@ describe('wall sides', () => {
     expect(wallSideView(back, 'front').runs.map((run) => run.id)).toEqual(['F']);
   });
 
+  it('filters wall items to their own face in face coordinates (PL5)', () => {
+    const item = { id: 't1', shapeId: 's', from: 'left', x: 30, z: 0, gap: 1,
+      wallSide: 'back', zFrom: 'ceiling', attach: { lineId: 'L', at: 'center', offset: 0 } };
+    const source = buildWall({ x2: 120, items: [item] });
+    expect(wallSideView(source, 'front').items).toEqual([]);
+    const back = wallSideView(source, 'back');
+    expect(back.items).toEqual([item]);
+    expect(back.items[0]).toBe(item);
+
+    const frontItem = { id: 't2', shapeId: 's', from: 'right', x: 18, z: 0, gap: 1 };
+    const both = buildWall({ x2: 120, items: [item, frontItem] });
+    expect(wallSideView(both, 'front').items).toEqual([frontItem]);
+    expect(wallSideView(wallSideView(both, 'front'), 'back').items).toEqual([item]);
+  });
+
   it('mirrors edge and center anchored openings', () => {
     expect(openingGeometry(mirrorOpening(opening({ id: 'D1', label: 'D1' })), 120, settings).jamb.x).toBe(60);
     const centered = opening({ id: 'D1', label: 'D1', offset: 42, offsetFrom: 'right', offsetAnchor: 'center' });

@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import { isPlainObject } from '@reduxjs/toolkit';
+import { isWallItemList } from '../documentValidation.js';
 import { FRAME_JOINS } from '../../model/constants.js';
 import { MAIN_CROWN_LINE } from '../../model/crownLines.js';
 import { NULL_PROFILE_PICKS, VERIFY_KEYS } from '../../model/profile.js';
@@ -43,6 +44,38 @@ import {
 } from './helpers.js';
 
 export const wallReducers = {
+    addWallItem(state, action) {
+      const location = wallLocation(state, action.payload);
+      if (!location) return;
+      const items = [...(location.wall.items ?? []), action.payload.item];
+      if (!isWallItemList(items)) return;
+      location.wall.items = items;
+      syncRoomAt(state, location.roomIndex);
+    },
+    updateWallItem(state, action) {
+      const location = wallLocation(state, action.payload);
+      const { itemId, patch } = action.payload;
+      if (!location || !isPlainObject(patch)) return;
+      const index = location.wall.items?.findIndex((item) => item.id === itemId) ?? -1;
+      if (index === -1) return;
+      const next = { ...location.wall.items[index] };
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) delete next[key];
+        else next[key] = value;
+      }
+      const items = location.wall.items.map((item, i) => (i === index ? next : item));
+      if (!isWallItemList(items)) return;
+      location.wall.items = items;
+      syncRoomAt(state, location.roomIndex);
+    },
+    removeWallItem(state, action) {
+      const location = wallLocation(state, action.payload);
+      if (!location?.wall.items?.some((item) => item.id === action.payload.itemId)) return;
+      const items = location.wall.items.filter((item) => item.id !== action.payload.itemId);
+      if (items.length) location.wall.items = items;
+      else delete location.wall.items;
+      syncRoomAt(state, location.roomIndex);
+    },
     addWall: {
       reducer(state, action) {
         const roomIndex = roomIndexFor(state, action.payload.roomId);

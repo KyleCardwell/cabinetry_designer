@@ -29,6 +29,7 @@ export function wallSideView(wall, side = 'front') {
     sideSource: source,
     flipped: side === 'back' ? !source.flipped : Boolean(source.flipped),
     runs: source.runs.filter((run) => wallSideOf(run) === side),
+    ...(source.items ? { items: featuresOn('items', source, side) } : {}),
     joints: (source.joints ?? []).filter((joint) => wallSideOf(joint) === side),
     openings: side === 'back' ? source.openings.map(mirrorOpening) : source.openings,
   };

@@ -26,6 +26,7 @@ export {
   isRoom,
   isTopSegmentList,
   isCellSink,
+  isWallItemList,
 } from './documentValidation.js';
 
 /** Stable Elevation Lab localStorage key; schemaVersion lives in the document. */

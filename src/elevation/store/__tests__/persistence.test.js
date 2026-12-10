@@ -1,4 +1,4 @@
-import { fixed, room as makeRoom, run as makeRun, wall as makeWall } from '../../../test/builders.js';
+import { attach, fixed, line, room as makeRoom, run as makeRun, wall as makeWall } from '../../../test/builders.js';
 import { DOOR_DESIGNS } from '../../model/doorStyles.js';
 import { BUILT_IN_PULLS, resolvePull } from '../../model/pulls.js';
 import { BUILT_IN_SLIDES } from '../../model/slides.js';
@@ -10,11 +10,12 @@ import { syncRoom } from '../../model/room.js';
 import {
   ELEVATION_STORAGE_KEY,
   isElevationDocument,
+  isWallItemList,
   loadElevationDocument,
   normalizeElevationDocument,
   toElevationDocument
 } from '../persistence.js';
-import { createInitialElevationState } from '../elevationSlice.js';
+import elevationReducer, { addWallItem, createInitialElevationState, removeWallItem, updateWallItem } from '../elevationSlice.js';
 import { MICRO_SHAKER } from '../../model/__tests__/fixtures/microShakerDesign.js';
 
 function storageWith(entries) {
@@ -51,6 +52,58 @@ function currentDocument() {
     view: 'elevation',
   };
 }
+
+it.each([{ id: 't1', shapeId: 's', from: 'left', x: 30, z: 0, gap: 1 }])(
+  'validates wall item data and applies item edits and removals (PL5)', (item) => {
+    const back = { ...item, wallSide: 'back', zFrom: 'ceiling', attach: attach('L') };
+    const invalidLists = [
+      [], null, {}, [null], new Array(1), [item, item],
+      ...[{ gap: -1 }, { z: -1 }, { from: 'centre' }, { zFrom: 'floor' },
+        { attach: attach('L', 'left') }, { attach: attach('L', 'right') },
+        { attach: { ...attach('L'), extra: true } }, { attach: attach('L', 'center', Infinity) },
+        { x: NaN }, { x: Infinity }, { gap: Infinity }, { gap: '1' }, { z: Infinity },
+        { id: '' }, { shapeId: '' }, { wallSide: 'front' }, { extra: true },
+        { z: undefined }, { gap: undefined }, { shapeId: undefined }]
+        .map((patch) => [{ ...item, ...patch }]),
+    ];
+    for (const [items, valid] of [
+      [[item], true], [[back], true], [[{ ...item, from: 'right', x: -2, gap: 0 }], true],
+      ...invalidLists.map((items) => [items, false]),
+    ]) {
+      const document = currentDocument();
+      document.rooms[0].walls[0].items = items;
+      expect(isWallItemList(items), JSON.stringify(items)).toBe(valid);
+      expect(isElevationDocument(document), JSON.stringify(items)).toBe(valid);
+    }
+
+    const document = currentDocument();
+    document.rooms[0].walls[0].lines = [line('L', 50, { wallSide: 'back' })];
+    const target = { wallId: 'wall-a' };
+    let state = createInitialElevationState(document);
+    state = elevationReducer(state, addWallItem({ ...target, item: back }));
+    expect(state.rooms[0].walls[0].items).toEqual([back]);
+    expect(toElevationDocument(state).rooms[0].walls[0].items).toEqual([back]);
+    expect(elevationReducer(state, addWallItem({ ...target, item: back }))).toBe(state);
+    for (const items of invalidLists.filter((items) => Array.isArray(items) && items.length === 1)) {
+      expect(elevationReducer(state, addWallItem({ ...target, item: items[0] }))).toBe(state);
+      if (items[0]) {
+        expect(elevationReducer(state, updateWallItem({ ...target, itemId: item.id, patch: items[0] }))).toBe(state);
+      }
+    }
+    state = elevationReducer(state, addWallItem({ ...target, item: { ...item, id: 't2' } }));
+    expect(elevationReducer(state, updateWallItem({ ...target, itemId: item.id, patch: { id: 't2' } }))).toBe(state);
+    state = elevationReducer(state, updateWallItem({ ...target, itemId: item.id,
+      patch: { wallSide: undefined } }));
+    expect(state.rooms[0].walls[0].items[0]).toEqual({ ...item, zFrom: 'ceiling' });
+    state = elevationReducer(state, updateWallItem({ ...target, itemId: item.id,
+      patch: { zFrom: undefined } }));
+    expect(state.rooms[0].walls[0].items).toEqual([item, { ...item, id: 't2' }]);
+    state = elevationReducer(state, removeWallItem({ ...target, itemId: 't2' }));
+    expect(state.rooms[0].walls[0].items).toEqual([item]);
+    state = elevationReducer(state, removeWallItem({ ...target, itemId: item.id }));
+    expect(state.rooms[0].walls[0]).not.toHaveProperty('items');
+  },
+);
 
 it('defaults missing accessories, round trips saved entries and rejects invalid libraries (IN12b)', () => {
   const document = currentDocument();

@@ -74,6 +74,21 @@ describe('layout line helpers (LL2)', () => {
 });
 
 describe('pruning (LL2)', () => {
+  it('drops wall item attachments to lines outside their own face (PL5)', () => {
+    const item = { id: 't1', shapeId: 's', from: 'left', x: 30, z: 0, gap: 1,
+      wallSide: 'back', zFrom: 'ceiling', attach: attach('L') };
+    for (const lines of [[line('L', 50)], [], [line('L', 50, { wallSide: 'back' })]]) {
+      const source = wall({ lines, items: [item] });
+      const pruned = pruneLines(source);
+      const { attach: attachment, ...detached } = item;
+      expect(pruned.items[0]).toEqual(lines[0]?.wallSide === 'back' ? item : detached);
+      expect(pruned.items[0].x).toBe(30);
+      expect(source.items[0].attach).toEqual(attachment);
+    }
+    const projected = wall({ _roomLines: [line('L', 50, { wallSide: 'back' })], items: [item] });
+    expect(pruneLines(projected).items[0].attach).toEqual(attach('L'));
+  });
+
   it('leaves walls without lines alone', () => {
     const synced = syncRoom(structuredClone(room8), { ...settings, ...room8.settingsOverrides });
     for (const each of synced.walls) {
