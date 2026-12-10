@@ -25,7 +25,7 @@ export {
 } from './crownLines.js';
 export { endHeightMode } from './runEnds.js';
 export {
-  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, fitShapeBox,
+  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, shapeViewAsSeen, fitShapeBox,
   moveShapeOrigin, moveShapeOriginTo, shapeOriginSpots,
   flipShape, shapeStretchProblems, stretchProblemText, shapeViewProfile, withShapeView,
   resolveShape, placeShapeFront, convertShapeToDrawn, stackSectionProfile, withStackSectionProfile,

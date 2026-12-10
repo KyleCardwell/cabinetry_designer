@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS, SHAPE_KINDS, LIBRARY_KEYS,
-  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, fitShapeBox,
+  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, shapeViewAsSeen, fitShapeBox, starterFixtureShapes,
   moveShapeOrigin, moveShapeOriginTo, shapeOriginSpots, resolveShape, placeShapeFront, shapeOutlines,
   flipShape, shapeStretchProblems, stretchProblemText, shapeViewProfile, withShapeView,
 } from '../index.js';
+import { rectangle } from '../libraryShapes.js';
 import { isSectionProfileDraft } from '../sectionProfiles.js';
 import { moveProfilePoints } from '../profileEditing.js';
 
@@ -521,4 +522,47 @@ describe('resolve and place shapes (SH3)', () => {
       expect(geometry).toEqual(before);
     }
   });
+});
+
+it.each([
+  ['falls back to front and right geometry and mirrors back and left as seen', (shape) => {
+    expect(shapeView(shape, 'back')).toEqual(shapeView(shape, 'front'));
+    expect(shape.views.front.points.l0p1).toEqual([1.25, 0]);
+    const back = shapeViewAsSeen(shape, 'back');
+    expect(back.points.l0p1).toEqual([-1.25, 0]);
+    expect(back.loops[0].segs[4]).toEqual({
+      type: 'arc', from: 'l0p4', to: 'l0p5', center: [0, 14.375], ccw: false,
+    });
+    expect(shapeView(shape, 'left')).toEqual(shapeView(shape, 'side'));
+    expect(shape.views.side.points.l0p5).toEqual([-8.625, 10.375]);
+    const left = shapeViewAsSeen(shape, 'left');
+    expect(left.points.l0p5).toEqual([8.625, 10.375]);
+    expect(left.loops[0].segs[4]).toMatchObject({ center: [4, 10.375], ccw: false });
+    expect(left.loops[0].segs[8]).toMatchObject({ center: [4, 10.375], ccw: true });
+    const { side, ...views } = shape.views;
+    void side;
+    const withoutSide = { ...shape, views };
+    expect(shapeView(withoutSide, 'left')).toEqual(shapeView(withoutSide, 'side'));
+    expect(shapeViewAsSeen(withoutSide, 'left').points.b1).toEqual([8.625, 0]);
+  }],
+  ['stores back and left in world axes for validation, origin moves and box fitting', (shape) => {
+    const back = rectangle(0, 0, 2, 1, 'p', 'back');
+    const left = rectangle(-10, 0, 1, 1, 'p', 'left');
+    const stored = { ...shape, views: { ...shape.views, back, left } };
+    expect(shapeView(stored, 'back')).toEqual(back);
+    expect(shapeView(stored, 'left')).toEqual(left);
+    expect(shapeViewAsSeen(stored, 'back').points.p2).toEqual([-2, 0]);
+    expect(shapeViewAsSeen(stored, 'left').points.p1).toEqual([10, 0]);
+    expect(moveShapeOriginTo(stored, { x: 1 }).views.back.points).toEqual({
+      p1: [-1, 0], p2: [1, 0], p3: [1, 1], p4: [-1, 1],
+    });
+    expect(moveShapeOriginTo(stored, { y: 1 }).views.left.points.p1).toEqual([-11, 0]);
+    expect(fitShapeBox(stored).box).toEqual({ x: -1.25, y: -10, z: 0, w: 3.25, d: 11.25, h: 15 });
+    const views = { front: shape.views.front, back, left };
+    expect(isShape({ ...shape, views })).toBe(true);
+    expect(isShape({ ...shape, views: { ...views, top: back } })).toBe(false);
+    expect(isShape({ ...shape, views: { back, left } })).toBe(false);
+  }],
+])('%s (PL6)', (_behavior, check) => {
+  check(starterFixtureShapes().find(({ name }) => name === 'Kitchen faucet'));
 });

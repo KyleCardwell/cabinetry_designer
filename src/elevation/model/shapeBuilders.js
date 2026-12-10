@@ -551,18 +551,24 @@ function buildStack(shape, sectionHeights = {}) {
   };
 }
 
-/** Front and Plan stay drawn; only Side and its dependent box / zones are made. */
-function buildMirrorSide(shape) {
-  const side = structuredClone(shape.views.front);
+/** Mirror a view horizontally, including arc centers and winding, keeping point ids. */
+export function mirrorShapeView(geometry) {
+  const mirrored = structuredClone(geometry);
   const mirror = ([x, z]) => [clean(-x), z];
-  side.points = Object.fromEntries(Object.entries(side.points).map(([id, point]) => [id, mirror(point)]));
-  for (const loop of side.loops) {
+  mirrored.points = Object.fromEntries(Object.entries(mirrored.points).map(([id, point]) => [id, mirror(point)]));
+  for (const loop of mirrored.loops) {
     for (const segment of loop.segs) {
       if (segment.type !== 'arc') continue;
       segment.center = mirror(segment.center);
       segment.ccw = !segment.ccw;
     }
   }
+  return mirrored;
+}
+
+/** Front and Plan stay drawn; only Side and its dependent box / zones are made. */
+function buildMirrorSide(shape) {
+  const side = mirrorShapeView(shape.views.front);
   const stretch = structuredClone(shape.stretch);
   delete stretch.y;
   if (stretch.x) stretch.y = stretch.x.map(([from, to]) => [clean(-to), clean(-from)])

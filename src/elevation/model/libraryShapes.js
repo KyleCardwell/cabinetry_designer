@@ -4,11 +4,13 @@ import { isProfileGeometry, isSectionProfileDraft, sectionProfileBounds } from '
 import { shapeOutlines, transformOutline } from './sectionProfileOutline.js';
 import { formatInches } from './units.js';
 import {
-  buildShape, EXTRUDE_TEMPLATE, isShapeBuilder, shapeBuilderProblems, STACK_TEMPLATE,
+  buildShape, EXTRUDE_TEMPLATE, isShapeBuilder, mirrorShapeView, shapeBuilderProblems, STACK_TEMPLATE,
   stackSectionMinimumHeight,
 } from './shapeBuilders.js';
 
-const VIEW_AXES = { front: ['x', 'z'], plan: ['x', 'y'], side: ['y', 'z'] };
+const VIEW_AXES = {
+  front: ['x', 'z'], back: ['x', 'z'], side: ['y', 'z'], left: ['y', 'z'], plan: ['x', 'y'],
+};
 const AXIS_SIZE = { x: 'w', y: 'd', z: 'h' };
 const EPS = 1e-6;
 const isText = (value) => typeof value === 'string' && value.length > 0;
@@ -146,12 +148,20 @@ function validView(view) {
   return typeof view === 'string' && Object.hasOwn(VIEW_AXES, view);
 }
 
-/** Missing optional views use the corresponding face of the nominal size box. */
+/** Back and Left fall back to Front and Side; other missing views use the size box. */
 export function shapeView(shape, view) {
   if (!isShapeDraft(shape) || !validView(view)) return null;
   if (Object.hasOwn(shape.views, view)) return structuredClone(shape.views[view]);
+  if (view === 'back') return shapeView(shape, 'front');
+  if (view === 'left') return shapeView(shape, 'side');
   const [a, b] = VIEW_AXES[view];
   return rectangle(shape.box[a], shape.box[b], shape.box[AXIS_SIZE[a]], shape.box[AXIS_SIZE[b]], 'b', 'box');
+}
+
+/** Stored world coordinates as seen from the requested face. */
+export function shapeViewAsSeen(shape, view) {
+  const geometry = shapeView(shape, view);
+  return geometry && ['back', 'left'].includes(view) ? mirrorShapeView(geometry) : geometry;
 }
 
 export function fitShapeBox(shape) {
