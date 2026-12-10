@@ -6,11 +6,11 @@ import {
 import { SHAPE_KINDS } from '../../elevation/model/constants.js';
 import {
   fitShapeBox, flipShape, isShapeDraft, isShapeList, moveShapeOrigin, shapeStretchProblems,
-  shapeView, shapeViewProfile, stretchProblemText, withShapeView,
+  shapeView, stretchProblemText,
   builderSourceView, isMadeView, stackSectionProfile, withStackSectionProfile,
   stackDetailProfile, withStackDetailProfile, withMirrorSide,
 } from '../../elevation/model/libraryShapes.js';
-import { builderProblemText, shapeBuilderProblems, stackHiddenBase } from '../../elevation/model/shapeBuilders.js';
+import { builderProblemText, mirrorShapeView, shapeBuilderProblems, stackHiddenBase } from '../../elevation/model/shapeBuilders.js';
 import { sectionProfileBounds } from '../../elevation/model/sectionProfiles.js';
 import { formatInches } from '../../elevation/model/units.js';
 import { updateShape } from '../../elevation/store/elevationSlice.js';
@@ -26,6 +26,7 @@ import BuilderPanel from './BuilderPanel.jsx';
 import OriginPanel from './OriginPanel.jsx';
 import StretchPanel from './StretchPanel.jsx';
 import ViewTabs, { SHAPE_VIEWS } from './ViewTabs.jsx';
+import { isMirroredView, shapeViewProfileAsSeen, withShapeViewAsSeen, withoutShapeView } from './shapeEditorViews.js';
 import { pointSelection, pointSelectionKey } from '../profileEditor/profileSelection.js';
 
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
@@ -64,8 +65,10 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
     ? stackDetailProfile(editable, section, detail) : stackSectionProfile(editable, section));
   const sectionMode = Boolean(editingProfile);
   const detailMode = sectionMode && detail !== null;
-  const drawnView = sectionMode || (Boolean(draft?.views[view]) && !isMadeView(draft, view));
-  const profile = editable && (editingProfile || shapeViewProfile(editable, view));
+  const mirroredView = isMirroredView(view);
+  const madeView = isMadeView(draft, view) || (Boolean(builder) && mirroredView);
+  const drawnView = sectionMode || (!madeView && (mirroredView || Boolean(draft?.views[view])));
+  const profile = editable && (editingProfile || shapeViewProfileAsSeen(editable, view));
   const profiles = (allProfiles ?? []).filter((entry) => !entry.archived)
     .sort((x, y) => x.name.localeCompare(y.name));
   const [message, setMessage] = useState(null);
@@ -100,7 +103,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
     const current = normalizeShape(draft);
     const base = { ...current, name: current.name || saved?.name };
     const nextShape = detailMode ? withStackDetailProfile(base, section, detail, next)
-      : sectionMode ? withStackSectionProfile(base, section, next) : withShapeView(base, view, next);
+      : sectionMode ? withStackSectionProfile(base, section, next) : withShapeViewAsSeen(base, view, next);
     if (!nextShape) {
       setMessage(failText);
       return false;
@@ -152,7 +155,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
     setReplacingSide(false);
     const geometry = sectionMode
       ? (detailMode ? draft?.builder?.sections[section]?.details?.[detail]?.profile : draft?.builder?.sections[section]?.profile)
-      : draft?.views[view];
+      : shapeView(draft, view);
     setSelection((current) => {
       if (current?.kind === 'point' && !Object.hasOwn(geometry?.points ?? {}, current.id)) return null;
       if (current?.kind === 'points') {
@@ -231,20 +234,22 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
       type: 'line', from: id, to: ids[(index + 1) % ids.length],
     })) }],
   };
-  const hiddenBase = stackHiddenBase(editable, view);
+  const hiddenBase = stackHiddenBase(editable, view === 'back' ? 'front' : view === 'left' ? 'side' : view);
   const surfaceBounds = detailMode ? sectionProfileBounds(profile) : null;
   const surfaceGhost = detailMode ? {
     units: 'in', points: { surfaceBottom: [0, (Number.isFinite(surfaceBounds.minY) ? surfaceBounds.minY : 0) - 0.25],
       surfaceTop: [0, (Number.isFinite(surfaceBounds.maxY) ? surfaceBounds.maxY : 0.5) + 0.25] },
     loops: [{ id: 'surface', closed: false, segs: [{ type: 'line', from: 'surfaceBottom', to: 'surfaceTop' }] }],
   } : null;
-  const ghost = detailMode ? surfaceGhost : sectionMode ? mirrorProfile(profile, 'x')?.geometry ?? null
+  const worldGhost = detailMode ? surfaceGhost : sectionMode ? mirrorProfile(profile, 'x')?.geometry ?? null
     : { ...boxGhost, points: { ...boxGhost.points, ...hiddenBase.points }, loops: [...boxGhost.loops, ...hiddenBase.loops] };
+  const ghost = !sectionMode && mirroredView ? mirrorShapeView(worldGhost) : worldGhost;
   const problems = shapeStretchProblems(normalized) ?? [];
   const builderProblems = shapeBuilderProblems(normalized) ?? [];
   const bands = sectionMode ? [] : SHAPE_VIEWS[view].boxKeys.slice(0, 2).flatMap((axis, coord) =>
     (draft.stretch[axis] ?? []).map(([from, to], index) => ({
-      dir: coord === 0 ? 'vertical' : 'horizontal', from, to,
+      dir: coord === 0 ? 'vertical' : 'horizontal',
+      from: mirroredView && coord === 0 ? -to : from, to: mirroredView && coord === 0 ? -from : to,
       problem: problems.some((problem) => problem.axis === axis && problem.index === index),
     })));
   const nameConflict = !saved.archived && shapes.some((shape) => shape.id !== saved.id && !shape.archived
@@ -255,7 +260,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
   const saveTitle = builderProblems.length ? builderProblemText(builderProblems[0])
     : problems.length ? stretchProblemText(problems[0], normalized.stretch[problems[0].axis][problems[0].index]) : undefined;
   const flipAxes = !builder ? ['x', 'z', 'y'] : mirrorSide ? ['x', 'z'] : builder.type === 'extrude' ? ['z', 'y'] : [];
-  const showOrigin = drawnShape || (builder.type === 'extrude' && view === 'side' && !sectionMode);
+  const showOrigin = !(mirroredView && madeView) && (drawnShape || (builder.type === 'extrude' && view === 'side' && !sectionMode));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -345,7 +350,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
             {detailMode ? "x = out from the leg's surface (− cuts in), y = height" : 'x = radius from the center line, y = height'}
             <button type="button" className={BUTTON_CLASS} onClick={() => { setSection(null); setDetail(null); setSelection(null); setTool('select'); }}>Back to views</button>
           </div>}
-          {!sectionMode && builder && isMadeView(draft, view) && <p className="absolute bottom-2 left-2 z-10 rounded bg-gray-800 px-2 py-1 text-xs text-gray-300">{MADE_NOTE[builder.type]}</p>}
+          {!sectionMode && builder && madeView && <p className="absolute bottom-2 left-2 z-10 rounded bg-gray-800 px-2 py-1 text-xs text-gray-300">{MADE_NOTE[builder.type]}</p>}
           <ProfileCanvas ref={canvasRef} key={`${shapeId}:${view}:${drawnView}:${sectionMode ? `${section}:${detail ?? 'profile'}` : ''}`} profile={profile} ghost={ghost} ghostDashed={detailMode || (!sectionMode && hiddenBase.loops.length > 0)} bands={bands} grid={grid} selection={selection} onSelect={setSelection} fitSignal={fitSignal} tool={tool} onApply={apply} onMessage={setMessage} />
         </div>
         <aside className="w-96 shrink-0 overflow-y-auto border-l border-gray-700 p-4 space-y-5">
@@ -369,21 +374,34 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
           {builder && !mirrorSide && <BuilderPanel shape={editable} profiles={profiles} problems={builderProblems} readOnly={readOnly}
             onApply={applyShape} section={sectionMode ? section : null} detail={detailMode ? detail : null}
             onEditSection={(index, detailIndex = null) => { setSection(index); setDetail(detailIndex); setSelection(null); setTool('select'); setMessage(null); }} />}
-          <BoxPanel box={draft.box} readOnly={readOnly || !drawnShape} readOnlyFields={mirrorSide ? ['d', 'y'] : []}
+          <BoxPanel box={draft.box} readOnly={readOnly || !drawnShape || (mirroredView && madeView)}
+            fields={mirroredView ? SHAPE_VIEWS[view].boxKeys.slice(2) : undefined} readOnlyFields={mirrorSide ? ['d', 'y'] : []}
             onChange={(box) => applyShape(rebuild({ ...editable, box }), 'W, H and D must be greater than zero.')}
             onFit={drawnShape ? () => applyShape(fitBox(), 'The drawing must have a positive size on each drawn axis.') : null} />
-          {showOrigin && <OriginPanel key={`${shapeId}:${view}`} shape={editable} view={view} onApply={applyShape} readOnly={readOnly}
+          {showOrigin && <OriginPanel key={`${shapeId}:${view}`} shape={editable} view={view} mirrored={mirroredView} onApply={applyShape} readOnly={readOnly}
             readOnlyAxes={mirrorSide ? ['y'] : []} />}
-          {drawnShape && <StretchPanel box={draft.box} stretch={draft.stretch} view={view} problems={problems} readOnly={readOnly}
+          {drawnShape && !(mirroredView && madeView) && <StretchPanel box={draft.box} stretch={draft.stretch} view={view} problems={problems} readOnly={readOnly}
             readOnlyAxes={mirrorSide ? ['y'] : []}
             onChange={(stretch) => applyShape(rebuild({ ...editable, stretch }), 'A stretch zone needs From less than To.')} />}
-          {!sectionMode && flipAxes.length > 0 && <div className="flex flex-wrap gap-2">
+          {!sectionMode && !(mirroredView && madeView) && flipAxes.length > 0 && <div className="flex flex-wrap gap-2">
             {[['x', '⇆ Flip left–right'], ['z', '⇅ Flip up–down'], ['y', 'Flip front–back']].filter(([axis]) => flipAxes.includes(axis)).map(([axis, label]) => (
               <button key={axis} type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly}
                 onClick={() => applyShape(flipShape(editable, axis))}>{label}</button>
             ))}
           </div>}
-          {drawnShape && !isMadeView(draft, view) && view !== 'front' && (!drawnView ? (
+          {!sectionMode && mirroredView && !madeView && (draft.views[view] ? (
+            <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly} onClick={() => {
+              if (applyShape(withoutShapeView(editable, view))) {
+                setSelection(null);
+                setTool('select');
+              }
+            }}>Use mirrored {view === 'back' ? 'Front' : 'Right side'}</button>
+          ) : (
+            <p className="text-sm text-gray-300">{view === 'back'
+              ? 'Mirrored from Front. Edits here save a Back view of its own.'
+              : 'Mirrored from Right side. Edits here save a Left view of its own.'}</p>
+          ))}
+          {drawnShape && !madeView && !mirroredView && view !== 'front' && (!drawnView ? (
             <section className="space-y-2 text-sm text-gray-300">
               <p>No {view} view yet: drawn as the {view === 'plan' ? 'W × D' : 'D × H'} size-box rectangle.</p>
               <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly}
@@ -414,7 +432,8 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
               onSelectPoint={(id) => setSelection(id === null ? null : { kind: 'point', id })}
               onApply={apply}
               showOrigin={showOrigin && (!mirrorSide || view === 'front')}
-              onOrigin={(id) => applyShape(moveShapeOrigin(editable, view, id))}
+              onOrigin={(id) => applyShape(moveShapeOrigin(draft.views[view] ? editable
+                : { ...editable, views: { ...editable.views, [view]: shapeView(editable, view) } }, view, id))}
             />
             {(sectionMode || (builder?.type === 'extrude' && view === 'side')) && <DrawnPanel
               profile={profile}

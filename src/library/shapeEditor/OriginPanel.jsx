@@ -3,7 +3,7 @@ import { moveShapeOriginTo, shapeOriginSpots } from '../../elevation/model/libra
 import CoordInput from '../profileEditor/CoordInput.jsx';
 import { SHAPE_VIEWS } from './ViewTabs.jsx';
 
-export default function OriginPanel({ shape, view, onApply, readOnly = false, readOnlyAxes = [] }) {
+export default function OriginPanel({ shape, view, onApply, readOnly = false, readOnlyAxes = [], mirrored = false }) {
   const [at, setAt] = useState([0, 0]);
   const axes = SHAPE_VIEWS[view].boxKeys.slice(0, 2);
   const moveOrigin = (coordinates) => {
@@ -16,7 +16,9 @@ export default function OriginPanel({ shape, view, onApply, readOnly = false, re
     <section className="space-y-3">
       <h2 className="text-sm font-medium text-gray-200">0,0</h2>
       <div className="grid w-28 grid-cols-3 gap-1" role="group" aria-label="0,0 on the size box">
-        {shapeOriginSpots(shape, view).map(({ row, col, at: coordinates }) => {
+        {shapeOriginSpots(shape, view).map((spot, index, spots) => {
+          const { row, col } = spot;
+          const coordinates = mirrored ? spots[index - index % 3 + 2 - index % 3].at : spot.at;
           const current = Object.values(coordinates).every((value) => Math.abs(value) < 1e-6);
           const label = `0,0 at the box's ${row} ${col}`;
           return (
@@ -39,7 +41,8 @@ export default function OriginPanel({ shape, view, onApply, readOnly = false, re
             </label>
           ))}
           <button type="button" disabled={readOnly} className="rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50"
-            onClick={() => moveOrigin(Object.fromEntries(axes.flatMap((axis, i) => readOnlyAxes.includes(axis) ? [] : [[axis, at[i]]])))}>Set</button>
+            onClick={() => moveOrigin(Object.fromEntries(axes.flatMap((axis, i) => readOnlyAxes.includes(axis)
+              ? [] : [[axis, mirrored && i === 0 ? -at[i] : at[i]]])))}>Set</button>
         </div>
       </div>
     </section>

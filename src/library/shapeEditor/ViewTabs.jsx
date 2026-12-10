@@ -1,7 +1,9 @@
 export const SHAPE_VIEWS = {
   front: { label: 'Front', axes: 'x → , z ↑', boxKeys: ['x', 'z', 'w', 'h'] },
+  back: { label: 'Back', axes: '−x → , z ↑', boxKeys: ['x', 'z', 'w', 'h'] },
+  side: { label: 'Right side', axes: 'y → (back), z ↑', boxKeys: ['y', 'z', 'd', 'h'] },
+  left: { label: 'Left side', axes: '−y → (front), z ↑', boxKeys: ['y', 'z', 'd', 'h'] },
   plan: { label: 'Plan', axes: 'x → , y ↑ (back)', boxKeys: ['x', 'y', 'w', 'd'] },
-  side: { label: 'Side', axes: 'y → (back), z ↑', boxKeys: ['y', 'z', 'd', 'h'] },
 };
 
 export default function ViewTabs({ view, onChange }) {

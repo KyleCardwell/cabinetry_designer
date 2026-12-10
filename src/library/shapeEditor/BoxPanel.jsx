@@ -2,15 +2,15 @@ import CoordInput from '../profileEditor/CoordInput.jsx';
 
 const FIELDS = { w: 'W', h: 'H', d: 'D', x: 'Left x', y: 'Front y', z: 'Bottom z' };
 
-export default function BoxPanel({ box, onChange, onFit, readOnly, readOnlyFields = [] }) {
+export default function BoxPanel({ box, onChange, onFit, readOnly, readOnlyFields = [], fields = Object.keys(FIELDS) }) {
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-medium text-gray-200">Size box</h2>
       <div className="grid grid-cols-3 gap-2">
-        {Object.entries(FIELDS).map(([key, label]) => (
+        {fields.map((key) => (
           <label key={key} className="space-y-1 text-xs text-gray-400">
-            <span>{label}</span>
-            <CoordInput aria-label={label} value={box[key]} disabled={readOnly || readOnlyFields.includes(key)}
+            <span>{FIELDS[key]}</span>
+            <CoordInput aria-label={FIELDS[key]} value={box[key]} disabled={readOnly || readOnlyFields.includes(key)}
               onCommit={(value) => !readOnly && !readOnlyFields.includes(key) && onChange({ ...box, [key]: value })} />
           </label>
         ))}
