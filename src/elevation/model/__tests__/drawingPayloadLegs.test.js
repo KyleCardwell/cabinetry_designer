@@ -8,7 +8,7 @@ import { syncRoom } from '../room.js';
 import { paintEntries } from '../screenPaint.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { legShape } from './fixtures/legs.js';
-import { starterFixtureShapes } from '../fixtureShapes.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 import { planShapes } from '../planParts.js';
 
 const LEG = legShape();
@@ -20,7 +20,7 @@ const W = wall({ x1: 0, y1: 0, x2: 144, y2: 0, runs: [R] });
 const ROOM = room({ walls: [W] });
 
 it('exports faucet fixture parts and shapes in elevation and plan (PL4)', () => {
-  const shapes = starterFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name));
+  const shapes = handFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name));
   const settings = { ...DEFAULT_SETTINGS, shapes };
   const design = syncRoom(room({ name: 'Kitchen', walls: [wall({ runs: [run({
     width: 60, autoCount: false, top: 'wood', items: [{ ...auto('C'), purpose: 'sink',

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SETTINGS, SHAPE_KINDS, LIBRARY_KEYS,
-  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, shapeViewAsSeen, fitShapeBox, starterFixtureShapes,
+  isShape, isShapeDraft, isShapeList, newShape, copyShape, shapeView, shapeViewAsSeen, fitShapeBox,
   moveShapeOrigin, moveShapeOriginTo, shapeOriginSpots, resolveShape, placeShapeFront, shapeOutlines,
   flipShape, shapeStretchProblems, stretchProblemText, shapeViewProfile, withShapeView,
 } from '../index.js';
 import { rectangle } from '../libraryShapes.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 import { isSectionProfileDraft } from '../sectionProfiles.js';
 import { moveProfilePoints } from '../profileEditing.js';
 
@@ -564,5 +565,5 @@ it.each([
     expect(isShape({ ...shape, views: { back, left } })).toBe(false);
   }],
 ])('%s (PL6)', (_behavior, check) => {
-  check(starterFixtureShapes().find(({ name }) => name === 'Kitchen faucet'));
+  check(handFixtureShapes().find(({ name }) => name === 'Kitchen faucet'));
 });

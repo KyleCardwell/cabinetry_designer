@@ -5,7 +5,7 @@ import {
 import { gridLeaves } from '../grid.js';
 import { faceDrawing } from '../drawingPayload.js';
 import { vesselOutline } from '../sinks.js';
-import { starterFixtureShapes } from '../fixtureShapes.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { isProfileGeometry } from '../sectionProfiles.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
@@ -26,7 +26,7 @@ it.each([{ cases: [
   { faucet: { shapeId: 'gone', mount: 'deck' } },
 ] }])('places deck and wall faucets and warns for missing shapes (PL4)', ({ cases }) => {
   const settings = { ...DEFAULT_SETTINGS,
-    shapes: starterFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name)) };
+    shapes: handFixtureShapes().filter(({ name }) => ['Bath faucet', 'Wall-mount bath faucet'].includes(name)) };
   const checkCircle = (points, [x, y, radius], expectedBulge) => {
     const arcs = loopArcs(points);
     expect(arcs).toHaveLength(2);
