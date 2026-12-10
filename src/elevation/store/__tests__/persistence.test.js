@@ -81,8 +81,9 @@ it.each([{ id: 't1', shapeId: 's', from: 'left', x: 30, z: 0, gap: 1 }])(
     const target = { wallId: 'wall-a' };
     let state = createInitialElevationState(document);
     state = elevationReducer(state, addWallItem({ ...target, item: back }));
-    expect(state.rooms[0].walls[0].items).toEqual([back]);
-    expect(toElevationDocument(state).rooms[0].walls[0].items).toEqual([back]);
+    const placedItem = { ...item, x: 50 };
+    expect(state.rooms[0].walls[0].items).toEqual([{ ...back, x: placedItem.x }]);
+    expect(toElevationDocument(state).rooms[0].walls[0].items).toEqual([{ ...back, x: placedItem.x }]);
     expect(elevationReducer(state, addWallItem({ ...target, item: back }))).toBe(state);
     for (const items of invalidLists.filter((items) => Array.isArray(items) && items.length === 1)) {
       expect(elevationReducer(state, addWallItem({ ...target, item: items[0] }))).toBe(state);
@@ -94,12 +95,12 @@ it.each([{ id: 't1', shapeId: 's', from: 'left', x: 30, z: 0, gap: 1 }])(
     expect(elevationReducer(state, updateWallItem({ ...target, itemId: item.id, patch: { id: 't2' } }))).toBe(state);
     state = elevationReducer(state, updateWallItem({ ...target, itemId: item.id,
       patch: { wallSide: undefined } }));
-    expect(state.rooms[0].walls[0].items[0]).toEqual({ ...item, zFrom: 'ceiling' });
+    expect(state.rooms[0].walls[0].items[0]).toEqual({ ...placedItem, zFrom: 'ceiling' });
     state = elevationReducer(state, updateWallItem({ ...target, itemId: item.id,
       patch: { zFrom: undefined } }));
-    expect(state.rooms[0].walls[0].items).toEqual([item, { ...item, id: 't2' }]);
+    expect(state.rooms[0].walls[0].items).toEqual([placedItem, { ...item, id: 't2' }]);
     state = elevationReducer(state, removeWallItem({ ...target, itemId: 't2' }));
-    expect(state.rooms[0].walls[0].items).toEqual([item]);
+    expect(state.rooms[0].walls[0].items).toEqual([placedItem]);
     state = elevationReducer(state, removeWallItem({ ...target, itemId: item.id }));
     expect(state.rooms[0].walls[0]).not.toHaveProperty('items');
   },

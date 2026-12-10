@@ -14,7 +14,7 @@ import { resolveWallSpans } from './placement.js';
 import { positionReadouts } from './positions.js';
 import { resolveRunAnchorDatum } from './runAnchors.js';
 import { findRoomLine, roomLineOnFace, roomLineValueForFaceX } from './roomLines.js';
-import { wallSideOf, wallViewForRun } from './wallSides.js';
+import { wallSideOf, wallSideView, wallViewForRun } from './wallSides.js';
 
 const EPSILON = 1e-9;
 const MIRROR_AT = { left: 'right', center: 'center', right: 'left' };
@@ -70,6 +70,27 @@ export function placeAttachedOpenings(room, settings) {
     const placed = placeWallOpenings(room, wall, settings);
     if (placed !== wall) changed = true;
     return placed;
+  });
+  return changed ? { ...room, walls } : room;
+}
+
+/** Sync stage: each wall item's 0 point sits on its own face's line plus offset. */
+export function placeAttachedItems(room) {
+  let changed = false;
+  const walls = room.walls.map((wall) => {
+    if (!wall.items?.some((item) => item.attach)) return wall;
+    const length = wallFrame(room, wall).length;
+    const items = wall.items.map((item) => {
+      if (!item.attach) return item;
+      const line = findLine(wallSideView(wall, wallSideOf(item)), item.attach.lineId);
+      if (!line || wallSideOf(line) !== wallSideOf(item)) return item;
+      const target = lineX(line, length) + item.attach.offset;
+      const x = item.from === 'right' ? length - target : target;
+      return Math.abs(x - item.x) < EPSILON ? item : { ...item, x };
+    });
+    if (items.every((item, index) => item === wall.items[index])) return wall;
+    changed = true;
+    return { ...wall, items };
   });
   return changed ? { ...room, walls } : room;
 }

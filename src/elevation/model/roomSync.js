@@ -27,7 +27,7 @@ import { findLine, lineX, pruneLines } from './layoutLines.js';
 import { projectRoomLines, pruneRoomLines } from './roomLines.js';
 import { placeAttachedWalls, pruneWallAttachments } from './wallGroups.js';
 import { dropWallPins } from './runPins.js';
-import { lineHeldJoints, placeAttachedOpenings } from './linePlacement.js';
+import { lineHeldJoints, placeAttachedItems, placeAttachedOpenings } from './linePlacement.js';
 import { labelOpenings, runBlocksOpening } from './openings.js';
 import { recessWarnings, withRunPlane } from './recesses.js';
 import { wallLength } from './geometry.js';
@@ -376,6 +376,7 @@ export function syncRoom(room, settings) {
   }));
   // LL3: openings attached to a layout line sit on it, before labels (left to right) and run anchors read them.
   nextRoom = placeAttachedOpenings(nextRoom, settings);
+  nextRoom = placeAttachedItems(nextRoom);
   // Door and window labels follow wall order, then left to right (typed labels stay).
   nextRoom = labelOpenings(nextRoom, settings);
   nextRoom = PLACEMENT_STAGES.reduce((placed, stage) => {

@@ -333,6 +333,7 @@ export {
   lineHeldJoints,
   movableRunSides,
   moveLineTo,
+  placeAttachedItems,
   placeAttachedOpenings,
   placeAttachedRuns,
   placeOpeningOnLine,

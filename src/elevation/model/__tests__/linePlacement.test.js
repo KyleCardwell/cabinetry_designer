@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { attach, auto, line, opening, room, run, wall } from '../../../test/builders.js';
+import { attach, auto, line, opening, room, roomLine, run, wall } from '../../../test/builders.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
-import { attachOffsetHere, placeAttachedOpenings } from '../linePlacement.js';
+import { attachOffsetHere, placeAttachedItems, placeAttachedOpenings } from '../linePlacement.js';
 import { openingGeometry, validateOpeningPlacement } from '../openings.js';
 import { syncRoom } from '../roomSync.js';
 
@@ -21,6 +21,35 @@ const wallOf = (state) => state.walls[0];
 const openingOf = (state, id = 'W') => wallOf(state).openings.find((candidate) => candidate.id === id);
 const geometryOf = (state, id = 'W') => openingGeometry(openingOf(state, id), wallOf(state).x2, settings);
 const jambX = (state, id) => geometryOf(state, id).jamb.x;
+
+it.each([{ id: 't1', shapeId: 's', from: 'left', x: 10, z: 0, gap: 1, attach: attach('L', 'center', 2) }])(
+  'places wall item zero points on their own face layout lines (PL5)', (base) => {
+    const { attach: attachment, ...detached } = base;
+    for (const { item, layoutLine, expected } of [
+      { item: base, layoutLine: line('L', 50), expected: 52 },
+      { item: { ...base, from: 'right' }, layoutLine: line('L', 50), expected: 68 },
+      { item: base, layoutLine: line('L', 60), expected: 62 },
+      { item: { ...base, wallSide: 'back' }, layoutLine: line('L', 50, { wallSide: 'back' }), expected: 52 },
+      { item: detached, layoutLine: line('L', 50), expected: 10 },
+      { item: { ...base, x: 52 + 5e-10 }, layoutLine: line('L', 50), expected: 52 + 5e-10 },
+    ]) {
+      const source = room({ walls: [wall({ x2: 120, lines: [layoutLine], items: [item] })] });
+      const placed = placeAttachedItems(source);
+      expect(placed.walls[0].items[0].x).toBe(expected);
+      expect(syncRoom(source, settings).walls[0].items[0].x).toBe(expected);
+      if (item.x === expected) expect(placed.walls[0].items[0]).toBe(item);
+      expect(placeAttachedItems(placed)).toBe(placed);
+    }
+    for (const [wallSide, expected] of [[undefined, 52], ['back', 72]]) {
+      const item = { ...base, ...(wallSide ? { wallSide } : {}) };
+      const source = room({
+        roomLines: [roomLine(attachment.lineId, { from: 'right', value: 70 })],
+        walls: [wall({ x2: 120, items: [item] })],
+      });
+      expect(syncRoom(source, settings).walls[0].items[0].x).toBe(expected);
+    }
+  },
+);
 
 describe('openings placed by layout lines (LL3)', () => {
   it('1–2. centres the window on a line from either end', () => {
