@@ -7,7 +7,7 @@ it.each([
   {
     behavior: 'creates four valid fixtures with tight boxes and a forward toilet bowl',
     check(shapes) {
-      shapes = [...handFixtureShapes(), shapes.find(({ name }) => name === 'Toilet')];
+      shapes = handFixtureShapes();
       expect(shapes.map(({ name }) => name)).toEqual([
         'Kitchen faucet', 'Bath faucet', 'Wall-mount bath faucet', 'Toilet',
       ]);

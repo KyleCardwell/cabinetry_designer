@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, wallItems } from '../index.js';
 import { faceDrawing, toDrawingPayload } from '../drawingPayload.js';
-import { starterFixtureShapes } from '../fixtureShapes.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 import { syncRoom } from '../room.js';
 import { outlineBounds } from '../sectionProfileOutline.js';
 import { room, wall } from '../../../test/builders.js';
@@ -13,7 +13,7 @@ it.each([{ cases: [
   { patch: { wallSide: 'back' }, bounds: { x: 20, z: 0, width: 20, height: 30 } },
   { patch: { shapeId: 'gone' } },
 ] }])('places wall items from either end and height reference on their own face (PL5)', ({ cases }) => {
-  const shape = starterFixtureShapes().find(({ name }) => name === 'Toilet');
+  const shape = handFixtureShapes().find(({ name }) => name === 'Toilet');
   const settings = { ...DEFAULT_SETTINGS, shapes: [shape] };
   for (const { patch, bounds } of cases) {
     const item = { id: 't1', shapeId: shape.id, from: 'left', x: 30, z: 0, gap: 0.5, ...patch };
@@ -63,7 +63,7 @@ it.each([{ cases: [
 });
 
 it('includes wall fixtures and their shapes in drawing payloads without part numbers (PL5)', () => {
-  const shape = starterFixtureShapes().find(({ name }) => name === 'Toilet');
+  const shape = handFixtureShapes().find(({ name }) => name === 'Toilet');
   const settings = { ...DEFAULT_SETTINGS, shapes: [shape] };
   const design = syncRoom(room({ walls: [wall({
     x1: 0, y1: 0, x2: 120, y2: 0, height: 96,

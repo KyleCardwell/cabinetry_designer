@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import { opening, room, run, wall } from '../../../test/builders.js';
-import { starterFixtureShapes } from '../../model/fixtureShapes.js';
+import { handFixtureShapes } from '../../model/__tests__/handFixtureShapes.js';
 import { pickStack } from '../../model/pick.js';
 import { resolveWall } from '../../model/room.js';
 import elevationReducer, { createInitialElevationState, setSelection } from '../../store/elevationSlice.js';
 import { deleteSelectedWallItem } from './useElevationKeys.js';
 
 it('selects wall items exclusively and deletes the selected item with either delete key (PL5.1)', () => {
-  const shapes = starterFixtureShapes();
+  const shapes = handFixtureShapes();
   const shapeId = shapes.find(({ name }) => name === 'Toilet').id;
   let state = createInitialElevationState({
     settings: { shapes }, view: 'elevation', activeRoomId: 'room-1', activeWallId: 'wall-1',

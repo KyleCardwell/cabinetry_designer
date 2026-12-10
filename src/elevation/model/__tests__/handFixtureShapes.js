@@ -39,7 +39,7 @@ function fixture(name, box, views) {
   return { id: uuid(), name, version: 1, archived: false, kind: 'fixture', box, views, stretch: {} };
 }
 
-/** Hand-drawn faucets used by the PL1, PL4 and PL6 anchors. */
+/** Hand-drawn fixtures used by the PL1, PL4, PL5, PL5.1 and PL6 anchors. */
 export function handFixtureShapes() {
   return [
     fixture('Kitchen faucet', { x: -1.25, y: -8.625, z: 0, w: 2.5, d: 9.875, h: 15 }, {
@@ -77,6 +77,18 @@ export function handFixtureShapes() {
           [-8, -1], [-7.25, -1], [-7.25, -0.375], [-0.5, -0.375], [-0.5, -1.5]],
       }),
       plan: view(rectangle(-1.5, -0.5, 1.5, 0), rectangle(-0.375, -8, 0.375, -0.5)),
+    }),
+    fixture('Toilet', { x: -10, y: -28, z: 0, w: 20, d: 28, h: 30 }, {
+      front: view(rectangle(-10, 15, 10, 30), {
+        points: [[-4.5, 0], [4.5, 0], [4.5, 8], [7, 10], [7, 15], [-7, 15], [-7, 10], [-4.5, 8]],
+      }),
+      side: view(rectangle(-8, 15, 0, 30), {
+        points: [[-6, 0], [-20, 0], [-26, 10], [-28, 15], [-6, 15]],
+      }),
+      plan: view(rectangle(-10, -8, 10, 0), {
+        points: [[-7, -8], [7, -8], [7, -21], [-7, -21]],
+        arcs: { 2: { center: [0, -21], ccw: false } },
+      }),
     }),
   ];
 }
