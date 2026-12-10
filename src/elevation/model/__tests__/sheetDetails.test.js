@@ -738,3 +738,20 @@ it('puts the wood top overhang dimension at the front of a rounded nosing (DT7.1
   expect(overhang.p2[0]).toBeCloseTo(detail.window.maxX - 1.5, 6);
   expect(overhang.p2[1]).toBeCloseTo(35.25, 6);
 });
+
+it('measures a crown projection to the front of a rounded crown (DT7.2)', () => {
+  const base = profiles.find(({ id }) => id === 'cr45');
+  const rounded = { ...base, id: 'cr45r', geometry: { ...base.geometry, loops: [{ ...base.geometry.loops[0],
+    segs: base.geometry.loops[0].segs.map((seg) => (seg.from === 'b'
+      ? { type: 'arc', from: 'b', to: 'c', center: [3, -0.5], ccw: false } : seg)) }] } };
+  const settings = { ...DEFAULT_SETTINGS, sectionProfiles: [...profiles, rounded],
+    defaultProfile: { ...DEFAULT_SETTINGS.defaultProfile, wallHeight: 96,
+      crownProfileId: 'cr45r', topMoldProfileId: 'tm3' } };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({
+    cabinetTypeId: CABINET_TYPE_IDS.UPPER, z: 54, height: 36, depth: 12, width: 60, autoCount: false,
+    items: [{ ...auto('front'), face: { type: 'door', size: null } }],
+  })] })] }), settings);
+  const view = resolveWall(design, design.walls[0]);
+  const projection = crownDetail(design, view, view.runs[0], settings).dims.find(({ angle }) => angle === 0);
+  expect(projection).toEqual({ p1: [12.875, 89.875], p2: [16.625, 95.5], angle: 0, at: 89.125, text: '3 3/4"' });
+});

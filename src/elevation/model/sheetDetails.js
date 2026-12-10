@@ -208,21 +208,10 @@ export function lightRailDetail(room, wall, run, settings) {
   return section ? lightRailDrawing(section) : null;
 }
 
-function partPoints(part) {
-  const points = part.loop.points;
-  const minY = Math.min(...points.map((p) => p[1]));
-  const maxY = Math.max(...points.map((p) => p[1]));
-  const minX = Math.min(...points.map((p) => p[0]));
-  const maxX = Math.max(...points.map((p) => p[0]));
-  return { minX, maxX, minY, maxY, height: maxY - minY,
-    bottom: points.filter((p) => p[1] === minY).sort((a, b) => b[0] - a[0])[0].slice(0, 2),
-    top: points.filter((p) => p[1] === maxY).sort((a, b) => b[0] - a[0])[0].slice(0, 2),
-    front: points.filter((p) => p[0] === maxX).sort((a, b) => a[1] - b[1])[0].slice(0, 2) };
-}
-
-/** The frontmost (max x) point of a closed outline, arcs included; lowest y on ties (DT7.1). */
-function outlineFront(points) {
+/** An outline's vertices plus the left / right / top / bottom extremes of its arcs (DT7.2). */
+function outlineExtremes(points) {
   const candidates = points.map((p) => p.slice(0, 2));
+  const turn = 2 * Math.PI;
   points.forEach(([x1, y1, bulge], index) => {
     if (!bulge) return;
     const [x2, y2] = points[(index + 1) % points.length];
@@ -232,12 +221,28 @@ function outlineFront(points) {
     const r = Math.hypot(x2 - x1, y2 - y1) * (1 + bulge * bulge) / (4 * Math.abs(bulge));
     const sweep = 4 * Math.atan(Math.abs(bulge));
     const start = Math.atan2(y1 - cy, x1 - cx);
-    const turn = 2 * Math.PI;
-    const toRight = bulge > 0 ? ((-start % turn) + turn) % turn : ((start % turn) + turn) % turn;
-    if (toRight <= sweep + 1e-9) candidates.push([cx + r, cy]);
+    for (const angle of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+      const travel = bulge > 0 ? angle - start : start - angle;
+      if (((travel % turn) + turn) % turn <= sweep + 1e-9) {
+        candidates.push([cx + r * Math.cos(angle), cy + r * Math.sin(angle)]);
+      }
+    }
   });
-  const maxX = Math.max(...candidates.map(([x]) => x));
-  return point(...candidates.filter(([x]) => x >= maxX - 1e-9).sort((a, b) => a[1] - b[1])[0]);
+  return candidates;
+}
+
+/** Extents and extreme points of a part's outline, arcs included (DT7.2). */
+function partPoints(part) {
+  const points = outlineExtremes(part.loop.points);
+  const minY = Math.min(...points.map((p) => p[1]));
+  const maxY = Math.max(...points.map((p) => p[1]));
+  const minX = Math.min(...points.map((p) => p[0]));
+  const maxX = Math.max(...points.map((p) => p[0]));
+  const near = (a, b) => Math.abs(a - b) <= 1e-9;
+  return { minX, maxX, minY, maxY, height: maxY - minY,
+    bottom: point(...points.filter((p) => near(p[1], minY)).sort((a, b) => b[0] - a[0])[0]),
+    top: point(...points.filter((p) => near(p[1], maxY)).sort((a, b) => b[0] - a[0])[0]),
+    front: point(...points.filter((p) => near(p[0], maxX)).sort((a, b) => a[1] - b[1])[0]) };
 }
 
 function woodTopSection(room, wall, run, settings) {
@@ -287,7 +292,7 @@ function woodTopDrawing(section) {
     ],
     dims: [
       { p1: p.bottom, p2: p.top, angle: 90, at: round6(tFront + 0.75), text: formatInches(tTop - tb) },
-      { p1: point(F, fTop), p2: outlineFront(topPart.loop.points), angle: 0,
+      { p1: point(F, fTop), p2: p.front, angle: 0,
         at: round6((framed ? T - rail : fTop) - 0.75), text: formatInches(tFront - F) },
     ],
   };
