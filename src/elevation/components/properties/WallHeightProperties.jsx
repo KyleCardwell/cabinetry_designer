@@ -24,12 +24,14 @@ import { resolveWall } from '../../model/room.js';
 import { wallBuiltEnds } from '../../model/wallEndPanels.js';
 import { canExtendPast, wallCornerEnd } from '../../plan/cornerLandings.js';
 import {
+  addWallItem,
   detachWallLanding,
   disconnectWallEndpoint,
   extendPastCorner,
   flipWall,
   makeWallCorner,
   makeWallFirst,
+  removeWallItem,
   setDoorStylePick,
   setMessage,
   setPullPick,
@@ -41,6 +43,7 @@ import {
   setWallRealEnd,
   setWallTFiller,
   updateWall,
+  updateWallItem,
 } from '../../store/elevationSlice.js';
 import { CABINET_TYPE_IDS } from '../../model/constants.js';
 import { runBase } from '../../model/furnitureBase.js';
@@ -57,6 +60,7 @@ import Field from './Field.jsx';
 import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import WallEndPanelFields from './WallEndPanelFields.jsx';
 import WallEndLegsFields from './WallEndLegsFields.jsx';
+import WallItemsSection from './WallItemsSection.jsx';
 import StretchInput from './StretchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 
@@ -725,6 +729,11 @@ export default function WallHeightProperties({ room, wall, plan }) {
           })}
         </div>
       </PanelSection>
+
+      <WallItemsSection room={room} wall={wall} settings={settings}
+        onAdd={(item) => dispatch(addWallItem({ wallId: wall.id, item }))}
+        onUpdate={(itemId, patch) => dispatch(updateWallItem({ wallId: wall.id, itemId, patch }))}
+        onRemove={(itemId) => dispatch(removeWallItem({ wallId: wall.id, itemId }))} />
 
       <PanelSection id="wall.heights" title="Heights" level={2} defaultOpen={false}>
         <p className="mb-3 text-xs text-gray-500">Blank values inherit from the room.</p>
