@@ -1,4 +1,4 @@
-import { COPIES } from './copies.js';
+import { PACKETS } from './copies.js';
 import { formatSize } from '../elevation/model/items/format.js';
 import { BORDER_LAYOUT, PAGE_MARGINS, reportFileName, reportFooter } from './pdfParts.js';
 
@@ -95,7 +95,7 @@ function form(order, header, copy) {
 
 /** Pure pdfMake definition; each selected copy contains one complete ProBox form. */
 export function proBoxOrderDocument(order, header, copyIds) {
-  const copies = COPIES.filter(({ id }) => copyIds.includes(id));
+  const copies = PACKETS.filter(({ id }) => copyIds.includes(id));
   const content = copies.map((copy, index) => ({ ...form(order, header, copy), ...(index ? { pageBreak: 'before' } : {}) }));
   return {
     pageSize: 'LETTER', pageOrientation: 'portrait', pageMargins: PAGE_MARGINS,

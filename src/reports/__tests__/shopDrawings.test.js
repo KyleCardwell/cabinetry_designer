@@ -3,7 +3,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { syncRoom } from '../../elevation/model/room.js';
 import { auto, room, run, wall } from '../../test/builders.js';
-import { shopDrawingsPayload } from '../shopDrawings.js';
+import { doorSpecFileName, shopDrawingsPayload } from '../shopDrawings.js';
 import { mergePdfs, splitPdf } from '../pdf.js';
 
 it('builds half-inch shop drawings with ordered copy labels and the room spec (SR4)', () => {
@@ -17,6 +17,16 @@ it('builds half-inch shop drawings with ordered copy labels and the room spec (S
   expect(payload.room.revision).toBe('KC 12/10/26');
   expect(payload.shopDrawings).toMatchObject({ job: 'CARDWELL', room: 'KITCHEN', revision: 'KC 12/10/26',
     copies: ['MASTER COPY', 'INSTALL COPY'], spec: { wood: settings.report.wood } });
+});
+
+it.each(['door_order', 'single'])('builds an unlabeled spec-only drawing request for %s (SR6)', (packet) => {
+  const settings = { ...DEFAULT_SETTINGS };
+  const design = syncRoom(room({ walls: [wall({ runs: [run({ items: [auto('cab')] })] })] }), settings);
+  const payload = shopDrawingsPayload(design, settings,
+    { job: 'Cardwell', room: 'KITCHEN', revision: null }, [packet], { doorSpec: true });
+  expect(payload.shopDrawings).toMatchObject({ views: false, copies: [null], spec: { details: [] } });
+  expect(payload.shopDrawings.spec.doorDetail.length).toBeGreaterThan(0);
+  expect(doorSpecFileName({ job: 'Cardwell' }, 'Kitchen')).toBe('Cardwell - Kitchen - Door Spec Page.pdf');
 });
 
 it('keeps layer references connected to page content through splitting and merging (SR4)', async () => {

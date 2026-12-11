@@ -27,9 +27,9 @@ const linesTable = (value) => nodes(value).find((node) => node.table?.headerRows
 const checkboxes = (value) => nodes(value).filter((node) => node.columns?.[0]?.canvas);
 
 describe('ProBox order PDF', () => {
-  it('renders the two Euro sample forms and centred, alternating line rows', () => {
+  it('renders the sample forms and an unlabeled Drawer Order packet (SR6)', () => {
     const before = structuredClone(order);
-    const doc = proBoxOrderDocument(order, header, ['order', 'master', 'master']);
+    const doc = proBoxOrderDocument(order, header, ['drawer_order', 'master', 'master']);
     expect(doc).toMatchObject({ pageSize: 'LETTER', pageOrientation: 'portrait', pageMargins: [18, 18, 18, 36] });
     expect(doc.content).toHaveLength(2);
     const [master, copy] = doc.content;
@@ -80,7 +80,7 @@ describe('ProBox order PDF', () => {
   it('underlines company and shop fields and provides checked custom write-ins or blank unchecked lines', () => {
     const custom = { ...settings, drawerBoxOrder: { ...settings.drawerBoxOrder, sideMaterial: 'Walnut', assembly: '' } };
     const customHeader = reportHeader({ room, settings: custom });
-    const form = proBoxOrderDocument(proBoxOrder(room, custom, customHeader), customHeader, ['order']).content[0];
+    const form = proBoxOrderDocument(proBoxOrder(room, custom, customHeader), customHeader, ['drawer_order']).content[0];
     const underlined = nodes(form).filter((node) => node.border?.join() === 'false,false,false,true');
     expect(underlined.map(({ text }) => text)).toEqual(expect.arrayContaining([
       'FOREVER FURNITURE, INC.', '4311 W 8480 S', 'West Jordan', 'UT', '84088', '801-280-5005', '801-280-5353', 'Walnut',
@@ -97,7 +97,7 @@ describe('ProBox order PDF', () => {
   it('uses the shared filename and per-copy footer on overflow pages', () => {
     expect(proBoxOrderFileName(header, 'Kitchen')).toBe('Cardwell - Kitchen - ProBox Drawer Box Order.pdf');
     expect(proBoxOrderFileName({ job: '' }, 'A/B')).toBe('Room - A-B - ProBox Drawer Box Order.pdf');
-    const { footer } = proBoxOrderDocument(order, header, ['master', 'order']);
+    const { footer } = proBoxOrderDocument(order, header, ['master', 'drawer_order']);
     expect(texts(footer(3, 4))).toEqual(expect.arrayContaining(['Page 1 of 2', 'Revision 2', '10/19/2026']));
     expect(texts(footer(4, 4))).toContain('Page 2 of 2');
   });

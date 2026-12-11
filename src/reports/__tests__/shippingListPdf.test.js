@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPIES } from '../copies.js';
+import { PACKETS } from '../copies.js';
 import { doorOrderDocument } from '../doorOrderPdf.js';
 import { BORDER_LAYOUT, PAGE_MARGINS } from '../pdfParts.js';
 import { shippingListDocument, shippingListFileName } from '../shippingListPdf.js';
@@ -24,9 +24,9 @@ const document = (overrides = {}, copyIds = ['master']) => shippingListDocument(
 const titleRows = (node) => node.table.body[0][0].table.body;
 
 describe('shipping list PDF definition (RP2)', () => {
-  it('builds one complete table per copy in canonical order', () => {
+  it('builds labeled packets and an unlabeled individual shipping list (SR6)', () => {
     const before = structuredClone({ list, header });
-    const definition = document({}, ['order', 'master']);
+    const definition = document({}, ['single', 'master']);
     expect(definition).toMatchObject({
       pageSize: 'LETTER', pageOrientation: 'portrait', pageMargins: [18, 18, 18, 36],
       defaultStyle: { font: 'Roboto', fontSize: 10 },
@@ -42,7 +42,7 @@ describe('shipping list PDF definition (RP2)', () => {
     });
     expect({ list, header }).toEqual(before);
     expect(document({}, []).content).toEqual([]);
-    expect(document({}, ['order', 'order', 'unknown']).content).toHaveLength(1);
+    expect(document({}, ['single', 'single', 'unknown']).content).toHaveLength(1);
   });
 
   it('centers and shades all six bold bordered headings', () => {
@@ -76,7 +76,7 @@ describe('shipping list PDF definition (RP2)', () => {
     ];
     const input = { ...list, rows: sizes.map(([size]) => ({ ...list.rows[0], size })) };
     const before = structuredClone(input);
-    const definition = shippingListDocument(input, header, COPIES.map(({ id }) => id));
+    const definition = shippingListDocument(input, header, PACKETS.map(({ id }) => id));
     for (const node of definition.content) {
       expect(node.table.body.slice(2).map((row) => row[5])).toEqual(
         sizes.map(([, text]) => ({ text, alignment: 'center', border: allBorders })),
@@ -95,7 +95,7 @@ describe('shipping list PDF definition (RP2)', () => {
   });
 
   it('builds the bold nested title with job, room, materials and right-aligned copy labels', () => {
-    const definition = document({}, [...COPIES.map(({ id }) => id)].reverse());
+    const definition = document({}, [...PACKETS.map(({ id }) => id)].reverse());
     definition.content.forEach((node, index) => {
       expect(node.table.body[0]).toEqual([
         expect.objectContaining({ colSpan: 6, border: [false, false, false, false],
@@ -109,7 +109,7 @@ describe('shipping list PDF definition (RP2)', () => {
         [{ text: 'Job:', bold: true }, { text: header.job, bold: true },
           { text: header.address, bold: true, alignment: 'right' }],
         [{ text: 'Room:', bold: true }, { text: header.room, bold: true },
-          { text: COPIES[index].label ?? '', bold: true, color: '#DC2626', fontSize: 13, alignment: 'right' }],
+          { text: PACKETS[index].label ?? '', bold: true, color: '#DC2626', fontSize: 13, alignment: 'right' }],
         [{ text: 'Wood:', bold: true }, { text: header.wood, bold: true }, { text: '' }],
         [{ text: 'Finish:', bold: true }, { text: header.finish, bold: true }, { text: '' }],
         [{ text: 'Boxes:', bold: true }, { text: header.boxes, bold: true }, { text: '' }],
@@ -130,7 +130,7 @@ describe('shipping list PDF definition (RP2)', () => {
   });
 
   it('ends each copy with a bold bordered room note only when set', () => {
-    const definition = shippingListDocument({ ...list, roomNote: 'Ship Fri' }, header, ['master', 'order']);
+    const definition = shippingListDocument({ ...list, roomNote: 'Ship Fri' }, header, ['master', 'single']);
     for (const node of definition.content) {
       expect(node.table.body).toHaveLength(7);
       expect(node.table.body.at(-1)).toEqual([
@@ -138,15 +138,15 @@ describe('shipping list PDF definition (RP2)', () => {
       ]);
     }
     for (const roomNote of [null, '']) {
-      const node = shippingListDocument({ ...list, roomNote }, header, ['order']).content[0];
+      const node = shippingListDocument({ ...list, roomNote }, header, ['single']).content[0];
       expect(node.table.body).toHaveLength(6);
       expect(node.table.body.at(-1)[3].text).toBe('Adjustable Shelves');
     }
   });
 
   it('uses the door form footer and border layout with page numbers restarting per copy', () => {
-    const shipping = document({}, ['order', 'master']);
-    const door = doorOrderDocument({ pages: [] }, header, ['order', 'master']);
+    const shipping = document({}, ['single', 'master']);
+    const door = doorOrderDocument({ pages: [] }, header, ['single', 'master']);
     expect(shipping.footer(3, 4)).toEqual(door.footer(3, 4));
     expect(shipping.footer(1, 2).margin).toEqual([18, 6, 18, 0]);
     expect(shipping.footer(3, 4).stack[0].columns).toEqual([
@@ -167,7 +167,7 @@ describe('shipping list PDF definition (RP2)', () => {
   it('shares the quarter-inch page margins with the door form (RP2.1)', () => {
     expect(PAGE_MARGINS).toEqual([18, 18, 18, 36]);
     expect(document().pageMargins).toBe(PAGE_MARGINS);
-    expect(doorOrderDocument({ pages: [] }, header, ['order']).pageMargins).toBe(PAGE_MARGINS);
+    expect(doorOrderDocument({ pages: [] }, header, ['single']).pageMargins).toBe(PAGE_MARGINS);
   });
 
   it('disables inherited shipping borders while preserving the door form layout (RP2.2)', () => {
@@ -189,7 +189,7 @@ describe('shipping list PDF definition (RP2)', () => {
   it('preserves plain fractions throughout all copies, headers, notes and footer', () => {
     const definition = shippingListDocument({ ...list, roomNote: 'Scribe 3/4' }, {
       ...header, wood: '1 1/8 OAK', finish: '1/2 sheen', boxes: '3/4 MAPLE', edgebandAlert: '1/8 EDGEBAND',
-    }, COPIES.map(({ id }) => id));
+    }, PACKETS.map(({ id }) => id));
     const serialized = JSON.stringify({ ...definition, footer: definition.footer(1, 10) });
     expect(serialized).not.toMatch(/[\u00bc-\u00be\u2150-\u215e]/);
     for (const text of ['24 x\u00a030\u00a01/2 x\u00a023\u00a03/4', '3\u00a01/8 x\u00a030\u00a01/2 x\u00a03/4', 'Scribe 3/4',

@@ -1,4 +1,4 @@
-import { COPIES } from './copies.js';
+import { PACKETS } from './copies.js';
 import { BORDER_LAYOUT, PAGE_MARGINS, reportFileName, reportFooter } from './pdfParts.js';
 
 /**
@@ -63,7 +63,7 @@ function shippingTable(list, header, copy) {
 
 /** Pure pdfMake definition; each selected copy contains one complete shipping table. */
 export function shippingListDocument(list, header, copyIds) {
-  const copies = COPIES.filter(({ id }) => copyIds.includes(id));
+  const copies = PACKETS.filter(({ id }) => copyIds.includes(id));
   const content = copies.map((copy) => shippingTable(list, header, copy));
   content.forEach((table, index) => {
     if (index > 0) table.pageBreak = 'before';

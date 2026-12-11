@@ -1,4 +1,4 @@
-import { COPIES } from './copies.js';
+import { PACKETS } from './copies.js';
 import { BORDER_LAYOUT, PAGE_MARGINS, contactText, reportFileName, reportFooter } from './pdfParts.js';
 
 const bordered = (cell) => ({ ...cell, border: [true, true, true, true] });
@@ -69,7 +69,7 @@ function styleTable(page, header, copy) {
 
 /** Pure pdfMake definition; each selected copy contains the complete style sequence. */
 export function doorOrderDocument(order, header, copyIds) {
-  const copies = COPIES.filter(({ id }) => copyIds.includes(id));
+  const copies = PACKETS.filter(({ id }) => copyIds.includes(id));
   const content = copies.flatMap((copy) => order.pages.map((page) => styleTable(page, header, copy)));
   content.forEach((table, index) => {
     if (index > 0) table.pageBreak = 'before';

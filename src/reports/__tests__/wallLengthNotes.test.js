@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { gridFromItems } from '../../elevation/model/grid.js';
 import { syncRoom } from '../../elevation/model/room.js';
+import { auto, room as buildRoom, run as buildRun, wall as buildWall } from '../../test/builders.js';
 import { shippingList } from '../shippingList.js';
 import { shippingListDocument } from '../shippingListPdf.js';
 
@@ -9,36 +10,31 @@ const settings = { ...DEFAULT_SETTINGS, runFlex: 0.25 };
 const off = { ...settings, runFlex: 0 };
 const header = { job: 'Job', room: 'Kitchen', address: '', wood: '', finish: '', boxes: '' };
 
-function island() {
-  const run = (id, wallSide) => ({
-    id, wallSide, cabinetTypeId: 1, x: 0, width: 90, z: 4, height: 30.5, depth: 24,
-    ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
-    autoCount: true, maxCabinetWidth: null, heightMode: 'manual', overrides: {},
-    anchors: { left: true, right: true },
-    grid: gridFromItems(id, [1, 2, 3].map((n) => ({ id: `${id}${n}`, kind: 'cabinet', width: null }))),
-  });
-  return {
-    id: 'room', name: 'Kitchen', profile: { ...settings.defaultProfile }, wallOrder: ['I'],
-    walls: [{
-      id: 'I', name: '', x1: 0, y1: 0, x2: 90, y2: 0, height: 96, thickness: 0,
-      connections: { start: null, end: null }, landings: { start: null, end: null },
-      profile: {}, openings: [], joints: [],
-      endPanels: { start: { width: null }, end: { width: null } },
-      runs: [run('F', 'front'), run('K', 'back')],
-    }],
-  };
-}
+const island = buildRoom({
+  id: 'room', name: 'Kitchen', profile: { ...settings.defaultProfile }, wallOrder: ['I'],
+  walls: [buildWall({
+    id: 'I', name: '', x1: 0, y1: 0, x2: 90, y2: 0, height: 96, thickness: 0,
+    connections: { start: null, end: null }, landings: { start: null, end: null },
+    profile: {}, openings: [], joints: [],
+    endPanels: { start: { width: null }, end: { width: null } },
+    runs: [['F', 'front'], ['K', 'back']].map(([id, wallSide]) => buildRun({
+      id, wallSide, width: 90,
+      ends: { left: { type: 'end_panel', width: null }, right: { type: 'end_panel', width: null } },
+      anchors: { left: true, right: true }, items: [1, 2, 3].map((n) => auto(`${id}${n}`)),
+    })),
+  })],
+});
 
 describe('planned wall length notes (RF4)', () => {
-  it('prints one Island 90 1/8 (planned 90) note across both faces on every shipping copy', () => {
-    const room = syncRoom(island(), settings);
+  it('prints one Island 90 1/8 (planned 90) note in packets and individual shipping reports (SR6)', () => {
+    const room = syncRoom(structuredClone(island), settings);
     expect(room.walls[0]._endFlex).toEqual({ start: 0.0625, end: 0.0625 });
     const before = structuredClone(room);
     const list = shippingList(room, settings);
     expect(list.wallNotes).toEqual(['Island 90 1/8 (planned 90)']);
     expect(room).toEqual(before);
     list.roomNote = 'Ship Friday';
-    const pdf = shippingListDocument(list, header, ['master', 'order']);
+    const pdf = shippingListDocument(list, header, ['master', 'single']);
     expect(pdf.content).toHaveLength(2);
     for (const copy of pdf.content) {
       expect(copy.table.body.at(-2)).toEqual([
@@ -52,7 +48,7 @@ describe('planned wall length notes (RF4)', () => {
   });
 
   it('prints Peninsula 90 1/16 (planned 90) when only its free end moves', () => {
-    const source = island();
+    const source = structuredClone(island);
     const wall = source.walls[0];
     wall.connections.start = { wallId: 'B', endpoint: 'start' };
     wall.endPanels.start = null;
@@ -70,13 +66,13 @@ describe('planned wall length notes (RF4)', () => {
   });
 
   it('omits notes for unchanged islands, disabled flex and ordinary flexed runs', () => {
-    const source = island();
+    const source = structuredClone(island);
     for (const run of source.walls[0].runs) run.holdWidth = true;
     const held = syncRoom(source, settings);
     expect(held.walls[0]._endFlex).toBeUndefined();
     expect(shippingList(held, settings).wallNotes).toEqual([]);
-    expect(shippingList(syncRoom(island(), off), off).wallNotes).toEqual([]);
-    const ordinary = island();
+    expect(shippingList(syncRoom(structuredClone(island), off), off).wallNotes).toEqual([]);
+    const ordinary = structuredClone(island);
     ordinary.walls[0].thickness = 4.5;
     ordinary.walls[0].runs = [ordinary.walls[0].runs[0]];
     ordinary.walls[0].runs[0].anchors = { left: false, right: false };

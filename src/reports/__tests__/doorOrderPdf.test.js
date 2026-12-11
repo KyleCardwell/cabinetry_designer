@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPIES } from '../copies.js';
+import { PACKETS } from '../copies.js';
 import { doorOrderDocument, doorOrderFileName } from '../doorOrderPdf.js';
 
 const header = {
@@ -46,19 +46,20 @@ function texts(value) {
 }
 
 describe('door order PDF definition', () => {
-  it('repeats every form in canonical copy order with page breaks', () => {
-    expect(COPIES.map(({ id, label }) => ({ id, label }))).toEqual([
+  it('repeats forms in packet order with unlabeled vendor and individual forms (SR6)', () => {
+    expect(PACKETS.map(({ id, label }) => ({ id, label }))).toEqual([
       { id: 'master', label: 'MASTER COPY' }, { id: 'shop', label: 'SHOP COPY' },
       { id: 'install', label: 'INSTALL COPY' }, { id: 'nike', label: 'NIKE COPY' },
-      { id: 'order', label: null },
+      { id: 'cabinet_order', label: null }, { id: 'door_order', label: null },
+      { id: 'drawer_order', label: null }, { id: 'single', label: null },
     ]);
     const before = structuredClone(order);
-    const definition = doorOrderDocument(order, header, ['order', 'master']);
-    expect(definition.content).toHaveLength(4);
+    const definition = doorOrderDocument(order, header, ['single', 'door_order', 'master']);
+    expect(definition.content).toHaveLength(6);
     definition.content.forEach((node, index) => {
       const text = texts(node);
       expect(node.table.body[1][0].text).toBe(index % 2 === 0 ? 'Drawer Fronts' : 'Slab');
-      expect(COPIES.filter(({ label }) => label && text.includes(label)).map(({ id }) => id))
+      expect(PACKETS.filter(({ label }) => label && text.includes(label)).map(({ id }) => id))
         .toEqual(index < 2 ? ['master'] : []);
       expect(node.pageBreak).toBe(index ? 'before' : undefined);
       expect(titleRows(node).find(([cell]) => cell.text === 'Style:')[2]).toEqual({
@@ -67,19 +68,19 @@ describe('door order PDF definition', () => {
       });
     });
     expect(order).toEqual(before);
-    expect(doorOrderDocument(order, header, ['nike', 'install', 'shop', 'master', 'order', 'master']).content)
+    expect(doorOrderDocument(order, header, ['nike', 'install', 'shop', 'master', 'door_order', 'master']).content)
       .toHaveLength(10);
     expect(doorOrderDocument(order, header, []).content).toEqual([]);
     expect(doorOrderDocument({ pages: [] }, header, ['master']).content).toEqual([]);
   });
 
   it('numbers overflow pages within each copy and includes revision/date', () => {
-    const { footer } = doorOrderDocument(order, header, ['order', 'master']);
+    const { footer } = doorOrderDocument(order, header, ['door_order', 'master']);
     expect(footer(1, 2).margin).toEqual([18, 6, 18, 0]);
     expect(texts(footer(3, 4))).toContain('Page 1 of 2');
     expect(texts(footer(6, 6))).toContain('Page 3 of 3');
     expect(texts(footer(4, 4))).toEqual(expect.arrayContaining(['Page 2 of 2', 'Revision 2', '10/15/2026']));
-    const noRevision = doorOrderDocument(order, { ...header, revision: null }, ['order']);
+    const noRevision = doorOrderDocument(order, { ...header, revision: null }, ['door_order']);
     expect(texts(noRevision.footer(1, 2))).not.toContain('Revision 2');
   });
 
@@ -115,7 +116,7 @@ describe('door order PDF definition', () => {
   });
 
   it('borders every line and centers the size with 9 pt notes below it (step c anchor 5)', () => {
-    const { content } = doorOrderDocument(order, header, ['order']);
+    const { content } = doorOrderDocument(order, header, ['door_order']);
     expect(content[0].table.body[3]).toEqual([
       { text: '1', alignment: 'right', border: allBorders },
       { text: '2', alignment: 'right', border: allBorders },
@@ -164,12 +165,12 @@ describe('door order PDF definition', () => {
   });
 
   it('keeps notes aligned with values and wrapping across the last two columns', () => {
-    const rows = titleRows(doorOrderDocument(order, header, ['order']).content[0]);
+    const rows = titleRows(doorOrderDocument(order, header, ['door_order']).content[0]);
     expect(rows.find(([cell]) => cell.text === 'Notes:')).toEqual([
       { text: 'Notes:', bold: true },
       { text: '3" Stiles & Rails - No Midrails Unless Noted', bold: true, colSpan: 2 }, {},
     ]);
-    for (const node of doorOrderDocument(order, header, ['order']).content) {
+    for (const node of doorOrderDocument(order, header, ['door_order']).content) {
       for (const [label, value] of titleRows(node).slice(2)) {
         expect(label.bold).toBe(true);
         expect(value.bold).toBe(true);
@@ -186,7 +187,7 @@ describe('door order PDF definition', () => {
           appliedMoldings: blank, notes: blank,
         },
       };
-      const node = doorOrderDocument({ pages: [slab] }, header, ['order']).content[0];
+      const node = doorOrderDocument({ pages: [slab] }, header, ['door_order']).content[0];
       const rows = titleRows(node);
       expect(rows.slice(2).map(([cell]) => cell.text)).toEqual([
         'Job:', 'Room:', 'Wood:', 'Style:', 'Edge Profile:',
@@ -197,15 +198,15 @@ describe('door order PDF definition', () => {
       });
     }
     const noVendor = { ...page, header: { ...page.header, vendor: null } };
-    const rows = titleRows(doorOrderDocument({ pages: [noVendor] }, header, ['order']).content[0]);
+    const rows = titleRows(doorOrderDocument({ pages: [noVendor] }, header, ['door_order']).content[0]);
     expect(rows.find(([cell]) => cell.text === 'Panel Profile:')[2].text).toBe('');
   });
 
   it('bolds company and contact information while omitting blank phone/fax', () => {
-    const definition = doorOrderDocument(order, header, ['order']);
+    const definition = doorOrderDocument(order, header, ['door_order']);
     const faxOnly = doorOrderDocument(order, {
       ...header, company: { name: '', phone: '', fax: '801-555-1212' },
-    }, ['order']);
+    }, ['door_order']);
     for (const [doc, contact, omitted] of [
       [definition, 'Phone: 801-280-5005', 'Fax:'], [faxOnly, 'Fax: 801-555-1212', 'Phone:'],
     ]) {
@@ -226,14 +227,14 @@ describe('door order PDF definition', () => {
     }
     const blank = doorOrderDocument(order, {
       ...header, company: { name: '', phone: '', fax: '' },
-    }, ['order']);
+    }, ['door_order']);
     expect(titleRows(blank.content[0])[1][0].columns.map(({ text }) => text)).toEqual(['', '']);
   });
 
   it('gives phone and fax their natural width across the company row (step c anchor 3)', () => {
     const both = doorOrderDocument(order, {
       ...header, company: { name: 'FOREVER FURNITURE, INC.', phone: '801-280-5005', fax: '801-280-5353' },
-    }, ['order']);
+    }, ['door_order']);
     for (const node of both.content) {
       expect(titleRows(node)[1]).toEqual([
         {
@@ -254,7 +255,7 @@ describe('door order PDF definition', () => {
   });
 
   it('keeps all dimensions and notes in plain fractions throughout the definition', () => {
-    const definition = doorOrderDocument(order, header, COPIES.map(({ id }) => id));
+    const definition = doorOrderDocument(order, header, PACKETS.map(({ id }) => id));
     const serialized = JSON.stringify({ ...definition, footer: definition.footer(1, 10) });
     expect(serialized).not.toMatch(/[⅛¼⅜½⅝¾⅞]/);
     expect(texts(definition)).toEqual(expect.arrayContaining([

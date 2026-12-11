@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectSettings } from '../elevation/store/selectors.js';
 import { drawingRevision } from '../elevation/model/roomVersions.js';
-import { COPIES, copiesFor } from './copies.js';
+import { PACKETS, packetsFor } from './copies.js';
 import { reportHeader } from './header.js';
 import { doorOrder } from './doorOrder.js';
 import { doorOrderDocument, doorOrderFileName } from './doorOrderPdf.js';
@@ -11,39 +11,41 @@ import { shippingListDocument, shippingListFileName } from './shippingListPdf.js
 import { proBoxOrder } from './proBoxOrder.js';
 import { proBoxOrderDocument, proBoxOrderFileName } from './proBoxOrderPdf.js';
 import { mergePdfs, pdfBytes, splitPdf, warningMessage } from './pdf.js';
-import { shopDrawingsFileName, shopDrawingsPayload } from './shopDrawings.js';
+import { doorSpecFileName, shopDrawingsFileName, shopDrawingsPayload } from './shopDrawings.js';
 import { reportFileName } from './pdfParts.js';
 import { drawingErrorMessage, requestShopDrawings, saveBlob } from '../api/drawings.js';
 
-const copiesKey = 'ff.reportCopies';
-const reportsKey = 'ff.reports';
-// Packet order (Kyle 2026-12-10): Main first, then cabinet order and door check-in (when built), doors, drawers,
-// drawings.
+const modeKey = 'ff.reportMode';
+const packetsKey = 'ff.reportPackets';
+const reportsKey = 'ff.individualReports';
+const drawerDrawingsKey = 'ff.drawerOrderDrawings';
+const visiblePackets = PACKETS.filter(({ name }) => name !== null);
 const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
   { id: 'door_order', label: 'Door Order Form' },
+  { id: 'door_spec', label: 'Door Spec Page' },
   { id: 'probox_order', label: 'ProBox Drawer Box Order' },
   { id: 'shop_drawings', label: 'Shop Drawings' },
 ];
 
-function savedReports() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(reportsKey));
-    if (Array.isArray(saved) && saved.every((id) => REPORTS.some((report) => report.id === id))) {
-      return REPORTS.filter(({ id }) => saved.includes(id)).map(({ id }) => id);
-    }
-  } catch { /* Storage may be unavailable; use the first-open defaults. */ }
-  return REPORTS.map(({ id }) => id);
+function savedValue(key) {
+  try { return localStorage.getItem(key); }
+  catch { return null; }
 }
 
-function savedCopies() {
+function saveValue(key, value) {
+  try { localStorage.setItem(key, value); }
+  catch { /* Keep the dialog usable when browser storage is blocked. */ }
+}
+
+function savedSelection(key, choices, fallback) {
   try {
-    const saved = JSON.parse(localStorage.getItem(copiesKey));
-    if (Array.isArray(saved) && saved.every((id) => COPIES.some((copy) => copy.id === id))) {
-      return COPIES.filter(({ id }) => saved.includes(id)).map(({ id }) => id);
+    const saved = JSON.parse(savedValue(key));
+    if (Array.isArray(saved) && saved.every((id) => choices.some((choice) => choice.id === id))) {
+      return choices.filter(({ id }) => saved.includes(id)).map(({ id }) => id);
     }
-  } catch { /* Storage may be unavailable; use the first-open defaults. */ }
-  return COPIES.map(({ id }) => id);
+  } catch { /* Use the first-open defaults. */ }
+  return fallback;
 }
 
 export default function ReportsDialog({ onClose }) {
@@ -51,27 +53,29 @@ export default function ReportsDialog({ onClose }) {
   const settings = useSelector(selectSettings);
   const shop = useSelector((state) => state.elevation.settings);
   const room = rooms.find((candidate) => candidate.id === activeRoomId) ?? null;
-  const [selected, setSelected] = useState(savedReports);
-  const [copies, setCopies] = useState(savedCopies);
+  const [mode, setMode] = useState(() => savedValue(modeKey) === 'individual' ? 'individual' : 'packets');
+  const [selected, setSelected] = useState(() => savedSelection(reportsKey, REPORTS, []));
+  const [packets, setPackets] = useState(() => savedSelection(packetsKey, visiblePackets, ['master', 'shop', 'install', 'nike']));
+  const [drawerDrawings, setDrawerDrawings] = useState(() => savedValue(drawerDrawingsKey) === 'true');
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
-  // None or all checked = every report the picked copies get, skipped ones unmentioned (Kyle 2026-12-10, SR1).
-  const pickAll = selected.length === 0 || selected.length === REPORTS.length;
-  const canDownload = Boolean(room && copies.length && !building);
+  const canDownload = Boolean(room && !building && (mode === 'packets' ? packets.length : selected.length));
 
-  function toggleReport(id, checked) {
-    const next = REPORTS.filter((report) => report.id === id ? checked : selected.includes(report.id)).map((report) => report.id);
-    setSelected(next);
-    try { localStorage.setItem(reportsKey, JSON.stringify(next)); }
-    catch { /* Keep the dialog usable when browser storage is blocked. */ }
+  function changeMode(next) {
+    setMode(next);
+    saveValue(modeKey, next);
   }
 
-  function toggleCopy(id, checked) {
-    const next = COPIES.filter((copy) => copy.id === id ? checked : copies.includes(copy.id)).map((copy) => copy.id);
-    setCopies(next);
-    try { localStorage.setItem(copiesKey, JSON.stringify(next)); }
-    catch { /* Keep the dialog usable when browser storage is blocked. */ }
+  function toggleReport(id, checked) {
+    const next = REPORTS.filter((report) => report.id === id ? checked : selected.includes(report.id)).map(({ id }) => id);
+    setSelected(next);
+    saveValue(reportsKey, JSON.stringify(next));
+  }
+
+  function changePackets(next) {
+    setPackets(next);
+    saveValue(packetsKey, JSON.stringify(next));
   }
 
   async function download(event) {
@@ -84,64 +88,69 @@ export default function ReportsDialog({ onClose }) {
     const reportWarnings = [];
     try {
       const header = reportHeader({ project: cloud?.project, room, settings, revision: drawingRevision(source, cloud?.room) });
-      const reportCopies = (id, label) => {
-        if (!pickAll && !selected.includes(id)) return [];
-        const ids = copiesFor(id, copies);
-        if (!ids.length && !pickAll) messages.push(`${label}: none of the picked copies get it.`);
-        return ids;
-      };
-      // Each built report: its copies, a one-copy definition or bytes, and its own file name.
-      const built = [];
-      const shippingCopies = reportCopies('shipping_list', 'Main Shipping List');
-      if (shippingCopies.length) {
+      const reportPackets = (id) => mode === 'individual'
+        ? (selected.includes(id) ? ['single'] : []) : packetsFor(id, packets, { drawerDrawings });
+      // Each report is built once, then printed within each destination's ordered packet.
+      const built = new Map();
+      const shippingPackets = reportPackets('shipping_list');
+      if (shippingPackets.length) {
         const list = shippingList(room, settings, shop);
         reportWarnings.push(...list.warnings);
         if (!list.rows.some((row) => row.kind !== 'adjustable_shelves')) messages.push('No parts in this room.');
-        else built.push({ copies: shippingCopies, document: (copy) => shippingListDocument(list, header, [copy]),
+        else built.set('shipping_list', { document: (packet) => shippingListDocument(list, header, [packet]),
           fileName: shippingListFileName(header, room.name) });
       }
-      const doorCopies = reportCopies('door_order', 'Door Order Form');
-      if (doorCopies.length) {
+      const doorPackets = reportPackets('door_order');
+      if (doorPackets.length) {
         const order = doorOrder(room, settings);
         reportWarnings.push(...order.warnings);
         if (!order.pages.length) messages.push('No doors, drawer fronts or panels in this room.');
-        else built.push({ copies: doorCopies, document: (copy) => doorOrderDocument(order, header, [copy]),
+        else built.set('door_order', { document: (packet) => doorOrderDocument(order, header, [packet]),
           fileName: doorOrderFileName(header, room.name) });
       }
-      const proBoxCopies = reportCopies('probox_order', 'ProBox Drawer Box Order');
-      if (proBoxCopies.length) {
+      const proBoxPackets = reportPackets('probox_order');
+      if (proBoxPackets.length) {
         const order = proBoxOrder(room, settings, header);
         reportWarnings.push(...order.warnings);
         if (!order.lines.length) messages.push('No drawer boxes or roll-outs in this room.');
-        else built.push({ copies: proBoxCopies, document: (copy) => proBoxOrderDocument(order, header, [copy]),
+        else built.set('probox_order', { document: (packet) => proBoxOrderDocument(order, header, [packet]),
           fileName: proBoxOrderFileName(header, room.name) });
       }
-      const drawingCopies = reportCopies('shop_drawings', 'Shop Drawings');
-      if (drawingCopies.length) {
-        const payload = shopDrawingsPayload(room, settings, header, drawingCopies);
-        if (!payload.elevations.length) messages.push('Shop Drawings: no elevations in this room.');
+      for (const id of ['shop_drawings', 'door_spec']) {
+        const drawingPackets = reportPackets(id);
+        if (!drawingPackets.length) continue;
+        const doorSpec = id === 'door_spec';
+        const label = doorSpec ? 'Door Spec Page' : 'Shop Drawings';
+        const payload = shopDrawingsPayload(room, settings, header, drawingPackets, { doorSpec });
+        if (doorSpec && !payload.shopDrawings.spec.doorDetail.length) messages.push('Door Spec Page: no doors in this room.');
+        else if (!doorSpec && !payload.elevations.length) messages.push('Shop Drawings: no elevations in this room.');
         else {
           try {
             const { blob, pages, notes } = await requestShopDrawings(payload);
             reportWarnings.push(...notes);
             const bytes = new Uint8Array(await blob.arrayBuffer());
-            built.push({ copies: drawingCopies,
-              bytes: (copy) => splitPdf(bytes, drawingCopies.indexOf(copy) * pages, pages),
-              fileName: shopDrawingsFileName(header, room.name) });
+            built.set(id, { bytes: (packet) => splitPdf(bytes, drawingPackets.indexOf(packet) * pages, pages),
+              fileName: (doorSpec ? doorSpecFileName : shopDrawingsFileName)(header, room.name) });
           } catch (error) {
-            messages.push(`Shop Drawings: ${await drawingErrorMessage(error)}`);
+            messages.push(`${label}: ${await drawingErrorMessage(error)}`);
           }
         }
       }
-      // One PDF, grouped by copy (each copy's packet together, reports in packet order).
+      const destinations = mode === 'packets'
+        ? visiblePackets.filter(({ id }) => packets.includes(id)).map((packet) => ({ ...packet,
+          reports: packet.id === 'drawer_order' && drawerDrawings ? [...packet.reports, 'shop_drawings'] : packet.reports }))
+        : [{ id: 'single', reports: REPORTS.filter(({ id }) => selected.includes(id)).map(({ id }) => id) }];
       const parts = [];
-      for (const { id } of COPIES) {
-        for (const report of built) if (report.copies.includes(id)) {
-          parts.push(await (report.bytes ? report.bytes(id) : pdfBytes(report.document(id))));
+      for (const packet of destinations) {
+        for (const id of packet.reports) {
+          const report = built.get(id);
+          if (report) parts.push(await (report.bytes ? report.bytes(packet.id) : pdfBytes(report.document(packet.id))));
         }
       }
       if (parts.length) {
-        const fileName = built.length === 1 ? built[0].fileName : reportFileName(header, room.name, 'Reports');
+        const fileName = mode === 'packets' && destinations.length === 1
+          ? reportFileName(header, room.name, `${destinations[0].name} Packet`)
+          : built.size === 1 ? [...built.values()][0].fileName : reportFileName(header, room.name, 'Reports');
         saveBlob(new Blob([await mergePdfs(parts)], { type: 'application/pdf' }), fileName);
       }
     } catch (failure) {
@@ -158,21 +167,40 @@ export default function ReportsDialog({ onClose }) {
     <section role="dialog" aria-modal="true" aria-labelledby="reports-title" className="max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded border border-gray-700 bg-gray-800 p-6 text-gray-100">
       <h2 id="reports-title" className="text-lg font-semibold">Reports</h2>
       <form onSubmit={download} className="space-y-4">
-        <fieldset disabled={building} className="space-y-2">
-          <legend className="mb-2 font-medium">Reports</legend>
-          <p className="text-sm text-gray-400">None or all checked: every report the picked copies get.</p>
-          {REPORTS.map(({ id, label }, index) => <label key={id} className="flex items-center gap-2">
-            <input type="checkbox" autoFocus={index === 0} checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
+        <fieldset disabled={building} className="flex gap-4">
+          <legend className="mb-2 font-medium">Mode</legend>
+          {['packets', 'individual'].map((id) => <label key={id} className="flex items-center gap-2">
+            <input type="radio" name="report-mode" value={id} checked={mode === id} onChange={() => changeMode(id)} />
+            {id === 'packets' ? 'Packets' : 'Individual'}
+          </label>)}
+        </fieldset>
+        {mode === 'packets' ? <fieldset disabled={building} className="space-y-2">
+          <legend className="mb-2 font-medium">Packets</legend>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={packets.length === visiblePackets.length}
+              onChange={(event) => changePackets(event.target.checked ? visiblePackets.map(({ id }) => id) : [])} />
+            All packets
+          </label>
+          {visiblePackets.map(({ id, name }) => <label key={id} className="flex items-center gap-2">
+            <input type="checkbox" checked={packets.includes(id)} onChange={(event) => changePackets(
+              visiblePackets.filter((packet) => packet.id === id ? event.target.checked : packets.includes(packet.id)).map((packet) => packet.id),
+            )} />
+            {name}
+          </label>)}
+          <label className="ml-6 flex items-center gap-2">
+            <input type="checkbox" disabled={!packets.includes('drawer_order')} checked={drawerDrawings} onChange={(event) => {
+              setDrawerDrawings(event.target.checked);
+              saveValue(drawerDrawingsKey, JSON.stringify(event.target.checked));
+            }} />
+            Include shop drawings
+          </label>
+        </fieldset> : <fieldset disabled={building} className="space-y-2">
+          <legend className="mb-2 font-medium">Individual reports</legend>
+          {REPORTS.map(({ id, label }) => <label key={id} className="flex items-center gap-2">
+            <input type="checkbox" checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
             {label}
           </label>)}
-        </fieldset>
-        <fieldset disabled={building} className="space-y-2">
-          <legend className="mb-2 font-medium">Copies</legend>
-          {COPIES.map(({ id }) => <label key={id} className="flex items-center gap-2">
-            <input type="checkbox" checked={copies.includes(id)} onChange={(event) => toggleCopy(id, event.target.checked)} />
-            {id[0].toUpperCase() + id.slice(1)}
-          </label>)}
-        </fieldset>
+        </fieldset>}
         <div className="flex gap-3">
           <button type="submit" disabled={!canDownload} className="rounded bg-blue-600 px-3 py-2 disabled:opacity-50">{building ? 'Building…' : 'Download'}</button>
           <button type="button" disabled={building} onClick={onClose} className="rounded border border-gray-600 px-3 py-2 disabled:opacity-50">Cancel</button>
