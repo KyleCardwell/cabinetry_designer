@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { auto, room, run, wall } from '../../test/builders.js';
+import { auto, fixed, room, run, wall } from '../../test/builders.js';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
+import { newAccessory } from '../../elevation/model/accessories.js';
+import { newShape } from '../../elevation/model/libraryShapes.js';
 import { syncRoom } from '../../elevation/model/room.js';
 import { reportHeader } from '../header.js';
 import { alphaOrder } from '../alphaOrder.js';
@@ -12,6 +14,113 @@ function order(design, effective = settings, project = { name: 'Cardwell' }) {
 }
 
 describe('Alpha order data', () => {
+  it.each([
+    { label: 'three drawer base', width: 22.5, cell: { face: { direction: 'vertical', children: [
+      { type: 'drawer_front', size: 5.875 }, { type: 'drawer_front', size: 12 }, { type: 'drawer_front', size: 12 },
+    ] } }, expected: { name: 'B3D', width: '22 1/2', height: '30 1/2', depth: '24', door: '',
+      comments: ['RV\'s (3/32" L & R)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)', 'Full Top'] } },
+    { label: 'trash beside a dishwasher', width: 17, dishwasher: true,
+      cell: { purpose: 'trash', face: { type: 'door', action: 'pullout' }, shelves: { count: 0 } },
+      expected: { name: 'BU', door: '', finishRight: true,
+        comments: ['NLB', 'NPH (Trash)', 'Full Top', 'Fin Right (Maple, Dowel Front Hole)'] } },
+    { label: 'sink with two false fronts', width: 36, cell: { purpose: 'sink', face: {
+      direction: 'vertical', children: [{ direction: 'horizontal', size: 5.875,
+        children: [{ type: 'false_front' }, { type: 'false_front' }] }, { type: 'pair_door' }],
+    } }, expected: { name: 'BS2FF/Apron', door: 'Pair',
+      comments: ['NLB', 'Apron (7 1/2" Tall, Maple, Set Back 1/8")', '2 false fronts'] } },
+    { label: 'short vanity sink', width: 24, dimensions: { height: 15, depth: 19 },
+      cell: { purpose: 'sink', face: { type: 'door', hinge: 'left' } },
+      expected: { name: 'VSU/Apron', door: 'Hinge-Left',
+        comments: ['RV\'s (3/32" L & R)', 'NLB', 'Apron (4 1/2" Tall, Maple, Set Back 1/8")'] } },
+    { label: 'open tall with four shelves', width: 24, dimensions: { cabinetTypeId: 3, height: 84 },
+      cell: { face: { type: 'open' }, interior: { shelves: { count: 4 } } },
+      expected: { name: 'T', door: '', comments: ['RV\'s (3/32" L & R)', '4-AS', 'NPH (No Doors)'] } },
+    { label: 'shop-built cabinet', width: 24, shopBuilt: true },
+  ])('orders $label (AO4)', ({ width, dimensions, cell, dishwasher, shopBuilt, expected }) => {
+    const effective = { ...settings, runFlex: 0,
+      report: { ...settings.report, wood: 'Maple', boxMaterial: 'White Melamine' } };
+    const design = room({ walls: [wall({ runs: [run({ x: 12, width: width + 6 + (dishwasher ? 24 : 0),
+      autoCount: false, ...dimensions,
+      ends: { left: { type: 'filler', width: 3 }, right: { type: 'filler', width: 3 } },
+      items: [{ ...fixed('cab', width), ...cell },
+        ...(dishwasher ? [{ ...fixed('dishwasher', 24), kind: 'void' }] : [])],
+    })] })], reportParts: shopBuilt ? { cab: { shopBuilt: true } } : {} });
+    const result = order(design, effective);
+    if (shopBuilt) expect(result.lines).toEqual([]);
+    else {
+      expect(result.lines).toHaveLength(1);
+      expect(result.lines[0]).toMatchObject({ qty: 1, finishLeft: false, finishRight: false, ...expected });
+    }
+  });
+
+  it('uses Alpha hinge and no-plate wording for door actions and glass (AO4)', () => {
+    for (const [face, purpose, door, flags] of [
+      [{ type: 'door', hinge: 'right' }, undefined, 'Hinge-Right', []],
+      [{ type: 'pair_door' }, undefined, 'Pair', []],
+      [{ type: 'door', hinge: 'left', panelMaterial: 'glass' }, undefined, 'Glass (H-L)', []],
+      [{ type: 'door', hinge: 'right', panelMaterial: 'glass' }, undefined, 'Glass (H-R)', []],
+      [{ type: 'pair_door', panelMaterial: 'glass' }, undefined, 'Glass (Pair)', []],
+      [{ type: 'door', hinge: 'top' }, undefined, 'Hinge @ Top', ['NPH (Hinge Top)']],
+      [{ type: 'door', hinge: 'bottom' }, undefined, 'Hinge @ BTM', ['NPH (Hinge BTM)']],
+      [{ type: 'door', action: 'pullout' }, 'hamper', '', ['NPH (Hamper)']],
+      [{ type: 'door', action: 'pullout' }, undefined, '', ['NPH (Pull-out)']],
+      [{ type: 'pair_door', action: 'sliding' }, undefined, '', ['NPH (Sliding)']],
+      [{ type: 'door', action: 'pocket', hinge: 'left' }, undefined, '', ['NPH (Pocket)']],
+    ]) {
+      const design = room({ walls: [wall({ runs: [run({ width: 30, autoCount: false,
+        items: [{ ...fixed('cab', 24), face, purpose, shelves: { count: 0 } }],
+      })] })] });
+      const line = order(design).lines[0];
+      expect(line.door, JSON.stringify(face)).toBe(door);
+      expect(line.comments.filter((note) => note.startsWith('NPH')), JSON.stringify(face)).toEqual(flags);
+    }
+  });
+
+  it('orders alternate setup, reveals, fixed shelves, sections and construction comments by cabinet number (AO4)', () => {
+    const effective = { ...settings, runFlex: 0,
+      report: { ...settings.report, wood: 'Maple', boxMaterial: 'White Melamine' } };
+    const design = room({ walls: [wall({ runs: [run({ x: 12, width: 60, autoCount: false,
+      items: [{ ...fixed('cab', 24), reveals: { top: 8 }, purpose: 'sink',
+        face: { direction: 'vertical', children: [{ type: 'door', hinge: 'right' }, { type: 'door', hinge: 'left', size: 12.3125 }] },
+        interior: { direction: 'vertical', children: [{ shelves: { count: 2 } }, { shelves: { count: 0 } }],
+          dividers: [{ kind: 'double_fixed', at: 12.5 }] },
+        box: { top: 'overlay', bottom: 'overlay', back: 'inset', finTop: true, finBottom: true,
+          finLeft: true, finRight: true } }, fixed('earlier', 24)],
+    })] })], partNumberOverrides: { cab: 7, earlier: 2 },
+    reportParts: { cab: { boxes: 'Walnut Ply', note: 'Check site dimensions' } } });
+    const result = order(design, effective);
+    expect(result.lines.map(({ number }) => number)).toEqual([2, 7]);
+    expect(result.lines[1]).toMatchObject({ door: '', finishLeft: true, finishRight: true,
+      comments: ['Second Setup (Walnut Ply Box)', 'RV\'s (8" T)', '2-FS\'s (Up 12 1/8", 12 7/8")',
+        'Upper Sec (Hinge-Right, 2-AS)', 'Lower Sec (Hinge-Left, NLB)',
+        'Apron (8 1/2" Tall, Maple, Set Back 1/8")', 'Full Top', 'Top & BTM OL Left & Right',
+        '3/4" Inset Back', 'Fin Top (Maple, Dowel)', 'Fin BTM (Maple, Dowel)',
+        'Fin Left (Maple, Dowel Front Hole)', 'Fin Right (Maple, Dowel Front Hole)', 'Check site dimensions'],
+    });
+  });
+
+  it('formats drawer fronts, roll-outs and appliance sections (AO4)', () => {
+    const appliance = { ...newShape([], 'appliance'), kind: 'appliance', name: 'Oven' };
+    const accessory = { ...newAccessory([], 'insert'), shapeId: appliance.id };
+    const effective = { ...settings, runFlex: 0, shapes: [appliance], accessories: [accessory],
+      defaultStyle: { ...settings.defaultStyle, cabinetStyleId: 14 } };
+    const design = room({ walls: [wall({ runs: [run({ width: 66, autoCount: false, items: [
+      { ...fixed('drawers', 30), face: { direction: 'vertical', children: [
+        { direction: 'horizontal', size: 6, children: [
+          { type: 'drawer_front', drawerBox: { slideId: 'accuride-3832' } }, { type: 'drawer_front' },
+        ] }, { type: 'pair_door' },
+      ] }, interior: { shelves: { count: 1 }, rollouts: { count: 1 } } },
+      { ...fixed('oven', 30), face: { type: 'open' }, interior: { shelves: { count: 0 },
+        accessories: [{ accessoryId: accessory.id }] } },
+    ] })] })] });
+    const lines = order(design, effective).lines;
+    expect(lines[0].comments.find((note) => note.startsWith("DF's")))
+      .toMatch(/Accuride 3832.*\(Jux\)$/);
+    expect(lines[0].comments).toContain('1-AS');
+    expect(lines[0].comments.some((note) => note.startsWith("1-RO's"))).toBe(true);
+    expect(lines[1].comments.filter((note) => /^(NLB|NPH)/.test(note))).toEqual(['NLB', 'NPH (Oven)']);
+  });
+
   it.each([
     ['Euro', 13, {
       base: { top: '1/4"', bottom: '1/8"' },

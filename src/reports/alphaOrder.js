@@ -4,8 +4,12 @@ import { resolveDoorStyle } from '../elevation/model/doorStyleResolve.js';
 import { drawerBoxLines } from '../elevation/model/items/drawerBoxLines.js';
 import { formatInch } from '../elevation/model/items/format.js';
 import { partNumbers } from '../elevation/model/partNumbers.js';
+import { itemFacts } from '../elevation/model/items/itemFacts.js';
 import { resolveSlide } from '../elevation/model/slides.js';
 import { isInsetStyle, resolveStyle, styleReveals, typeStandardReveals } from '../elevation/model/styles.js';
+import { alphaNameFor } from './alphaName.js';
+import { alphaComments } from './alphaComments.js';
+import { shippingList } from './shippingList.js';
 
 const { BASE, UPPER, TALL } = CABINET_TYPE_IDS;
 const formatReveal = (value) => value < 0 ? `OH +${formatInch(-value)}` : formatInch(value);
@@ -56,7 +60,7 @@ function cabinetSetup(title, boxes, header, slide) {
   };
 }
 
-/** Collect Alpha's order header and shop setups; cabinet lines are added separately. */
+/** Collect Alpha's order header, shop setups and numbered cabinet lines. */
 export function alphaOrder(room, settings, header) {
   return withBuildCache(() => {
     const slide = resolveSlide(settings);
@@ -67,6 +71,17 @@ export function alphaOrder(room, settings, header) {
     const { parts, warnings: numberWarnings } = partNumbers(room, settings);
     const warnings = [...numberWarnings];
     const setups = [cabinetSetup('1st Cabinet Setup', header.boxes, header, slide)];
+    const partsByKey = new Map(parts.map((part) => [part.key, part]));
+    const factsFor = itemFacts(room, settings);
+    const lines = shippingList(room, settings).rows
+      .filter(({ kind, key }) => kind === 'cabinet' && !room.reportParts?.[key]?.shopBuilt)
+      .map((row) => {
+        const part = partsByKey.get(row.key);
+        const name = alphaNameFor(room, settings, part);
+        const [width, height, depth] = row.size.split(' x ');
+        return { number: row.number, qty: 1, name, width, height, depth,
+          ...alphaComments(room, settings, header, part, factsFor(part), row.notes) };
+      });
     for (const { key, number } of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
       const report = room.reportParts?.[key];
       if (report?.shopBuilt || !report?.boxes || report.boxes === header.boxes) continue;
@@ -88,7 +103,7 @@ export function alphaOrder(room, settings, header) {
       specialInstructions: [`Drawer Guides: ${[...slides].join(', ')}`, edgeband, room.reportNote?.trim()].filter(Boolean),
       ...revealData(room, settings),
       setups,
-      lines: [],
+      lines,
       warnings,
     };
   }, room);
