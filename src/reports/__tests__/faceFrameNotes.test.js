@@ -39,7 +39,8 @@ describe('deck up notes (FX14)', () => {
     const entry = shippingList(built, DEFAULT_SETTINGS).rows.find(({ key }) => key === 'cab');
     expect(entry.notes).toContain('deck up 1 5/8" (with supports)');
     expect(entry.notes.indexOf('deck up 1 5/8" (with supports)'))
-      .toBeLessThan(entry.notes.indexOf('RV\'s (2" B)'));
+      .toBeLessThan(entry.notes.indexOf('OP\'s (2" B)'));
+    expect(entry.notes).toContain('RV\'s (2 1/16" B)');
   });
 
   it('omits notes without a raised standard inset deck and keeps no deck', () => {

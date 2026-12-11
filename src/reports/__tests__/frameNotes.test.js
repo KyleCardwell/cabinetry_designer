@@ -139,8 +139,10 @@ const changeRole = (members, role, width) => changeWidths(members, (member) => m
 
 describe('overlap rail reasons (ST5)', () => {
   it.each([
-    ['plain inset', 14, 0, '2 1/2" top rail @ #2 (stone overlap)', 'RV\'s (2 1/2" T)'],
-    ['beaded inset', 15, 0.25, '2 3/4" top rail @ #2 (stone overlap)', 'RV\'s (2 3/4" T)'],
+    ['plain inset', 14, 0, '2 1/2" top rail @ #2 (stone overlap)',
+      ['OP\'s (2 1/2" T)', 'RV\'s (2 9/16" T)']],
+    ['beaded inset', 15, 0.25, '2 3/4" top rail @ #2 (stone overlap)',
+      ['OP\'s (2 3/4" T)', 'RV\'s (2 13/16" T)']],
   ])('prints the %s anchor', (_case, cabinetStyleId, bead, expected, reveal) => {
     const room = notchedFrameRoom({});
     const run = room.walls[0].runs[0];
@@ -155,8 +157,8 @@ describe('overlap rail reasons (ST5)', () => {
     expect(rows.filter(({ key }) => ['A', 'B', 'C'].includes(key)).map(({ key, number }) => [key, number]))
       .toEqual([['A', 1], ['B', 2], ['C', 3]]);
     expect(rows.find(({ kind }) => kind === 'frame').notes).toContain(expected);
-    const reveals = (key) => rows.find((row) => row.key === key).notes.filter((note) => note.startsWith("RV's"));
-    expect([reveals('A'), reveals('B'), reveals('C')]).toEqual([[], [reveal], []]);
+    const reveals = (key) => rows.find((row) => row.key === key).notes.filter((note) => /^(OP|RV)'s/.test(note));
+    expect([reveals('A'), reveals('B'), reveals('C')]).toEqual([[], reveal, []]);
     expect(synced).toEqual(before);
   });
 

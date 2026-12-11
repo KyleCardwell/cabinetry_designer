@@ -1,7 +1,7 @@
 import { accessoryText } from '../accessories.js';
 import { boxConstruction } from '../boxConstruction.js';
 import { frameBottomParts } from '../bottoms.js';
-import { CABINET_TYPE_IDS } from '../constants.js';
+import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { cornerEnd } from '../cornerEnd.js';
 import { sheetThickness } from '../doorStyles.js';
 import { deckZ } from '../elevationParts.js';
@@ -109,7 +109,8 @@ function cabinetNotes(part, context, { room, settings }) {
     boxes: drawerData?.boxes ?? [], roomSlideId, settings,
     faces, slideNames, depths, accessoryTags }) : null;
   const style = resolveStyle(settings, room, run, leaf);
-  const standard = layout && !isInsetStyle(style)
+  const inset = isInsetStyle(style);
+  const standard = layout && !inset
     ? typeStandardReveals(style, run.cabinetTypeId, settings) : null;
   // Face frame reveals print only when typed, except a top overlap, which changes the box's reveal too (Kyle 2026-10-22),
   // and the 3/4" seam reveals of boxes stacked under one shared rail (Kyle 2026-10-23).
@@ -123,18 +124,24 @@ function cabinetNotes(part, context, { room, settings }) {
     delete values[side];
     if (Number.isFinite(exterior)) values[side] = exterior;
   }
-  const profiled = isInsetStyle(style) && faces.some((face) => face.type !== 'open'
+  const profiled = inset && faces.some((face) => face.type !== 'open'
     && !layout.reveals.values.squarePaths?.has(face.path));
   const measured = profiled ? measureFaceReveals(layout.corner ? layout.box : piece, faces) : null;
   if (profiled && layout.corner?.kind === 90 && layout.cornerReturn?.legB) {
     const { legB, dir } = layout.cornerReturn;
     measured[layout.corner.side] = measureFaceReveals(legB.box, legB.faces)[dir === 1 ? 'right' : 'left'];
   }
-  const reveals = profiled ? formatRevealParts(measured) : formatRevealParts(Object.fromEntries(
+  const openingValues = Object.fromEntries(
     REVEAL_KEYS.filter((key) => Number.isFinite(values?.[key])
       && (!standard || Math.abs(values[key] - standard[key]) > EPSILON))
       .map((key) => [key, [values[key]]]),
-  ));
+  );
+  const openings = inset ? formatRevealParts(openingValues) : [];
+  const gap = settings.frameDoorGap ?? DEFAULT_SETTINGS.frameDoorGap;
+  const reveals = formatRevealParts(profiled ? measured : inset ? Object.fromEntries(
+    Object.entries(openingValues).map(([key, [value]]) => [key,
+      [value + gap * (key === 'horizontal' || key === 'vertical' ? 2 : 1)]]),
+  ) : openingValues);
   const blind = scene.blind.entries.find(({ pieceId, unsized }) => pieceId === part.key && !unsized);
   const doors = faces.filter((face) => face.type === 'door');
   const doorWidth = doors.length ? Math.max(...doors.map(({ width }) => width)) : blind?.visibleWidth;
@@ -157,7 +164,10 @@ function cabinetNotes(part, context, { room, settings }) {
     1.6: corner?.sides,
     1.8: box.bottom === 'between' && deckRise > 0
       ? `deck up ${formatInch(deckRise + sheetThickness(settings) / 2)} (with supports)` : null,
-    2: reveals.length ? `RV's (${reveals.join(', ')})` : null,
+    2: [
+      openings.length ? `OP's (${openings.join(', ')})` : null,
+      reveals.length ? `RV's (${reveals.join(', ')})` : null,
+    ],
     2.5: [
       bottomScribe > 0 ? `${formatInch(bottomScribe)} bottom scribe included` : null,
       box.bottom === 'none' ? 'no deck' : null,

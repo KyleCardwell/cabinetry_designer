@@ -28,12 +28,16 @@ describe('profiled face frame reveals (FX14)', () => {
     expect(r).toEqual(before);
   });
 
-  it('measures a profiled single door and replaces typed reveals', () => {
+  it('prints typed openings before measured reveals for a profiled single door (AO1.1)', () => {
     const r = syncRoom(room({ style: { cabinetStyleId: 14 }, walls: [wall({ runs: [run({
       width: 30, ends: { left: { type: 'none' }, right: { type: 'none' } },
       items: [{ ...fixed('cab', 30), face: single, reveals: { horizontal: 9 } }],
     })] })] }), settings);
-    expect(revealNotes(r)).toEqual(['RV\'s (1 19/32" T & B, 27/32" L & R)']);
+    const notes = shippingList(r, settings).rows.find(({ key }) => key === 'cab').notes;
+    const index = notes.findIndex((note) => note.startsWith("OP's"));
+    expect(notes.slice(index, index + 2)).toEqual([
+      'OP\'s (9" horizontal)', 'RV\'s (1 19/32" T & B, 27/32" L & R)',
+    ]);
   });
 
   it('measures only neighboring gaps in a three-front drawer stack', () => {
@@ -84,4 +88,39 @@ describe('profiled face frame reveals (FX14)', () => {
     expect(formatRevealParts({ bottom: [0.75], left: [0.75, 0.75 + 0.5e-6] }))
       .toEqual(['3/4" B', '3/4" L']);
   });
+});
+
+it.each([
+  ['typed bottom opening', 14, { bottom: 2 }, false, ['OP\'s (2" B)', 'RV\'s (2 1/16" B)']],
+  ['shared stacked rail', 14, undefined, true, ['OP\'s (3/4" T)', 'RV\'s (13/16" T)']],
+  ['typed mid rail', 14, { horizontal: 2 }, false,
+    ['OP\'s (2" horizontal)', 'RV\'s (2 1/8" horizontal)']],
+  ['Euro bottom reveal', 13, { bottom: 0.25 }, false, ['RV\'s (1/4" B)']],
+])('prints opening and actual reveal notes for %s (AO1.1)', (_case, cabinetStyleId, reveals, stacked, expected) => {
+  const cabinetRun = run({ width: 30, autoCount: false,
+    ends: { left: { type: 'none' }, right: { type: 'none' } },
+    items: [{ ...fixed('cab', 30), face: single, reveals }],
+  });
+  if (stacked) {
+    Object.assign(cabinetRun, { cabinetTypeId: 3, height: 88, z: 0 });
+    cabinetRun.grid.cells[0].node = {
+      id: 'stack', cols: [{ id: 'stack-col', size: null, sizeMode: 'auto' }],
+      rows: [
+        { id: 'upper-row', size: null, sizeMode: 'auto' },
+        { id: 'lower-row', size: 30.5, sizeMode: 'manual' },
+      ],
+      cells: [
+        { col: 0, row: 1, colSpan: 1, rowSpan: 1, node: cabinetRun.grid.cells[0].node },
+        { col: 0, row: 0, colSpan: 1, rowSpan: 1,
+          node: { ...fixed('upper', 30), face: { type: 'open', size: null } } },
+      ],
+    };
+  }
+  const built = syncRoom(room({ style: { cabinetStyleId },
+    walls: [wall({ runs: [cabinetRun] })],
+  }), DEFAULT_SETTINGS);
+  const notes = shippingList(built, DEFAULT_SETTINGS).rows.find(({ key }) => key === 'cab').notes;
+  expect(notes.filter((note) => /^(OP|RV)'s/.test(note))).toEqual(expected);
+  const index = notes.indexOf(expected[0]);
+  expect(notes.slice(index, index + expected.length)).toEqual(expected);
 });

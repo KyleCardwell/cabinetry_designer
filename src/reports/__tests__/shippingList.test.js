@@ -1156,7 +1156,7 @@ describe('cabinet notes (RP2)', () => {
 });
 
 describe('reveal notes (RP2.2)', () => {
-  const revealNotes = (r, s = settings) => row(r, 'cab', s).notes.filter((note) => note.startsWith("RV's"));
+  const revealNotes = (r, s = settings) => row(r, 'cab', s).notes.filter((note) => /^(OP|RV)'s/.test(note));
   const uncaptured = (overrides = {}, reveals, roomOverrides = {}) => room([run('run', [
     { ...cabinet(), width: 24, face: face('door', { hinge: 'left' }), reveals },
     { ...cabinet('cab2'), width: 24, face: face('door', { hinge: 'left' }) },
@@ -1206,10 +1206,10 @@ describe('reveal notes (RP2.2)', () => {
     expect(revealNotes(r)).toEqual(['RV\'s (3/32" L & R)']);
   });
 
-  it('keeps inset notes typed-only and resolves room, run and leaf styles', () => {
+  it('prints typed openings and actual reveals using room, run and leaf styles (AO1.1)', () => {
     const insetRoom = { style: { cabinetStyleId: 14 } };
     const r = uncaptured({}, { top: 0.25 }, insetRoom);
-    expect(revealNotes(r)).toEqual(['RV\'s (1/4" T)']);
+    expect(revealNotes(r)).toEqual(['OP\'s (1/4" T)', 'RV\'s (5/16" T)']);
     const base = r.walls[0].runs[0];
     delete base.grid.cells[0].node.reveals;
     expect(revealNotes(r)).toEqual([]);
@@ -1786,12 +1786,14 @@ describe('stacked tall cabinets on the shipping list (FX2)', () => {
       { style: { cabinetStyleId: styleId } });
   };
 
-  it('calls the floor box of a stack a base with its full top, and notes both 3/4" seam reveals (face frame)', () => {
+  it('lists a stacked floor box as a base and prints opening and actual seam reveals (AO1.1)', () => {
     const r = tall(14);
     expect(row(r, 'lower')).toMatchObject({ description: 'Base' });
-    expect(row(r, 'lower').notes.slice(0, 3)).toEqual(['full top', 'deck up 1 1/8" (with supports)', 'RV\'s (3/4" T)']);
+    expect(row(r, 'lower').notes.slice(0, 4)).toEqual([
+      'full top', 'deck up 1 1/8" (with supports)', 'OP\'s (3/4" T)', 'RV\'s (13/16" T)',
+    ]);
     expect(row(r, 'upper')).toMatchObject({ description: 'Tall Open' });
-    expect(row(r, 'upper').notes[0]).toBe('RV\'s (3/4" B)');
+    expect(row(r, 'upper').notes.slice(0, 2)).toEqual(['OP\'s (3/4" B)', 'RV\'s (13/16" B)']);
   });
 
   it('keeps a floor box over 36 1/2" a tall, with no full top note', () => {
