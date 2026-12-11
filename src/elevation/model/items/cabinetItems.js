@@ -68,7 +68,7 @@ export function cabinetDescription(typeId, faces = []) {
  * A tall run's cabinet on the floor under another is a base on the shop's lists when it's no taller than
  * 36 1/2"; a taller one stays a tall (Kyle 2026-10-23). It takes a base's notes too (full top).
  */
-function listedTypeId(run, piece) {
+export function listedTypeId(run, piece) {
   if (run?.cabinetTypeId !== CABINET_TYPE_IDS.TALL || !piece) return run?.cabinetTypeId;
   const stacked = piece.z <= run.z + EPSILON && piece.z + piece.height < run.z + run.height - EPSILON;
   return stacked && piece.height <= STACKED_BASE_MAX_HEIGHT + EPSILON ? CABINET_TYPE_IDS.BASE : run.cabinetTypeId;
