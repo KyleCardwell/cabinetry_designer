@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { BUILT_IN_SLIDES } from '../../elevation/model/slides.js';
 import { reportHeader } from '../header.js';
 import { proBoxOrder } from '../proBoxOrder.js';
-import { proBoxOrderDocument, proBoxOrderFileName } from '../proBoxOrderPdf.js';
+import { proBoxOrderDocument, proBoxOrderFileName, shipToText } from '../proBoxOrderPdf.js';
 
 const settings = { ...DEFAULT_SETTINGS, slides: BUILT_IN_SLIDES, drawerSlideId: 'blum-562h',
   report: { ...DEFAULT_SETTINGS.report, jobNumber: '573', companyName: 'FOREVER FURNITURE, INC.',
@@ -100,5 +100,18 @@ describe('ProBox order PDF', () => {
     const { footer } = proBoxOrderDocument(order, header, ['master', 'drawer_order']);
     expect(texts(footer(3, 4))).toEqual(expect.arrayContaining(['Page 1 of 2', 'Revision 2', '10/19/2026']));
     expect(texts(footer(4, 4))).toContain('Page 2 of 2');
+  });
+
+  it('fills Ship To, Contact Person and Will Call from the shipping settings (AO1)', () => {
+    expect(shipToText({})).toBe('Same');
+    expect(shipToText({ to: ' Smith Residence ', contact: 'Tyler', address: '123 Main St', city: 'Lehi',
+      state: 'UT', zip: '84043' })).toBe('Smith Residence\nTyler\n123 Main St\nLehi, UT 84043');
+    const shipped = { ...header, company: { ...header.company, contact: 'Wade/Tyler' },
+      shipping: { ...header.shipping, to: 'Jobsite', willCall: true } };
+    const [form] = proBoxOrderDocument(order, shipped, ['master']).content;
+    expect(texts(form)).toEqual(expect.arrayContaining(['Jobsite', 'Wade/Tyler']));
+    expect(texts(form)).not.toContain('Same');
+    const willCall = checkboxes(form).find((node) => node.columns[1].text === 'Will Call');
+    expect(willCall.columns[0].canvas).toHaveLength(3);
   });
 });

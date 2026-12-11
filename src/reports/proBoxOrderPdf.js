@@ -32,6 +32,13 @@ function specColumn(label, spec) {
   ] };
 }
 
+/** Ship-to lines from the shipping settings (AO1), or ProBox's "Same" when none are set. */
+export function shipToText(shipping = {}) {
+  const place = [shipping.city, [shipping.state, shipping.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const lines = [shipping.to, shipping.contact, shipping.address, place].map((line) => line?.trim()).filter(Boolean);
+  return lines.length ? lines.join('\n') : 'Same';
+}
+
 function form(order, header, copy) {
   const company = header.company;
   const spec = order.spec;
@@ -52,13 +59,14 @@ function form(order, header, copy) {
           { ...field('Zip', company.zip), width: 78 }], columnGap: 5 },
         { columns: [field('Phone', company.phone), field('Fax', company.fax)], columnGap: 8 },
         { text: 'Ship To Name & Address', bold: true, margin: [0, 2, 0, 3] },
-        { table: { widths: ['*'], heights: [32], body: [[{ text: 'Same' }]] }, layout: BORDER_LAYOUT },
+        { table: { widths: ['*'], heights: [32], body: [[{ text: shipToText(header.shipping) }]] }, layout: BORDER_LAYOUT },
       ] },
       { width: 210, stack: [
         { columns: [checkbox('ORDER'), checkbox('QUOTE')], margin: [0, 0, 0, 5] },
         field('Date'), field('Requested Ship Date'),
-        { columns: [checkbox('Will Call'), checkbox('Delivery'), checkbox('Ship')], margin: [0, 2, 0, 5] },
-        field('Contact Person'),
+        { columns: [checkbox('Will Call', Boolean(header.shipping?.willCall)), checkbox('Delivery'), checkbox('Ship')],
+          margin: [0, 2, 0, 5] },
+        field('Contact Person', company.contact),
       ] },
     ], columnGap: 14, margin: [0, 0, 0, 10] },
     { ...field('Job Name / PO#', order.jobName), margin: [0, 0, 0, 10] },

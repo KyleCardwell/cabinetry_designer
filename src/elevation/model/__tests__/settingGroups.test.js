@@ -27,7 +27,7 @@ const expectedGroups = [
   ]],
   ['Inset face frame', [
     'insetFrame.stile', 'insetFrame.rail', 'insetFrame.midRail', 'insetFrame.mullion',
-    'insetFrame.upperDrop', 'insetFrame.thickness',
+    'insetFrame.upperDrop', 'insetFrame.thickness', 'frameDoorGap',
   ]],
   ['Bases, tops & bands', [
     'baseCutoutFoot', 'baseCutoutHeight', 'toeKickTopGap',
@@ -61,9 +61,18 @@ const expectedGroups = [
   ]],
   ['Reports', [
     'report.companyName', 'report.companyAddress', 'report.companyCity', 'report.companyState',
-    'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.doorFormNote',
+    'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.companyCell',
+    'report.companyEmail', 'report.companyContact', 'report.doorFormNote',
     'report.jobNumber', 'report.wood', 'report.finish', 'report.boxMaterial',
     'report.wireBrushed', 'report.edgebandAlert',
+  ]],
+  ['Shipping', [
+    'report.shipTo', 'report.shipContact', 'report.shipCell', 'report.shipAddress', 'report.shipCity',
+    'report.shipState', 'report.shipZip', 'report.residentialDelivery', 'report.liftGate', 'report.willCall',
+  ]],
+  ['Alpha cabinet order', [
+    'report.alphaEuroName', 'report.alphaFaceFrameName',
+    'alphaApron.height', 'alphaApron.shortHeight', 'alphaApron.shortBoxUnder', 'alphaApron.dropOverlap',
   ]],
 ];
 
@@ -77,24 +86,26 @@ describe('setting groups and choice labels (DB2)', () => {
       .filter((key) => /^(defaultProfile|faceReveals|defaultStyle)\./.test(key)));
   });
 
-  it('groups 135 team keys in order with one scribe setting (RP3)', () => {
+  it('groups 155 team keys in order with one scribe setting (RP3, AO1)', () => {
     const groups = groupsFor('team');
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups.map(([label, keys]) => [label, keys.filter((key) => allowedAt(key, 'team'))]));
     expect(groups.flatMap(({ keys }) => keys)).not.toContain('report.jobNumber');
-    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 6, 14, 1, 14, 7, 18, 10, 13]);
-    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(135);
-    expect(new Set(groups.map(({ id }) => id)).size).toBe(12);
+    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 7, 14, 1, 14, 7, 18, 10, 16, 10, 6]);
+    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(155);
+    expect(new Set(groups.map(({ id }) => id)).size).toBe(14);
     for (const { id } of groups) expect(id).toEqual(expect.any(String));
   });
 
-  it('filters room groups to 120 allowed keys (RP3)', () => {
+  it('filters room groups to 125 allowed keys; shipping stops at project (RP3, AO1)', () => {
     const groups = groupsFor('room');
     const keys = groups.flatMap((group) => group.keys);
-    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 6, 14, 1, 7, 7, 18, 10, 6]);
-    expect(keys).toHaveLength(120);
+    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 7, 14, 1, 7, 7, 18, 10, 6, 4]);
+    expect(keys).toHaveLength(125);
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups
-      .map(([label, groupKeys]) => [label, groupKeys.filter((key) => allowedAt(key, 'room'))]));
-    expect(groups.map(({ id }) => id)).toEqual(SETTING_GROUPS.map(({ id }) => id));
+      .map(([label, groupKeys]) => [label, groupKeys.filter((key) => allowedAt(key, 'room'))])
+      .filter(([, groupKeys]) => groupKeys.length));
+    expect(groups.map(({ id }) => id)).toEqual(SETTING_GROUPS.map(({ id }) => id).filter((id) => id !== 'shipping'));
+    expect(groupsFor('project').map(({ id }) => id)).toContain('shipping');
     for (const key of keys) {
       expect(registryEntry(key).lowest).not.toBe('team');
       expect(registryEntry(key).managedBy).toBeUndefined();

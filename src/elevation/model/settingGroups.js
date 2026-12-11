@@ -42,7 +42,7 @@ export const SETTING_GROUPS = [
     id: 'inset-face-frame', label: 'Inset face frame',
     keys: [
       'insetFrame.stile', 'insetFrame.rail', 'insetFrame.midRail', 'insetFrame.mullion',
-      'insetFrame.upperDrop', 'insetFrame.thickness',
+      'insetFrame.upperDrop', 'insetFrame.thickness', 'frameDoorGap',
     ],
   },
   {
@@ -94,9 +94,24 @@ export const SETTING_GROUPS = [
     id: 'reports', label: 'Reports',
     keys: [
       'report.companyName', 'report.companyAddress', 'report.companyCity', 'report.companyState',
-      'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.doorFormNote',
+      'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.companyCell',
+      'report.companyEmail', 'report.companyContact', 'report.doorFormNote',
       'report.jobNumber', 'report.wood', 'report.finish', 'report.boxMaterial',
       'report.wireBrushed', 'report.edgebandAlert',
+    ],
+  },
+  {
+    id: 'shipping', label: 'Shipping',
+    keys: [
+      'report.shipTo', 'report.shipContact', 'report.shipCell', 'report.shipAddress', 'report.shipCity',
+      'report.shipState', 'report.shipZip', 'report.residentialDelivery', 'report.liftGate', 'report.willCall',
+    ],
+  },
+  {
+    id: 'alpha-order', label: 'Alpha cabinet order',
+    keys: [
+      'report.alphaEuroName', 'report.alphaFaceFrameName',
+      'alphaApron.height', 'alphaApron.shortHeight', 'alphaApron.shortBoxUnder', 'alphaApron.dropOverlap',
     ],
   },
 ];

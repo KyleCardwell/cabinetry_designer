@@ -83,6 +83,8 @@ const V2_DEFAULTED_SETTING_KEYS = [
   'standardDrawerHeights',
   'belowRunOverhang',
   'belowRunFlushReveal',
+  'alphaApron',
+  'frameDoorGap',
   'bottomPartHeights',
   'drawerBoxHeights',
   'drawerBoxOrder',

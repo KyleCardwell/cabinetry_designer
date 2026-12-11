@@ -33,7 +33,10 @@ describe('report header', () => {
       edgebandAlert: null,
       faceFrame: false,
       drawerBoxOrder: DEFAULT_SETTINGS.drawerBoxOrder,
-      company: { name: '', address: '', city: '', state: '', zip: '', phone: '', fax: '' },
+      company: { name: '', address: '', city: '', state: '', zip: '', phone: '', fax: '', cell: '', email: '', contact: '' },
+      alphaAccount: '',
+      shipping: { to: '', contact: '', cell: '', address: '', city: '', state: '', zip: '',
+        residential: false, liftGate: false, willCall: false },
       date: '10/15/2026',
       revision: null,
     });
@@ -133,4 +136,18 @@ it('carries a room box-spec override and fills missing header leaves (IN11a)', (
   expect(partial.drawerBoxOrder).toEqual({ sideMaterial: 'Soft Maple' });
   const { drawerBoxOrder, ...older } = settings;
   expect(reportHeader({ ...input, settings: older }).drawerBoxOrder).toEqual(drawerBoxOrder);
+});
+
+it('picks the Alpha account for the room style, falling back to the company name, and carries shipping (AO1)', () => {
+  const report = { ...settings.report, companyName: 'Forever Furniture, Inc.', alphaEuroName: 'Forever Furniture',
+    alphaFaceFrameName: 'Forever Furniture 1 1/2"', companyContact: 'Wade/Tyler', willCall: true, shipTo: 'Jobsite' };
+  const faceFrame = { ...settings.defaultStyle, cabinetStyleId: 14 };
+  expect(reportHeader({ ...input, settings: { ...settings, report } }).alphaAccount).toBe('Forever Furniture');
+  expect(reportHeader({ ...input, settings: { ...settings, defaultStyle: faceFrame, report } }).alphaAccount)
+    .toBe('Forever Furniture 1 1/2"');
+  expect(reportHeader({ ...input, settings: { ...settings, report: { ...report, alphaEuroName: '  ' } } })
+    .alphaAccount).toBe('Forever Furniture, Inc.');
+  expect(reportHeader({ ...input, settings: { ...settings, report } })).toMatchObject({
+    company: { contact: 'Wade/Tyler' }, shipping: { to: 'Jobsite', willCall: true, liftGate: false },
+  });
 });

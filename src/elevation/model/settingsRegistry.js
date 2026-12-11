@@ -69,6 +69,7 @@ const roomNumbers = [
   ['shoeShelfClear', 'Min clear above shoe shelves'],
   ['belowRunOverhang', 'Below run overhang'],
   ['belowRunFlushReveal', 'Below run flush reveal'],
+  ['frameDoorGap', 'Frame & door gap'],
 ];
 
 const teamNumbers = [
@@ -123,8 +124,33 @@ export const SETTINGS_REGISTRY = [
     ['companyZip', 'Zip'],
     ['companyPhone', 'Phone'],
     ['companyFax', 'Fax'],
+    ['companyCell', 'Cell'],
+    ['companyEmail', 'Email'],
+    ['companyContact', 'Contact'],
     ['doorFormNote', 'Door form note'],
+    ['alphaEuroName', 'Alpha account (Euro)'],
+    ['alphaFaceFrameName', 'Alpha account (face frame)'],
   ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'team' })),
+  ...[
+    ['shipTo', 'Ship to'],
+    ['shipContact', 'Ship-to contact'],
+    ['shipCell', 'Ship-to cell'],
+    ['shipAddress', 'Ship-to address'],
+    ['shipCity', 'Ship-to city'],
+    ['shipState', 'Ship-to state'],
+    ['shipZip', 'Ship-to zip'],
+  ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'project' })),
+  ...[
+    ['residentialDelivery', 'Residential delivery'],
+    ['liftGate', 'Lift gate requested'],
+    ['willCall', 'Will call'],
+  ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'bool', lowest: 'project' })),
+  ...[
+    ['height', 'Alpha apron height'],
+    ['shortHeight', 'Alpha short apron height'],
+    ['shortBoxUnder', 'Alpha short apron below box height'],
+    ['dropOverlap', 'Alpha apron overlap past a drop front'],
+  ].map(([leaf, label]) => ({ key: `alphaApron.${leaf}`, label, kind: 'number', lowest: 'room' })),
   { key: 'report.jobNumber', label: 'Job #', kind: 'text', highest: 'project', lowest: 'room' },
   ...[
     ['wood', 'Wood'],

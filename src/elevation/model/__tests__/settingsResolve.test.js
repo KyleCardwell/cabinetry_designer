@@ -145,6 +145,12 @@ describe('report settings (RP1)', () => {
     expect(resolveSetting('report.jobNumber', [{ level: 'team', values }]).value).toBe('');
   });
 
+  it('allows shipping from team through project only (AO1)', () => {
+    const report = { shipTo: 'Jobsite', liftGate: true };
+    for (const level of ['team', 'project']) expect(cleanOverrides({ report }, level)).toEqual({ report });
+    for (const level of ['phase', 'room', 'wall']) expect(cleanOverrides({ report }, level)).toEqual({});
+  });
+
   it('rejects room company overrides and permits company fields only at team', () => {
     expect(cleanOverrides({ report: { companyName: 'X' } }, 'room')).toEqual({});
     const report = { companyName: 'X', companyPhone: '555', companyFax: '556', doorFormNote: 'No midrails' };
@@ -168,6 +174,9 @@ describe('report settings (RP1)', () => {
       companyAddress: '', companyCity: '', companyState: '', companyZip: '',
       companyName: '', companyPhone: '', companyFax: '', doorFormNote: '', jobNumber: '',
       wood: '', finish: '', boxMaterial: '', wireBrushed: false, edgebandAlert: '',
+      companyCell: '', companyEmail: '', companyContact: '', alphaEuroName: '', alphaFaceFrameName: '',
+      shipTo: '', shipContact: '', shipCell: '', shipAddress: '', shipCity: '', shipState: '', shipZip: '',
+      residentialDelivery: false, liftGate: false, willCall: false,
     });
   });
 
