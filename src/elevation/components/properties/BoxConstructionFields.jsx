@@ -1,6 +1,8 @@
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { boxConstruction } from '../../model/boxConstruction.js';
+import { finishedSides } from '../../model/finishedSides.js';
 import { setCabinetBox } from '../../store/elevationSlice.js';
+import { selectSettings } from '../../store/selectors.js';
 import Field from './Field.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 
@@ -28,8 +30,10 @@ const SOURCE_LABELS = {
 
 export default function BoxConstructionFields({ room, wall, run, item }) {
   const dispatch = useDispatch();
+  const settings = useSelector(selectSettings);
   const manual = item.box ?? {};
   const resolved = boxConstruction(item, run, wall);
+  const sides = finishedSides(room, wall, run, item, settings);
   const set = (key, value) => dispatch(setCabinetBox({
     roomId: room.id, wallId: wall.id, runId: run.id, itemIds: [item.id], key, value,
   }));
@@ -70,6 +74,33 @@ export default function BoxConstructionFields({ room, wall, run, item }) {
               />
               {(resolved[part] === 'spreaders' || resolved[part] === 'none') && (
                 <span className="ml-2 text-xs text-gray-500">{`only on a full ${part}`}</span>
+              )}
+            </Field>
+          );
+        })}
+        {['left', 'right'].map((side) => {
+          const key = side === 'left' ? 'finLeft' : 'finRight';
+          const label = `Finished ${side}`;
+          const { value, source } = sides[side];
+          const picked = manual[key] != null;
+          const finishLabel = value ? 'Finished' : 'Unfinished';
+          const sourceLabel = source === 'rule:exposed' ? 'rule: exposed' : source;
+          return (
+            <Field key={key} label={label}>
+              <input
+                type="checkbox"
+                aria-label={label}
+                checked={value}
+                onChange={(event) => set(key, event.target.checked)}
+              />
+              <span className="ml-2 text-xs text-gray-500">
+                {picked ? `Manual (${finishLabel})` : `Auto (${finishLabel} · ${sourceLabel})`}
+              </span>
+              {picked && (
+                <button type="button" className="ml-2 text-xs text-blue-400"
+                  aria-label={`Reset finished ${side} to auto`} onClick={() => set(key, null)}>
+                  Auto
+                </button>
               )}
             </Field>
           );

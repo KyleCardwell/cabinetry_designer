@@ -5,6 +5,7 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { cornerEnd } from '../cornerEnd.js';
 import { sheetThickness } from '../doorStyles.js';
 import { deckZ } from '../elevationParts.js';
+import { finishedSides } from '../finishedSides.js';
 import { resolveSlide } from '../slides.js';
 import {
   CABINET_STYLE_LABELS, isInsetStyle, resolveStyle, REVEAL_KEYS, typeStandardReveals,
@@ -77,6 +78,8 @@ function cabinetNotes(part, context, { room, settings }) {
   if (part.kind !== 'cabinet') return {};
   const { scene, leaf, rabbets, run, wall, piece } = context;
   const box = boxConstruction(leaf, run, wall);
+  const sides = finishedSides(room, wall, run, piece, settings);
+  const finished = ['left', 'right'].filter((side) => sides[side].value);
   const bottomScribe = context.scribe().bottom;
   const fullTop = box.top === 'between' || box.top === 'overlay';
   const base = listedTypeId(run, piece) === CABINET_TYPE_IDS.BASE;
@@ -160,6 +163,7 @@ function cabinetNotes(part, context, { room, settings }) {
           : box.bottom === 'overlay' ? 'bottom overlays sides' : null,
       box.finTop ? 'fin top (dowel front holes)' : null,
       box.finBottom ? 'fin bottom (dowel front holes)' : null,
+      finished.length ? `fin ${finished.join(' & ')} (dowel front holes)` : null,
     ],
     1.6: corner?.sides,
     1.8: box.bottom === 'between' && deckRise > 0

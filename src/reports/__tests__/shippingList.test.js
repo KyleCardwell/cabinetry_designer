@@ -230,7 +230,7 @@ describe('shipping shoe shelf notes (IN13b)', () => {
   it('prints shoe-only base sections without nosing text', () => {
     for (const nosing of ['none', 'hardwood', 'folded']) {
       const r = fixture({ shelves: { shoe: 2 } }, {}, { shelves: { nosing } });
-      expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '2 shoe shelves', 'hl']);
+      expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', '1/2" bottom scribe included', '2 shoe shelves', 'hl']);
     }
   });
 
@@ -244,13 +244,13 @@ describe('shipping shoe shelf notes (IN13b)', () => {
   it('prints the auto flat count before four shoe shelves in an 84-inch base', () => {
     const r = fixture({ shelves: { shoe: 4 } }, { height: 84 });
     const before = structuredClone({ r, s });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '4 as', '4 shoe shelves', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', '1/2" bottom scribe included', '4 as', '4 shoe shelves', 'hl']);
     expect({ r, s }).toEqual(before);
   });
 
   it('keeps glass material on the typed flat shelf only', () => {
     const r = fixture({ shelves: { glass: true, count: 1, shoe: 2 } });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', '1/2" bottom scribe included', '1 as (1/4" glass)', '2 shoe shelves', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', '1/2" bottom scribe included', '1 as (1/4" glass)', '2 shoe shelves', 'hl']);
   });
 
   it('adds third-row line bore for shoe-only sections unless line bore is manually off', () => {
@@ -260,7 +260,7 @@ describe('shipping shoe shelf notes (IN13b)', () => {
     ]) {
       const r = fixture({ shelves: { count: 0, shoe: 2 }, accessories: [{ accessoryId: 'FR' }], ...flags },
         { cabinetTypeId: 3, height: 84 });
-      expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', ...notes, 'hl']);
+      expect(row(r, 'cab', s).notes).toEqual(['fin left & right (dowel front holes)', '1/2" bottom scribe included', ...notes, 'hl']);
     }
   });
 
@@ -286,18 +286,18 @@ describe('shipping accessory notes (IN13a)', () => {
   it('puts third-row line bore immediately after shelves and prints the ordered rod length', () => {
     const r = fixture({ shelves: { count: 2 }, accessories: [{ accessoryId: 'FR' }] });
     const before = structuredClone({ r, s });
-    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', '2 as', '3rd row lb', 'fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['fin left & right (dowel front holes)', '1/2" bottom scribe included', '2 as', '3rd row lb', 'fixed rod - 22 1/4"', 'hl']);
     expect({ r, s }).toEqual(before);
   });
 
   it('prints rod quantity and length with NLB and no third row when there are no shelves', () => {
     const r = fixture({ shelves: { count: 0 }, accessories: [{ accessoryId: 'FR', qty: 2 }] });
-    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', 'NLB', '2 fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['fin left & right (dowel front holes)', '1/2" bottom scribe included', 'NLB', '2 fixed rod - 22 1/4"', 'hl']);
   });
 
   it('omits the third row when line bore is manually disabled', () => {
     const r = fixture({ shelves: { count: 2 }, lineBore: false, accessories: [{ accessoryId: 'FR' }] });
-    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', 'NLB', '2 as', 'fixed rod - 22 1/4"', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['fin left & right (dowel front holes)', '1/2" bottom scribe included', 'NLB', '2 as', 'fixed rod - 22 1/4"', 'hl']);
   });
 
   it('keeps shelves, third row and rod length together inside the named top section', () => {
@@ -310,7 +310,7 @@ describe('shipping accessory notes (IN13a)', () => {
 
   it('prints a placed hook without length or position', () => {
     const r = fixture({ shelves: { count: 2 }, accessories: [{ accessoryId: 'HK', fromBottom: 60 }] });
-    expect(row(r, 'cab', s).notes).toEqual(['1/2" bottom scribe included', '2 as', 'robe hook', 'hl']);
+    expect(row(r, 'cab', s).notes).toEqual(['fin left & right (dowel front holes)', '1/2" bottom scribe included', '2 as', 'robe hook', 'hl']);
   });
 });
 
@@ -398,14 +398,14 @@ describe('drawer accessory tags (IN12c)', () => {
   ])('anchor %i: appends the charging text after slide and depth', (_anchor, slideId, expected) => {
     const r = fixture([[{ accessoryId: 'CU' }], [], []], slideId);
     const before = structuredClone({ r, s });
-    expect(row(r, 'cab', s).notes).toEqual(['full top', expected]);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', expected]);
     expect({ r, s }).toEqual(before);
   });
 
   it('groups equal quantity tags and uses the name when report text is empty', () => {
     const r = fixture([[], [{ accessoryId: 'KN', qty: 2 }], [{ accessoryId: 'KN', qty: 2 }]]);
     expect(row(r, 'cab', s).notes)
-      .toEqual(['full top', 'DF\'s (1 - 5 7/8", 2 - 12 1/16" (2 Knife insert), 21" drws)']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12 1/16" (2 Knife insert), 21" drws)']);
   });
 
   it('omits missing and wrong-place items and keeps counted items in stored order', () => {
@@ -420,7 +420,7 @@ describe('drawer accessory tags (IN12c)', () => {
     const r = fixture([[...missing, { accessoryId: 'KN', qty: 2 }, ...wrong, { accessoryId: 'CU' }], [], []],
       undefined, library);
     expect(row(r, 'cab', library).notes).toEqual([
-      'full top', 'DF\'s (1 - 5 7/8" (2 Knife insert, charging unit), 2 - 12 1/16", 21" drws)',
+      'full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8" (2 Knife insert, charging unit), 2 - 12 1/16", 21" drws)',
     ]);
   });
 });
@@ -432,8 +432,8 @@ describe('shipping accessory notes (IN12b)', () => {
     const r = room([run('run', [{ id: 'cab', kind: 'cabinet', face: face('door', { hinge: 'left' }),
       interior: { accessories: [{ accessoryId: 'susan' }] } }], { width: 24 })], {}, {}, s);
     const data = shelfModel.wallInteriorData(r, r.walls[0], 'front', s);
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'NLB', '6472-28 lazy susan', 'hl']);
-    expect(row(r, 'cab', s).notes.slice(1, -1)).toEqual(['NLB', '6472-28 lazy susan']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NLB', '6472-28 lazy susan', 'hl']);
+    expect(row(r, 'cab', s).notes.slice(2, -1)).toEqual(['NLB', '6472-28 lazy susan']);
     expect(data.shelves.get('cab').get('r').count).toBe(0);
   });
 
@@ -468,38 +468,38 @@ describe('interior shipping notes (IN10)', () => {
       ],
     } }, { cabinetTypeId: 3, height: 84 });
     const before = structuredClone(r);
-    expect(row(r).notes).toEqual(['2 as', '2 ro - 18"', 'hl']);
+    expect(row(r).notes).toEqual(['fin left & right (dowel front holes)', '2 as', '2 ro - 18"', 'hl']);
     expect(r).toEqual(before);
   });
 
   it('puts one adjustable shelf between the full top and left hinge', () => {
-    expect(row(fixture()).notes).toEqual(['full top', '1 as', 'hl']);
+    expect(row(fixture()).notes).toEqual(['full top', 'fin left & right (dowel front holes)', '1 as', 'hl']);
   });
 
   it('adds the common drawer depth without automatic section flags', () => {
     expect(row(fixture({ face: drawers }, { width: 18 })).notes)
-      .toEqual(['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
   });
 
   it('keeps the shelf below the single drawer and prints singular depth', () => {
     expect(row(fixture({ face: { direction: 'vertical', size: null,
       children: [face('drawer_front', { size: 5.875 }), face('door', { hinge: 'left' })] } })).notes)
-      .toEqual(['full top', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl']);
   });
 
   it('puts the automatic partition before its left and right sections', () => {
     expect(row(fixture({ face: face('pair_door') }, { width: 42 })).notes)
-      .toEqual(['full top', 'pt 21" oc from L', 'Left Sec (1 as)', 'Right Sec (1 as)']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'pt 21" oc from L', 'Left Sec (1 as)', 'Right Sec (1 as)']);
   });
 
   it('groups the sink pair roll-outs and keeps its automatic NLB', () => {
     expect(row(fixture({ purpose: 'sink', face: face('pair_door'), interior: { rollouts: { count: 2 } } },
-      { width: 36 })).notes).toEqual(['NLB', '2 ro - 18"']);
+      { width: 36 })).notes).toEqual(['fin left & right (dowel front holes)', 'NLB', '2 ro - 18"']);
   });
 
   it('tags a cabinet-picked roll-out relative to the room slide', () => {
     expect(row(fixture({ drawerSlideId: 'accuride-3832', interior: { rollouts: { count: 1 } } })).notes)
-      .toEqual(['full top', '1 as', '1 ro - 22" (Accuride 3832)', 'hl']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', '1 as', '1 ro - 22" (Accuride 3832)', 'hl']);
   });
 
   it('prints resolved tall shelf positions and section counts in Euro and face frame', () => {
@@ -512,7 +512,9 @@ describe('interior shipping notes (IN10)', () => {
       expect(interior.dividers).toHaveLength(1);
       const banding = cabinetStyleId === 14 ? ', no banding' : '';
       expect(row(r).notes).toEqual([
-        ...(cabinetStyleId === 14 ? ['INSET FACE FRAME BOX', 'deck up 1 1/8" (with supports)'] : []),
+        ...(cabinetStyleId === 14 ? ['INSET FACE FRAME BOX'] : []),
+        'fin left & right (dowel front holes)',
+        ...(cabinetStyleId === 14 ? ['deck up 1 1/8" (with supports)'] : []),
         '1/2" bottom scribe included',
         `fs up ${formatInch(interior.dividers[0].fromBottom)} oc${banding}`,
         `Top Sec (${data.shelves.get('cab').get('r.0').count} as)`,
@@ -543,7 +545,7 @@ describe('interior shipping notes (IN10)', () => {
       ...resolve(...args), interiors: new Map(),
     }));
     try {
-      expect(row(fixture()).notes).toEqual(['full top', 'hl']);
+      expect(row(fixture()).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'hl']);
     } finally {
       spy.mockRestore();
     }
@@ -593,11 +595,11 @@ describe('ROT rows and cabinet rule notes (IN6)', () => {
     const s = { ...settings, stoneTopReveal: 0.125 };
     const r = room([run('run', [{ ...cabinet('A'), purpose: 'sink' }])], {}, {}, s);
     expect(row(r, 'A', s).notes).toEqual([
-      'DF\'s (1 - 5 7/8", 2 - 12 1/16", 18" drws)', 'notch drw around plumbing',
+      'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12 1/16", 18" drws)', 'notch drw around plumbing',
     ]);
     const wide = room([run('run', [cabinet('A')], { width: 42 })], {}, {}, s);
     expect(row(wide, 'A', s).notes).toEqual([
-      'full top', 'DF\'s (1 - 5 7/8", 2 - 12 1/16", 21" drws)', 'drawer stabilizers',
+      'full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12 1/16", 21" drws)', 'drawer stabilizers',
     ]);
     const both = room([run('run', [{ ...cabinet('A'), purpose: 'sink' }], { width: 42 })]);
     expect(row(both, 'A').notes.slice(-2)).toEqual(['notch drw around plumbing', 'drawer stabilizers']);
@@ -609,7 +611,7 @@ describe('ROT rows and cabinet rule notes (IN6)', () => {
       direction: 'vertical', size: null,
       children: [face('drawer_front', { size: 5.875 }), face('drawer_front')],
     } }])], {}, {}, s);
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8", 1 - 24 1/4" (Accuride 3832, 22" deep), 21" drws)']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 1 - 24 1/4" (Accuride 3832, 22" deep), 21" drws)']);
   });
 
   it('shares the wall-face cache and looks up each nested ROT path on both faces', () => {
@@ -659,30 +661,30 @@ describe('shipping slide tags (IN5)', () => {
   ] } });
 
   it('keeps the room slide untagged and splits a picked bottom box', () => {
-    expect(row(room()).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
+    expect(row(room()).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
     const r = room([run('run', [picked()])]);
     const before = structuredClone(r);
-    expect(row(r).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride 3832, 22" deep), 21" drws)']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride 3832, 22" deep), 21" drws)']);
     expect(r).toEqual(before);
   });
 
   it('tags every cabinet-picked front relative to the room slide', () => {
     const r = room([run('run', [{ ...cabinet(), face: structuredClone(drawers), drawerSlideId: 'accuride-3832' }])]);
-    expect(row(r).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8" (Accuride 3832), 2 - 12" (Accuride 3832), 22" drws)']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8" (Accuride 3832), 2 - 12" (Accuride 3832), 22" drws)']);
     r.walls[0].runs[0].grid.cells[0].node.face.children[2].drawerBox = { slideId: 'blum-562h' };
-    expect(row(r).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8" (Accuride 3832), 1 - 12" (Accuride 3832), 1 - 12" (21" deep), 22" drws)']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8" (Accuride 3832), 1 - 12" (Accuride 3832), 1 - 12" (21" deep), 22" drws)']);
   });
 
   it('uses the resolved room slide and current library name', () => {
     const s = { ...settings, drawerSlideId: 'accuride-3832' };
     expect(row(room(undefined, {}, {}, s), 'cab', s).notes)
-      .toEqual(['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 22" drws)']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 22" drws)']);
     const renamed = { ...settings, slides: settings.slides.map((slide) =>
       slide.id === 'accuride-3832' ? { ...slide, name: 'Accuride' } : slide) };
     expect(row(room([run('run', [picked()])], {}, {}, renamed), 'cab', renamed).notes)
-      .toEqual(['full top', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride, 22" deep), 21" drws)']);
+      .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride, 22" deep), 21" drws)']);
     const missing = { ...settings, drawerSlideId: 'missing-slide' };
-    expect(row(room(), 'cab', missing).notes).toEqual(['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
+    expect(row(room(), 'cab', missing).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)']);
   });
 
   it('groups rounded heights and tags by first top-down, left-right appearance', () => {
@@ -708,7 +710,7 @@ describe('shipping slide tags (IN5)', () => {
     try {
       const rows = shippingList(r, settings).rows;
       expect(rows.find(({ key }) => key === 'back-cab').notes)
-        .toEqual(['full top', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride 3832, 22" deep), 21" drws)']);
+        .toEqual(['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 1 - 12", 1 - 12" (Accuride 3832, 22" deep), 21" drws)']);
       expect(spy.mock.calls.map((args) => [args[1].id, args[2]]))
         .toEqual([['wall', 'front'], ['wall', 'back']]);
     } finally {
@@ -960,7 +962,7 @@ describe('shipping hinge notes (HP1)', () => {
     expect(hingeNote([face('door', { action: 'sliding' }), face('door', { action: 'sliding' })]))
       .toBe('sliding door');
     const r = room([run('run', [{ ...cabinet(), face: face('pair_door', { action: 'flipper' }) }])]);
-    expect(row(r).notes).toEqual(['full top', 'NLB, NPH (No Doors)', 'flipper doors']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NLB, NPH (No Doors)', 'flipper doors']);
   });
 });
 
@@ -970,30 +972,31 @@ describe('box construction notes (IN1b)', () => {
   ], roomOverrides, wallOverrides);
 
   it('prints full top for a standard base', () => {
-    expect(row(fixture()).notes).toEqual(['full top', 'NPH (No Doors)', '1 as']);
+    expect(row(fixture()).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
   });
 
   it('omits the standard base sink spreaders note', () => {
-    expect(row(fixture({ purpose: 'sink' })).notes).toEqual(['NLB, NPH (No Doors)']);
-    expect(row(fixture({ purpose: 'cooktop' })).notes).toEqual(['NLB, NPH (No Doors)']);
+    expect(row(fixture({ purpose: 'sink' })).notes).toEqual(['fin left & right (dowel front holes)', 'NLB, NPH (No Doors)']);
+    expect(row(fixture({ purpose: 'cooktop' })).notes).toEqual(['fin left & right (dowel front holes)', 'NLB, NPH (No Doors)']);
   });
 
   it('combines upper overlays before the finished bottom note', () => {
     const r = fixture({ box: { top: 'overlay', bottom: 'overlay', finBottom: true } },
       { cabinetTypeId: 2, z: 54, depth: 12 });
-    expect(row(r).notes).toEqual(['top & bottom overlay sides', 'fin bottom (dowel front holes)', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['top & bottom overlay sides', 'fin bottom (dowel front holes)',
+      'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
   });
 
   it('orders full top, reveals, no deck, inset back and missing side', () => {
     const r = fixture({ box: { bottom: 'none', right: false }, reveals: { left: 0.125 } },
       {}, { thickness: 0 });
-    expect(row(r).notes).toEqual(['full top', 'RV\'s (1/8" L)', 'no deck', '3/4" inset back', 'no right side', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left (dowel front holes)', 'RV\'s (1/8" L)', 'no deck', '3/4" inset back', 'no right side', 'NPH (No Doors)', '1 as']);
   });
 
   it('prints tall spreaders before an applied back', () => {
     const r = fixture({ box: { top: 'spreaders', back: 'applied' } },
       { cabinetTypeId: 3, z: 0, height: 84 });
-    expect(row(r).notes).toEqual(['top spreaders', '1/2" bottom scribe included', '1/4" applied back', 'NPH (No Doors)', '6 as']);
+    expect(row(r).notes).toEqual(['top spreaders', 'fin left & right (dowel front holes)', '1/2" bottom scribe included', '1/4" applied back', 'NPH (No Doors)', '6 as']);
   });
 
   it('orders individual overlays and finishes between Boxes and reveals, with free text last', () => {
@@ -1004,7 +1007,7 @@ describe('box construction notes (IN1b)', () => {
       const r = fixture({ box: { ...box, finTop: true, finBottom: true }, reveals: { left: 0.125 } },
         {}, {}, { reportParts: { cab: { boxes: 'MAPLE PLY', note: 'last' } } });
       expect(row(r).notes).toEqual(['MAPLE PLY BOX', 'full top', overlay,
-        'fin top (dowel front holes)', 'fin bottom (dowel front holes)', 'RV\'s (1/8" L)', 'NPH (No Doors)', '1 as', 'last']);
+        'fin top (dowel front holes)', 'fin bottom (dowel front holes)', 'fin left & right (dowel front holes)', 'RV\'s (1/8" L)', 'NPH (No Doors)', '1 as', 'last']);
     }
   });
 
@@ -1016,7 +1019,7 @@ describe('box construction notes (IN1b)', () => {
     expect(row(r).notes).toEqual(['no top', 'bottom spreaders', 'no back', 'no left side', 'no right side', 'NPH (No Doors)', '1 as']);
     expect(r).toEqual(before);
     expect(row(fixture({ box: { top: 'spreaders', bottom: 'none', finTop: true, finBottom: true } })).notes)
-      .toEqual(['no deck', '3/4" inset back', 'NPH (No Doors)', '1 as']);
+      .toEqual(['fin left & right (dowel front holes)', 'no deck', '3/4" inset back', 'NPH (No Doors)', '1 as']);
   });
 
   it('uses nested cabinet leaves and keeps construction notes off filler rows', () => {
@@ -1025,7 +1028,7 @@ describe('box construction notes (IN1b)', () => {
       { id: 'fill', kind: 'filler', width: 3 },
     ]);
     const r = room([run('run', [{ id: 'group', grid }])]);
-    expect(row(r).notes).toEqual(['full top', 'no back', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left (dowel front holes)', 'no back', 'NPH (No Doors)', '1 as']);
     expect(row(r, 'fill').notes).toEqual(['L-shape']);
   });
 });
@@ -1072,15 +1075,15 @@ describe('cabinet notes (RP2)', () => {
 
   it('prints only reveals differing from the standard in T, B, L, R, H, V order', () => {
     const r = room([run('run', [{ ...cabinet(), face: face('open'), reveals: { top: 0.25, bottom: 0.125 } }])]);
-    expect(row(r).notes).toEqual(['full top', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
     r.walls[0].runs[0].grid.cells[0].node.reveals = {
       vertical: 0.125, right: 0.25, horizontal: 0, bottom: null, left: 0.125, top: 0.25,
     };
-    expect(row(r).notes).toEqual(['full top', 'RV\'s (1/8" L, 1/4" R, 0" horizontal)', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'RV\'s (1/8" L, 1/4" R, 0" horizontal)', 'NPH (No Doors)', '1 as']);
     r.walls[0].runs[0].grid.cells[0].node.reveals = { bottom: -1.625 };
-    expect(row(r).notes).toEqual(['full top', 'RV\'s (1 5/8" OH B)', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'RV\'s (1 5/8" OH B)', 'NPH (No Doors)', '1 as']);
     delete r.walls[0].runs[0].grid.cells[0].node.reveals;
-    expect(row(r).notes).toEqual(['full top', 'NPH (No Doors)', '1 as']);
+    expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
   });
 
   it('prints an override only when it differs from room Boxes', () => {
@@ -1088,28 +1091,28 @@ describe('cabinet notes (RP2)', () => {
     const r = room([run('run', [{ ...cabinet(), face: face('open') }])], {
       reportParts: { cab: { boxes: 'MAPLE PLY' } },
     }, {}, s);
-    expect(row(r, 'cab', s).notes).toEqual(['MAPLE PLY BOX', 'full top', 'NPH (No Doors)', '1 as']);
+    expect(row(r, 'cab', s).notes).toEqual(['MAPLE PLY BOX', 'full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
     r.reportParts.cab.boxes = 'WHITE MELAMINE';
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'NPH (No Doors)', '1 as']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
     delete r.reportParts.cab.boxes;
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'NPH (No Doors)', '1 as']);
+    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
   });
 
   it('uses the widest resolved single door and the blind extension', () => {
     const r = room([run('run', [{ ...cabinet(), face: face('door') }], {
       width: 24, blind: { left: 39.5, right: null }, ends: { ...ends(), left: { type: 'blind', width: 6 } },
     })]);
-    expect(row(r).notes).toEqual(['full top', 'Door x 17 7/8", Blind x 21 1/2"', '1 as', 'hl']);
+    expect(row(r).notes).toEqual(['full top', 'fin right (dowel front holes)', 'Door x 17 7/8", Blind x 21 1/2"', '1 as', 'hl']);
     r.walls[0].runs[0].grid.cells[0].node.face = { direction: 'horizontal', size: null,
       children: [face('door', { size: 6 }), face('door')] };
-    expect(row(r).notes[1]).toBe('Door x 11 3/4", Blind x 21 1/2"');
+    expect(row(r).notes[2]).toBe('Door x 11 3/4", Blind x 21 1/2"');
   });
 
   it('uses visible width when a blind cabinet has no single door', () => {
     const r = room([run('run', [{ ...cabinet(), face: face('pair_door') }], {
       width: 24, blind: { left: null, right: 39.5 }, ends: { ...ends(), right: { type: 'blind', width: 6 } },
     })]);
-    expect(row(r).notes).toEqual(['full top', 'Door x 18", Blind x 21 1/2"',
+    expect(row(r).notes).toEqual(['full top', 'fin left (dowel front holes)', 'Door x 18", Blind x 21 1/2"',
       'pt 9" oc from L', 'Left Sec (1 as)', 'Right Sec (1 as)']);
   });
 
@@ -1118,7 +1121,7 @@ describe('cabinet notes (RP2)', () => {
       width: 21, ends: { ...ends(), right: { type: 'filler', width: 3 } },
       endFiller: { right: { tFiller: true } },
     })]);
-    expect(row(r).notes).toEqual(['full top', 'RV\'s (13/16" R)', 'NPH (No Doors)', '1 as', 'FF to rabbet right side for T-filler']);
+    expect(row(r).notes).toEqual(['full top', 'fin left (dowel front holes)', 'RV\'s (13/16" R)', 'NPH (No Doors)', '1 as', 'FF to rabbet right side for T-filler']);
     expect(row(r, 'run:right').notes).toEqual(['T-shape - 3/4" left offset']);
   });
 
@@ -1128,15 +1131,15 @@ describe('cabinet notes (RP2)', () => {
       reportParts: { cab: { boxes: 'MAPLE PLY', note: ' x ' } },
     });
     expect(row(r)).toMatchObject({ description: 'Base Top Drawer',
-      notes: ['MAPLE PLY BOX', 'full top', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl', 'x'] });
+      notes: ['MAPLE PLY BOX', 'full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl', 'x'] });
   });
 
   it('counts false fronts separately from drawers and ignores pair hinges', () => {
     const sink = { ...cabinet(), face: { direction: 'vertical', size: null,
       children: [face('false_front', { size: 5.875 }), face('pair_door')] } };
-    expect(row(room([run('run', [sink])])).notes).toEqual(['full top', 'false front', '1 as']);
+    expect(row(room([run('run', [sink])])).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'false front', '1 as']);
     sink.face.children.unshift(face('false_front', { size: 5.875 }));
-    expect(row(room([run('run', [sink])])).notes).toEqual(['full top', '2 false fronts', '1 as']);
+    expect(row(room([run('run', [sink])])).notes).toEqual(['full top', 'fin left & right (dowel front holes)', '2 false fronts', '1 as']);
   });
 
   it('orders all seven groups before free text and preserves the room', () => {
@@ -1297,7 +1300,7 @@ describe('shipping list rows (RP2)', () => {
     const r = room();
     const before = structuredClone(r);
     expect(row(r)).toEqual({ number: 1, key: 'cab', kind: 'cabinet',
-      description: 'Base 3 Drawers', notes: ['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)'], size: '18 x 30 1/2 x 24' });
+      description: 'Base 3 Drawers', notes: ['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)'], size: '18 x 30 1/2 x 24' });
     const part = partNumbers(r, settings).parts.find(({ key }) => key === 'cab');
     expect(shippingDescription(r, settings, part)).toBe('Base 3 Drawers');
     expect(r).toEqual(before);
@@ -1305,10 +1308,10 @@ describe('shipping list rows (RP2)', () => {
 
   it('lets the typed name replace the entire description and keeps free text last', () => {
     const r = room(undefined, { reportParts: { cab: { name: 'Pencil Base', note: 'check pulls', shopBuilt: true } } });
-    expect(row(r)).toMatchObject({ description: 'Pencil Base', notes: ['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)', 'check pulls'] });
+    expect(row(r)).toMatchObject({ description: 'Pencil Base', notes: ['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)', 'check pulls'] });
     r.reportParts.cab.name = '  ';
     r.reportParts.cab.note = '   ';
-    expect(row(r)).toMatchObject({ description: 'Shop-built Base 3 Drawers', notes: ['full top', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)'] });
+    expect(row(r)).toMatchObject({ description: 'Shop-built Base 3 Drawers', notes: ['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)'] });
   });
 
   it('adds the normal filler return to its thickness', () => {
@@ -1789,11 +1792,11 @@ describe('stacked tall cabinets on the shipping list (FX2)', () => {
   it('lists a stacked floor box as a base and prints opening and actual seam reveals (AO1.1)', () => {
     const r = tall(14);
     expect(row(r, 'lower')).toMatchObject({ description: 'Base' });
-    expect(row(r, 'lower').notes.slice(0, 4)).toEqual([
-      'full top', 'deck up 1 1/8" (with supports)', 'OP\'s (3/4" T)', 'RV\'s (13/16" T)',
+    expect(row(r, 'lower').notes.slice(0, 5)).toEqual([
+      'full top', 'fin left & right (dowel front holes)', 'deck up 1 1/8" (with supports)', 'OP\'s (3/4" T)', 'RV\'s (13/16" T)',
     ]);
     expect(row(r, 'upper')).toMatchObject({ description: 'Tall Open' });
-    expect(row(r, 'upper').notes.slice(0, 2)).toEqual(['OP\'s (3/4" B)', 'RV\'s (13/16" B)']);
+    expect(row(r, 'upper').notes.slice(0, 3)).toEqual(['fin left & right (dowel front holes)', 'OP\'s (3/4" B)', 'RV\'s (13/16" B)']);
   });
 
   it('keeps a floor box over 36 1/2" a tall, with no full top note', () => {
