@@ -231,6 +231,7 @@ describe('cabinet box persistence (IN1b)', () => {
       ...['dado', 'inset', 'applied', 'none'].map((back) => ({ back })),
       ...['between', 'overlay', 'spreaders', 'none'].map((value) => ({ top: value, bottom: value })),
       { left: true, right: false, finTop: false, finBottom: true },
+      { finLeft: false, finRight: true }, { finLeft: true, finRight: false },
     ]) {
       const document = structuredClone(base);
       document.rooms[0].walls[0].runs[0].grid.cells[0].node.box = box;
@@ -249,6 +250,7 @@ describe('cabinet box persistence (IN1b)', () => {
       {}, null, [], 'inset', true, 1,
       { top: 'dado' }, { bottom: 'applied' }, { back: 'between' },
       { left: 'no' }, { right: 0 }, { finTop: 'true' }, { finBottom: null },
+      { finLeft: 'true' }, { finRight: null }, { finLeft: 1 }, { finRight: undefined },
       { back: undefined }, { back: null }, { back: 'inset', unknown: true },
     ]) {
       const document = structuredClone(base);

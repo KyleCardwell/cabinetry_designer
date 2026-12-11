@@ -304,17 +304,28 @@ function overlapsVertically(a, b) {
   return Math.min(a.z + a.height, b.z + b.height) - Math.max(a.z, b.z) > EPSILON;
 }
 
+/** Resolved rectangles directly beside each side of a leaf, across at most the gap reach. */
+export function cellSideNeighbors(pieces, pieceId, reach = 0) {
+  const piece = pieces.find((candidate) => candidate.id === pieceId);
+  if (!piece) return { left: [], right: [] };
+  const neighbors = pieces.filter((candidate) => candidate !== piece && overlapsVertically(candidate, piece));
+  const beside = (distance) => distance >= -EPSILON && distance <= reach + EPSILON;
+  return {
+    left: neighbors.filter((candidate) => beside(piece.x - candidate.x - candidate.width)),
+    right: neighbors.filter((candidate) => beside(candidate.x - piece.x - piece.width)),
+  };
+}
+
 /** Whether a side/end panel sits against each side of a resolved leaf. */
 export function cellCaptureSides(pieces, pieceId) {
-  const piece = pieces.find((candidate) => candidate.id === pieceId);
-  if (!piece) return { left: false, right: false };
-  const panels = pieces.filter((candidate) => (
-    candidate !== piece && !candidate.step && (candidate.kind === 'end_panel'
+  const neighbors = cellSideNeighbors(pieces, pieceId);
+  const isPanel = (candidate) => (
+    !candidate.step && (candidate.kind === 'end_panel'
       || (candidate.kind === 'panel' && panelOrientation(candidate) === 'side' && candidate.doors !== 'cover'))
-    && overlapsVertically(candidate, piece)));
+  );
   return {
-    left: panels.some((panel) => Math.abs(panel.x + panel.width - piece.x) <= EPSILON),
-    right: panels.some((panel) => Math.abs(panel.x - piece.x - piece.width) <= EPSILON),
+    left: neighbors.left.some(isPanel),
+    right: neighbors.right.some(isPanel),
   };
 }
 

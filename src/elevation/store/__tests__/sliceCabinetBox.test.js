@@ -27,13 +27,17 @@ describe('cabinet box overrides (IN1b)', () => {
 
   it('stores manual standard values and dormant finishes, preserving other overrides on clear', () => {
     let state = base();
-    const overrides = { back: 'dado', top: 'spreaders', bottom: 'none', left: true, right: false, finTop: true, finBottom: false };
+    const overrides = { back: 'dado', top: 'spreaders', bottom: 'none', left: true, right: false, finTop: true, finBottom: false, finLeft: false, finRight: true };
     for (const [key, value] of Object.entries(overrides)) {
       state = elevationReducer(state, setCabinetBox({ ...at, itemIds: ['c1'], key, value }));
     }
     expect(leaves(state)[0].box).toEqual(overrides);
     state = elevationReducer(state, setCabinetBox({ ...at, itemIds: ['c1'], key: 'top', value: null }));
-    expect(leaves(state)[0].box).toEqual({ back: 'dado', bottom: 'none', left: true, right: false, finTop: true, finBottom: false });
+    expect(leaves(state)[0].box).toEqual({ back: 'dado', bottom: 'none', left: true, right: false, finTop: true, finBottom: false, finLeft: false, finRight: true });
+    for (const key of ['finLeft', 'finRight']) {
+      state = elevationReducer(state, setCabinetBox({ ...at, itemIds: ['c1'], key, value: null }));
+      expect(leaves(state)[0].box).not.toHaveProperty(key);
+    }
     expect(leaves(state)[0].purpose).toBe('sink');
   });
 
@@ -45,6 +49,7 @@ describe('cabinet box overrides (IN1b)', () => {
       { key: 'back', value: true }, { key: 'bottom', value: 'inset' },
       { key: 'right', value: 0 }, { key: 'finTop', value: 'true' },
       { key: 'finBottom', value: 1 }, { value: undefined },
+      { key: 'finLeft', value: 0 }, { key: 'finRight', value: 'false' },
       { key: 'unknown' }, { key: '__proto__', value: null }, { key: undefined },
       { runId: 'missing' }, { wallId: 'missing' }, { itemIds: ['missing', 'p1'] }, { itemIds: undefined },
     ]) {

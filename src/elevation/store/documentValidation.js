@@ -183,7 +183,7 @@ function isTFillerSides(value) {
     && Object.entries(value).every(([key, entry]) => T_FILLER_SIDES.includes(key) && typeof entry === 'boolean');
 }
 
-/** IN1b: only nonempty, valid cabinet box overrides belong in storage. */
+/** Only nonempty box overrides belong in storage; side finishes (AO2) are boolean picks too. */
 function isCabinetBox(value) {
   return isPlainObject(value) && Object.keys(value).length > 0
     && Object.entries(value).every(([key, entry]) => BOX_KEYS.includes(key) && (

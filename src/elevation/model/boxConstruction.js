@@ -8,6 +8,8 @@ const STANDARD = {
   right: true,
   finTop: false,
   finBottom: false,
+  finLeft: false,
+  finRight: false,
 };
 
 /** Resolve a cabinet leaf's box parts and the source of each value. */

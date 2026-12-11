@@ -9,10 +9,10 @@ describe('boxConstruction', () => {
   it('resolves an empty leaf to all standard values and sources', () => {
     expect(boxConstruction({}, base, wall)).toEqual({
       back: 'dado', top: 'between', bottom: 'between', left: true, right: true,
-      finTop: false, finBottom: false,
+      finTop: false, finBottom: false, finLeft: false, finRight: false,
       sources: {
         back: 'standard', top: 'standard', bottom: 'standard', left: 'standard',
-        right: 'standard', finTop: 'standard', finBottom: 'standard',
+        right: 'standard', finTop: 'standard', finBottom: 'standard', finLeft: 'standard', finRight: 'standard',
       },
     });
   });
@@ -52,7 +52,7 @@ describe('boxConstruction', () => {
       .toMatchObject({ back: 'dado', sources: { back: 'manual' } });
     const box = Object.freeze({
       back: 'none', top: 'overlay', bottom: 'overlay', left: false, right: false,
-      finTop: true, finBottom: false,
+      finTop: true, finBottom: false, finLeft: false, finRight: true,
     });
     const leaf = Object.freeze({ purpose: 'sink', box });
     expect(boxConstruction(leaf, Object.freeze(base), Object.freeze(wall))).toEqual({

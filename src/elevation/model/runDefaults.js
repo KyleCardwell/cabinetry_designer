@@ -53,6 +53,18 @@ export function defaultsForType(typeId, settings, profile = settings.defaultProf
   return { z, height: boxTop - z, depth: settings.upperDepth };
 }
 
+/** Whether a run end has no anchor or band-compatible adjacent run (AO2). */
+export function isFreeRunEnd(wall, run, side, settings) {
+  return !run.anchors?.[side] && !wall?.runs.some((candidate) => (
+    (!run.id || candidate.id !== run.id)
+    && bandsCompatible(run.cabinetTypeId, candidate)
+    && Math.min(
+      Math.abs((side === 'left' ? run.x : run.x + run.width) - candidate.x),
+      Math.abs((side === 'left' ? run.x : run.x + run.width) - (candidate.x + candidate.width)),
+    ) <= settings.adjacentRunGap
+  ));
+}
+
 /**
  * Create a run from drawn bounds and room/wall context.
  *
@@ -137,13 +149,6 @@ export function createRun({ x, width, bottomZ, topZ }, ctx) {
       ? { to: 'soffit', soffitId: soffit.id, offset: 0 }
       : false];
   }));
-  const isAdjacent = (side) => wall?.runs.some((run) => (
-    bandsCompatible(cabinetTypeId, run)
-    && Math.min(
-      Math.abs(edges[side] - run.x),
-      Math.abs(edges[side] - (run.x + run.width)),
-    ) <= settings.adjacentRunGap
-  ));
   const ends = Object.fromEntries(['left', 'right'].map((side) => {
     let type = settings.defaultEnds[side];
     if (anchors[side]?.to === 'wall') type = 'filler';
@@ -165,7 +170,9 @@ export function createRun({ x, width, bottomZ, topZ }, ctx) {
       }, side);
     }
     else if (anchors[side]) type = corners[side].type === 'inside' ? 'filler' : 'end_panel';
-    else if (settings.autoEndPanelOnFreeEnd && !isAdjacent(side)) type = 'end_panel';
+    else if (settings.autoEndPanelOnFreeEnd && isFreeRunEnd(
+      wall, { x: runX, width: runWidth, cabinetTypeId, anchors }, side, settings,
+    )) type = 'end_panel';
     return [side, { type, width: null }];
   }));
   const geometry = inGap
