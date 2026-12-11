@@ -10,6 +10,25 @@ export const BORDER_LAYOUT = {
   paddingLeft: () => 4, paddingRight: () => 4,
 };
 
+export const underline = (text = '') => ({ text: text || ' ', border: [false, false, false, true] });
+export const fieldLayout = { ...BORDER_LAYOUT, defaultBorder: false };
+
+export function field(label, value = '') {
+  return {
+    table: { widths: ['auto', '*'], body: [[{ text: label }, underline(value)]] },
+    layout: fieldLayout, margin: [0, 0, 0, 4],
+  };
+}
+
+export function checkbox(label, checked = false) {
+  const canvas = [{ type: 'rect', x: 0, y: 0, w: 9, h: 9, lineWidth: 0.75, lineColor: '#000000' }];
+  if (checked) canvas.push(
+    { type: 'line', x1: 0, y1: 0, x2: 9, y2: 9, lineWidth: 0.75, lineColor: '#000000' },
+    { type: 'line', x1: 0, y1: 9, x2: 9, y2: 0, lineWidth: 0.75, lineColor: '#000000' },
+  );
+  return { columns: [{ canvas, width: 9 }, { text: label, width: '*' }], columnGap: 4, margin: [0, 2, 0, 3] };
+}
+
 export function reportFooter(header, copyCount) {
   return function footer(currentPage, pageCount) {
     const perCopy = pageCount / (copyCount || 1);

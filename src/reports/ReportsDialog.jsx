@@ -10,6 +10,8 @@ import { shippingList } from './shippingList.js';
 import { shippingListDocument, shippingListFileName } from './shippingListPdf.js';
 import { proBoxOrder } from './proBoxOrder.js';
 import { proBoxOrderDocument, proBoxOrderFileName } from './proBoxOrderPdf.js';
+import { alphaOrder } from './alphaOrder.js';
+import { alphaOrderDocument, alphaOrderFileName } from './alphaOrderPdf.js';
 import { mergePdfs, pdfBytes, splitPdf, warningMessage } from './pdf.js';
 import { doorSpecFileName, shopDrawingsFileName, shopDrawingsPayload } from './shopDrawings.js';
 import { reportFileName } from './pdfParts.js';
@@ -22,6 +24,7 @@ const drawerDrawingsKey = 'ff.drawerOrderDrawings';
 const visiblePackets = PACKETS.filter(({ name }) => name !== null);
 const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
+  { id: 'cabinet_order', label: 'Alpha Cabinet Order' },
   { id: 'door_order', label: 'Door Order Form' },
   { id: 'door_spec', label: 'Door Spec Page' },
   { id: 'probox_order', label: 'ProBox Drawer Box Order' },
@@ -99,6 +102,14 @@ export default function ReportsDialog({ onClose }) {
         if (!list.rows.some((row) => row.kind !== 'adjustable_shelves')) messages.push('No parts in this room.');
         else built.set('shipping_list', { document: (packet) => shippingListDocument(list, header, [packet]),
           fileName: shippingListFileName(header, room.name) });
+      }
+      const cabinetPackets = reportPackets('cabinet_order');
+      if (cabinetPackets.length) {
+        const order = alphaOrder(room, settings, header);
+        reportWarnings.push(...order.warnings);
+        if (!order.lines.length) messages.push('No cabinets to order in this room.');
+        else built.set('cabinet_order', { document: (packet) => alphaOrderDocument(order, header, [packet]),
+          fileName: alphaOrderFileName(header, room.name) });
       }
       const doorPackets = reportPackets('door_order');
       if (doorPackets.length) {

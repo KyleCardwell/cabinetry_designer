@@ -13,6 +13,8 @@ import { shippingList } from '../shippingList.js';
 import { shippingListDocument } from '../shippingListPdf.js';
 import { proBoxOrder } from '../proBoxOrder.js';
 import { proBoxOrderDocument } from '../proBoxOrderPdf.js';
+import { alphaOrder } from '../alphaOrder.js';
+import { alphaOrderDocument } from '../alphaOrderPdf.js';
 import { mergePdfs, pdfBytes, splitPdf } from '../pdf.js';
 import { requestShopDrawings, saveBlob } from '../../api/drawings.js';
 
@@ -25,6 +27,8 @@ vi.mock('../shippingList.js', async (original) => ({ ...await original(), shippi
 vi.mock('../shippingListPdf.js', async (original) => ({ ...await original(), shippingListDocument: vi.fn() }));
 vi.mock('../proBoxOrder.js', async (original) => ({ ...await original(), proBoxOrder: vi.fn() }));
 vi.mock('../proBoxOrderPdf.js', async (original) => ({ ...await original(), proBoxOrderDocument: vi.fn() }));
+vi.mock('../alphaOrder.js', async (original) => ({ ...await original(), alphaOrder: vi.fn() }));
+vi.mock('../alphaOrderPdf.js', async (original) => ({ ...await original(), alphaOrderDocument: vi.fn() }));
 vi.mock('../pdf.js', async (original) => ({ ...await original(), pdfBytes: vi.fn(), mergePdfs: vi.fn(), splitPdf: vi.fn() }));
 vi.mock('../../api/drawings.js', async (original) => ({ ...await original(), requestShopDrawings: vi.fn(), saveBlob: vi.fn() }));
 
@@ -94,6 +98,8 @@ beforeEach(() => {
   shippingListDocument.mockReturnValue({ content: ['Main Shipping List'] });
   proBoxOrder.mockReturnValue({ lines: [{ cab: 1 }], warnings: [] });
   proBoxOrderDocument.mockReturnValue({ content: ['ProBox Drawer Box Order'] });
+  alphaOrder.mockReturnValue({ lines: [{ number: 1 }], warnings: [] });
+  alphaOrderDocument.mockReturnValue({ content: ['Alpha Cabinet Order'] });
   pdfBytes.mockImplementation(async (definition) => definition.content[0]);
   mergePdfs.mockResolvedValue(new Uint8Array([1]));
   requestShopDrawings.mockResolvedValue({ blob: new Blob([new Uint8Array([2])]), pages: 2, notes: [] });
@@ -128,19 +134,20 @@ describe('Reports', () => {
     expect(checkbox(openDialog().dialog.tree, 'Door Order Form').props.checked).toBe(true);
   });
 
-  it('downloads one individual report without picking packets or printing a copy label (SR6)', async () => {
+  it('downloads one individual report without picking packets or printing a copy label (AO5)', async () => {
     storage.set('ff.reportPackets', '[]');
     const { dialog } = openDialog();
     check(dialog, 'Individual', true);
-    check(dialog, 'Door Order Form', true);
+    check(dialog, 'Alpha Cabinet Order', true);
     expect(button(dialog.tree, 'Download').props.disabled).toBe(false);
     await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
-    expect(doorOrderDocument.mock.calls.map((call) => call[2])).toEqual([['single']]);
+    expect(alphaOrderDocument.mock.calls.map((call) => call[2])).toEqual([['single']]);
+    expect(alphaOrder).toHaveBeenCalledWith(state.elevation.rooms[0], expect.any(Object), expect.objectContaining({ job: 'Cardwell' }));
     expect(shippingListDocument).not.toHaveBeenCalled();
     expect(proBoxOrderDocument).not.toHaveBeenCalled();
     expect(requestShopDrawings).not.toHaveBeenCalled();
-    expect(mergePdfs).toHaveBeenCalledWith(['Door Order Form']);
-    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Door Order Form.pdf');
+    expect(mergePdfs).toHaveBeenCalledWith(['Alpha Cabinet Order']);
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Alpha Cabinet Order.pdf');
   });
 
   it('adds drawings last in Drawer Order only when requested (SR6)', async () => {
@@ -166,15 +173,16 @@ describe('Reports', () => {
     expect(storage.get('ff.drawerOrderDrawings')).toBe('true');
     shippingListDocument.mockImplementation((_list, _header, [packet]) => ({ content: [`Main ${packet}`] }));
     doorOrderDocument.mockImplementation((_order, _header, [packet]) => ({ content: [`Doors ${packet}`] }));
+    alphaOrderDocument.mockImplementation((_order, _header, [packet]) => ({ content: [`Cabinets ${packet}`] }));
     proBoxOrderDocument.mockImplementation((_order, _header, [packet]) => ({ content: [`Drawers ${packet}`] }));
     requestShopDrawings.mockImplementation(async (payload) => ({ blob: new Blob([new Uint8Array([2])]),
       pages: payload.shopDrawings.views === false ? 1 : 2, notes: [] }));
     await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
     expect(mergePdfs).toHaveBeenCalledWith([
-      'Main master', 'Doors master', 'Drawers master', 'Shop 1–2',
-      'Main shop', 'Doors shop', 'Drawers shop', 'Shop 3–4',
+      'Main master', 'Cabinets master', 'Doors master', 'Drawers master', 'Shop 1–2',
+      'Main shop', 'Cabinets shop', 'Doors shop', 'Drawers shop', 'Shop 3–4',
       'Main install', 'Shop 5–6', 'Main nike', 'Drawers nike', 'Shop 7–8',
-      'Shop 9–10', 'Doors door_order', 'Shop 1–1', 'Drawers drawer_order', 'Shop 11–12',
+      'Cabinets cabinet_order', 'Shop 9–10', 'Doors door_order', 'Shop 1–1', 'Drawers drawer_order', 'Shop 11–12',
     ]);
     expect(requestShopDrawings).toHaveBeenCalledTimes(2);
     expect(requestShopDrawings.mock.calls.map(([payload]) => payload.shopDrawings.copies)).toEqual([
@@ -228,7 +236,7 @@ describe('Reports', () => {
     await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
     dialog.render();
     expect(requestShopDrawings).toHaveBeenCalledTimes(1);
-    expect(mergePdfs).toHaveBeenCalledWith(['Main Shipping List', 'Door Order Form', 'ProBox Drawer Box Order']);
+    expect(mergePdfs).toHaveBeenCalledWith(['Main Shipping List', 'Alpha Cabinet Order', 'Door Order Form', 'ProBox Drawer Box Order']);
     expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Master Packet.pdf');
     expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert'))).toBe('Shop Drawings: Invalid shop drawing payload');
   });
