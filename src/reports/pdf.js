@@ -27,13 +27,63 @@ export async function pdfBytes(definition) {
   });
 }
 
-/** Join PDFs page for page, in the order given. */
+/** Copy pages and their optional-content catalog through the same reference map. */
+async function appendPages(target, source, indices) {
+  const { PDFArray, PDFDict, PDFName, PDFObjectCopier, PDFPage } = await import('pdf-lib');
+  await source.flush();
+  const copier = PDFObjectCopier.for(source.context, target.context);
+  const pages = source.getPages();
+  for (const index of indices) {
+    const node = copier.copy(pages[index].node);
+    target.addPage(PDFPage.of(node, target.context.register(node), target));
+  }
+
+  const properties = source.catalog.lookupMaybe(PDFName.of('OCProperties'), PDFDict);
+  if (!properties) return;
+  // copyPages creates its own copier; using it here would disconnect the catalog's OCGs
+  // from the OCG references in the copied pages' resources.
+  const copied = copier.copy(properties);
+  let combined = target.catalog.lookupMaybe(PDFName.of('OCProperties'), PDFDict);
+  if (!combined) {
+    combined = target.context.obj({ OCGs: [], D: { ON: [], Order: [] } });
+    target.catalog.set(PDFName.of('OCProperties'), combined);
+  }
+  const append = (from, to, key, fallback) => {
+    const entries = from?.lookupMaybe(PDFName.of(key), PDFArray) ?? fallback;
+    const destination = to.lookup(PDFName.of(key), PDFArray);
+    for (const entry of entries?.asArray() ?? []) destination.push(entry);
+  };
+  const groups = copied.lookupMaybe(PDFName.of('OCGs'), PDFArray);
+  append(copied, combined, 'OCGs');
+  const defaults = copied.lookupMaybe(PDFName.of('D'), PDFDict);
+  const combinedDefaults = combined.lookup(PDFName.of('D'), PDFDict);
+  append(defaults, combinedDefaults, 'ON', groups);
+  append(defaults, combinedDefaults, 'Order', groups);
+}
+
+/** Join PDFs page for page, keeping layers available in the viewer. */
 export async function mergePdfs(parts) {
   const { PDFDocument } = await import('pdf-lib');
   const merged = await PDFDocument.create();
   for (const bytes of parts) {
     const source = await PDFDocument.load(bytes);
-    for (const page of await merged.copyPages(source, source.getPageIndices())) merged.addPage(page);
+    await appendPages(merged, source, source.getPageIndices());
   }
   return merged.save();
+}
+
+/** Extract a zero-based page range, keeping its optional-content layer references. */
+export async function splitPdf(bytes, start, count) {
+  const { PDFDocument } = await import('pdf-lib');
+  const source = await PDFDocument.load(bytes);
+  const split = await PDFDocument.create();
+  await appendPages(split, source, Array.from({ length: count }, (_, index) => start + index));
+  return split.save();
+}
+
+export function warningMessage(warning) {
+  if (warning.kind === 'underFloor') return `${warning.view} prints at ${warning.percent}% (under 70%)`;
+  if (warning.code === 'report-part-unnumbered') return `Part ? : a door or panel has no part number (${warning.key})`;
+  if (warning.code === 'report-profile-missing') return `Profile missing: ${warning.id} (${warning.slot})`;
+  return warning.message || warning.code;
 }

@@ -10,9 +10,10 @@ import { shippingList } from './shippingList.js';
 import { shippingListDocument, shippingListFileName } from './shippingListPdf.js';
 import { proBoxOrder } from './proBoxOrder.js';
 import { proBoxOrderDocument, proBoxOrderFileName } from './proBoxOrderPdf.js';
-import { mergePdfs, pdfBytes } from './pdf.js';
+import { mergePdfs, pdfBytes, splitPdf, warningMessage } from './pdf.js';
+import { shopDrawingsFileName, shopDrawingsPayload } from './shopDrawings.js';
 import { reportFileName } from './pdfParts.js';
-import { saveBlob } from '../api/drawings.js';
+import { drawingErrorMessage, requestShopDrawings, saveBlob } from '../api/drawings.js';
 
 const copiesKey = 'ff.reportCopies';
 const reportsKey = 'ff.reports';
@@ -22,6 +23,7 @@ const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
   { id: 'door_order', label: 'Door Order Form' },
   { id: 'probox_order', label: 'ProBox Drawer Box Order' },
+  { id: 'shop_drawings', label: 'Shop Drawings' },
 ];
 
 function savedReports() {
@@ -42,12 +44,6 @@ function savedCopies() {
     }
   } catch { /* Storage may be unavailable; use the first-open defaults. */ }
   return COPIES.map(({ id }) => id);
-}
-
-function warningMessage(warning) {
-  if (warning.code === 'report-part-unnumbered') return `Part ? : a door or panel has no part number (${warning.key})`;
-  if (warning.code === 'report-profile-missing') return `Profile missing: ${warning.id} (${warning.slot})`;
-  return warning.message || warning.code;
 }
 
 export default function ReportsDialog({ onClose }) {
@@ -94,7 +90,7 @@ export default function ReportsDialog({ onClose }) {
         if (!ids.length && !pickAll) messages.push(`${label}: none of the picked copies get it.`);
         return ids;
       };
-      // Each built report: the copies it prints for, its one-copy definition and its own file name.
+      // Each built report: its copies, a one-copy definition or bytes, and its own file name.
       const built = [];
       const shippingCopies = reportCopies('shipping_list', 'Main Shipping List');
       if (shippingCopies.length) {
@@ -120,10 +116,29 @@ export default function ReportsDialog({ onClose }) {
         else built.push({ copies: proBoxCopies, document: (copy) => proBoxOrderDocument(order, header, [copy]),
           fileName: proBoxOrderFileName(header, room.name) });
       }
+      const drawingCopies = reportCopies('shop_drawings', 'Shop Drawings');
+      if (drawingCopies.length) {
+        const payload = shopDrawingsPayload(room, settings, header, drawingCopies);
+        if (!payload.elevations.length) messages.push('Shop Drawings: no elevations in this room.');
+        else {
+          try {
+            const { blob, pages, notes } = await requestShopDrawings(payload);
+            reportWarnings.push(...notes);
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            built.push({ copies: drawingCopies,
+              bytes: (copy) => splitPdf(bytes, drawingCopies.indexOf(copy) * pages, pages),
+              fileName: shopDrawingsFileName(header, room.name) });
+          } catch (error) {
+            messages.push(`Shop Drawings: ${await drawingErrorMessage(error)}`);
+          }
+        }
+      }
       // One PDF, grouped by copy (each copy's packet together, reports in packet order).
       const parts = [];
       for (const { id } of COPIES) {
-        for (const report of built) if (report.copies.includes(id)) parts.push(await pdfBytes(report.document(id)));
+        for (const report of built) if (report.copies.includes(id)) {
+          parts.push(await (report.bytes ? report.bytes(id) : pdfBytes(report.document(id))));
+        }
       }
       if (parts.length) {
         const fileName = built.length === 1 ? built[0].fileName : reportFileName(header, room.name, 'Reports');

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
+import { syncRoom } from '../../elevation/model/room.js';
+import { auto, room, run, wall } from '../../test/builders.js';
 import ReportsButton from '../ReportsButton.jsx';
 import ReportsDialog from '../ReportsDialog.jsx';
 import { doorOrder } from '../doorOrder.js';
@@ -11,8 +13,8 @@ import { shippingList } from '../shippingList.js';
 import { shippingListDocument } from '../shippingListPdf.js';
 import { proBoxOrder } from '../proBoxOrder.js';
 import { proBoxOrderDocument } from '../proBoxOrderPdf.js';
-import { mergePdfs, pdfBytes } from '../pdf.js';
-import { saveBlob } from '../../api/drawings.js';
+import { mergePdfs, pdfBytes, splitPdf } from '../pdf.js';
+import { requestShopDrawings, saveBlob } from '../../api/drawings.js';
 
 vi.mock('react', async (original) => ({ ...await original(), useState: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: vi.fn(), useSelector: vi.fn() }));
@@ -23,8 +25,8 @@ vi.mock('../shippingList.js', async (original) => ({ ...await original(), shippi
 vi.mock('../shippingListPdf.js', async (original) => ({ ...await original(), shippingListDocument: vi.fn() }));
 vi.mock('../proBoxOrder.js', async (original) => ({ ...await original(), proBoxOrder: vi.fn() }));
 vi.mock('../proBoxOrderPdf.js', async (original) => ({ ...await original(), proBoxOrderDocument: vi.fn() }));
-vi.mock('../pdf.js', () => ({ pdfBytes: vi.fn(), mergePdfs: vi.fn() }));
-vi.mock('../../api/drawings.js', () => ({ saveBlob: vi.fn() }));
+vi.mock('../pdf.js', async (original) => ({ ...await original(), pdfBytes: vi.fn(), mergePdfs: vi.fn(), splitPdf: vi.fn() }));
+vi.mock('../../api/drawings.js', async (original) => ({ ...await original(), requestShopDrawings: vi.fn(), saveBlob: vi.fn() }));
 
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
@@ -69,7 +71,10 @@ beforeEach(() => {
     setItem: vi.fn((key, value) => storage.set(key, value)),
   });
   state = { elevation: {
-    rooms: [{ id: 'r1', name: 'Kitchen', walls: [], wallOrder: [], settingsOverrides: { report: { wood: 'Room oak' } } }],
+    rooms: [syncRoom(room({ id: 'r1', name: 'Kitchen',
+      walls: [wall({ runs: [run({ items: [auto('cab')] })] })],
+      settingsOverrides: { report: { wood: 'Room oak' } },
+    }), DEFAULT_SETTINGS)],
     activeRoomId: 'r1', settings: DEFAULT_SETTINGS, prefs: {},
     source: 'cloud', cloud: { project: { id: 42, name: 'Cardwell', address: '123 Main' }, room: { lastVersion: null } },
   } };
@@ -83,7 +88,7 @@ beforeEach(() => {
       owner.slots[index] = typeof value === 'function' ? value(owner.slots[index]) : value;
     }];
   });
-  doorOrder.mockReturnValue({ pages: [{ styleId: 'default' }], warnings: [] });
+  doorOrder.mockReturnValue({ pages: [{ styleId: 'default', type: 'slab', header: { style: 'Slab', edgeProfile: 'Square' } }], warnings: [] });
   doorOrderDocument.mockReturnValue({ content: ['Door Order Form'] });
   shippingList.mockReturnValue({ rows: [{ number: 1, kind: 'cabinet' }], warnings: [] });
   shippingListDocument.mockReturnValue({ content: ['Main Shipping List'] });
@@ -91,17 +96,21 @@ beforeEach(() => {
   proBoxOrderDocument.mockReturnValue({ content: ['ProBox Drawer Box Order'] });
   pdfBytes.mockImplementation(async (definition) => definition.content[0]);
   mergePdfs.mockResolvedValue(new Uint8Array([1]));
+  requestShopDrawings.mockResolvedValue({ blob: new Blob([new Uint8Array([2])]), pages: 2, notes: [] });
+  splitPdf.mockImplementation(async (_bytes, start, count) => `Shop ${start + 1}–${start + count}`);
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Reports (RP2)', () => {
-  it('falls back to all three reports for invalid stored selections and normalizes valid report ids', () => {
-    for (const saved of ['{invalid', 'null', '{}', '["unknown"]', '["door_order", "unknown"]']) {
-      storage.set('ff.reports', saved);
+  it('defaults to all four reports and normalizes valid report ids (SR4)', () => {
+    for (const saved of [undefined, '{invalid', 'null', '{}', '["unknown"]', '["door_order", "unknown"]']) {
+      if (saved === undefined) storage.delete('ff.reports');
+      else storage.set('ff.reports', saved);
       const { dialog } = openDialog();
       expect(checkbox(dialog.tree, 'Door Order Form').props.checked).toBe(true);
       expect(checkbox(dialog.tree, 'Main Shipping List').props.checked).toBe(true);
       expect(checkbox(dialog.tree, 'ProBox Drawer Box Order').props.checked).toBe(true);
+      expect(checkbox(dialog.tree, 'Shop Drawings').props.checked).toBe(true);
     }
     storage.set('ff.reports', '["shipping_list", "door_order", "shipping_list"]');
     const { dialog } = openDialog();
@@ -126,8 +135,8 @@ describe('Reports (RP2)', () => {
     expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert'))).toBe('Door Order Form: none of the picked copies get it.');
   });
 
-  it('prints every report the picked copies get when none or all are checked (SR1)', async () => {
-    for (const saved of ['[]', '["door_order","shipping_list","probox_order"]']) {
+  it('requests shipping and shop drawings for Install when none or all are checked (SR4)', async () => {
+    for (const saved of ['[]', '["door_order","shipping_list","probox_order","shop_drawings"]']) {
       vi.clearAllMocks();
       storage.set('ff.reports', saved);
       storage.set('ff.reportCopies', '["install"]');
@@ -138,22 +147,83 @@ describe('Reports (RP2)', () => {
       expect(shippingListDocument.mock.calls.map((call) => call[2])).toEqual([['install']]);
       expect(doorOrderDocument).not.toHaveBeenCalled();
       expect(proBoxOrderDocument).not.toHaveBeenCalled();
+      expect(requestShopDrawings).toHaveBeenCalledTimes(1);
+      expect(requestShopDrawings.mock.calls[0][0].shopDrawings.copies).toEqual(['INSTALL COPY']);
+      expect(mergePdfs).toHaveBeenCalledWith(['Main Shipping List', 'Shop 1–2']);
       expect(nodes(dialog.tree).find((node) => node.props?.role === 'alert')).toBeUndefined();
     }
   });
 
-  it('merges every report into one PDF grouped by copy, in packet order (Kyle 2026-12-10)', async () => {
+  it('merges shop page ranges last in each copy packet (SR4)', async () => {
     storage.set('ff.reports', '[]');
-    storage.set('ff.reportCopies', '["master","nike"]');
+    storage.set('ff.reportCopies', '["master","install"]');
     shippingListDocument.mockImplementation((_list, _header, [copy]) => ({ content: [`Main ${copy}`] }));
     doorOrderDocument.mockImplementation((_order, _header, [copy]) => ({ content: [`Doors ${copy}`] }));
     proBoxOrderDocument.mockImplementation((_order, _header, [copy]) => ({ content: [`Drawers ${copy}`] }));
     const { dialog } = openDialog();
     await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
     expect(mergePdfs).toHaveBeenCalledWith([
-      'Main master', 'Doors master', 'Drawers master', 'Main nike', 'Drawers nike',
+      'Main master', 'Doors master', 'Drawers master', 'Shop 1–2', 'Main install', 'Shop 3–4',
     ]);
+    expect(requestShopDrawings).toHaveBeenCalledTimes(1);
+    expect(requestShopDrawings.mock.calls[0][0].shopDrawings.copies).toEqual(['MASTER COPY', 'INSTALL COPY']);
+    expect(splitPdf.mock.calls.map(([, start, count]) => [start, count])).toEqual([[0, 2], [2, 2]]);
     expect(saveBlob).toHaveBeenCalledTimes(1);
     expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Reports.pdf');
+  });
+
+  it('downloads only shop drawings for Install and Nike and shows layout notes (SR4)', async () => {
+    storage.set('ff.reports', '["shop_drawings"]');
+    storage.set('ff.reportCopies', '["install","nike"]');
+    requestShopDrawings.mockResolvedValue({ blob: new Blob([new Uint8Array([2])]), pages: 2,
+      notes: [{ kind: 'underFloor', view: 'Elevation B', percent: 44 }] });
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    dialog.render();
+    expect(requestShopDrawings).toHaveBeenCalledTimes(1);
+    expect(requestShopDrawings.mock.calls[0][0].shopDrawings.copies).toEqual(['INSTALL COPY', 'NIKE COPY']);
+    expect(mergePdfs).toHaveBeenCalledWith(['Shop 1–2', 'Shop 3–4']);
+    expect(pdfBytes).not.toHaveBeenCalled();
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Shop Drawings.pdf');
+    expect(text(component(dialog.tree, 'ul'))).toBe('Elevation B prints at 44% (under 70%)');
+  });
+
+  it('explains that the Order copy does not get shop drawings (SR4)', async () => {
+    storage.set('ff.reports', '["shop_drawings"]');
+    storage.set('ff.reportCopies', '["order"]');
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    dialog.render();
+    expect(requestShopDrawings).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert')))
+      .toBe('Shop Drawings: none of the picked copies get it.');
+  });
+
+  it('shows shop API errors and downloads the other selected reports (SR4)', async () => {
+    storage.set('ff.reports', '["shipping_list","shop_drawings"]');
+    storage.set('ff.reportCopies', '["master"]');
+    requestShopDrawings.mockRejectedValue({ response: { status: 422,
+      data: new Blob([JSON.stringify({ error: 'Invalid shop drawing payload' })]) } });
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    dialog.render();
+    expect(requestShopDrawings).toHaveBeenCalledTimes(1);
+    expect(mergePdfs).toHaveBeenCalledWith(['Main Shipping List']);
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Main Shipping List.pdf');
+    expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert')))
+      .toBe('Shop Drawings: Invalid shop drawing payload');
+  });
+
+  it('skips the shop request and explains when a room has no elevations (SR4)', async () => {
+    storage.set('ff.reports', '["shop_drawings"]');
+    state.elevation.rooms = [room({ id: 'r1', name: 'Kitchen' })];
+    const { dialog } = openDialog();
+    await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
+    dialog.render();
+    expect(requestShopDrawings).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(text(nodes(dialog.tree).find((node) => node.props?.role === 'alert')))
+      .toBe('Shop Drawings: no elevations in this room.');
   });
 });

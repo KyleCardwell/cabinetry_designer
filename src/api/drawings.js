@@ -39,6 +39,20 @@ export async function requestPhaseSheets(payload) {
   return { blob: data, pages, flags: list('x-sheet-flags'), assignment };
 }
 
+/** POST shop drawings and read the page count per copy and layout notes. */
+export async function requestShopDrawings(payload) {
+  const { data, headers } = await apiClient.post('/api/drawings/shop', payload, {
+    responseType: 'blob',
+  });
+  const pages = Number(headers?.['x-shop-pages']);
+  let notes;
+  try {
+    notes = JSON.parse(headers?.['x-shop-notes']);
+  } catch { /* Missing or malformed notes are an empty list. */ }
+  return { blob: data, pages: Number.isInteger(pages) && pages > 0 ? pages : 0,
+    notes: Array.isArray(notes) ? notes : [] };
+}
+
 /** Read the API's JSON error from a Blob, or describe a connection failure. */
 export async function drawingErrorMessage(error) {
   if (!error.response) {
