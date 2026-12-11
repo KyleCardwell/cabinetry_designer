@@ -1,0 +1,95 @@
+import { withBuildCache } from '../elevation/model/buildCache.js';
+import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../elevation/model/constants.js';
+import { resolveDoorStyle } from '../elevation/model/doorStyleResolve.js';
+import { drawerBoxLines } from '../elevation/model/items/drawerBoxLines.js';
+import { formatInch } from '../elevation/model/items/format.js';
+import { partNumbers } from '../elevation/model/partNumbers.js';
+import { resolveSlide } from '../elevation/model/slides.js';
+import { isInsetStyle, resolveStyle, styleReveals, typeStandardReveals } from '../elevation/model/styles.js';
+
+const { BASE, UPPER, TALL } = CABINET_TYPE_IDS;
+const formatReveal = (value) => value < 0 ? `OH +${formatInch(-value)}` : formatInch(value);
+
+function revealData(room, settings) {
+  const style = resolveStyle(settings, room);
+  const framed = isInsetStyle(style);
+  const gap = settings.frameDoorGap ?? DEFAULT_SETTINGS.frameDoorGap;
+  const standard = (type) => framed ? styleReveals(style, type, settings) : typeStandardReveals(style, type, settings);
+  const base = standard(BASE);
+  const wall = standard(UPPER);
+  const tall = standard(TALL);
+  const edges = (top, bottom) => ({
+    top: formatReveal(top + (framed ? gap : 0)),
+    bottom: formatReveal(bottom + (framed ? gap : 0)),
+  });
+  const reveals = {
+    base: edges(base.top, base.bottom),
+    wall: edges(wall.top, wall.bottom),
+    hanging: edges(base.top, wall.bottom),
+    tall: edges(tall.top, tall.bottom),
+    sides: { left: formatReveal(base.left + (framed ? gap : 0)),
+      right: formatReveal(base.right + (framed ? gap : 0)) },
+    horizontal: formatReveal(framed
+      ? (settings.insetFrame?.midRail ?? DEFAULT_SETTINGS.insetFrame.midRail) + 2 * gap
+      : base.horizontal),
+    vertical: formatReveal(framed ? 2 * gap : base.vertical),
+  };
+  if (!framed) return { reveals, faceFrame: null };
+  const { style: door } = resolveDoorStyle(room, settings, 'door', [{ level: 'room', node: room }]);
+  return { reveals, faceFrame: {
+    frameThickness: formatInch(settings.insetFrame?.thickness ?? DEFAULT_SETTINGS.insetFrame.thickness),
+    doorThickness: formatInch(door.thickness),
+    frameDoorGap: formatInch(gap),
+    bumper: formatInch(settings.bumperThickness ?? DEFAULT_SETTINGS.bumperThickness),
+  } };
+}
+
+function cabinetSetup(title, boxes, header, slide) {
+  return {
+    title,
+    box: { face: boxes, core: '', back: '', edge: "Alpha's Choice", shelf: boxes, shelfEdge: "Alpha's Choice" },
+    finished: { face: header.wood, core: '', back: header.boxes },
+    drawer: { guides: slide.name, material: 'By others (ProBox)' },
+    rollout: { guides: slide.name, material: 'By others (ProBox)' },
+    doors: { face: 'By others' },
+    panels: { face: 'By others' },
+  };
+}
+
+/** Collect Alpha's order header and shop setups; cabinet lines are added separately. */
+export function alphaOrder(room, settings, header) {
+  return withBuildCache(() => {
+    const slide = resolveSlide(settings);
+    const slides = new Set([slide.name]);
+    for (const { box } of drawerBoxLines(room, settings)) slides.add(box.slide.name);
+    const edgeband = header.edgebandAlert?.trim()
+      || (/black/i.test(header.boxes) ? 'Edgeband: BLACK' : "Edgeband: Alpha's Choice (sample provided)");
+    const { parts, warnings: numberWarnings } = partNumbers(room, settings);
+    const warnings = [...numberWarnings];
+    const setups = [cabinetSetup('1st Cabinet Setup', header.boxes, header, slide)];
+    for (const { key, number } of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
+      const report = room.reportParts?.[key];
+      if (report?.shopBuilt || !report?.boxes || report.boxes === header.boxes) continue;
+      if (setups.length === 1) setups.push(cabinetSetup('2nd Cabinet Setup', report.boxes, header, slide));
+      else if (report.boxes !== setups[1].box.face) {
+        warnings.push({ code: 'alpha-third-box-material',
+          message: `Cab ${number}: a third box material; Alpha's form has two setups.` });
+      }
+    }
+    return {
+      jobName: header.job ? `${header.job} - ${header.orderRoom}` : header.orderRoom,
+      date: '',
+      company: { ...header.company, name: header.alphaAccount },
+      shipping: header.shipping,
+      hardware: { hingesAndPlates: false, drawerGuides: false, rolloutGuides: false,
+        adjustablePins: false, fileRails: false, other: false },
+      hingeBore: '',
+      hingeStyle: '',
+      specialInstructions: [`Drawer Guides: ${[...slides].join(', ')}`, edgeband, room.reportNote?.trim()].filter(Boolean),
+      ...revealData(room, settings),
+      setups,
+      lines: [],
+      warnings,
+    };
+  }, room);
+}
