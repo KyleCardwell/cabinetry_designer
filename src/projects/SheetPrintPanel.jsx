@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import PaperSizeSelect from '../elevation/components/PaperSizeSelect.jsx';
 import { PAPER_SIZES } from '../elevation/model/drawingScale.js';
 import { defaultVersionLabel } from '../elevation/model/roomVersions.js';
 import { issuePhaseSheets, moveRoomToPage, printPhaseSheets } from '../elevation/store/sheetThunks.js';
@@ -115,7 +116,7 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
 
   return <div aria-label="Sheet print options" aria-busy={Boolean(busy || loading)} className="space-y-3 rounded border border-gray-600 p-3 text-sm">
     {loading ? <p role="status">Loading pages…</p> : pages?.ok ? <>
-      <p>Paper: {paperLabel(paper)}</p>
+      <PaperSizeSelect value={paper} disabled={disabled} onChanged={() => onReload?.()} />
       {sizeChanged && <p className="text-amber-300">Saved pages are {paperLabel(savedPaper)}; printing on {paperLabel(paper)} repacks every page.</p>}
       {!saved && <p>Pages aren't saved yet. This print packs every room from scratch; Issue sheets saves the pages.</p>}
       {displayPages.map((entry) => <div key={entry.page} className="flex flex-wrap items-center gap-3">

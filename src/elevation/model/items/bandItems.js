@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { panelOrientation } from '../cells.js';
+import { bandFronts } from '../bandParts.js';
 import { bandPaths } from '../bandPaths.js';
 import { cornerLegBandParts } from '../bandSweep.js';
 import { frontDepth, runBackOffset } from '../corners.js';
@@ -90,6 +91,12 @@ export function shippingMoldings(room, settings) {
               const drawnEnds = [Math.min(...bands.toeKicks.map((band) => band.x)),
                 Math.max(...bands.toeKicks.map((band) => band.x + band.width))];
               data.measured += insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths);
+              // A free end returns under its end panel, from the kick's face back to the wall (Kyle 2026-12-10).
+              const returnEnds = ['left', 'right'].filter((end) => !returned.some((segment) => segment.returnSide === end)
+                && [...ends].some(([key, cap]) => key.startsWith(`${run.id}|toeKick|`) && key.endsWith(`|${end}`)
+                  && cap.type === 'return'));
+              data.measured += returnEnds.length
+                * (bandFronts(room, wall, run, settings).toeKick - runBackOffset(run));
             }
           } else {
             const band = bands[kind];

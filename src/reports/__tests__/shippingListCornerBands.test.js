@@ -55,7 +55,8 @@ describe('corner leg molding footage', () => {
     const subject = syncRoom(golden.rooms[1], golden.settings);
     const measured = shippingMoldings(subject, golden.settings);
     for (const [kind, previous, added, feet] of [
-      ['crown', 166.8125, 3, 15], ['topMold', 161.3125, 0.25, 14], ['toeKick', 155.0625, 1, 13],
+      // The toe kick's previous footage includes its free-end return (22 13/16", Kyle 2026-12-10).
+      ['crown', 166.8125, 3, 15], ['topMold', 161.3125, 0.25, 14], ['toeKick', 155.0625 + 22.8125, 1, 15],
     ]) {
       expect(measured[kind].measured).toBe(previous + added);
       expect(shippingList(subject, golden.settings).rows.find(({ key }) => key === `molding:${kind}`).size)

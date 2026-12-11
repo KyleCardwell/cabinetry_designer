@@ -1368,7 +1368,7 @@ describe('shipping list rows (RP2)', () => {
       .toEqual(['Toe Kick', 'Crown'].map((description, index) => ({
         number: index === 0 ? 2 : 4, key: index === 0 ? 'molding:toeKick' : 'molding:crown',
         kind: 'molding', description, notes: [index === 0 ? '3 7/8" tall' : '4 1/2" tall x 2 3/4" deep'],
-        size: index === 0 ? '2 feet\nsend 1 extra length' : '7 feet\nsend 1 extra length',
+        size: index === 0 ? '6 feet\nsend 1 extra length' : '7 feet\nsend 1 extra length',
       })));
     // Existing part numbering also carries Top Mold with Crown; step c must keep that entry.
     expect(rows.slice(1, -1).map(({ description }) => description)).toEqual(['Toe Kick', 'Top Mold', 'Crown']);
@@ -1752,7 +1752,8 @@ describe('molding rows (RP2)', () => {
       run('back', [cabinet('b')], { wallSide: 'back', x: 24, width: 74 }),
       run('furniture', [cabinet('c')], { x: 130, width: 36, overrides: { baseKind: 'furniture_base' } })],
     {}, { x2: 216 });
-    expect(row(r, 'molding:toeKick').size).toBe('13 feet\nsend 1 extra length');
+    // Both faces' free ends return under their end panels too (Kyle 2026-12-10).
+    expect(row(r, 'molding:toeKick').size).toBe('20 feet\nsend 1 extra length');
     expect(shippingList(r, settings).rows.filter(({ kind }) => kind === 'molding')).toHaveLength(1);
     expect(row(r, 'furniture_base:furniture').size).toMatch(/^\d[^x]* x \d[^x]* x \d[^x]*$/);
   });

@@ -65,8 +65,10 @@ it.each([
     drawerType: 'drawer_front', separateStyles: true, expected: ['Door Detail:', 'Drawer Detail:'] },
   { behaviour: 'counts false fronts as drawers in a shared style heading',
     drawerType: 'false_front', expected: ['Door/Drawer Detail:'] },
+  { behaviour: 'counts pair doors as doors in a shared style heading',
+    doorType: 'pair_door', drawerType: 'drawer_front', expected: ['Door/Drawer Detail:'] },
   { behaviour: 'sends no headings for a room with no doors', empty: true, expected: [] },
-])('$behaviour (DT8)', ({ drawerType, separateStyles, empty, expected }) => {
+])('$behaviour (DT8)', ({ doorType = 'door', drawerType, separateStyles, empty, expected }) => {
   const document = room({
     doorStyleId: 'style-a',
     ...(separateStyles ? { drawerFrontStyleId: 'style-b' } : {}),
@@ -76,7 +78,7 @@ it.each([
     ],
     walls: [wall({ runs: [run({ width: 60, autoCount: false, items: empty ? [] : [
       { ...auto('cab'), face: {
-        direction: 'vertical', children: [{ type: 'door', size: null }, { type: drawerType, size: 8 }],
+        direction: 'vertical', children: [{ type: doorType, size: null }, { type: drawerType, size: 8 }],
       } },
     ] })] })],
   });

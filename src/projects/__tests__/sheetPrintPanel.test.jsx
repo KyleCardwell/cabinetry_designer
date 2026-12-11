@@ -62,7 +62,8 @@ it('requires Repack when saved pages use a different paper size (SL7.3)', () => 
     <SheetPrintPanel phase={{ phase_id: 'phase', rooms: [] }} estProjectId={42} pages={pages}
       loading={false} busy={false} edit={false} onBusyChange={vi.fn()} onReload={vi.fn()} />
   </Provider>);
-  expect(markup).toContain('Paper: Letter (8.5 × 11)');
+  expect(markup).toContain('aria-label="Paper"');
+  expect(markup).toContain('<option value="letter" selected="">Letter (8.5 × 11)</option>');
   expect(markup).toContain('Saved pages are Arch D (24 × 36); printing on Letter (8.5 × 11) repacks every page.');
   const radios = markup.match(/<input type="radio"[^>]*>/g);
   expect(radios).toHaveLength(4);

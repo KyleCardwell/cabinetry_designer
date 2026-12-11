@@ -55,8 +55,9 @@ export function sheetSpec(room, settings) {
   for (const { faceType, style } of doorLines(room, settings).items) {
     if (!faceType) continue;
     const usage = faceStyles.get(style.id) ?? { doors: false, drawers: false };
-    if (faceType === 'door') usage.doors = true;
+    // Any non-drawer face (door, pair_door, ...) is a door for the heading.
     if (faceType === 'drawer_front' || faceType === 'false_front') usage.drawers = true;
+    else usage.doors = true;
     faceStyles.set(style.id, usage);
   }
   const styles = new Map();
