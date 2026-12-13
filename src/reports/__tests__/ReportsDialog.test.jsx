@@ -111,7 +111,7 @@ describe('Reports', () => {
   it('keeps separate mode selections and checks or clears all packets (SR6)', () => {
     storage.set('ff.reportCopies', '[]');
     const { dialog } = openDialog();
-    const names = ['Master', 'Shop', 'Install', 'Nike', 'Cabinet Order', 'Door Order', 'Drawer Order'];
+    const names = ['Master', 'Shop', 'Install', 'Nike', 'Cabinet', 'Door', 'Drawer'];
     expect(names.map((name) => checkbox(dialog.tree, name).props.checked)).toEqual([true, true, true, true, false, false, false]);
     expect(checkbox(dialog.tree, 'Include shop drawings').props.disabled).toBe(true);
     expect(checkbox(dialog.tree, 'Include shop drawings').props.checked).toBe(false);

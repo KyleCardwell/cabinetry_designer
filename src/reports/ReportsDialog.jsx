@@ -24,12 +24,17 @@ const drawerDrawingsKey = 'ff.drawerOrderDrawings';
 const visiblePackets = PACKETS.filter(({ name }) => name !== null);
 const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
-  { id: 'cabinet_order', label: 'Alpha Cabinet Order' },
-  { id: 'door_order', label: 'Door Order Form' },
-  { id: 'door_spec', label: 'Door Spec Page' },
-  { id: 'probox_order', label: 'ProBox Drawer Box Order' },
+  { id: 'cabinet_order', label: 'Alpha Cabinet Order', order: true },
+  { id: 'door_order', label: 'Door Order Form', order: true },
+  { id: 'door_spec', label: 'Door Spec Page', order: true },
+  { id: 'probox_order', label: 'ProBox Drawer Box Order', order: true },
   { id: 'shop_drawings', label: 'Shop Drawings' },
 ];
+// Copy packets carry a printed label; order packets (no label) go to vendors.
+const isOrderPacket = (packet) => packet.label === null;
+const columnClass = 'space-y-2';
+const ordersColumnClass = 'space-y-2 border-l border-gray-600 pl-4';
+const headingClass = 'text-sm text-gray-400';
 
 function savedValue(key) {
   try { return localStorage.getItem(key); }
@@ -192,25 +197,35 @@ export default function ReportsDialog({ onClose }) {
               onChange={(event) => changePackets(event.target.checked ? visiblePackets.map(({ id }) => id) : [])} />
             All packets
           </label>
-          {visiblePackets.map(({ id, name }) => <label key={id} className="flex items-center gap-2">
-            <input type="checkbox" checked={packets.includes(id)} onChange={(event) => changePackets(
-              visiblePackets.filter((packet) => packet.id === id ? event.target.checked : packets.includes(packet.id)).map((packet) => packet.id),
-            )} />
-            {name}
-          </label>)}
-          <label className="ml-6 flex items-center gap-2">
-            <input type="checkbox" disabled={!packets.includes('drawer_order')} checked={drawerDrawings} onChange={(event) => {
-              setDrawerDrawings(event.target.checked);
-              saveValue(drawerDrawingsKey, JSON.stringify(event.target.checked));
-            }} />
-            Include shop drawings
-          </label>
+          <div className="grid grid-cols-2 gap-4">
+            {[false, true].map((orders) => <div key={orders ? 'orders' : 'copies'} className={orders ? ordersColumnClass : columnClass}>
+              <p className={headingClass}>{orders ? 'Orders' : 'Copies'}</p>
+              {visiblePackets.filter((packet) => isOrderPacket(packet) === orders).map(({ id, name }) => <label key={id} className="flex items-center gap-2">
+                <input type="checkbox" checked={packets.includes(id)} onChange={(event) => changePackets(
+                  visiblePackets.filter((packet) => packet.id === id ? event.target.checked : packets.includes(packet.id)).map((packet) => packet.id),
+                )} />
+                {orders ? name.replace(/ Order$/, '') : name}
+              </label>)}
+              {orders && <label className="ml-6 flex items-center gap-2 text-sm">
+                <input type="checkbox" disabled={!packets.includes('drawer_order')} checked={drawerDrawings} onChange={(event) => {
+                  setDrawerDrawings(event.target.checked);
+                  saveValue(drawerDrawingsKey, JSON.stringify(event.target.checked));
+                }} />
+                Include shop drawings
+              </label>}
+            </div>)}
+          </div>
         </fieldset> : <fieldset disabled={building} className="space-y-2">
           <legend className="mb-2 font-medium">Individual reports</legend>
-          {REPORTS.map(({ id, label }) => <label key={id} className="flex items-center gap-2">
-            <input type="checkbox" checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
-            {label}
-          </label>)}
+          <div className="grid grid-cols-2 gap-4">
+            {[false, true].map((orders) => <div key={orders ? 'orders' : 'job'} className={orders ? ordersColumnClass : columnClass}>
+              <p className={headingClass}>{orders ? 'Orders' : 'Job'}</p>
+              {REPORTS.filter((report) => Boolean(report.order) === orders).map(({ id, label }) => <label key={id} className="flex items-center gap-2">
+                <input type="checkbox" checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
+                {label}
+              </label>)}
+            </div>)}
+          </div>
         </fieldset>}
         <div className="flex gap-3">
           <button type="submit" disabled={!canDownload} className="rounded bg-blue-600 px-3 py-2 disabled:opacity-50">{building ? 'Building…' : 'Download'}</button>
