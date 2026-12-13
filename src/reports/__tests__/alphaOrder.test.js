@@ -157,7 +157,7 @@ describe('Alpha order data', () => {
       doorStyles: [{ ...settings.teamDoorStyle, id: 'thick', label: 'Thick', thickness: 1 }] });
     const before = structuredClone({ design, effective });
     const result = order(design, effective);
-    expect(result).toMatchObject({ jobName: 'Cardwell - 573 KITCHEN - FACE FRAME', date: '',
+    expect(result).toMatchObject({ jobName: 'Cardwell - 573 KITCHEN - FACE FRAME', date: reportHeader({ room: design, settings: effective }).date,
       company: { name: 'Forever Furniture', contact: 'Kyle', address: '10 Shop Way', city: 'Denver',
         state: 'CO', zip: '80201', phone: '111', cell: '222', fax: '333', email: 'shop@example.com' },
       shipping: { to: 'Job site', contact: 'Owner', cell: '444', address: '20 Job Lane', city: 'Denver',

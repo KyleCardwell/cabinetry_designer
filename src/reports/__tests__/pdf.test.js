@@ -20,8 +20,8 @@ describe('PDF download', () => {
     const definition = { content: ['Door Order Form'] };
     const pending = downloadPdf(definition, 'doors.pdf');
     await vi.waitFor(() => expect(mocks.download).toHaveBeenCalledWith('doors.pdf', expect.any(Function)));
-    expect(mocks.engine.createPdf).toHaveBeenCalledWith(definition);
-    expect(mocks.engine.vfs).toBe(mocks.fonts);
+    expect(mocks.engine.createPdf).toHaveBeenCalledWith(definition, null,
+      expect.any(Object), expect.objectContaining(mocks.fonts));
     const resolved = vi.fn();
     pending.then(resolved);
     await Promise.resolve();

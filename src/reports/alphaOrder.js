@@ -93,7 +93,7 @@ export function alphaOrder(room, settings, header) {
     }
     return {
       jobName: header.job ? `${header.job} - ${header.orderRoom}` : header.orderRoom,
-      date: '',
+      date: header.date,
       company: { ...header.company, name: header.alphaAccount },
       shipping: header.shipping,
       hardware: { hingesAndPlates: false, drawerGuides: false, rolloutGuides: false,

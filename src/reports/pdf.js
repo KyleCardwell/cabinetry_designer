@@ -1,26 +1,39 @@
-/** Load the PDF engine and its default Roboto fonts only when a report is built. */
+/** Load report fonts lazily; standard Type 1 metrics live beside Roboto in the vfs. */
 async function loadEngine() {
-  const [{ default: pdfMake }, fontsModule] = await Promise.all([
+  const [{ default: pdfMake }, fontsModule, times, helvetica, helveticaBold] = await Promise.all([
     import('pdfmake/build/pdfmake'),
     import('pdfmake/build/vfs_fonts'),
+    import('@foliojs-fork/pdfkit/js/data/Times-Roman.afm?raw'),
+    import('@foliojs-fork/pdfkit/js/data/Helvetica.afm?raw'),
+    import('@foliojs-fork/pdfkit/js/data/Helvetica-Bold.afm?raw'),
   ]);
-  pdfMake.vfs = fontsModule.default || fontsModule;
-  return pdfMake;
+  const vfs = { ...(fontsModule.default || fontsModule),
+    'data/Times-Roman.afm': times.default,
+    'data/Helvetica.afm': helvetica.default,
+    'data/Helvetica-Bold.afm': helveticaBold.default,
+  };
+  const fonts = {
+    Roboto: { normal: 'Roboto-Regular.ttf', bold: 'Roboto-Medium.ttf',
+      italics: 'Roboto-Italic.ttf', bolditalics: 'Roboto-MediumItalic.ttf' },
+    Times: { normal: 'Times-Roman', bold: 'Times-Roman', italics: 'Times-Roman', bolditalics: 'Times-Roman' },
+    Helvetica: { normal: 'Helvetica', bold: 'Helvetica-Bold', italics: 'Helvetica', bolditalics: 'Helvetica-Bold' },
+  };
+  return { pdfMake, fonts, vfs };
 }
 
 export async function downloadPdf(definition, fileName) {
-  const pdfMake = await loadEngine();
+  const { pdfMake, fonts, vfs } = await loadEngine();
   await new Promise((resolve) => {
-    pdfMake.createPdf(definition).download(fileName, resolve);
+    pdfMake.createPdf(definition, null, fonts, vfs).download(fileName, resolve);
   });
 }
 
 /** One report definition as PDF bytes, for merging into a packet (Kyle 2026-12-10). */
 export async function pdfBytes(definition) {
-  const pdfMake = await loadEngine();
+  const { pdfMake, fonts, vfs } = await loadEngine();
   return new Promise((resolve, reject) => {
     try {
-      pdfMake.createPdf(definition).getBuffer((buffer) => resolve(new Uint8Array(buffer)));
+      pdfMake.createPdf(definition, null, fonts, vfs).getBuffer((buffer) => resolve(new Uint8Array(buffer)));
     } catch (error) {
       reject(error);
     }
