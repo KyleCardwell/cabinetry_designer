@@ -155,7 +155,6 @@ export const SETTINGS_REGISTRY = [
   ...[
     ['wood', 'Wood'],
     ['finish', 'Finish'],
-    ['boxMaterial', 'Boxes'],
     ['edgebandAlert', 'Edgeband alert'],
   ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'room' })),
   { key: 'report.wireBrushed', label: 'Wire brushed', kind: 'bool', lowest: 'room' },

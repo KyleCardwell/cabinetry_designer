@@ -959,7 +959,10 @@
         ]
       }
     ],
-    "partNumberOverrides": {}
+    "partNumberOverrides": {},
+    "boxMaterial": {
+      "materialId": "mat-white-melamine"
+    }
   },
   "schemaVersion": 4,
   "settingsSnapshot": {
@@ -1220,7 +1223,6 @@
         "jobNumber": "",
         "companyFax": "444-444-4444",
         "companyZip": "",
-        "boxMaterial": "",
         "companyCity": "",
         "companyName": "Kyle's Practice Company",
         "wireBrushed": false,

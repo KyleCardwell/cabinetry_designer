@@ -282,7 +282,7 @@ function isFinishGroupId(value) {
 }
 
 function isReportParts(value) {
-  const limits = { name: 60, boxes: 120, note: 200 };
+  const limits = { name: 60, note: 200 };
   return isPlainObject(value) && Object.values(value).every((entry) => (
     isPlainObject(entry)
     && Object.keys(entry).length > 0

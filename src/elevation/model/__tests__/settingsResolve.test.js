@@ -173,7 +173,7 @@ describe('report settings (RP1)', () => {
     expect(resolveSettings().report).toEqual({
       companyAddress: '', companyCity: '', companyState: '', companyZip: '',
       companyName: '', companyPhone: '', companyFax: '', doorFormNote: '', jobNumber: '',
-      wood: '', finish: '', boxMaterial: '', wireBrushed: false, edgebandAlert: '',
+      wood: '', finish: '', wireBrushed: false, edgebandAlert: '',
       companyCell: '', companyEmail: '', companyContact: '', alphaEuroName: '', alphaFaceFrameName: '',
       shipTo: '', shipContact: '', shipCell: '', shipAddress: '', shipCity: '', shipState: '', shipZip: '',
       residentialDelivery: false, liftGate: false, willCall: false,

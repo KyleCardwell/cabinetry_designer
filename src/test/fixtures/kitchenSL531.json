@@ -908,8 +908,7 @@
     "report": {
       "jobNumber": "123",
       "wood": "PAINT GRADE",
-      "finish": "SW7008 - ALABASTER",
-      "boxMaterial": "WHITE MELAMINE"
+      "finish": "SW7008 - ALABASTER"
     }
   },
   "combinedElevations": [
@@ -930,5 +929,8 @@
       ]
     }
   ],
-  "partNumberOverrides": {}
+  "partNumberOverrides": {},
+  "boxMaterial": {
+    "materialId": "mat-white-melamine"
+  }
 }

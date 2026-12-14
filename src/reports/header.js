@@ -1,9 +1,11 @@
+import { materialText, roomBoxMaterial } from '../elevation/model/boxMaterials.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { VENDOR_FORMS, vendorForForm } from '../elevation/model/vendors.js';
 
 /** Build shared report labels from the room's effective settings. */
 export function reportHeader({ project, room, settings, revision, date = new Date() }) {
   const report = settings.report;
+  const { material, color } = roomBoxMaterial(room, settings);
   const jobNumber = report.jobNumber.trim();
   const faceFrame = [14, 15].includes(settings.defaultStyle.cabinetStyleId);
   const roomName = room.name.toUpperCase() + (faceFrame ? ' - FACE FRAME' : '');
@@ -21,7 +23,8 @@ export function reportHeader({ project, room, settings, revision, date = new Dat
     orderRoom: jobNumber ? `${jobNumber} ${roomName}` : roomName,
     wood: report.wood + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish,
-    boxes: report.boxMaterial,
+    boxes: materialText(material, color),
+    boxMaterial: material,
     edgebandAlert: report.edgebandAlert.trim() || null,
     company: {
       name: report.companyName,

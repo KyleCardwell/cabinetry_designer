@@ -8,6 +8,10 @@ import { reportHeader } from '../header.js';
 import { alphaOrder } from '../alphaOrder.js';
 
 const settings = DEFAULT_SETTINGS;
+const W = { materialId: 'mat-white-melamine' };
+const B = { materialId: 'mat-black-melamine' };
+const M = { materialId: 'mat-prefinished-maple' };
+const T = { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' };
 
 function order(design, effective = settings, project = { name: 'Cardwell' }) {
   return alphaOrder(design, effective, reportHeader({ project, room: design, settings: effective, revision: null }));
@@ -21,8 +25,8 @@ describe('Alpha order data', () => {
     ['unassigned drawer form', settings.vendors.filter((vendor) => !vendor.forms.includes('drawerBoxOrder')), 'By others'],
   ])('names drawer and roll-out materials for %s (MT2)', (_label, vendors, expected) => {
     const effective = { ...settings, vendors };
-    const design = syncRoom(room({ walls: [wall({ runs: [run({ autoCount: false, items: [auto('alternate')] })] })],
-      reportParts: { alternate: { boxes: 'Walnut Veneer' } },
+    const design = syncRoom(room({ walls: [wall({ runs: [run({ autoCount: false, items: [{ ...auto('alternate'), boxMaterial: W }] })] })],
+      boxMaterial: M,
     }), effective);
     const result = order(design, effective);
     expect(result.setups).toHaveLength(2);
@@ -56,8 +60,8 @@ describe('Alpha order data', () => {
     { label: 'shop-built cabinet', width: 24, shopBuilt: true },
   ])('orders $label (AO4)', ({ width, dimensions, cell, dishwasher, shopBuilt, expected }) => {
     const effective = { ...settings, runFlex: 0,
-      report: { ...settings.report, wood: 'Maple', boxMaterial: 'White Melamine' } };
-    const design = room({ walls: [wall({ runs: [run({ x: 12, width: width + 6 + (dishwasher ? 24 : 0),
+      report: { ...settings.report, wood: 'Maple' } };
+    const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ x: 12, width: width + 6 + (dishwasher ? 24 : 0),
       autoCount: false, ...dimensions,
       ends: { left: { type: 'filler', width: 3 }, right: { type: 'filler', width: 3 } },
       items: [{ ...fixed('cab', width), ...cell },
@@ -96,20 +100,20 @@ describe('Alpha order data', () => {
 
   it('orders alternate setup, reveals, fixed shelves, sections and construction comments by cabinet number (AO4)', () => {
     const effective = { ...settings, runFlex: 0,
-      report: { ...settings.report, wood: 'Maple', boxMaterial: 'White Melamine' } };
-    const design = room({ walls: [wall({ runs: [run({ x: 12, width: 60, autoCount: false,
-      items: [{ ...fixed('cab', 24), reveals: { top: 8 }, purpose: 'sink',
+      report: { ...settings.report, wood: 'Maple' } };
+    const design = room({ boxMaterial: M, walls: [wall({ runs: [run({ x: 12, width: 60, autoCount: false,
+      items: [{ ...fixed('cab', 24), boxMaterial: W, reveals: { top: 8 }, purpose: 'sink',
         face: { direction: 'vertical', children: [{ type: 'door', hinge: 'right' }, { type: 'door', hinge: 'left', size: 12.3125 }] },
         interior: { direction: 'vertical', children: [{ shelves: { count: 2 } }, { shelves: { count: 0 } }],
           dividers: [{ kind: 'double_fixed', at: 12.5 }] },
         box: { top: 'overlay', bottom: 'overlay', back: 'inset', finTop: true, finBottom: true,
           finLeft: true, finRight: true } }, fixed('earlier', 24)],
     })] })], partNumberOverrides: { cab: 7, earlier: 2 },
-    reportParts: { cab: { boxes: 'Walnut Ply', note: 'Check site dimensions' } } });
+    reportParts: { cab: { note: 'Check site dimensions' } } });
     const result = order(design, effective);
     expect(result.lines.map(({ number }) => number)).toEqual([2, 7]);
     expect(result.lines[1]).toMatchObject({ door: '', finishLeft: true, finishRight: true,
-      comments: ['Second Setup (Walnut Ply Box)', 'RV\'s (8" T)', '2-FS\'s (Up 12 1/8", 12 7/8")',
+      comments: ['Second Setup (WHITE MELAMINE Box)', 'RV\'s (8" T)', '2-FS\'s (Up 12 1/8", 12 7/8")',
         'Upper Sec (Hinge-Right, 2-AS)', 'Lower Sec (Hinge-Left, NLB)',
         'Apron (8 1/2" Tall, Maple, Set Back 1/8")', 'Full Top', 'Top & BTM OL Left & Right',
         '3/4" Inset Back', 'Fin Top (Maple, Dowel)', 'Fin BTM (Maple, Dowel)',
@@ -171,7 +175,7 @@ describe('Alpha order data', () => {
         shipCity: 'Denver', shipState: 'CO', shipZip: '80202', residentialDelivery: true,
         liftGate: true, willCall: false },
     };
-    const design = room({ name: 'Kitchen', doorStyleId: 'thick',
+    const design = room({ name: 'Kitchen', boxMaterial: W, doorStyleId: 'thick',
       doorStyles: [{ ...settings.teamDoorStyle, id: 'thick', label: 'Thick', thickness: 1 }] });
     const before = structuredClone({ design, effective });
     const result = order(design, effective);
@@ -189,41 +193,72 @@ describe('Alpha order data', () => {
   });
 
   it.each([
-    ['Black Melamine', '', 'Edgeband: BLACK'],
-    ['bLaCk Melamine', '  Match the door sample  ', 'Match the door sample'],
-    ['White Melamine', '', "Edgeband: Alpha's Choice (sample provided)"],
-  ])('orders instructions for %s and the selected edgeband alert (AO4)', (boxMaterial, edgebandAlert, expected) => {
-    const effective = { ...settings, report: { ...settings.report, boxMaterial, edgebandAlert } };
-    expect(order(room({ reportNote: '  Call before delivery  ' }), effective).specialInstructions)
-      .toEqual(['Drawer Guides: Blum Tandem 562H', expected, 'Call before delivery']);
-    expect(order(room({ reportNote: '  ' }), effective).specialInstructions)
+    [B, '', 'Edgeband: BLACK'],
+    [B, '  Match the door sample  ', 'Match the door sample'],
+    [W, '', "Edgeband: Alpha's Choice (sample provided)"],
+    [undefined, '', "Edgeband: Alpha's Choice (sample provided)"],
+  ])('orders material banding instructions and the selected alert (MT4)', (boxMaterial, edgebandAlert, expected) => {
+    const effective = { ...settings, report: { ...settings.report, edgebandAlert } };
+    const design = room({ boxMaterial, reportNote: '  Call before delivery  ' });
+    const result = order(design, effective);
+    expect(result.specialInstructions).toEqual(['Drawer Guides: Blum Tandem 562H', expected, 'Call before delivery']);
+    expect(order({ ...design, reportNote: '  ' }, effective).specialInstructions)
       .toEqual(['Drawer Guides: Blum Tandem 562H', expected]);
+    expect(result.warnings).toEqual(boxMaterial ? [] : [
+      { code: 'box-material-missing', message: 'No box material picked for this room.' },
+    ]);
   });
 
   it.each([
     ['one alternate material', ['second'], []],
     ['additional materials', ['third', 'second', 'shop', 'room-material'], [{ code: 'alpha-third-box-material',
-      message: "Cab 3: a third box material; the cabinet order form has two setups." }]],
-  ])('selects two box setups by cabinet number for %s (AO4)', (_label, cabinets, warnings) => {
-    const effective = { ...settings, report: { ...settings.report, boxMaterial: 'White Melamine', wood: 'Maple' } };
-    const design = syncRoom(room({ walls: [wall({ runs: [run({ autoCount: false,
-      items: cabinets.map(auto) })] })],
-    partNumberOverrides: { second: 2, third: 3, shop: 1, 'room-material': 4 },
-    reportParts: { second: { boxes: 'White Oak Veneer' }, third: { boxes: 'Walnut Veneer' },
-      shop: { boxes: 'Birch Ply', shopBuilt: true }, orphan: { boxes: 'Birch Ply' } },
+      message: "Cab 3: a third box setup; the cabinet order form has two setups." }]],
+  ])('selects two box setups by cabinet number for %s (MT4)', (_label, cabinets, warnings) => {
+    const effective = { ...settings, report: { ...settings.report, wood: 'Maple' } };
+    const picks = { second: M, third: B, shop: B, 'room-material': W };
+    const design = syncRoom(room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
+      items: cabinets.map((id) => ({ ...auto(id), boxMaterial: picks[id] })) })] })],
+      partNumberOverrides: { second: 2, third: 3, shop: 1, 'room-material': 4 },
+      reportParts: { shop: { shopBuilt: true } },
     }), effective);
     const result = order(design, effective);
-    expect(result.setups).toEqual(['White Melamine', 'White Oak Veneer'].map((material, index) => ({
+    expect(result.setups).toEqual(['WHITE MELAMINE', 'PREFINISHED MAPLE PLY'].map((material, index) => ({
       title: index ? '2nd Cabinet Setup' : '1st Cabinet Setup',
       box: { face: material, core: '', back: '', edge: "Alpha's Choice", shelf: material, shelfEdge: "Alpha's Choice" },
-      finished: { face: 'Maple', core: '', back: 'White Melamine' },
+      finished: { face: 'Maple', core: '', back: 'WHITE MELAMINE' },
       drawer: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
       rollout: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
       doors: { face: 'By others' }, panels: { face: 'By others' },
     })));
     expect(result.warnings).toEqual(warnings);
-    expect(order(room(), effective).setups).toEqual([result.setups[0]]);
+    expect(order(room({ boxMaterial: W }), effective).setups).toEqual([result.setups[0]]);
   });
+
+  it.each([
+    { boxMaterial: B, cabinets: [], overrides: {}, reportParts: {},
+      setups: [['BLACK MELAMINE', 'BLACK']], instruction: 'Edgeband: BLACK', warnings: [] },
+    { boxMaterial: W, cabinets: [['c6', B], ['c5', M], ['c3', M]],
+      overrides: { c3: 3, c5: 5, c6: 6 }, reportParts: { c5: { shopBuilt: true } },
+      setups: [['WHITE MELAMINE', "Alpha's Choice"], ['PREFINISHED MAPLE PLY', "Alpha's Choice"]],
+      instruction: "Edgeband: Alpha's Choice (sample provided)",
+      warnings: [{ code: 'alpha-third-box-material',
+        message: 'Cab 6: a third box setup; the cabinet order form has two setups.' }] },
+    { boxMaterial: T, cabinets: [], overrides: {}, reportParts: {},
+      setups: [['EGGER NEBRASKA OAK MELAMINE', "Alpha's Choice"]],
+      instruction: "Edgeband: Alpha's Choice (sample provided)", warnings: [] },
+  ])('builds Alpha setups from box materials, banding and cabinet numbers (MT4)',
+    ({ boxMaterial, cabinets, overrides, reportParts, setups, instruction, warnings }) => {
+      const design = room({ boxMaterial, walls: [wall({ runs: [run({ autoCount: false,
+        items: cabinets.map(([id, pick]) => ({ ...auto(id), boxMaterial: pick })),
+      })] })], partNumberOverrides: overrides, reportParts });
+      const result = order(design);
+      expect(result.setups.map(({ box }) => box)).toEqual(setups.map(([text, edge]) => ({
+        face: text, core: '', back: '', edge, shelf: text, shelfEdge: edge,
+      })));
+      expect(result.warnings).toEqual(warnings);
+      expect(result.specialInstructions[1]).toBe(instruction);
+      if (cabinets.length) expect(result.lines.map(({ number }) => number)).toEqual([3, 6]);
+    });
 
   it('lists the room slide first and each resolved drawer and rollout slide once (AO4)', () => {
     const slides = settings.slides.map((slide) => ({ ...slide, name: `Shop ${slide.model}` }));

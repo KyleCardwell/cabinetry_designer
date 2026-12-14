@@ -1,3 +1,4 @@
+import { boxBanding, cabinetBoxMaterial, materialText } from '../elevation/model/boxMaterials.js';
 import { withBuildCache } from '../elevation/model/buildCache.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { resolveDoorStyle } from '../elevation/model/doorStyleResolve.js';
@@ -48,11 +49,11 @@ function revealData(room, settings) {
   } };
 }
 
-function cabinetSetup(title, boxes, header, slide) {
+function cabinetSetup(title, boxes, banding, header, slide) {
   const drawerMaterial = header.vendorNames.drawerBoxOrder ? `By others (${header.vendorNames.drawerBoxOrder})` : 'By others';
   return {
     title,
-    box: { face: boxes, core: '', back: '', edge: "Alpha's Choice", shelf: boxes, shelfEdge: "Alpha's Choice" },
+    box: { face: boxes, core: '', back: '', edge: banding, shelf: boxes, shelfEdge: banding },
     finished: { face: header.wood, core: '', back: header.boxes },
     drawer: { guides: slide.name, material: drawerMaterial },
     rollout: { guides: slide.name, material: drawerMaterial },
@@ -68,10 +69,12 @@ export function alphaOrder(room, settings, header) {
     const slides = new Set([slide.name]);
     for (const { box } of drawerBoxLines(room, settings)) slides.add(box.slide.name);
     const edgeband = header.edgebandAlert?.trim()
-      || (/black/i.test(header.boxes) ? 'Edgeband: BLACK' : "Edgeband: Alpha's Choice (sample provided)");
+      || (header.boxMaterial?.edgeband ? `Edgeband: ${boxBanding(header.boxMaterial)}`
+        : "Edgeband: Alpha's Choice (sample provided)");
     const { parts, warnings: numberWarnings } = partNumbers(room, settings);
     const warnings = [...numberWarnings];
-    const setups = [cabinetSetup('1st Cabinet Setup', header.boxes, header, slide)];
+    if (!header.boxMaterial) warnings.push({ code: 'box-material-missing', message: 'No box material picked for this room.' });
+    const setups = [cabinetSetup('1st Cabinet Setup', header.boxes, boxBanding(header.boxMaterial), header, slide)];
     const partsByKey = new Map(parts.map((part) => [part.key, part]));
     const factsFor = itemFacts(room, settings);
     const lines = shippingList(room, settings).rows
@@ -84,12 +87,15 @@ export function alphaOrder(room, settings, header) {
           ...alphaComments(room, settings, header, part, factsFor(part), row.notes) };
       });
     for (const { key, number } of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
-      const report = room.reportParts?.[key];
-      if (report?.shopBuilt || !report?.boxes || report.boxes === header.boxes) continue;
-      if (setups.length === 1) setups.push(cabinetSetup('2nd Cabinet Setup', report.boxes, header, slide));
-      else if (report.boxes !== setups[1].box.face) {
+      if (room.reportParts?.[key]?.shopBuilt) continue;
+      const { material, color, source } = cabinetBoxMaterial(room, settings, key);
+      if (source?.level !== 'cabinet') continue;
+      const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, color), boxBanding(material), header, slide);
+      if (JSON.stringify(setup.box) === JSON.stringify(setups[0].box)) continue;
+      if (setups.length === 1) setups.push(setup);
+      else if (JSON.stringify(setup.box) !== JSON.stringify(setups[1].box)) {
         warnings.push({ code: 'alpha-third-box-material',
-          message: `Cab ${number}: a third box material; the cabinet order form has two setups.` });
+          message: `Cab ${number}: a third box setup; the cabinet order form has two setups.` });
       }
     }
     return {

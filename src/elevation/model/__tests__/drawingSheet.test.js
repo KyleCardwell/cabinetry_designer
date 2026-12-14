@@ -94,7 +94,7 @@ it.each([
     face: { direction: 'vertical', children: [
       { type: 'drawer_front', size: 8 }, { type: 'false_front', size: 6 }, { type: 'door', size: null },
     ] },
-    interiors: 'Prefinished maple ply', drawers: 'Baltic Birch',
+    interiors: 'PREFINISHED MAPLE PLY', drawers: 'Baltic Birch',
   },
   {
     behaviour: 'omits inapplicable spec rows for a room of only panels',
@@ -102,18 +102,19 @@ it.each([
   },
   {
     behaviour: 'omits the drawer spec for cabinets with doors and no drawer boxes',
-    face: { type: 'door' }, interiors: 'Prefinished maple ply', drawers: null,
+    face: { type: 'door' }, interiors: 'PREFINISHED MAPLE PLY', drawers: null,
   },
 ])(
   '$behaviour (SL4.1)', ({ face, interiors, drawers }) => {
     const { profiles } = JSON.parse(readFileSync(new URL('./fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
     const settings = {
       ...DEFAULT_SETTINGS, report: { ...DEFAULT_SETTINGS.report,
-        wood: 'Maple', wireBrushed: true, finish: '', boxMaterial: 'Prefinished maple ply' },
+        wood: 'Maple', wireBrushed: true, finish: '' },
       doorDesigns: [...DOOR_DESIGNS, { ...DOOR_DESIGNS[0], id: '110', code: '110' }],
       sectionProfiles: [{ ...profiles.find(({ id }) => id === 'am1'), id: 'ogee', name: 'Ogee', kind: 'door_outside' }],
     };
     const design = syncRoom(room({
+      boxMaterial: { materialId: 'mat-prefinished-maple' },
       doorStyleId: 'style-a',
       doorStyles: [
         { ...DEFAULT_DOOR_STYLE, id: 'style-a', label: 'A', designId: '110',

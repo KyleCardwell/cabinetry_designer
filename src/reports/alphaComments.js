@@ -1,3 +1,4 @@
+import { boxMaterialNote } from '../elevation/model/items/cabinetItems.js';
 import { boxConstruction } from '../elevation/model/boxConstruction.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { accessoryText } from '../elevation/model/accessories.js';
@@ -150,8 +151,8 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
     consumed.add(note);
     return note;
   });
-  const boxes = room.reportParts?.[part.key]?.boxes;
-  const material = boxes && boxes !== header.boxes ? `Second Setup (${boxes} Box)` : null;
+  const boxNote = boxMaterialNote(room, part.key, settings);
+  const material = boxNote ? `Second Setup (${boxNote.slice(0, -4)} Box)` : null;
   const reveals = take(/^RV's/);
   const deck = take(/^deck up /).map((note) => note.replace(/^deck up/, 'Deck Up').replace('(with supports)', '(With Supports)'));
   const construction = take(/^(full top|top & bottom overlay sides|top overlays sides|bottom overlays sides|3\/4" inset back|1\/4" applied back|no back|no deck|no top|top spreaders|bottom spreaders|no left side|no right side|banded bottom)$/);
@@ -175,7 +176,7 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
   const hinge = hingeNote(faces);
   const drawerNotes = new Set((facts.drawerData()?.notes ?? []).map(({ text }) => text));
   const remaining = shippingNotes.filter((note) => !consumed.has(note) && note !== hinge
-    && !drawerNotes.has(note) && note !== `${boxes} BOX`
+    && !drawerNotes.has(note) && note !== boxNote
     && !/^OP's|^fin |^Shop-built|ProBox|drawing|hinge bore|^bi-fold doors (?:hl|hr|hinge\?)/i.test(note));
   return { finishLeft: sides.left.value, finishRight: sides.right.value, door,
     comments: [material, ...reveals, ...deck, ...fixedShelfNotes(interior, settings), ...contents.sections,

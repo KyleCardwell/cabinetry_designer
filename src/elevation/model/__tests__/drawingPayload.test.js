@@ -73,34 +73,35 @@ it.each([{ x: 12, y: 24, width: 144, depth: 96 }])(
   },
 );
 
-it.each([{ boxes: 'Maple', boxMaterial: 'Prefinished maple ply' }])(
-  'places odd box-material notes on individual and combined elevations (SL4)', ({ boxes, boxMaterial }) => {
-    const config = { ...DEFAULT_SETTINGS, plotScale: 24,
-      report: { ...DEFAULT_SETTINGS.report, boxMaterial } };
+it.each([
+  [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-black-melamine' }, 'BLACK MELAMINE BOX'],
+  [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' },
+    { materialId: 'mat-textured-melamine', color: 'Egger Cashmere' }, 'EGGER CASHMERE MELAMINE BOX'],
+])(
+  'places cabinet box material notes on individual and combined elevations (MT4)', (roomPick, cabinetPick, text) => {
+    const config = { ...DEFAULT_SETTINGS, plotScale: 24 };
     const design = syncRoom(buildRoom({
+      boxMaterial: roomPick,
       walls: [
         buildWall({ id: 'A', x1: 0, x2: 60,
-          runs: [run({ id: 'a', x: 10, width: 30, items: [auto('cab-a')] })] }),
+          runs: [run({ id: 'a', x: 10, width: 30, items: [{ ...auto('cab-a'), boxMaterial: cabinetPick }] })] }),
         buildWall({ id: 'B', x1: 60, x2: 120,
-          runs: [run({ id: 'b', x: 10, width: 30, items: [auto('cab-b')] })] }),
+          runs: [run({ id: 'b', x: 10, width: 30, items: [{ ...auto('cab-b'), boxMaterial: cabinetPick }] })] }),
         buildWall({ id: 'C', x1: 120, x2: 180,
-          runs: [run({ id: 'c', x: 10, width: 30, items: [auto('cab-c')] })] }),
+          runs: [run({ id: 'c', x: 10, width: 30, items: [{ ...auto('cab-c'), boxMaterial: roomPick }] })] }),
       ],
       wallOrder: ['A', 'B', 'C'],
-      reportParts: { 'cab-a': { boxes }, 'cab-b': { boxes }, 'cab-c': { boxes: boxMaterial } },
     }), config);
     const payload = toDrawingPayload(design, config);
     for (const [index, partId] of ['cab-a', 'cab-b'].entries()) {
       const elevation = payload.elevations[index];
       const part = elevation.parts.find(({ id }) => id === partId);
       expect(elevation.notes).toEqual([{
-        partId, text: 'Maple BOX', x: part.x + part.width / 2,
+        partId, text, x: part.x + part.width / 2,
         z: part.z + 4.5, maxWidth: part.width - 3,
       }]);
     }
     expect(payload.elevations[2]).not.toHaveProperty('notes');
-    const withoutOverrides = syncRoom({ ...design, reportParts: {} }, config);
-    expect(toDrawingPayload(withoutOverrides, config).elevations.every((elevation) => !('notes' in elevation))).toBe(true);
     const combined = syncRoom({ ...design,
       combinedElevations: [{ id: 'group', on: true, faces: ['A', 'B'] }],
     }, config);
@@ -109,7 +110,7 @@ it.each([{ boxes: 'Maple', boxMaterial: 'Prefinished maple ply' }])(
     for (const note of elevation.notes) {
       const part = elevation.parts.find(({ id }) => id === note.partId);
       expect(note).toEqual({
-        partId: part.id, text: 'Maple BOX', x: part.x + part.width / 2,
+        partId: part.id, text, x: part.x + part.width / 2,
         z: part.z + 4.5, maxWidth: part.width - 3,
       });
     }

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { resolveSettings } from '../../elevation/model/settingsResolve.js';
+import { room as buildRoom } from '../../test/builders.js';
 import { reportHeader } from '../header.js';
 
 const project = { name: 'Cardwell', address: '4311 W 8480 S, West Jordan, UT 84088' };
-const room = { name: 'Kitchen' };
+const room = buildRoom({ name: 'Kitchen', boxMaterial: { materialId: 'mat-white-melamine' } });
 const settings = {
   ...DEFAULT_SETTINGS,
   report: {
@@ -12,7 +13,6 @@ const settings = {
     jobNumber: '573',
     wood: 'PAINT GRADE',
     finish: 'SW6885 - KNOCKOUT ORANGE',
-    boxMaterial: 'WHITE MELAMINE',
     wireBrushed: false,
     edgebandAlert: '',
   },
@@ -20,8 +20,12 @@ const settings = {
 const input = { project, room, settings, revision: null, date: new Date(2026, 9, 15) };
 
 describe('report header', () => {
-  it('builds the Euro kitchen header', () => {
-    expect(reportHeader(input)).toEqual({
+  it.each([
+    [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE'],
+    [undefined, ''],
+    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' }, 'EGGER NEBRASKA OAK MELAMINE'],
+  ])('builds the Euro kitchen header with the room box material (MT4)', (boxMaterial, boxes) => {
+    expect(reportHeader({ ...input, room: { ...room, boxMaterial } })).toEqual({
       job: 'Cardwell',
       jobNumber: '573',
       address: '4311 W 8480 S, West Jordan, UT 84088',
@@ -29,7 +33,8 @@ describe('report header', () => {
       orderRoom: '573 KITCHEN',
       wood: 'PAINT GRADE',
       finish: 'SW6885 - KNOCKOUT ORANGE',
-      boxes: 'WHITE MELAMINE',
+      boxes,
+      boxMaterial: settings.materials.find(({ id }) => id === boxMaterial?.materialId) ?? null,
       edgebandAlert: null,
       faceFrame: false,
       vendorNames: { cabinetOrder: 'Alpha', doorOrder: 'Stillwater', doorCheckIn: 'Alpha', drawerBoxOrder: 'ProBox' },
@@ -75,7 +80,6 @@ describe('report header', () => {
         edgebandAlert: '  Match edge  ',
         wood: 'Maple',
         finish: ' Clear ',
-        boxMaterial: 'Birch ply',
         companyName: 'Forever Furniture, Inc.',
         companyPhone: ' (801) 555-0123 ',
         companyFax: '801-555-0124',
@@ -88,7 +92,7 @@ describe('report header', () => {
         edgebandAlert: 'Match edge',
         wood: 'Maple',
         finish: ' Clear ',
-        boxes: 'Birch ply',
+        boxes: 'WHITE MELAMINE',
         company: {
           name: 'Forever Furniture, Inc.', phone: ' (801) 555-0123 ', fax: '801-555-0124',
         },

@@ -96,7 +96,7 @@ export const SETTING_GROUPS = [
       'report.companyName', 'report.companyAddress', 'report.companyCity', 'report.companyState',
       'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.companyCell',
       'report.companyEmail', 'report.companyContact', 'report.doorFormNote',
-      'report.jobNumber', 'report.wood', 'report.finish', 'report.boxMaterial',
+      'report.jobNumber', 'report.wood', 'report.finish',
       'report.wireBrushed', 'report.edgebandAlert',
     ],
   },

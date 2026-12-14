@@ -5,11 +5,12 @@ import {
   wallDrawerBoxes,
   DRAWER_RULES, ruleSlide, sinkDepth, boxAccessoryEffects, newAccessory,
 } from '../index.js';
+import { drawerBoxOptions } from '../drawerBoxes.js';
 import { boxConstruction } from '../boxConstruction.js';
 import { rotDepth } from '../drawerRules.js';
 import { cabinetFaces, faceArea } from '../faces.js';
 import { faceOpenings } from '../frames.js';
-import { room as buildRoom, run as buildRun, wall as buildWall } from '../../../test/builders.js';
+import { room as buildRoom, run as buildRun, wall as buildWall, auto } from '../../../test/builders.js';
 import { placeInterior, resolveInterior } from '../interiors.js';
 import { BUILT_IN_SLIDES } from '../slides.js';
 import * as elevationPartsModule from '../elevationParts.js';
@@ -271,9 +272,17 @@ describe('drawer box sizing (IN5)', () => {
     expect(cabinetDrawerBoxes(tiny).warnings).toEqual([]);
   });
 
-  it('wraps multiple cabinets with shared passes, effective material, own style and wall coordinates', () => {
+  it.each([
+    ['mat-white-melamine', 'mat-prefinished-maple', true],
+    ['mat-prefinished-maple', 'mat-white-melamine', false],
+  ])('uses cabinet box material for drawer sizing (MT4)', (roomMaterial, cabinetMaterial, prefinishedMaple) => {
+    const design = buildRoom({ boxMaterial: { materialId: roomMaterial }, walls: [buildWall({ runs: [buildRun({
+      items: [{ ...auto('anchor'), boxMaterial: { materialId: cabinetMaterial } }],
+    })] })] });
+    expect(drawerBoxOptions(design, 'anchor', { style: settings.defaultStyle }, settings).prefinishedMaple)
+      .toBe(prefinishedMaple);
     const leaves = [
-      { id: 'a', kind: 'cabinet', face: base() },
+      { id: 'a', kind: 'cabinet', face: base(), boxMaterial: { materialId: 'mat-white-melamine' } },
       { id: 'b', kind: 'cabinet', face: base(), style: { cabinetStyleId: 14 } },
       { id: 'c', kind: 'cabinet', face: { type: 'door', size: null } },
     ];
@@ -285,8 +294,8 @@ describe('drawer box sizing (IN5)', () => {
     });
     const wall = buildWall({ id: 'wall', runs: [run] });
     const room = buildRoom({ id: 'room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [wall], wallOrder: ['wall'],
-      reportParts: { a: { boxes: 'Maple' } } });
-    const effective = { ...settings, report: { ...settings.report, boxMaterial: 'Prefinished Maple' } };
+      boxMaterial: { materialId: 'mat-prefinished-maple' } });
+    const effective = settings;
     const before = structuredClone(room);
     const partsSpy = vi.spyOn(elevationPartsModule, 'elevationParts');
     const sceneSpy = vi.spyOn(runSceneModule, 'runScene');
@@ -303,13 +312,12 @@ describe('drawer box sizing (IN5)', () => {
     expect([...result.keys()]).toEqual(['a', 'b']);
     expect(result.get('a')).toMatchObject({ runId: 'run', boxes: [{ x: 25, z: 28.875, width: 16, maple: false }, {}, {}] });
     expect(result.get('b').boxes[0].maple).toBe(false);
-    delete room.reportParts.a;
+    delete room.walls[0].runs[0].grid.cells[0].node.boxMaterial;
     expect(cabinetDrawerBoxesFor(room, wall, 'front', effective, 'a').boxes[0])
       .toMatchObject({ x: 24.96875, width: 16.0625, maple: true });
     for (const id of ['c', 'missing']) expect(cabinetDrawerBoxesFor(room, wall, 'front', effective, id)).toBeNull();
     expect(wallDrawerBoxes(room, wall, 'back', effective).size).toBe(0);
-    expect(before.reportParts.a.boxes).toBe('Maple');
-    expect({ ...room, reportParts: before.reportParts }).toEqual(before);
+    expect(before.walls[0].runs[0].grid.cells[0].node.boxMaterial).toEqual({ materialId: 'mat-white-melamine' });
   });
 
   it('the pre-finished maple extra width is a shop setting (AU8)', () => {

@@ -8,13 +8,13 @@ import { alphaOrderDocument, alphaOrderFileName } from '../alphaOrderPdf.js';
 import { pdfBytes } from '../pdf.js';
 
 const settings = { ...DEFAULT_SETTINGS, runFlex: 0,
-  report: { ...DEFAULT_SETTINGS.report, wood: 'Maple', boxMaterial: 'White Melamine', companyContact: 'Kyle',
+  report: { ...DEFAULT_SETTINGS.report, wood: 'Maple', companyContact: 'Kyle',
     companyName: 'Forever Furniture, Inc.', alphaEuroName: 'Forever Furniture', companyPhone: '111', companyFax: '333',
     companyAddress: '10 Shop Way', companyCity: 'Denver', companyState: 'CO', companyZip: '80201',
     companyCell: '222', companyEmail: 'shop@example.com', shipTo: 'Job site', shipContact: 'Owner', shipCell: '444',
     shipAddress: '20 Job Lane', shipCity: 'Denver', shipState: 'CO', shipZip: '80202',
     residentialDelivery: true, liftGate: true, willCall: true } };
-const design = room({ name: 'Kitchen', walls: [wall({ length: 400, runs: [run({ width: 390, autoCount: false,
+const design = room({ name: 'Kitchen', boxMaterial: { materialId: 'mat-prefinished-maple' }, walls: [wall({ length: 400, runs: [run({ width: 390, autoCount: false,
   items: Array.from({ length: 12 }, (_, index) => ({ ...auto(`cab-${index}`), face: { type: 'pair_door' } })),
 })] })] });
 const header = reportHeader({ project: { name: 'Cardwell' }, room: design, settings,
@@ -80,14 +80,16 @@ describe('Alpha cabinet order PDF', () => {
   });
 
   it('inserts the second cabinet setup after the first setup (AO5)', () => {
-    const alternate = alphaOrder({ ...design, reportParts: { 'cab-0': { boxes: 'Walnut Ply' } } }, settings, header);
+    const alternateDesign = structuredClone(design);
+    alternateDesign.walls[0].runs[0].grid.cells[0].node.boxMaterial = { materialId: 'mat-white-melamine' };
+    const alternate = alphaOrder(alternateDesign, settings, header);
     const [copy] = document(alternate).content;
     expect(copy.stack).toHaveLength(4);
     expect(texts(copy.stack[0])).toContain('Customer Information');
     expect(texts(copy.stack[1])).toContain('Cabinet Setup');
     expect(texts(copy.stack[2])).toContain('2nd Cabinet Setup');
-    expect(fields(section(copy.stack[1], 'Cabinet Box Material'))[0]).toEqual(['Face', 'White Melamine']);
-    expect(fields(section(copy.stack[2], 'Cabinet Box Material'))[0]).toEqual(['Face', 'Walnut Ply']);
+    expect(fields(section(copy.stack[1], 'Cabinet Box Material'))[0]).toEqual(['Face', 'PREFINISHED MAPLE PLY']);
+    expect(fields(section(copy.stack[2], 'Cabinet Box Material'))[0]).toEqual(['Face', 'WHITE MELAMINE']);
     expect(copy.stack[3].table.dontBreakRows).toBe(true);
   });
 
@@ -140,13 +142,13 @@ describe('Alpha cabinet order PDF', () => {
 
   it('prints setup materials with blank write-ins and names the Alpha order download (AO5)', () => {
     const setup = document().content[0].stack[1];
-    expect(fields(section(setup, 'Cabinet Box Material'))).toEqual([['Face', 'White Melamine'], ['Core', ' '], ['Back', ' ']]);
+    expect(fields(section(setup, 'Cabinet Box Material'))).toEqual([['Face', 'PREFINISHED MAPLE PLY'], ['Core', ' '], ['Back', ' ']]);
     expect(fields(section(setup, 'Box Edge'))).toEqual([['Name/#', "Alpha's Choice"], ['Thickness', ' ']]);
     expect(fields(section(setup, 'Adjustable Shelf (AS)'))).toEqual([
-      ['Material', 'White Melamine'], ['AS Edge', "Alpha's Choice"], ['Thickness', ' '], ['AS Pin Style:', ' '],
+      ['Material', 'PREFINISHED MAPLE PLY'], ['AS Edge', "Alpha's Choice"], ['Thickness', ' '], ['AS Pin Style:', ' '],
     ]);
     for (const label of ['Finished Left (FL) & Right Sides (FR)', 'Finished Wall Bottom']) {
-      expect(fields(section(setup, label))).toEqual([['Face (Finished)', 'Maple'], ['Core', ' '], ['Back (Interior)', 'White Melamine']]);
+      expect(fields(section(setup, label))).toEqual([['Face (Finished)', 'Maple'], ['Core', ' '], ['Back (Interior)', 'PREFINISHED MAPLE PLY']]);
     }
     for (const label of ['Drawer Box (DRW)', 'Roll Out Drawer Box (RO)']) {
       expect(fields(section(setup, label))).toEqual([['Guides', 'Blum Tandem 562H'], ['Material', 'By others (ProBox)'], ['BTMs', ' ']]);

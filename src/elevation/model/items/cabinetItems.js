@@ -1,4 +1,5 @@
 import { accessoryText } from '../accessories.js';
+import { cabinetBoxMaterial, materialText, roomBoxMaterial } from '../boxMaterials.js';
 import { boxConstruction } from '../boxConstruction.js';
 import { frameBottomParts } from '../bottoms.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
@@ -23,8 +24,11 @@ const STACKED_BASE_MAX_HEIGHT = 36.5;
 
 /** Shipping-list and drawing text for a cabinet's nonstandard box material. */
 export function boxMaterialNote(room, partId, settings) {
-  const boxes = room.reportParts?.[partId]?.boxes;
-  return boxes && boxes !== settings.report?.boxMaterial ? `${boxes} BOX` : null;
+  const cabinet = cabinetBoxMaterial(room, settings, partId);
+  const inherited = roomBoxMaterial(room, settings);
+  return cabinet.source?.level === 'cabinet'
+    && (cabinet.material.id !== inherited.material?.id || cabinet.color !== inherited.color)
+    ? `${materialText(cabinet.material, cabinet.color)} BOX` : null;
 }
 
 /** Single doors and action pairs need shop instructions; pair halves share a path. */

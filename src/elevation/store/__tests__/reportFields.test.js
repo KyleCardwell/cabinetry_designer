@@ -20,11 +20,8 @@ describe('room report fields (RP2)', () => {
     state = setField(state, 'name', '  ');
     expect(state.rooms[0].reportParts).not.toHaveProperty('c1');
     state = setField(state, 'name', 'Cabinet');
-    state = setField(state, 'boxes', '  MAPLE PLY  ');
     state = setField(state, 'note', '  Ship Fri  ');
     state = setField(state, 'name', null);
-    expect(state.rooms[0].reportParts.c1).toEqual({ boxes: 'MAPLE PLY', note: 'Ship Fri' });
-    state = setField(state, 'boxes', false);
     expect(state.rooms[0].reportParts.c1).toEqual({ note: 'Ship Fri' });
   });
 
@@ -41,8 +38,8 @@ describe('room report fields (RP2)', () => {
     expect(state.rooms[0].reportParts.c1).toEqual({ note: 'x' });
   });
 
-  it('caps trimmed name, boxes and note text at 60, 120 and 200 characters', () => {
-    for (const [field, limit] of [['name', 60], ['boxes', 120], ['note', 200]]) {
+  it('caps trimmed name and note text at 60 and 200 characters', () => {
+    for (const [field, limit] of [['name', 60], ['note', 200]]) {
       const state = setField(initialState(), field, `  ${'x'.repeat(250)}  `);
       expect(state.rooms[0].reportParts.c1).toEqual({ [field]: 'x'.repeat(limit) });
       expect(isRoom(state.rooms[0])).toBe(true);
@@ -52,7 +49,7 @@ describe('room report fields (RP2)', () => {
   it('ignores unknown fields, invalid inputs, keys and rooms and targets the requested room', () => {
     const state = setField(initialState(), 'note', 'Keep');
     for (const [field, value, extra] of [
-      ['color', 'red'], ['constructor', 'red'], ['name', 7], ['note', {}],
+      ['color', 'red'], ['boxes', 'MAPLE PLY'], ['constructor', 'red'], ['name', 7], ['note', {}],
       ['shopBuilt', 'true'], ['shopBuilt', 1], ['note', 'x', { key: '' }],
       ['note', 'x', { key: null }], ['note', 'x', { roomId: 'missing' }],
     ]) expect(setField(state, field, value, extra)).toBe(state);
@@ -66,9 +63,9 @@ describe('room report fields (RP2)', () => {
     const room = savedDocument().rooms[0];
     for (const reportParts of [
       { a: { note: 7 } }, { a: { shopBuilt: false } }, { a: {} }, null, [],
-      { a: null }, { a: [] }, { a: { color: 'red' } }, { a: { note: '' } },
+      { a: null }, { a: [] }, { a: { color: 'red' } }, { a: { boxes: 'MAPLE PLY' } }, { a: { note: '' } },
       { a: { note: ' x ' } }, { a: { shopBuilt: null } },
-      ...[['name', 60], ['boxes', 120], ['note', 200]].map(([field, limit]) => (
+      ...[['name', 60], ['note', 200]].map(([field, limit]) => (
         { a: { [field]: 'x'.repeat(limit + 1) } }
       )),
     ]) expect(isRoom({ ...room, reportParts })).toBe(false);
@@ -82,7 +79,7 @@ describe('room report fields (RP2)', () => {
     const room = document.rooms[0];
     delete room.reportParts;
     expect(isRoom({ ...room, reportNote: 'Ship Fri' })).toBe(true);
-    for (const reportParts of [{}, { a: { boxes: 'MAPLE PLY', note: 'x' } },
+    for (const reportParts of [{}, { a: { note: 'x' } },
       { a: { name: 'Cabinet', shopBuilt: true, note: 'x' }, removedPart: { note: 'Keep' } }]) {
       Object.assign(room, { reportParts, reportNote: 'Ship Fri' });
       expect(isRoom(room)).toBe(true);

@@ -36,6 +36,7 @@ import { plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { teamDoorStyle, findDoorDesign, DOOR_DESIGNS } from './doorStyles.js';
 import { allDoorStyles } from './doorStyleResolve.js';
+import { materialText, roomBoxMaterial } from './boxMaterials.js';
 import { boxMaterialNote } from './items/cabinetItems.js';
 import { doorLines } from './items/doorLines.js';
 import { drawerBoxLines } from './items/drawerBoxLines.js';
@@ -51,6 +52,7 @@ const up = (point) => [point.x + 0, 0 - point.y];
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
   const report = settings.report ?? {};
+  const boxMaterial = roomBoxMaterial(room, settings);
   const faceStyles = new Map();
   for (const { faceType, style } of doorLines(room, settings).items) {
     if (!faceType) continue;
@@ -98,7 +100,7 @@ export function sheetSpec(room, settings) {
     details: roomDetails(room, settings),
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
       elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
-      ? report.boxMaterial ?? '' : null,
+      ? materialText(boxMaterial.material, boxMaterial.color) : null,
     drawers: drawerBoxLines(room, settings).length
       ? (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
         .replace(/ Ply$/i, '') : null,

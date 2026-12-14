@@ -68,7 +68,6 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
   return (
     <div className="space-y-2">
       {kind === 'cabinet' && textField('name', 'Name', 60, autoName ?? '')}
-      {kind === 'cabinet' && textField('boxes', 'Boxes', 120, settings?.report?.boxMaterial || 'Room boxes')}
       {kind !== 'cabinet' && finishOptions.options.length > 0 && (
         <FinishGroupPick
           value={entry.finishGroupId}

@@ -153,12 +153,13 @@ describe('section roll-outs and shelves above them (IN9)', () => {
     const room = roomWith([{ id: 'c' }]);
     const wall = room.walls[0];
     const plain = wallRollouts(room, wall, 'front', settings).get('c').get('r').rollouts[0];
-    const effective = { ...settings, report: { ...settings.report, boxMaterial: 'Pre-finished Maple' } };
+    room.boxMaterial = { materialId: 'mat-prefinished-maple' };
+    const effective = settings;
     const maple = wallRollouts(room, wall, 'front', effective).get('c').get('r').rollouts[0];
     expect(maple).toMatchObject({ width: 20.8125, maple: true, x: plain.x - 0.03125 });
-    room.reportParts = { c: { boxes: 'Walnut' } };
+    room.walls[0].runs[0].grid.cells[0].node.boxMaterial = { materialId: 'mat-white-melamine' };
     expect(wallRollouts(room, wall, 'front', effective).get('c').get('r').rollouts[0].maple).toBe(false);
-    room.reportParts.c.boxes = 'Pre-finished Maple';
+    room.walls[0].runs[0].grid.cells[0].node.boxMaterial = { materialId: 'mat-prefinished-maple' };
     expect(wallRollouts(room, wall, 'front', settings).get('c').get('r').rollouts[0].maple).toBe(true);
     const framed = roomWith([{ id: 'c', style: { cabinetStyleId: 14 } }]);
     expect(wallRollouts(framed, framed.walls[0], 'front', effective).get('c').get('r').rollouts[0])
@@ -167,7 +168,7 @@ describe('section roll-outs and shelves above them (IN9)', () => {
 
   it('the roll-out maple extra width follows the shop setting (AU8)', () => {
     const room = roomWith([{ id: 'c' }]);
-    room.reportParts = { c: { boxes: 'Pre-finished Maple' } };
+    room.walls[0].runs[0].grid.cells[0].node.boxMaterial = { materialId: 'mat-prefinished-maple' };
     const rollout = (extra) => wallRollouts(room, room.walls[0], 'front', { ...settings, prefinishedMapleExtra: extra })
       .get('c').get('r').rollouts[0];
     const plain = wallRollouts(roomWith([{ id: 'c' }]), room.walls[0], 'front', settings).get('c').get('r').rollouts[0];

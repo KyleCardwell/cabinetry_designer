@@ -1004,9 +1004,9 @@ describe('box construction notes (IN1b)', () => {
       [{ top: 'overlay' }, 'top overlays sides'],
       [{ bottom: 'overlay' }, 'bottom overlays sides'],
     ]) {
-      const r = fixture({ box: { ...box, finTop: true, finBottom: true }, reveals: { left: 0.125 } },
-        {}, {}, { reportParts: { cab: { boxes: 'MAPLE PLY', note: 'last' } } });
-      expect(row(r).notes).toEqual(['MAPLE PLY BOX', 'full top', overlay,
+      const r = fixture({ boxMaterial: { materialId: 'mat-white-melamine' }, box: { ...box, finTop: true, finBottom: true }, reveals: { left: 0.125 } },
+        {}, {}, { reportParts: { cab: { note: 'last' } } });
+      expect(row(r).notes).toEqual(['WHITE MELAMINE BOX', 'full top', overlay,
         'fin top (dowel front holes)', 'fin bottom (dowel front holes)', 'fin left & right (dowel front holes)', 'RV\'s (1/8" L)', 'NPH (No Doors)', '1 as', 'last']);
     }
   });
@@ -1086,16 +1086,20 @@ describe('cabinet notes (RP2)', () => {
     expect(row(r).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
   });
 
-  it('prints an override only when it differs from room Boxes', () => {
-    const s = { ...settings, report: { ...settings.report, boxMaterial: 'WHITE MELAMINE' } };
-    const r = room([run('run', [{ ...cabinet(), face: face('open') }])], {
-      reportParts: { cab: { boxes: 'MAPLE PLY' } },
-    }, {}, s);
-    expect(row(r, 'cab', s).notes).toEqual(['MAPLE PLY BOX', 'full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
-    r.reportParts.cab.boxes = 'WHITE MELAMINE';
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
-    delete r.reportParts.cab.boxes;
-    expect(row(r, 'cab', s).notes).toEqual(['full top', 'fin left & right (dowel front holes)', 'NPH (No Doors)', '1 as']);
+  it.each([
+    [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-black-melamine' }, 'BLACK MELAMINE BOX'],
+    [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-white-melamine' }, null],
+    [{ materialId: 'mat-white-melamine' }, undefined, null],
+    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' },
+      { materialId: 'mat-textured-melamine', color: 'Egger Cashmere' }, 'EGGER CASHMERE MELAMINE BOX'],
+    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' },
+      { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' }, null],
+  ])('prints a cabinet box note when its own pick differs from the room (MT4)', (roomPick, cabinetPick, note) => {
+    const r = room([run('run', [{ ...cabinet(), face: face('open'), boxMaterial: cabinetPick }])], {
+      boxMaterial: roomPick,
+    });
+    expect(row(r).notes).toEqual([note, 'full top', 'fin left & right (dowel front holes)',
+      'NPH (No Doors)', '1 as'].filter(Boolean));
   });
 
   it('uses the widest resolved single door and the blind extension', () => {
@@ -1126,12 +1130,12 @@ describe('cabinet notes (RP2)', () => {
   });
 
   it('keeps box, drawer, hinge and free-text notes in order', () => {
-    const r = room([run('run', [{ ...cabinet(), face: { direction: 'vertical', size: null,
+    const r = room([run('run', [{ ...cabinet(), boxMaterial: { materialId: 'mat-white-melamine' }, face: { direction: 'vertical', size: null,
       children: [face('drawer_front', { size: 5.875 }), face('door', { hinge: 'left' })] } }])], {
-      reportParts: { cab: { boxes: 'MAPLE PLY', note: ' x ' } },
+      reportParts: { cab: { note: ' x ' } },
     });
     expect(row(r)).toMatchObject({ description: 'Base Top Drawer',
-      notes: ['MAPLE PLY BOX', 'full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl', 'x'] });
+      notes: ['WHITE MELAMINE BOX', 'full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl', 'x'] });
   });
 
   it('counts false fronts separately from drawers and ignores pair hinges', () => {
@@ -1143,15 +1147,15 @@ describe('cabinet notes (RP2)', () => {
   });
 
   it('orders all seven groups before free text and preserves the room', () => {
-    const r = room([run('run', [{ ...cabinet(), reveals: { top: 0.25 }, face: {
+    const r = room([run('run', [{ ...cabinet(), boxMaterial: { materialId: 'mat-white-melamine' }, reveals: { top: 0.25 }, face: {
       direction: 'vertical', size: null, children: [face('drawer_front', { size: 5.875 }),
         face('false_front', { size: 5.875 }), face('door', { hinge: 'left' })],
     } }], { width: 27, blind: { left: 39.5, right: null },
       ends: { left: { type: 'blind', width: 6 }, right: { type: 'filler', width: 3 } },
       endFiller: { right: { tFiller: true } },
-    })], { reportParts: { cab: { boxes: 'MAPLE PLY', note: 'last' } } });
+    })], { reportParts: { cab: { note: 'last' } } });
     const before = structuredClone(r);
-    expect(row(r).notes).toEqual(['MAPLE PLY BOX', 'full top', 'RV\'s (3/32" L, 27/32" R)',
+    expect(row(r).notes).toEqual(['WHITE MELAMINE BOX', 'full top', 'RV\'s (3/32" L, 27/32" R)',
       'Door x 17 1/16", Blind x 21 1/2"', 'false front', 'DF\'s (1 - 5 7/8", 21" drw)', '1 as', 'hl',
       'FF to rabbet right side for T-filler', 'last']);
     expect(r).toEqual(before);

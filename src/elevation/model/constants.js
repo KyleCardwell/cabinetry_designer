@@ -108,7 +108,6 @@ export const DEFAULT_SETTINGS = {
     jobNumber: '',
     wood: '',
     finish: '',
-    boxMaterial: '',
     wireBrushed: false,
     edgebandAlert: '',
   },
