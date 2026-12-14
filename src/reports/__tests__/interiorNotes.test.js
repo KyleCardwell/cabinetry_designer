@@ -6,6 +6,11 @@ import { sectionRollouts } from '../../elevation/model/rollouts.js';
 import { sectionShelves } from '../../elevation/model/shelves.js';
 import { BUILT_IN_SLIDES } from '../../elevation/model/slides.js';
 import { interiorNotes } from '../../elevation/model/items/interiorNotes.js';
+import { auto, room, run, wall } from '../../test/builders.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
+import { shippingList } from '../shippingList.js';
+import { alphaOrder } from '../alphaOrder.js';
+import { reportHeader } from '../header.js';
 
 const S = (count, rest = {}) => ({ count, lineBore: true, hinges: true, ...rest });
 const group = (direction, children) => ({ direction, children, dividers: children.slice(1).map(() => ({})) });
@@ -51,6 +56,28 @@ describe('physical-section notes (IN15b)', () => {
   const zones = (...children) => ({ direction: 'vertical', children,
     dividers: children.slice(1).map(() => ({ kind: 'zone' })) });
 
+  it('prints a section box reset beneath a finished cabinet on shipping and Alpha notes (MT4)', () => {
+    const settings = { ...DEFAULT_SETTINGS, layerFinishGroups: [{ level: 'phase', node: { finishGroups: [
+      { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' },
+    ] } }] };
+    const design = room({ boxMaterial: { materialId: 'mat-white-melamine' },
+      walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1', items: [
+        { ...auto('cab'), interiorMaterial: { kind: 'finished' }, face: { type: 'pair_door' },
+          interior: { direction: 'vertical', children: [
+            { interiorMaterial: { kind: 'box' }, shelves: { count: 2 } }, { shelves: { count: 1 } },
+          ], dividers: [{ kind: 'fixed', at: 12 }] } },
+      ] })] })] });
+    const row = shippingList(design, settings).rows.find(({ key }) => key === 'cab');
+    expect(row.notes.filter((note) => /^(Top|Btm) Sec/.test(note))).toEqual([
+      'Top Sec (White Melamine int, 2 as)', 'Btm Sec (1 as)',
+    ]);
+    const result = alphaOrder(design, settings, reportHeader({ room: design, settings }));
+    expect(result.lines[0].comments.filter((note) => /^(Upper|Lower) Sec/.test(note))).toEqual([
+      'Upper Sec (White Melamine int, 2-AS)', 'Lower Sec (1-AS)',
+    ]);
+    expect(result.setups.map(({ box }) => box.face)).toEqual(['WHITE MELAMINE', 'WALNUT']);
+  });
+
   it.each([
     ['1', zones(as(2), ro()), [], ['2 as', '2 ro - 18"']],
     ['2', { ...zones(as(2), ro(), as(3)), dividers: [{ kind: 'zone' }, { kind: 'fixed', at: 20.5 }] },
@@ -90,6 +117,9 @@ describe('physical-section notes (IN15b)', () => {
     data.depths = new Map([['drawer', 18]]);
     data.shelves.get('r.0.0').lineBore = false;
     data.shelves.get('r.0.0').lineBoreSource = 'manual';
+    data.sectionMaterials = new Map([
+      ['r.0.0', 'White Melamine int'], ['r.0.1', 'fin int (Walnut)'],
+    ]);
     data.boxes = [{ space: { x: 105, z: 80, width: 20, height: 10 } }];
     data.rollouts = new Map([
       ['r.0.0', { rollouts: [rollout(18, 105)] }],
@@ -103,7 +133,7 @@ describe('physical-section notes (IN15b)', () => {
     members.forEach((path) => { data.shelves.get(path).lineBore = false; });
     const before = structuredClone(data);
     expect(interiorNotes(data)).toEqual({ dividers: [], fronts: null, sections: [
-      'Top Sec (NLB, DF\'s (1 - 10", 18" drw), 5 as, no banding - add 1 1/2" nosing, 1 as, +2" as depth - FF to cut & fold for 1 1/2" nosing, 3 shoe shelves, 2 ro - 18", 1 ro - 21" (Other), Rod 1, Rod 2, Rod 3)',
+      'Top Sec (NLB, White Melamine int, DF\'s (1 - 10", 18" drw), 5 as, no banding - add 1 1/2" nosing, 1 as, +2" as depth - FF to cut & fold for 1 1/2" nosing, 3 shoe shelves, 2 ro - 18", 1 ro - 21" (Other), Rod 1, Rod 2, Rod 3)',
       'Btm Sec (pt 15" oc from L, Left Sec (1 as), Right Sec (2 as))',
     ] });
     expect(data).toEqual(before);

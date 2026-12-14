@@ -1,4 +1,4 @@
-import { boxBanding, cabinetBoxMaterial, materialText } from '../elevation/model/boxMaterials.js';
+import { boxBanding, materialText, resolveInteriorMaterial } from '../elevation/model/boxMaterials.js';
 import { withBuildCache } from '../elevation/model/buildCache.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { resolveDoorStyle } from '../elevation/model/doorStyleResolve.js';
@@ -86,11 +86,13 @@ export function alphaOrder(room, settings, header) {
         return { number: row.number, qty: 1, name, width, height, depth,
           ...alphaComments(room, settings, header, part, factsFor(part), row.notes) };
       });
-    for (const { key, number } of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
+    for (const part of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
+      const { key, number } = part;
       if (room.reportParts?.[key]?.shopBuilt) continue;
-      const { material, color, source } = cabinetBoxMaterial(room, settings, key);
-      if (source?.level !== 'cabinet') continue;
-      const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, color), boxBanding(material), header, slide);
+      const { leaf, run } = factsFor(part);
+      const { kind, material, color, group } = resolveInteriorMaterial(room, settings, { run, cabinet: leaf });
+      const banding = boxBanding(kind === 'finished' && group?.edgeband ? group : material);
+      const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, color), banding, header, slide);
       if (JSON.stringify(setup.box) === JSON.stringify(setups[0].box)) continue;
       if (setups.length === 1) setups.push(setup);
       else if (JSON.stringify(setup.box) !== JSON.stringify(setups[1].box)) {

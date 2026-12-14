@@ -80,7 +80,7 @@ function rolloutNotes(entry, roomSlideId) {
 /** Format already-resolved interior data without changing or resolving the inputs. */
 export function interiorNotes({
   interior, shelves = new Map(), rollouts = new Map(), accessories = new Map(), boxes = [], roomSlideId, settings,
-  faces = [], slideNames = new Map(), depths = new Map(), accessoryTags = new Map(),
+  faces = [], slideNames = new Map(), depths = new Map(), accessoryTags = new Map(), sectionMaterials = new Map(),
 }) {
   const setting = (key) => settings?.[key] ?? DEFAULT_SETTINGS[key];
   const dividersFor = (path) => interior.dividers.filter((divider) => divider.path === path && divider.kind !== 'zone')
@@ -95,7 +95,7 @@ export function interiorNotes({
   const frontsIn = (section) => faces.filter((face) => face.type === 'drawer_front'
     && inside(face.x + face.width / 2, face.z + face.height / 2, section));
 
-  /** One item per note: flags first (Kyle 2026-10-19), then drawer fronts, shelves, roll-outs and accessories. */
+  /** One item per note: flags, material, drawer fronts, shelves, roll-outs and accessories. */
   const leafContents = (key) => {
     const section = sections.get(key);
     const shelf = shelves.get(section.members[0]);
@@ -104,7 +104,8 @@ export function interiorNotes({
     const flags = [['lineBore', 'NLB'], ['hinges', 'NPH (No Doors)']]
       .filter(([flag]) => shelf?.[flag] === false && (!hasBox || shelf[`${flag}Source`] === 'manual'))
       .map(([, text]) => text);
-    const notes = [flags.join(', '), section ? drawerFrontNote(frontsIn(section), slideNames, depths, accessoryTags) : null];
+    const notes = [flags.join(', '), sectionMaterials.get(section.members[0]),
+      section ? drawerFrontNote(frontsIn(section), slideNames, depths, accessoryTags) : null];
     const shelfCounts = new Map();
     let shoeCount = 0;
     let thirdRow = false;

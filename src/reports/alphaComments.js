@@ -1,4 +1,4 @@
-import { boxMaterialNote } from '../elevation/model/items/cabinetItems.js';
+import { boxMaterialNote, interiorMaterialNotes } from '../elevation/model/items/cabinetItems.js';
 import { boxConstruction } from '../elevation/model/boxConstruction.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { accessoryText } from '../elevation/model/accessories.js';
@@ -59,14 +59,16 @@ function fixedShelfNotes(interior, settings) {
 }
 
 /** Reuse shipping's interior formatter for contents, replacing only Alpha's section labels and flags. */
-function interiorComments(part, facts, settings, faces, door) {
+function interiorComments(room, part, facts, settings, faces, door) {
   const data = facts.interiorData();
   const interior = data.interiors.get(part.key);
   if (!interior) return { sections: [], fronts: [], flags: [], consumed: [] };
   const drawer = facts.drawerData();
   const boxes = drawer?.boxes ?? [];
   const roomSlideId = resolveSlide(settings).id;
+  const { sectionMaterials } = interiorMaterialNotes(room, settings, facts.run, facts.leaf, interior);
   const args = { interior, settings, faces, boxes, roomSlideId,
+    sectionMaterials,
     shelves: data.shelves.get(part.key), rollouts: data.rollouts.get(part.key), accessories: data.accessories.get(part.key),
     slideNames: new Map(boxes.map(({ path, slideId, slide }) => [path, slideId !== roomSlideId ? slide.name : null])),
     depths: new Map(boxes.map(({ path, depth }) => [path, depth])),
@@ -145,7 +147,7 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
   const box = boxConstruction(leaf, run, wall);
   const sides = finishedSides(room, wall, run, piece, settings);
   const interior = facts.interiorData().interiors.get(part.key);
-  const contents = interiorComments(part, facts, settings, faces, door);
+  const contents = interiorComments(room, part, facts, settings, faces, door);
   const consumed = new Set(contents.consumed);
   const take = (pattern) => shippingNotes.filter((note) => pattern.test(note)).map((note) => {
     consumed.add(note);

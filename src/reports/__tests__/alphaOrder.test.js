@@ -3,21 +3,66 @@ import { auto, fixed, room, run, wall } from '../../test/builders.js';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { newAccessory } from '../../elevation/model/accessories.js';
 import { newShape } from '../../elevation/model/libraryShapes.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
 import { syncRoom } from '../../elevation/model/room.js';
 import { reportHeader } from '../header.js';
 import { alphaOrder } from '../alphaOrder.js';
+import { shippingList } from '../shippingList.js';
 
 const settings = DEFAULT_SETTINGS;
 const W = { materialId: 'mat-white-melamine' };
 const B = { materialId: 'mat-black-melamine' };
 const M = { materialId: 'mat-prefinished-maple' };
 const T = { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' };
+const interiorSettings = { ...settings, layerFinishGroups: [
+  { level: 'project', node: { finishGroups: [
+    { ...newFinishGroup([], null, 'P2'), name: 'Nebraska Oak',
+      materialId: T.materialId, finish: T.color },
+  ] } },
+  { level: 'phase', node: { finishGroups: [
+    { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' },
+  ] } },
+] };
 
 function order(design, effective = settings, project = { name: 'Cardwell' }) {
   return alphaOrder(design, effective, reportHeader({ project, room: design, settings: effective, revision: null }));
 }
 
 describe('Alpha order data', () => {
+  it.each([
+    ['cabinet finish group', { kind: 'finished' }, false, 'FIN INT (WALNUT)', 'WALNUT'],
+    ['missing finish group', { kind: 'finished' }, true, 'FIN INT', ''],
+    ['catalog material', { kind: 'material', ...M }, false, 'PREFINISHED MAPLE PLY INT', 'PREFINISHED MAPLE PLY'],
+    ['melamine finish group', { kind: 'finished', finishGroupId: 'P2' }, false,
+      'FIN INT (EGGER NEBRASKA OAK MELAMINE)', 'EGGER NEBRASKA OAK MELAMINE'],
+  ])('prints cabinet interior notes and setup materials for %s (MT4)', (_label, interiorMaterial, noGroup, note, material) => {
+    const effective = noGroup ? { ...interiorSettings, layerFinishGroups: [] } : interiorSettings;
+    const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
+      finishGroupId: noGroup ? undefined : 'H1',
+      items: [{ ...auto('cab'), boxMaterial: B, interiorMaterial }],
+    })] })] });
+    const notes = shippingList(design, effective).rows.find(({ key }) => key === 'cab').notes;
+    expect(notes.slice(0, 2)).toEqual(['BLACK MELAMINE BOX', note]);
+    expect(order(design, effective).setups[1]).toMatchObject({
+      box: { face: material, shelf: material }, finished: { back: 'WHITE MELAMINE' },
+    });
+  });
+
+  it('shares finished interior setups and warns on a third box setup by cabinet number (MT4)', () => {
+    const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1',
+      items: [{ ...auto('c6'), interiorMaterial: { kind: 'material', ...B } },
+        { ...auto('c4'), interiorMaterial: { kind: 'finished' } },
+        { ...auto('c2'), interiorMaterial: { kind: 'finished' } }],
+    })] })], partNumberOverrides: { c2: 2, c4: 4, c6: 6 } });
+    const result = order(design, interiorSettings);
+    expect(result.setups.map(({ box }) => box)).toEqual(['WHITE MELAMINE', 'WALNUT'].map((material) => ({
+      face: material, core: '', back: '', edge: "Alpha's Choice", shelf: material, shelfEdge: "Alpha's Choice",
+    })));
+    expect(result.lines.map(({ number }) => number)).toEqual([2, 4, 6]);
+    expect(result.warnings).toEqual([{ code: 'alpha-third-box-material',
+      message: 'Cab 6: a third box setup; the cabinet order form has two setups.' }]);
+  });
+
   it.each([
     ['seeds', settings.vendors, 'By others (ProBox)'],
     ['renamed drawer vendor', settings.vendors.map((vendor) => vendor.id === 'probox' ? { ...vendor, name: 'Drawer Co' } : vendor),
