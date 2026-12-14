@@ -22,6 +22,7 @@ import { styleReducers } from './slices/styles.js';
 import { doorStyleReducers } from './slices/doorStyles.js';
 import { layerDoorStyleReducers } from './slices/layerDoorStyles.js';
 import { finishGroupReducers } from './slices/finishGroups.js';
+import { boxMaterialReducers } from './slices/boxMaterials.js';
 import { doorDesignReducers } from './slices/doorDesigns.js';
 import { pullReducers } from './slices/pulls.js';
 import { slideReducers } from './slices/slides.js';
@@ -109,6 +110,7 @@ const elevationSlice = createSlice({
     ...doorStyleReducers,
     ...layerDoorStyleReducers,
     ...finishGroupReducers,
+    ...boxMaterialReducers,
     ...doorDesignReducers,
     ...pullReducers,
     ...slideReducers,
@@ -340,6 +342,8 @@ export const {
   setLayerFinishGroupPick,
   setFinishGroupPick,
   setPartFinishGroup,
+  setLayerBoxMaterial,
+  setBoxMaterialPick,
   setRoomDoorDrawing,
   setPartStyle,
   setFacePath,
@@ -384,6 +388,7 @@ export const ROOM_EDIT_ACTION_TYPES = new Set([
     .filter((name) => !VIEW_ONLY_ROOM_ACTIONS.has(name)),
   'moveMissingDoorDesign',
   'setPullPick',
+  'setBoxMaterialPick',
   'setCabinetPullHeight',
   'moveMissingPull',
   'moveMissingSlide',
@@ -399,7 +404,7 @@ const VERSION_LOCKED_ACTION_TYPES = new Set([
   ...ROOM_EDIT_ACTION_TYPES,
   ...[doorDesignReducers, layerDoorStyleReducers, sectionProfileReducers, shapeReducers, pullReducers, slideReducers, accessoryReducers, vendorReducers].flatMap((group) => Object.keys(group))
     .map((name) => `${elevationSlice.name}/${name}`),
-  ...['setSetting', 'updateSettings', 'setLayerSetting'].map((name) => `${elevationSlice.name}/${name}`),
+  ...['setSetting', 'updateSettings', 'setLayerSetting', 'setLayerBoxMaterial'].map((name) => `${elevationSlice.name}/${name}`),
 ]);
 
 export default function elevationReducer(state, action) {
