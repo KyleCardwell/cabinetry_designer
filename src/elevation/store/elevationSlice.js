@@ -21,6 +21,7 @@ import { cellReducers } from './slices/cells.js';
 import { styleReducers } from './slices/styles.js';
 import { doorStyleReducers } from './slices/doorStyles.js';
 import { layerDoorStyleReducers } from './slices/layerDoorStyles.js';
+import { finishGroupReducers } from './slices/finishGroups.js';
 import { doorDesignReducers } from './slices/doorDesigns.js';
 import { pullReducers } from './slices/pulls.js';
 import { slideReducers } from './slices/slides.js';
@@ -107,6 +108,7 @@ const elevationSlice = createSlice({
     ...styleReducers,
     ...doorStyleReducers,
     ...layerDoorStyleReducers,
+    ...finishGroupReducers,
     ...doorDesignReducers,
     ...pullReducers,
     ...slideReducers,
@@ -332,6 +334,12 @@ export const {
   setShapeArchived,
   deleteShape,
   setDoorStylePick,
+  addLayerFinishGroup,
+  updateLayerFinishGroup,
+  deleteLayerFinishGroup,
+  setLayerFinishGroupPick,
+  setFinishGroupPick,
+  setPartFinishGroup,
   setRoomDoorDrawing,
   setPartStyle,
   setFacePath,
