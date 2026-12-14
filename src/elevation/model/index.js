@@ -20,6 +20,10 @@ export {
 } from './constants.js';
 export { insideEndSides } from './insideEnds.js';
 export {
+  VENDOR_FORMS, VENDOR_FORM_LABELS, DEFAULT_VENDORS, SHOP_VENDOR,
+  isVendor, isVendorList, findVendor, vendorForForm, vendorChoices, nextVendorName,
+} from './vendors.js';
+export {
   MAIN_CROWN_LINE, roomCrownLines, wallCrownLine, runCrownLine,
   runCrownTop, withRunCrownTop, faceCrownLines,
 } from './crownLines.js';

@@ -6,6 +6,7 @@ import { BUILT_IN_PULLS } from '../model/pulls.js';
 import { BUILT_IN_SLIDES, withoutRetiredSlideKeys, withSlideDefaults } from '../model/slides.js';
 import { withAccessoryDefaults } from '../model/accessories.js';
 import { BUILT_IN_MATERIALS, isMaterialList } from '../model/materials.js';
+import { DEFAULT_VENDORS, isVendorList } from '../model/vendors.js';
 import { withPricingDefaults } from '../model/libraryPricing.js';
 import { migrateSectionProfile } from '../model/sectionProfiles.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../model/doorStyles.js';
@@ -175,6 +176,7 @@ export function normalizeElevationDocument(document) {
       }
     }
     if (!isMaterialList(settings.materials)) settings.materials = structuredClone(BUILT_IN_MATERIALS);
+    if (!isVendorList(settings.vendors)) settings.vendors = structuredClone(DEFAULT_VENDORS);
     if (settings.accessories === undefined) settings.accessories = [];
     else if (Array.isArray(settings.accessories)) settings.accessories = settings.accessories.map(withAccessoryDefaults);
     if (settings.sectionProfiles === undefined) settings.sectionProfiles = [];

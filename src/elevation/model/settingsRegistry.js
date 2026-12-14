@@ -2,7 +2,7 @@ import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from './constants.js';
 import { VERIFY_KEYS } from './profile.js';
 
 export const SETTING_LEVELS = ['team', 'project', 'phase', 'room', 'wall', 'run', 'cabinet', 'face'];
-export const LIBRARY_KEYS = ['teamDoorStyle', 'doorDesigns', 'sectionProfiles', 'shapes', 'pulls', 'slides', 'accessories', 'materials'];
+export const LIBRARY_KEYS = ['teamDoorStyle', 'vendors', 'doorDesigns', 'sectionProfiles', 'shapes', 'pulls', 'slides', 'accessories', 'materials'];
 export const PREF_KEYS = ['orthoWalls', 'showPartNumbers', 'plotScale', 'paperSize', 'planGrid', 'openingSnap', 'cornerSnapDistance'];
 
 const roomNumbers = [

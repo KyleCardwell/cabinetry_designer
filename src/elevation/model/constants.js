@@ -2,6 +2,7 @@ import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from './doorStyles.js';
 import { BUILT_IN_PULLS } from './pulls.js';
 import { BUILT_IN_SLIDES } from './slides.js';
 import { BUILT_IN_MATERIALS } from './materials.js';
+import { DEFAULT_VENDORS } from './vendors.js';
 
 export const ACCESSORY_PLACES = ['section', 'drawer_box'];
 
@@ -132,6 +133,7 @@ export const DEFAULT_SETTINGS = {
   defaultEnds: { left: 'filler', right: 'filler' },
   bumperThickness: 0.0625,
   teamDoorStyle: DEFAULT_DOOR_STYLE,
+  vendors: DEFAULT_VENDORS,
   doorPanelDefault: 0.5,
   doorDesigns: DOOR_DESIGNS,
   pulls: BUILT_IN_PULLS,

@@ -6,6 +6,7 @@ import { effectiveSettings } from '../../model/effectiveSettings.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../model/doorStyles.js';
 import { BUILT_IN_PULLS } from '../../model/pulls.js';
 import { BUILT_IN_SLIDES } from '../../model/slides.js';
+import { DEFAULT_VENDORS } from '../../model/vendors.js';
 import { gridLeaves, runItems, updateRootItem } from '../../model/grid.js';
 import { placedAt } from '../../model/layoutLines.js';
 import { splitOptionsForRun } from '../../model/placement.js';
@@ -32,6 +33,7 @@ export function copySettings(settings = DEFAULT_SETTINGS) {
     defaultProfile: { ...settings.defaultProfile },
     defaultEnds: { ...settings.defaultEnds },
     teamDoorStyle: structuredClone(settings.teamDoorStyle ?? DEFAULT_DOOR_STYLE),
+    vendors: structuredClone(settings.vendors ?? DEFAULT_VENDORS),
     doorDesigns: structuredClone(settings.doorDesigns ?? DOOR_DESIGNS),
     pulls: structuredClone(settings.pulls ?? BUILT_IN_PULLS),
     slides: structuredClone(settings.slides ?? BUILT_IN_SLIDES),

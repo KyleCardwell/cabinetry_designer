@@ -35,6 +35,7 @@ import { BUILT_IN_SLIDES, BUILT_IN_SLIDE_IDS, isSlideList, withSlideDefaults } f
 import { cleanOverrides, resolveSettings } from './settingsResolve.js';
 import { withPricingDefaults } from './libraryPricing.js';
 import { BUILT_IN_MATERIALS, isMaterialList } from './materials.js';
+import { DEFAULT_VENDORS, isVendorList } from './vendors.js';
 
 const SNAPSHOT_FORMAT = 1;
 
@@ -200,6 +201,7 @@ export function settingsFromSnapshot(snapshot) {
     return { ok: false, reason: 'bad_snapshot', message: 'This version\'s saved settings could not be read.' };
   }
   const settings = structuredClone(snapshot.settings);
+  settings.vendors = structuredClone(isVendorList(settings.vendors) ? settings.vendors : DEFAULT_VENDORS);
   for (const key of Object.keys(DEFAULT_PREFS)) delete settings[key];
   settings.doorDesigns = structuredClone(snapshot.doorDesigns.map(migrateDoorDesign));
   settings.sectionProfiles = structuredClone(snapshot.sectionProfiles);

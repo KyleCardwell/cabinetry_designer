@@ -13,6 +13,7 @@ import { isShape } from './libraryShapes.js';
 import { SETTINGS_REGISTRY } from './settingsRegistry.js';
 import { isValidSettingValue } from './settingsResolve.js';
 import { withPricingDefaults } from './libraryPricing.js';
+import { DEFAULT_VENDORS, isVendorList } from './vendors.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -156,7 +157,7 @@ export function accessoryFromRow(row) {
   return isAccessory(accessory) ? accessory : null;
 }
 
-/** The shop standard as stored: every registry leaf plus `teamDoorStyle`; no library lists, no prefs. */
+/** The shop standard as stored: registry leaves, `teamDoorStyle` and vendors; no library lists or prefs. */
 export function teamSettingsToRow(settings) {
   const row = {};
   for (const { key } of SETTINGS_REGISTRY) {
@@ -164,6 +165,7 @@ export function teamSettingsToRow(settings) {
     if (isValidSettingValue(key, value)) setLeaf(row, key, structuredClone(value));
   }
   row.teamDoorStyle = structuredClone(settings?.teamDoorStyle ?? DEFAULT_DOOR_STYLE);
+  row.vendors = structuredClone(settings?.vendors ?? DEFAULT_VENDORS);
   return row;
 }
 
@@ -188,5 +190,6 @@ export function teamSettingsFromRow(stored) {
     ? structuredClone(stored.teamDoorStyle)
     : structuredClone(DEFAULT_DOOR_STYLE);
   if (settings.teamDoorStyle.designId === 'slab-applied') settings.teamDoorStyle.designId = 'slab-mdf';
+  settings.vendors = structuredClone(isVendorList(stored?.vendors) ? stored.vendors : DEFAULT_VENDORS);
   return settings;
 }

@@ -17,6 +17,7 @@ import { PULL_KEYS, isPullList } from '../model/pulls.js';
 import { isSlideList } from '../model/slides.js';
 import { isAccessoryList } from '../model/accessories.js';
 import { isMaterialList } from '../model/materials.js';
+import { isVendorList } from '../model/vendors.js';
 import { isSectionProfileList } from '../model/sectionProfiles.js';
 import { isShapeList } from '../model/libraryShapes.js';
 import { isLegList } from '../model/legs.js';
@@ -879,6 +880,7 @@ function isSettings(settings, profileKeys = PROFILE_KEYS) {
   return Boolean(settings)
     && isDoorStyle(settings.teamDoorStyle)
     && settings.teamDoorStyle.id === 'default'
+    && isVendorList(settings.vendors)
     && isDoorDesignList(settings.doorDesigns)
     && isPullList(settings.pulls)
     && isSlideList(settings.slides)

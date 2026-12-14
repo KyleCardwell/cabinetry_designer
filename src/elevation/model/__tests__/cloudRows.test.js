@@ -6,6 +6,7 @@ import { SETTINGS_REGISTRY } from '../settingsRegistry.js';
 import { VERIFY_KEYS } from '../profile.js';
 import { BUILT_IN_SLIDES, isSlide } from '../slides.js';
 import { BUILT_IN_PULLS } from '../pulls.js';
+import { DEFAULT_VENDORS } from '../vendors.js';
 import {
   accessoryToRow,
   accessoryFromRow,
@@ -183,9 +184,9 @@ describe('cloudRows', () => {
     expect(doorDesignFromRow({ design_id: DID, ...row })).toEqual(design);
   });
 
-  it('stores shop settings leaves plus teamDoorStyle without project verify flags (DT4.1)', () => {
+  it('stores shop settings leaves plus teamDoorStyle and vendors without project verify flags (MT2)', () => {
     const row = teamSettingsToRow({ ...DEFAULT_SETTINGS, doorDesigns: DOOR_DESIGNS, sectionProfiles: [], orthoWalls: true });
-    const keys = leafKeys(row).filter((key) => !key.startsWith('teamDoorStyle.'));
+    const keys = leafKeys(row).filter((key) => !key.startsWith('teamDoorStyle.') && key !== 'vendors');
     const verifyKeys = Object.values(VERIFY_KEYS).map((flag) => `defaultProfile.${flag}`);
     expect(keys.sort()).toEqual(SETTINGS_REGISTRY.map(({ key }) => key)
       .filter((key) => !verifyKeys.includes(key)).sort());
@@ -208,6 +209,20 @@ describe('cloudRows', () => {
     expect(teamSettingsFromRow(null).roundTo).toBe(0.5);
     expect(teamSettingsFromRow({})).not.toHaveProperty('pulls');
   });
+});
+
+it.each([
+  [{}, DEFAULT_VENDORS],
+  [{ vendors: 'bad' }, DEFAULT_VENDORS],
+  [{ vendors: [] }, []],
+])('reads shop vendors with seeds for invalid lists: %s (MT2)', (stored, expected) => {
+  expect(teamSettingsFromRow(stored).vendors).toEqual(expected);
+});
+
+it('writes vendor names in the shop standard (MT2)', () => {
+  const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.vendors[0].name = 'Cabinet supplier';
+  expect(teamSettingsToRow(settings).vendors).toEqual(settings.vendors);
 });
 
 

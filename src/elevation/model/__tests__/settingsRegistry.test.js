@@ -111,7 +111,7 @@ describe('settings registry (DB1)', () => {
   });
 
   it('excludes the library, all seven prefs, and unknown keys', () => {
-    expect(LIBRARY_KEYS).toEqual(['teamDoorStyle', 'doorDesigns', 'sectionProfiles', 'shapes', 'pulls', 'slides', 'accessories', 'materials']);
+    expect(LIBRARY_KEYS).toEqual(['teamDoorStyle', 'vendors', 'doorDesigns', 'sectionProfiles', 'shapes', 'pulls', 'slides', 'accessories', 'materials']);
     expect(PREF_KEYS).toEqual(['orthoWalls', 'showPartNumbers', 'plotScale', 'paperSize', 'planGrid', 'openingSnap', 'cornerSnapDistance']);
     for (const key of [...LIBRARY_KEYS, ...PREF_KEYS, 'bogus', 'insetFrame']) {
       expect(registryEntry(key)).toBeUndefined();
