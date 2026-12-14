@@ -24,6 +24,7 @@ import {
   setDividerKind,
   setDividerPosition,
   setSectionAccessory,
+  setSectionInteriorMaterial,
   setSectionShelves,
   setSectionRollouts,
   setRolloutItem,
@@ -32,6 +33,7 @@ import {
   splitSinkRollouts,
 } from '../../model/index.js';
 import { drawerBoxOptions } from '../../model/drawerBoxes.js';
+import { interiorMaterialOptions } from '../../model/boxMaterials.js';
 import { sectionAccessories } from '../../model/accessories.js';
 import { sectionRollouts } from '../../model/rollouts.js';
 import { BUILT_IN_SLIDES, resolveBoxSlide, resolveSlide } from '../../model/slides.js';
@@ -42,6 +44,7 @@ import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
+import InteriorMaterialPick from './InteriorMaterialPick.jsx';
 import SlideSelect from './SlideSelect.jsx';
 
 const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
@@ -256,6 +259,11 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
         ))}
         {interiorPath != null && shelf && (
           <div className="space-y-2">
+            {interior?.children && !selected.children && (
+              <InteriorMaterialPick label="Section interior" value={selected.interiorMaterial}
+                choices={interiorMaterialOptions(settings, { room, run, cabinet: item, sectionPath: path })}
+                onChange={(value) => commit(setSectionInteriorMaterial(interior, path, value))} />
+            )}
             <Field label="Adj. shelves">
               <InchInput aria-label={`Shelf count ${path}`} value={selected.shelves?.count} className="placeholder:text-gray-500"
                 arrowStep={1} arrowBase={shelfData.autoCount.count}

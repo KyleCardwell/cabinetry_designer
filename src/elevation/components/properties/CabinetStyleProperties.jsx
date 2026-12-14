@@ -1,5 +1,5 @@
 import { useDispatch } from 'react-redux';
-import { boxMaterialLevels, boxMaterialOptions } from '../../model/boxMaterials.js';
+import { boxMaterialLevels, boxMaterialOptions, interiorMaterialOptions } from '../../model/boxMaterials.js';
 import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
 import { gridLeaves } from '../../model/grid.js';
 import {
@@ -10,12 +10,13 @@ import {
   isInsetStyle,
   resolveStyle,
 } from '../../model/index.js';
-import { setBoxMaterialPick, setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setFinishGroupPick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
+import { setBoxMaterialPick, setCabinetInteriorMaterial, setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setFinishGroupPick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
 import { BoxMaterialPick } from '../LayerBoxMaterialField.jsx';
 import InchInput from '../InchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import DoorStylePicks from './DoorStylePicks.jsx';
 import FinishGroupPick from './FinishGroupPick.jsx';
+import InteriorMaterialPick from './InteriorMaterialPick.jsx';
 import Field from './Field.jsx';
 import PullPicks from './PullPicks.jsx';
 import StyleFields from './StyleFields.jsx';
@@ -48,6 +49,11 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
     (cabinet.boxMaterial?.materialId ?? null) !== (boxValue?.materialId ?? null)
     || (cabinet.boxMaterial?.color ?? null) !== (boxValue?.color ?? null));
   const boxOptions = boxMaterialOptions(settings, 'cabinet', { levels: boxMaterialLevels({ room }) });
+  const interiorValue = cabinets[0]?.interiorMaterial ?? null;
+  const mixedInteriors = cabinets.some((cabinet) =>
+    ['kind', 'finishGroupId', 'materialId', 'color'].some((key) =>
+      (cabinet.interiorMaterial?.[key] ?? null) !== (interiorValue?.[key] ?? null)));
+  const interiorChoices = interiorMaterialOptions(settings, { room, run, cabinet: item });
 
   const setReveal = (key, value) => {
     dispatch(setItemReveals({ ...at, reveals: { ...manual, [key]: value } }));
@@ -111,6 +117,10 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
         <BoxMaterialPick value={boxValue} mixed={mixedBoxes} materials={settings.materials} options={boxOptions}
           onChange={(pick) => dispatch(setBoxMaterialPick({
             roomId: room.id, level: 'cabinet', ...pullTargets, ...pick,
+          }))} />
+        <InteriorMaterialPick label="Interior" value={interiorValue} mixed={mixedInteriors} choices={interiorChoices}
+          onChange={(value) => dispatch(setCabinetInteriorMaterial({
+            roomId: room.id, ...pullTargets, value,
           }))} />
         <PullPicks
           settings={settings}
