@@ -351,6 +351,11 @@ export { applyRunWidthChoice, runWidthChoices } from './runWidthChoices.js';
 export { planDepthPositions } from './planDepthPositions.js';
 export { LEADER_BULGE, leaderArcPoints } from './leaderArc.js';
 export {
+  FINISH_GROUP_GRAINS, isFinishGroup, isFinishGroupList, newFinishGroup, cleanLayerFinishGroups,
+  allFinishGroups, finishGroupLevels, resolveFinishGroup, itemFinishGroup,
+  finishGroupText, finishGroupOptions,
+} from './finishGroups.js';
+export {
   CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,
   calloutAt, runCallouts, runBandCallouts, elevationCallouts,
 } from './elevationCallouts.js';

@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from './constants.js';
 import { cleanLayerDoorStyles } from './doorStyles.js';
+import { cleanLayerFinishGroups } from './finishGroups.js';
 import { VERIFY_KEYS } from './profile.js';
 import { SETTINGS_REGISTRY, allowedAt, registryEntry } from './settingsRegistry.js';
 
@@ -104,7 +105,8 @@ export function isValidSettingValue(key, value) {
 
 /** Keep editable, well-typed leaves only, pruning rejected parents. */
 export function cleanOverrides(values, level) {
-  let result = ['project', 'phase'].includes(level) ? cleanLayerDoorStyles(values) : {};
+  let result = ['project', 'phase'].includes(level)
+    ? { ...cleanLayerDoorStyles(values), ...cleanLayerFinishGroups(values) } : {};
   for (const entry of SETTINGS_REGISTRY) {
     const value = leafValue(values, entry.key);
     if (Object.values(VERIFY_KEYS).some((flag) => entry.key === `defaultProfile.${flag}`)

@@ -17,6 +17,7 @@
  *     slides:          the built-in slides + every slide the room or resolved settings name,
  *     accessories:     every accessory the room or resolved settings name by accessoryId,
  *     shapes:          every shape named by shapeId, including snapshotted accessories,
+ *     materials:       every material named by materialId / …MaterialId,
  *     library:   { doorDesigns: { id: rowVersion }, profiles: { id: rowVersion }, pulls: { id: rowVersion }, slides: { id: rowVersion }, accessories: { id: rowVersion }, shapes: { id: rowVersion } },
  *     missing:   { doorDesigns: [ids], profiles: [ids], pulls: [ids], slides: [ids], accessories: [ids], shapes: [ids] } // named but not in the library
  *   }
@@ -43,10 +44,11 @@ const LIBRARY_LISTS = ['doorDesigns', 'sectionProfiles', 'pulls', 'slides', 'acc
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * Every string in `value`, and the ones that name a door design, profile, pull, slide, accessory or shape by their key:
- * `designId`, `profileId` / `…ProfileId`, a door style's `profiles` slots, `pullId` / `…PullId`, `slideId` / `…SlideId`, `accessoryId`, `shapeId`.
+ * Every string in `value`, and the ones that name a door design, profile, pull, slide, accessory, shape or material by their key:
+ * `designId`, `profileId` / `…ProfileId`, a door style's `profiles` slots, `pullId` / `…PullId`, `slideId` / `…SlideId`, `accessoryId`, `shapeId`, `materialId` / `…MaterialId`.
  */
 export function collectReferences(value, found, parentKey = null) {
+  found.materials ??= new Set();
   if (Array.isArray(value)) {
     for (const entry of value) collectReferences(entry, found, parentKey);
     return;
@@ -61,6 +63,7 @@ export function collectReferences(value, found, parentKey = null) {
         if (key === 'slideId' || key.endsWith('SlideId')) found.slides.add(child);
         if (key === 'accessoryId') found.accessories.add(child);
         if (key === 'shapeId') found.shapes.add(child);
+        if (key === 'materialId' || key.endsWith('MaterialId')) found.materials.add(child);
       } else {
         collectReferences(child, found, key);
       }
@@ -89,7 +92,7 @@ export function resolvedIssueSettings(settings, layers = {}) {
  */
 export function buildSettingsSnapshot({ settings, layers = {}, document, rows = null, issuedFrom = {} }) {
   const resolved = resolvedIssueSettings(settings, layers);
-  const found = { strings: new Set(), designs: new Set(), profiles: new Set(), pulls: new Set(), slides: new Set(), accessories: new Set(), shapes: new Set() };
+  const found = { strings: new Set(), designs: new Set(), profiles: new Set(), pulls: new Set(), slides: new Set(), accessories: new Set(), shapes: new Set(), materials: new Set() };
   collectReferences(document, found);
   collectReferences(resolved, found);
   collectReferences(layers?.project?.values, found);
@@ -151,8 +154,9 @@ export function buildSettingsSnapshot({ settings, layers = {}, document, rows = 
     slides,
     accessories,
     shapes,
-    // The whole catalog for now (SPEC-MT1); MT3 narrows it to the materials the room picks.
-    materials: structuredClone(settings?.materials ?? BUILT_IN_MATERIALS),
+    // Freeze only materials named in the document, resolved settings or layer values (SPEC-MT3).
+    materials: structuredClone((settings?.materials ?? BUILT_IN_MATERIALS)
+      .filter((material) => found.materials.has(material.id))),
     library: {
       doorDesigns: versions(doorDesigns, rows?.doorDesigns),
       profiles: versions(sectionProfiles, rows?.profiles),

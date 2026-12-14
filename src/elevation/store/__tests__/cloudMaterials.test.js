@@ -43,7 +43,7 @@ describe('shop materials (MT1)', () => {
   it('sandbox defaults to the built-in list; an issued version keeps its materials', () => {
     expect(DEFAULT_SETTINGS.materials).toBe(BUILT_IN_MATERIALS);
     const settings = { ...structuredClone(DEFAULT_SETTINGS), materials: [structuredClone(BUILT_IN_MATERIALS[1])] };
-    const snapshot = buildSettingsSnapshot({ settings, document: { rooms: [] } });
+    const snapshot = buildSettingsSnapshot({ settings, document: { materialId: 'mat-black-melamine' } });
     expect(snapshot.settings.materials).toBeUndefined();
     expect(settingsFromSnapshot(snapshot).settings.materials.map((material) => material.id)).toEqual(['mat-black-melamine']);
     delete snapshot.materials; // issued before MT1

@@ -224,6 +224,7 @@ function isColumnAttach(item) {
 
 function isItem(item) {
   return Boolean(item)
+    && (item.finishGroupId === undefined || (item.kind === 'cabinet' && isFinishGroupId(item.finishGroupId)))
     && hasStyleRefs(item)
     && hasPullRefs(item)
     && (item.pullHeight === undefined || item.pullHeight === null
@@ -274,6 +275,10 @@ function isReportText(value, maxLength) {
   return typeof value === 'string' && value === value.trim() && value.length <= maxLength;
 }
 
+function isFinishGroupId(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 function isReportParts(value) {
   const limits = { name: 60, boxes: 120, note: 200 };
   return isPlainObject(value) && Object.values(value).every((entry) => (
@@ -281,6 +286,7 @@ function isReportParts(value) {
     && Object.keys(entry).length > 0
     && Object.entries(entry).every(([field, text]) => (
       field === 'shopBuilt' ? text === true
+        : field === 'finishGroupId' ? isFinishGroupId(text)
         : Object.hasOwn(limits, field) && isReportText(text, limits[field]) && text.length > 0
     ))
   ));
@@ -465,6 +471,7 @@ function isRunFlex(flex) {
 
 function isRun(run) {
   return Boolean(run)
+    && (run.finishGroupId === undefined || isFinishGroupId(run.finishGroupId))
     && hasStyleRefs(run)
     && hasPullRefs(run)
     && typeof run.id === 'string'
@@ -806,6 +813,7 @@ export function normalizeRoomCrownLines(room) {
 
 export function isRoom(room, profileKeys = PROFILE_KEYS) {
   return Boolean(room)
+    && (room.finishGroupId === undefined || isFinishGroupId(room.finishGroupId))
     && (room.crownLines === undefined || (Array.isArray(room.crownLines) && room.crownLines.every(isCrownLine)))
     && (() => {
       const ids = new Set([MAIN_CROWN_LINE, ...(room.crownLines ?? []).map(({ id }) => id)]);

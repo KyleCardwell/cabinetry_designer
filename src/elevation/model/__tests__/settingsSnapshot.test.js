@@ -11,6 +11,22 @@ import { defaultVersionLabel, nameInitials } from '../roomVersions.js';
 import { newShape } from '../libraryShapes.js';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { MICRO_SHAKER } from './fixtures/microShakerDesign.js';
+import { newFinishGroup } from '../finishGroups.js';
+import { BUILT_IN_MATERIALS } from '../materials.js';
+
+it('freezes only materials named in the document, settings or layer groups (MT3)', () => {
+  const group = { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' };
+  const layers = { phase: { id: 'phase', values: { finishGroups: [group], finishGroupId: group.id } } };
+  const snapshot = buildSettingsSnapshot({ settings: DEFAULT_SETTINGS, document: room(), layers });
+  expect(snapshot.materials).toEqual([BUILT_IN_MATERIALS.find(({ id }) => id === 'mat-walnut')]);
+  expect(settingsFromSnapshot(snapshot).layers.phase.values).toEqual(layers.phase.values);
+  expect(buildSettingsSnapshot({ settings: DEFAULT_SETTINGS, document: room() }).materials).toEqual([]);
+  const referenced = buildSettingsSnapshot({ settings: { ...DEFAULT_SETTINGS, boxMaterialId: 'mat-white-melamine' },
+    layers, document: room({ reportParts: { top: { materialId: 'mat-white-oak' } },
+      note: 'mat-black-melamine', sheetMaterialId: 'mat-walnut' }) });
+  expect(referenced.materials.map(({ id }) => id)).toEqual(['mat-white-melamine', 'mat-white-oak', 'mat-walnut']);
+  expect(snapshot.materials[0]).not.toBe(BUILT_IN_MATERIALS.find(({ id }) => id === 'mat-walnut'));
+});
 
 it('snapshots slides named by drawer-box accessory effects, including missing slides (IN12c)', () => {
   const pot = { ...newAccessory([], 'pot'), name: 'Pot organizer', attachesTo: 'drawer_box',
