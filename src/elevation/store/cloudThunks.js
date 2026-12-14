@@ -22,6 +22,7 @@ import { BUILT_IN_PULLS, BUILT_IN_PULL_IDS, isPullList } from '../model/pulls.js
 import { BUILT_IN_SLIDES, BUILT_IN_SLIDE_IDS, isSlideList } from '../model/slides.js';
 import { isAccessoryList } from '../model/accessories.js';
 import { isShapeList } from '../model/libraryShapes.js';
+import { materialFromRow } from '../model/materials.js';
 import { cleanOverrides } from '../model/settingsResolve.js';
 import { buildSettingsSnapshot, settingsFromSnapshot } from '../model/settingsSnapshot.js';
 import { ROOM_STATUSES, lastVersionFromRow, versionFromRow } from '../model/roomVersions.js';
@@ -79,9 +80,9 @@ export function openCloudWorkspace() {
     }
     dispatch(cloudWorkspaceLoading());
     const api = await apiFrom(extra);
-    const [settingsReply, profilesReply, designsReply, pullsReply, slidesReply, accessoriesReply, shapesReply, servicesReply] = await Promise.all([
+    const [settingsReply, profilesReply, designsReply, pullsReply, slidesReply, accessoriesReply, shapesReply, servicesReply, materialsReply] = await Promise.all([
       api.loadTeamSettings(teamId), api.listProfiles(teamId), api.listDoorDesigns(teamId), api.listPulls(teamId), api.listSlides(teamId),
-      api.listAccessories(teamId), api.listShapes(teamId), api.listTeamServices(teamId),
+      api.listAccessories(teamId), api.listShapes(teamId), api.listTeamServices(teamId), api.listMaterials(teamId),
     ]);
     const failed = [settingsReply, profilesReply, designsReply, pullsReply, slidesReply, accessoriesReply, shapesReply].find((reply) => !reply.ok);
     if (failed) {
@@ -252,6 +253,13 @@ export function openCloudWorkspace() {
     }
     const teamServices = servicesReply.ok ? servicesReply.rows : [];
     if (!servicesReply.ok) notes.push("The shop's services couldn't be loaded, so labour minutes can't be added right now.");
+    // Materials are read only and optional (SPEC-MT1): a failed load leaves the pickers empty, nothing else.
+    const materials = [];
+    for (const row of materialsReply.ok ? materialsReply.rows : []) {
+      const material = materialFromRow(row);
+      if (material && !materials.some((entry) => entry.id === material.id)) materials.push(material);
+    }
+    if (!materialsReply.ok) notes.push(`The shop's materials couldn't be loaded (${materialsReply.message ?? materialsReply.reason}), so material picks are empty.`);
 
     const settings = teamSettingsFromRow(settingsReply.row?.settings);
     if (!findDoorDesign(settings.teamDoorStyle.designId, designs)) {
@@ -264,6 +272,7 @@ export function openCloudWorkspace() {
     settings.pulls = orderedPulls;
     settings.slides = orderedSlides;
     settings.accessories = accessories;
+    settings.materials = materials;
 
     dispatch(cloudWorkspaceLoaded({
       teamId,

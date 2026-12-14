@@ -16,6 +16,7 @@ import { isDoorDesignList } from '../model/doorDesigns.js';
 import { PULL_KEYS, isPullList } from '../model/pulls.js';
 import { isSlideList } from '../model/slides.js';
 import { isAccessoryList } from '../model/accessories.js';
+import { isMaterialList } from '../model/materials.js';
 import { isSectionProfileList } from '../model/sectionProfiles.js';
 import { isShapeList } from '../model/libraryShapes.js';
 import { isLegList } from '../model/legs.js';
@@ -882,6 +883,7 @@ function isSettings(settings, profileKeys = PROFILE_KEYS) {
     && isPullList(settings.pulls)
     && isSlideList(settings.slides)
     && isAccessoryList(settings.accessories)
+    && (settings.materials === undefined || isMaterialList(settings.materials))
     && isSectionProfileList(settings.sectionProfiles)
     && isShapeList(settings.shapes)
     && findDoorDesign(settings.teamDoorStyle.designId, settings.doorDesigns) !== null

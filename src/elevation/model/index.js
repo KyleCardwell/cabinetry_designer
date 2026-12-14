@@ -73,6 +73,7 @@ export {
   fittingLength,
   slideBoxWidth,
 } from './slides.js';
+export { SHEET_KINDS, BUILT_IN_MATERIALS, materialFromRow, isMaterial, isMaterialList, findMaterial, materialOptions } from './materials.js';
 export { isAccessory, isAccessoryList, newAccessory, withAccessoryDefaults, copyAccessory, findAccessory, accessoryText, sectionAccessories, wallAccessories } from './accessories.js';
 export { ACCESSORY_EFFECT_KINDS, isAccessoryEffect, isEffectList, effectText, findEffect, boxAccessoryEffects } from './accessoryEffects.js';
 export { isAccessoryItems, addAccessoryItem, setAccessoryItem, removeAccessoryItem, mergeAccessoryItems } from './accessoryItems.js';

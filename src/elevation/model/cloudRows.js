@@ -179,6 +179,7 @@ export function teamSettingsFromRow(stored) {
   delete settings.pulls;
   delete settings.slides;
   delete settings.accessories;
+  delete settings.materials;
   for (const { key } of SETTINGS_REGISTRY) {
     const value = leaf(stored, key);
     if (value !== undefined && isValidSettingValue(key, value)) setLeaf(settings, key, structuredClone(value));

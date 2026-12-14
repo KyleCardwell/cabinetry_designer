@@ -48,6 +48,7 @@ const PULL_COLUMNS = 'pull_id, name, data, hardware_pull_id, version, sort, arch
 const SLIDE_COLUMNS = 'slide_id, name, data, hardware_slide_id, version, sort, archived_at';
 const ACCESSORY_COLUMNS = 'accessory_id, name, data, version, sort, archived_at';
 const SHAPE_COLUMNS = 'shape_id, name, data, version, sort, archived_at';
+const MATERIAL_COLUMNS = 'id, name, thickness, bd_ft_price, box_mat, face_mat, five_piece, slab_door, needs_finish, sheet_kind, edgeband, hardwood_in_stock';
 const VERSION_COLUMNS = 'version_id, room_id, seq, label, note, document, schema_version, settings_snapshot, issued_by, issued_at';
 
 export function createDesignApi(client) {
@@ -105,6 +106,15 @@ export function createDesignApi(client) {
     async listShapes(teamId) {
       const reply = await run(() => client.from('design_shapes').select(SHAPE_COLUMNS)
         .eq('team_id', teamId).order('sort').order('created_at'));
+      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+    },
+    /**
+     * The shop's materials (the estimator's wood_catalog, read only — SPEC-MT1), in name order.
+     * → { ok, rows } (raw rows; `materialFromRow` reads them)
+     */
+    async listMaterials(teamId) {
+      const reply = await run(() => client.from('wood_catalog').select(MATERIAL_COLUMNS)
+        .eq('team_id', teamId).order('name'));
       return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
     },
     /**

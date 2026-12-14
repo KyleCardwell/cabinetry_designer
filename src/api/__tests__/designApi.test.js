@@ -163,6 +163,19 @@ describe('designApi', () => {
     expect(await api.listShapes('team')).toEqual({ ok: false, reason: 'permission', message: 'No permission' });
   });
 
+  it('lists the team materials from wood_catalog (MT1)', async () => {
+    let listed = { data: [{ id: 'm1', name: 'Walnut Veneer' }], error: null };
+    const client = fakeClient({ tables: { wood_catalog: () => listed } });
+    const api = createDesignApi(client);
+    expect(await api.listMaterials('team')).toEqual({ ok: true, rows: [{ id: 'm1', name: 'Walnut Veneer' }] });
+    expect(client.calls[0]).toEqual({ table: 'wood_catalog', chain: [
+      ['select', 'id, name, thickness, bd_ft_price, box_mat, face_mat, five_piece, slab_door, needs_finish, sheet_kind, edgeband, hardwood_in_stock'],
+      ['eq', 'team_id', 'team'], ['order', 'name'],
+    ] });
+    listed = { error: { code: '42703', message: 'column wood_catalog.sheet_kind does not exist' } };
+    expect(await api.listMaterials('team')).toEqual({ ok: false, reason: 'error', message: 'column wood_catalog.sheet_kind does not exist' });
+  });
+
   it('lists the team services for labour minutes (IN12a)', async () => {
     let listed = { data: [{ team_service_id: 7, name: 'Finish', is_active: true }, { team_service_id: 3, name: 'Shop', is_active: false }], error: null };
     const client = fakeClient({ tables: { team_services_view: () => listed } });

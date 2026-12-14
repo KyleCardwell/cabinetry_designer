@@ -1,6 +1,7 @@
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from './doorStyles.js';
 import { BUILT_IN_PULLS } from './pulls.js';
 import { BUILT_IN_SLIDES } from './slides.js';
+import { BUILT_IN_MATERIALS } from './materials.js';
 
 export const ACCESSORY_PLACES = ['section', 'drawer_box'];
 
@@ -136,6 +137,8 @@ export const DEFAULT_SETTINGS = {
   pulls: BUILT_IN_PULLS,
   slides: BUILT_IN_SLIDES,
   accessories: [],
+  // Read-only catalog (SPEC-MT1): the team's wood_catalog in cloud workspaces, this stand-in list locally.
+  materials: BUILT_IN_MATERIALS,
   drawerSlideId: 'blum-562h',
   doorPullId: 'pull-4',
   drawerPullId: 'pull-4',

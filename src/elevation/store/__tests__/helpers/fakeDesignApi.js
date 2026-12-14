@@ -12,7 +12,7 @@ export function fakeUuid() {
  * An in-memory stand-in for createDesignApi(): keeps rows, bumps versions, answers conflicts
  * like the RPCs, and records every call. `hold()` makes saves wait until `release()`.
  */
-export function fakeDesignApi({ teamSettings = null, shapes = [], profiles = [], doorDesigns = [], pulls = [], slides = [], accessories = [], teamServices = [], project = null,
+export function fakeDesignApi({ teamSettings = null, shapes = [], profiles = [], doorDesigns = [], pulls = [], slides = [], accessories = [], teamServices = [], materials = [], project = null,
   projects = [], attachableProjects = [] } = {}) {
   const db = {
     teamSettings: teamSettings && { ...teamSettings },
@@ -23,6 +23,7 @@ export function fakeDesignApi({ teamSettings = null, shapes = [], profiles = [],
     slides: structuredClone(slides),
     accessories: structuredClone(accessories),
     teamServices: structuredClone(teamServices),
+    materials: structuredClone(materials),
     project,
     projects: structuredClone(projects),
     attachableProjects: structuredClone(attachableProjects),
@@ -88,6 +89,10 @@ export function fakeDesignApi({ teamSettings = null, shapes = [], profiles = [],
     async listAccessories() {
       calls.push(['listAccessories']);
       return api.replies.listAccessories ?? { ok: true, rows: structuredClone(db.accessories.filter((row) => !row.archived_at)) };
+    },
+    async listMaterials() {
+      calls.push(['listMaterials']);
+      return api.replies.listMaterials ?? { ok: true, rows: structuredClone(db.materials) };
     },
     async listTeamServices() {
       calls.push(['listTeamServices']);

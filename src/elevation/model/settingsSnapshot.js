@@ -34,10 +34,11 @@ import { BUILT_IN_PULLS, BUILT_IN_PULL_IDS, isPullList } from './pulls.js';
 import { BUILT_IN_SLIDES, BUILT_IN_SLIDE_IDS, isSlideList, withSlideDefaults } from './slides.js';
 import { cleanOverrides, resolveSettings } from './settingsResolve.js';
 import { withPricingDefaults } from './libraryPricing.js';
+import { BUILT_IN_MATERIALS, isMaterialList } from './materials.js';
 
 const SNAPSHOT_FORMAT = 1;
 
-const LIBRARY_LISTS = ['doorDesigns', 'sectionProfiles', 'pulls', 'slides', 'accessories', 'shapes'];
+const LIBRARY_LISTS = ['doorDesigns', 'sectionProfiles', 'pulls', 'slides', 'accessories', 'shapes', 'materials'];
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /**
@@ -149,6 +150,8 @@ export function buildSettingsSnapshot({ settings, layers = {}, document, rows = 
     slides,
     accessories,
     shapes,
+    // The whole catalog for now (SPEC-MT1); MT3 narrows it to the materials the room picks.
+    materials: structuredClone(settings?.materials ?? BUILT_IN_MATERIALS),
     library: {
       doorDesigns: versions(doorDesigns, rows?.doorDesigns),
       profiles: versions(sectionProfiles, rows?.profiles),
@@ -181,6 +184,7 @@ export function isSettingsSnapshot(snapshot) {
     && (snapshot.accessories === undefined || (Array.isArray(snapshot.accessories)
       && isAccessoryList(snapshot.accessories.map(withAccessoryDefaults))))
     && (snapshot.shapes === undefined || isShapeList(snapshot.shapes))
+    && (snapshot.materials === undefined || isMaterialList(snapshot.materials))
     && (snapshot.overrides === undefined || isPlainObject(snapshot.overrides));
 }
 
@@ -203,6 +207,7 @@ export function settingsFromSnapshot(snapshot) {
   settings.slides = structuredClone((snapshot.slides ?? BUILT_IN_SLIDES).map((slide) => withPricingDefaults(withSlideDefaults(slide))));
   settings.accessories = structuredClone((snapshot.accessories ?? []).map(withAccessoryDefaults));
   settings.shapes = structuredClone(snapshot.shapes ?? []);
+  settings.materials = structuredClone(snapshot.materials ?? BUILT_IN_MATERIALS);
   const { estProjectId = null, phaseId = null } = snapshot.issuedFrom ?? {};
   const layer = (level, id) => {
     const values = snapshot.overrides?.[level];
