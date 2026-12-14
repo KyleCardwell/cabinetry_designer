@@ -99,7 +99,7 @@ export const BUILT_IN_MATERIALS = [
   material('mat-white-melamine', 'White Melamine', 0.75, 'melamine', { box: true }),
   material('mat-black-melamine', 'Black Melamine', 0.75, 'melamine', { box: true }, { edgeband: 'Black' }),
   material('mat-prefinished-maple', 'Prefinished Maple Ply', 0.75, 'veneer', { box: true }),
-  material('mat-textured-melamine', 'Textured Melamine', 0.75, 'melamine', { face: true, slabDoor: true }),
+  material('mat-textured-melamine', 'Textured Melamine', 0.75, 'melamine', { box: true, face: true, slabDoor: true }),
   material('mat-white-oak', 'White Oak', 0.75, 'veneer', { face: true, fivePiece: true, slabDoor: true }, { hardwood: true, hardwoodInStock: true, needsFinish: true }),
   material('mat-walnut', 'Walnut', 0.75, 'veneer', { face: true, fivePiece: true, slabDoor: true }, { hardwood: true, needsFinish: true }),
   material('mat-paint-grade', 'Paint Grade', 0.75, 'mdf', { face: true, fivePiece: true, slabDoor: true }, { hardwood: true, needsFinish: true }),

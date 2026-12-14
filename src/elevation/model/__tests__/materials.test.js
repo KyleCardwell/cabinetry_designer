@@ -19,7 +19,7 @@ describe('materials (MT1, MT1.2)', () => {
 
   it('offers box, face and hardwood materials by name', () => {
     const names = (use) => materialOptions(BUILT_IN_MATERIALS, use).map((material) => material.name);
-    expect(names('box')).toEqual(['Black Melamine', 'Prefinished Maple Ply', 'White Melamine']);
+    expect(names('box')).toEqual(['Black Melamine', 'Prefinished Maple Ply', 'Textured Melamine', 'White Melamine']);
     expect(names('face')).toEqual(['Paint Grade', 'Textured Melamine', 'Walnut', 'White Oak']);
     expect(names('hardwood')).toEqual(['Paint Grade', 'Walnut', 'White Oak']);
     expect(materialOptions(BUILT_IN_MATERIALS, 'nope')).toEqual([]);

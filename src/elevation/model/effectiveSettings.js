@@ -2,6 +2,7 @@ import { createSelector, current, isDraft } from '@reduxjs/toolkit';
 import { cleanOverrides, resolveSettings } from './settingsResolve.js';
 import { cleanLayerDoorStyles, LAYER_STYLE_PREFIX } from './doorStyles.js';
 import { cleanLayerFinishGroups } from './finishGroups.js';
+import { cleanLayerBoxMaterial } from './boxMaterials.js';
 
 const resolveEffectiveSettings = createSelector(
   [
@@ -20,6 +21,9 @@ const resolveEffectiveSettings = createSelector(
       { level: 'room', values: { ...cleanOverrides(overrides, 'room'), defaultProfile: profile } },
     ]),
     ...prefs,
+    layerBoxMaterials: [{ level: 'phase', values: phase }, { level: 'project', values: project }]
+      .filter(({ values }) => values !== null)
+      .map(({ level, values }) => ({ level, node: cleanLayerBoxMaterial(values) })),
     layerFinishGroups: [{ level: 'phase', values: phase }, { level: 'project', values: project }]
       .filter(({ values }) => values !== null)
       .map(({ level, values }) => {

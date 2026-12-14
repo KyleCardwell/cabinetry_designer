@@ -356,6 +356,11 @@ export {
   finishGroupText, finishGroupOptions,
 } from './finishGroups.js';
 export {
+  isBoxMaterialPick, cleanLayerBoxMaterial, boxMaterialLevels, resolveBoxMaterial,
+  roomBoxMaterial, cabinetBoxMaterial, materialName, materialText, boxBanding,
+  isMelamine, boxMaterialOptions,
+} from './boxMaterials.js';
+export {
   CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,
   calloutAt, runCallouts, runBandCallouts, elevationCallouts,
 } from './elevationCallouts.js';
