@@ -18,6 +18,7 @@ import RoomHeightsPanel from './components/RoomHeightsPanel.jsx';
 import RoomPartNumbersPanel from './components/RoomPartNumbersPanel.jsx';
 import RoomStylePanel from './components/RoomStylePanel.jsx';
 import RoomDoorStylesPanel from './components/RoomDoorStylesPanel.jsx';
+import RoomFinishGroupsPanel from './components/RoomFinishGroupsPanel.jsx';
 import RoomPicker from './components/RoomPicker.jsx';
 import RunWidthPrompt from './components/RunWidthPrompt.jsx';
 import SampleRunsButton from './components/SampleRunsButton.jsx';
@@ -76,6 +77,7 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
           <div className="space-y-3">
             <RoomStylePanel />
             <RoomDoorStylesPanel />
+            <RoomFinishGroupsPanel />
           </div>
         </PanelSection>
         <PanelSection id="left.parts" title="Part numbers & report" defaultOpen={false}>

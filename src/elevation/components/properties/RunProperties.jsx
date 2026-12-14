@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { boxInsets, frameRegions } from '../../model/index.js';
 import { furnitureBaseGroups } from '../../model/furnitureBaseGroups.js';
+import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
 import { partNumbers } from '../../model/partNumbers.js';
 import { compareRuns } from '../../model/parts.js';
 import { formatInchesInput } from '../../model/units.js';
@@ -9,11 +10,13 @@ import { wallSideOf } from '../../model/wallSides.js';
 import { prepareRunUpdate } from '../../properties/helpers.js';
 import {
   setDoorStylePick,
+  setFinishGroupPick,
   setPullPick,
   setRunType,
   updateRun,
 } from '../../store/elevationSlice.js';
 import DoorStylePicks from './DoorStylePicks.jsx';
+import FinishGroupPick from './FinishGroupPick.jsx';
 import PullPicks from './PullPicks.jsx';
 import Field from './Field.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
@@ -94,6 +97,7 @@ export default function RunProperties({
   const actionBase = { wallId: wall.id, runId: run.id };
   const frames = useMemo(() => frameRegions(room, run, layout, settings), [room, run, layout, settings]);
   const insets = useMemo(() => boxInsets(frames, layout, settings), [frames, layout, settings]);
+  const finishOptions = finishGroupOptions(settings, 'run', { levels: finishGroupLevels({ room }) });
 
   const validateAndDispatch = (changes) => {
     const { validation } = prepareRunUpdate(room, wall.id, run, settings, changes);
@@ -184,6 +188,17 @@ export default function RunProperties({
             level: 'run', ...actionBase, key, styleId,
           }))}
         />
+        {finishOptions.options.length > 0 && (
+          <div className="mt-2">
+            <FinishGroupPick
+              value={run.finishGroupId}
+              options={finishOptions}
+              onChange={(groupId) => dispatch(setFinishGroupPick({
+                roomId: room.id, level: 'run', ...actionBase, groupId,
+              }))}
+            />
+          </div>
+        )}
       </PanelSection>,
     ] },
     { id: 'hardware', label: 'Hardware', sections: [

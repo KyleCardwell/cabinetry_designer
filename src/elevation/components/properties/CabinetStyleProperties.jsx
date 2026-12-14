@@ -1,4 +1,6 @@
 import { useDispatch } from 'react-redux';
+import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
+import { gridLeaves } from '../../model/grid.js';
 import {
   CABINET_PURPOSES,
   REVEAL_KEYS,
@@ -7,10 +9,11 @@ import {
   isInsetStyle,
   resolveStyle,
 } from '../../model/index.js';
-import { setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
+import { setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setFinishGroupPick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import DoorStylePicks from './DoorStylePicks.jsx';
+import FinishGroupPick from './FinishGroupPick.jsx';
 import Field from './Field.jsx';
 import PullPicks from './PullPicks.jsx';
 import StyleFields from './StyleFields.jsx';
@@ -33,6 +36,11 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
   const pullTargets = { ...at, itemIds };
   const manual = item.reveals ?? {};
   const { values, sources } = faceLayout.reveals;
+  const cabinets = (run.grid ? gridLeaves(run.grid) : [])
+    .filter((leaf) => leaf.kind === 'cabinet' && itemIds.includes(leaf.id));
+  const finishValue = cabinets[0]?.finishGroupId ?? null;
+  const mixedFinish = cabinets.some((cabinet) => (cabinet.finishGroupId ?? null) !== finishValue);
+  const finishOptions = finishGroupOptions(settings, 'cabinet', { levels: finishGroupLevels({ room, run }) });
 
   const setReveal = (key, value) => {
     dispatch(setItemReveals({ ...at, reveals: { ...manual, [key]: value } }));
@@ -40,7 +48,7 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
   };
 
   const overrideCount = Object.values(item.style ?? {}).filter((value) => value != null).length
-    + ['doorStyleId', 'drawerFrontStyleId', 'panelStyleId', 'doorPullId', 'drawerPullId']
+    + ['doorStyleId', 'drawerFrontStyleId', 'panelStyleId', 'finishGroupId', 'doorPullId', 'drawerPullId']
       .filter((key) => item[key] != null).length;
 
   return (
@@ -83,6 +91,16 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
             level: 'cabinet', wallId: wall.id, runId: run.id, itemIds: [item.id], key, styleId,
           }))}
         />
+        {finishOptions.options.length > 0 && (
+          <FinishGroupPick
+            value={finishValue}
+            mixed={mixedFinish}
+            options={finishOptions}
+            onChange={(groupId) => dispatch(setFinishGroupPick({
+              roomId: room.id, level: 'cabinet', ...pullTargets, groupId,
+            }))}
+          />
+        )}
         <PullPicks
           settings={settings}
           node={item}

@@ -192,6 +192,7 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
           wall={wall}
           run={run}
           item={item}
+          itemIds={itemIds}
           settings={settings}
           faceLayout={faceLayout}
         />

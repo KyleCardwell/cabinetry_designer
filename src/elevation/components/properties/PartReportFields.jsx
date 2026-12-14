@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { setReportPartField } from '../../store/elevationSlice.js';
+import { finishGroupOptions, finishGroupText, itemFinishGroup } from '../../model/finishGroups.js';
+import { roomParts } from '../../model/parts.js';
+import { setPartFinishGroup, setReportPartField } from '../../store/elevationSlice.js';
 import { controlBorder } from '../overrideHelpers.js';
 import Field from './Field.jsx';
+import FinishGroupPick from './FinishGroupPick.jsx';
 
 export function ReportTextField({
   label, value = '', onCommit, maxLength, placeholder, overridden = false, multiline = false,
@@ -40,6 +43,13 @@ export function ReportTextField({
 export default function PartReportFields({ room, partKey, kind, settings, autoName }) {
   const dispatch = useDispatch();
   const entry = room.reportParts?.[partKey] ?? {};
+  const finishOptions = useMemo(() => {
+    const choices = finishGroupOptions(settings, 'part');
+    if (kind === 'cabinet' || !choices.options.length) return choices;
+    const part = roomParts(room, settings).find((item) => item.key === partKey) ?? { key: partKey, kind };
+    const { group } = itemFinishGroup({ ...room, reportParts: undefined }, settings, part);
+    return { ...choices, inherit: { id: group?.id ?? null, text: `Inherit (${group ? finishGroupText(group) : 'none'})` } };
+  }, [room, partKey, kind, settings]);
   const commit = (field, value) => dispatch(setReportPartField({
     roomId: room.id, key: partKey, field, value,
   }));
@@ -59,6 +69,13 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
     <div className="space-y-2">
       {kind === 'cabinet' && textField('name', 'Name', 60, autoName ?? '')}
       {kind === 'cabinet' && textField('boxes', 'Boxes', 120, settings?.report?.boxMaterial || 'Room boxes')}
+      {kind !== 'cabinet' && finishOptions.options.length > 0 && (
+        <FinishGroupPick
+          value={entry.finishGroupId}
+          options={finishOptions}
+          onChange={(groupId) => dispatch(setPartFinishGroup({ roomId: room.id, key: partKey, groupId }))}
+        />
+      )}
       <label className="flex items-center gap-2 text-xs text-gray-400">
         <input
           type="checkbox"
