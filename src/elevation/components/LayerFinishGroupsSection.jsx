@@ -114,7 +114,7 @@ function FinishGroupBlock({ level, group, groups, materials, faceMaterials }) {
     <GroupMaterialField label="Sheet parts from" value={group.sheetMaterialId}
       options={faceMaterials.filter((material) => material.sheetKind)} emptyText="Same as material"
       catalogLoaded={materials.length > 0} onChange={(sheetMaterialId) => save({ sheetMaterialId })} />
-    <GroupTextField label="Finish" value={group.finish} placeholder="Stain / paint" maxLength={60}
+    <GroupTextField label="Finish" value={group.finish} placeholder="Stain / paint / melamine color" maxLength={60}
       onSave={(finish) => save({ finish })} />
     <label className="flex items-center gap-2 text-xs text-gray-400">
       <input type="checkbox" checked={group.wireBrushed}

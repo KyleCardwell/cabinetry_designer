@@ -5,6 +5,7 @@ import SettingGroups, { countOverrides, layerProfileCount } from '../elevation/c
 import { selectDesignPermissions } from '../store/permissions.js';
 import LayerDoorStylesSection from '../elevation/components/LayerDoorStylesSection.jsx';
 import LayerFinishGroupsSection from '../elevation/components/LayerFinishGroupsSection.jsx';
+import LayerBoxMaterialField from '../elevation/components/LayerBoxMaterialField.jsx';
 import LayerHeightsPanel from '../elevation/components/LayerHeightsPanel.jsx';
 import PanelSection from '../elevation/components/panel/PanelSection.jsx';
 
@@ -32,6 +33,7 @@ export default function ProjectSettingsPanel({ level }) {
       </PanelSection>
       <SettingGroups scope={level} />
       <LayerDoorStylesSection level={level} />
+      <LayerBoxMaterialField level={level} />
       <LayerFinishGroupsSection level={level} />
     </fieldset>}
   </section>;

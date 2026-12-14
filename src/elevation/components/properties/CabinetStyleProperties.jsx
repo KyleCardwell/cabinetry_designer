@@ -1,4 +1,5 @@
 import { useDispatch } from 'react-redux';
+import { boxMaterialLevels, boxMaterialOptions } from '../../model/boxMaterials.js';
 import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
 import { gridLeaves } from '../../model/grid.js';
 import {
@@ -9,7 +10,8 @@ import {
   isInsetStyle,
   resolveStyle,
 } from '../../model/index.js';
-import { setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setFinishGroupPick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
+import { setBoxMaterialPick, setCabinetPullHeight, setCabinetPurpose, setDoorStylePick, setFinishGroupPick, setPullPick, setItemReveals, setItemStyle } from '../../store/elevationSlice.js';
+import { BoxMaterialPick } from '../LayerBoxMaterialField.jsx';
 import InchInput from '../InchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import DoorStylePicks from './DoorStylePicks.jsx';
@@ -41,6 +43,11 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
   const finishValue = cabinets[0]?.finishGroupId ?? null;
   const mixedFinish = cabinets.some((cabinet) => (cabinet.finishGroupId ?? null) !== finishValue);
   const finishOptions = finishGroupOptions(settings, 'cabinet', { levels: finishGroupLevels({ room, run }) });
+  const boxValue = cabinets[0]?.boxMaterial;
+  const mixedBoxes = cabinets.some((cabinet) =>
+    (cabinet.boxMaterial?.materialId ?? null) !== (boxValue?.materialId ?? null)
+    || (cabinet.boxMaterial?.color ?? null) !== (boxValue?.color ?? null));
+  const boxOptions = boxMaterialOptions(settings, 'cabinet', { levels: boxMaterialLevels({ room }) });
 
   const setReveal = (key, value) => {
     dispatch(setItemReveals({ ...at, reveals: { ...manual, [key]: value } }));
@@ -101,6 +108,10 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
             }))}
           />
         )}
+        <BoxMaterialPick value={boxValue} mixed={mixedBoxes} materials={settings.materials} options={boxOptions}
+          onChange={(pick) => dispatch(setBoxMaterialPick({
+            roomId: room.id, level: 'cabinet', ...pullTargets, ...pick,
+          }))} />
         <PullPicks
           settings={settings}
           node={item}

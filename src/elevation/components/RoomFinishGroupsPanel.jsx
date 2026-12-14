@@ -1,10 +1,12 @@
 import { useDispatch, useSelector } from 'react-redux';
+import { boxMaterialOptions } from '../model/boxMaterials.js';
 import { finishGroupOptions, finishGroupText } from '../model/finishGroups.js';
 import { findMaterial } from '../model/materials.js';
-import { setFinishGroupPick } from '../store/elevationSlice.js';
+import { setBoxMaterialPick, setFinishGroupPick } from '../store/elevationSlice.js';
 import { selectSettings } from '../store/selectors.js';
 import PanelSection from './panel/PanelSection.jsx';
 import FinishGroupPick from './properties/FinishGroupPick.jsx';
+import { BoxMaterialPick } from './LayerBoxMaterialField.jsx';
 
 export default function RoomFinishGroupsPanel() {
   const dispatch = useDispatch();
@@ -12,13 +14,16 @@ export default function RoomFinishGroupsPanel() {
   const settings = useSelector(selectSettings);
   const room = rooms.find((candidate) => candidate.id === activeRoomId);
   const layers = settings.layerFinishGroups ?? [];
-  if (!room || !layers.length) return null;
+  const boxOptions = boxMaterialOptions(settings, 'room');
+  if (!room || (!layers.length && !boxOptions.options.length && settings.materials?.length > 0)) return null;
   const options = finishGroupOptions(settings, 'room');
 
   return (
-    <PanelSection id="left.finishGroups" title="Finish groups" level={2}>
+    <PanelSection id="left.finishGroups" title="Materials" level={2}>
       <div className="space-y-3">
-        {options.options.length > 0 ? (
+        <BoxMaterialPick value={room.boxMaterial} materials={settings.materials} options={boxOptions}
+          onChange={(pick) => dispatch(setBoxMaterialPick({ roomId: room.id, level: 'room', ...pick }))} />
+        {layers.length > 0 && (options.options.length > 0 ? (
           <FinishGroupPick
             label="Room"
             value={room.finishGroupId}
@@ -29,7 +34,7 @@ export default function RoomFinishGroupsPanel() {
           <p className="text-xs text-gray-400">
             No finish groups yet. Add them in Project or Phase settings on the project page.
           </p>
-        )}
+        ))}
         {['phase', 'project'].map((level) => {
           const groups = layers.filter((entry) => entry.level === level)
             .flatMap(({ node }) => node.finishGroups ?? []);
