@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newAccessory } from '../../elevation/model/accessories.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { splitSinkRollouts } from '../../elevation/model/interiorTree.js';
-import { room as buildRoom, run as buildRun, wall as buildWall } from '../../test/builders.js';
+import { auto, room as buildRoom, run as buildRun, wall as buildWall } from '../../test/builders.js';
 import * as numbering from '../../elevation/model/partNumbers.js';
 import { syncRoom } from '../../elevation/model/room.js';
 import * as interiors from '../../elevation/model/shelves.js';
@@ -155,12 +155,21 @@ describe('ProBox order model', () => {
     ]);
   });
 
-  it('omits unsized boxes with a warning, handles empty rooms and writes in Poplar', () => {
-    const result = order(room([run('tiny', 18, { face: face('drawer_front') }, { height: 3.5 })],
-      { partNumberStart: 3 }));
+  it.each([
+    ['seeds', settings.vendors, 'ProBox Drawer Box Order'],
+    ['renamed drawer vendor', settings.vendors.map((vendor) => vendor.id === 'probox' ? { ...vendor, name: 'Drawer Co' } : vendor),
+      'Drawer Co Drawer Box Order'],
+    ['unassigned drawer form', [], 'Drawer Box Order'],
+  ])('warns about unsized boxes on the named form for %s (MT2)', (_label, vendors, title) => {
+    const effective = { ...settings, vendors };
+    const design = syncRoom(buildRoom({ walls: [buildWall({ runs: [buildRun({ autoCount: false,
+      items: [{ ...auto('tiny'), face: { type: 'drawer_front' } }], height: 3.5,
+      ends: { left: { type: 'none' }, right: { type: 'none' } },
+    })] })], partNumberStart: 3 }), effective);
+    const result = order(design, effective);
     expect(result.lines).toEqual([]);
     expect(result.warnings).toEqual([{ code: 'report-drawer-box-unsized',
-      message: 'Cab 3: a drawer box has no size; not on the ProBox order.' }]);
+      message: `Cab 3: a drawer box has no size; not on the ${title}.` }]);
     expect(order(room([])).lines).toEqual([]);
     const s = { ...settings, drawerBoxOrder: { ...settings.drawerBoxOrder, sideMaterial: 'Poplar' } };
     expect(order(room([]), s).spec.sideMaterial).toEqual({
@@ -235,7 +244,7 @@ describe('ProBox order model', () => {
       [null, 1, 3, 1, 20, ''], [2, 1, 1, 10, 20, 'Scoop'],
     ]);
     expect(result.warnings).toEqual([duplicate, ...[10, 2, '?'].map((cab) => ({
-      code: 'report-drawer-box-unsized', message: `Cab ${cab}: a drawer box has no size; not on the ProBox order.`,
+      code: 'report-drawer-box-unsized', message: `Cab ${cab}: a drawer box has no size; not on the ProBox Drawer Box Order.`,
     }))]);
   });
 });

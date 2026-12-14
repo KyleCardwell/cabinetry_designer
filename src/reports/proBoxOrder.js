@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { partNumbers } from '../elevation/model/partNumbers.js';
 import { drawerBoxLines } from '../elevation/model/items/drawerBoxLines.js';
 import { resolveSlide } from '../elevation/model/slides.js';
+import { reportTitle } from '../elevation/model/vendors.js';
 
 const SPEC_OPTIONS = {
   sideMaterial: ['Baltic Birch Ply', 'Soft Maple'],
@@ -69,7 +70,7 @@ export function proBoxOrder(room, settings, header) {
       const cab = byKey.get(key) ?? null;
       if (![box.height, box.width, box.depth].every((value) => Number.isFinite(value) && value > 0)) {
         warnings.push({ code: 'report-drawer-box-unsized',
-          message: `Cab ${cab ?? '?'}: a drawer box has no size; not on the ProBox order.` });
+          message: `Cab ${cab ?? '?'}: a drawer box has no size; not on the ${reportTitle('drawerBoxOrder', settings.vendors)}.` });
         return;
       }
       entries.push({ rollout, cab, height: box.height, width: box.width, depth: box.depth,

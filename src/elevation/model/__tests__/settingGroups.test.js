@@ -70,7 +70,7 @@ const expectedGroups = [
     'report.shipTo', 'report.shipContact', 'report.shipCell', 'report.shipAddress', 'report.shipCity',
     'report.shipState', 'report.shipZip', 'report.residentialDelivery', 'report.liftGate', 'report.willCall',
   ]],
-  ['Alpha cabinet order', [
+  ['Cabinet order form', [
     'report.alphaEuroName', 'report.alphaFaceFrameName',
     'alphaApron.height', 'alphaApron.shortHeight', 'alphaApron.shortBoxUnder', 'alphaApron.dropOverlap',
   ]],

@@ -15,6 +15,24 @@ function order(design, effective = settings, project = { name: 'Cardwell' }) {
 
 describe('Alpha order data', () => {
   it.each([
+    ['seeds', settings.vendors, 'By others (ProBox)'],
+    ['renamed drawer vendor', settings.vendors.map((vendor) => vendor.id === 'probox' ? { ...vendor, name: 'Drawer Co' } : vendor),
+      'By others (Drawer Co)'],
+    ['unassigned drawer form', settings.vendors.filter((vendor) => !vendor.forms.includes('drawerBoxOrder')), 'By others'],
+  ])('names drawer and roll-out materials for %s (MT2)', (_label, vendors, expected) => {
+    const effective = { ...settings, vendors };
+    const design = syncRoom(room({ walls: [wall({ runs: [run({ autoCount: false, items: [auto('alternate')] })] })],
+      reportParts: { alternate: { boxes: 'Walnut Veneer' } },
+    }), effective);
+    const result = order(design, effective);
+    expect(result.setups).toHaveLength(2);
+    for (const setup of result.setups) {
+      expect(setup.drawer.material).toBe(expected);
+      expect(setup.rollout.material).toBe(expected);
+    }
+  });
+
+  it.each([
     { label: 'three drawer base', width: 22.5, cell: { face: { direction: 'vertical', children: [
       { type: 'drawer_front', size: 5.875 }, { type: 'drawer_front', size: 12 }, { type: 'drawer_front', size: 12 },
     ] } }, expected: { name: 'B3D', width: '22 1/2', height: '30 1/2', depth: '24', door: '',
@@ -185,7 +203,7 @@ describe('Alpha order data', () => {
   it.each([
     ['one alternate material', ['second'], []],
     ['additional materials', ['third', 'second', 'shop', 'room-material'], [{ code: 'alpha-third-box-material',
-      message: "Cab 3: a third box material; Alpha's form has two setups." }]],
+      message: "Cab 3: a third box material; the cabinet order form has two setups." }]],
   ])('selects two box setups by cabinet number for %s (AO4)', (_label, cabinets, warnings) => {
     const effective = { ...settings, report: { ...settings.report, boxMaterial: 'White Melamine', wood: 'Maple' } };
     const design = syncRoom(room({ walls: [wall({ runs: [run({ autoCount: false,

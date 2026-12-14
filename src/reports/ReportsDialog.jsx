@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectSettings } from '../elevation/store/selectors.js';
 import { drawingRevision } from '../elevation/model/roomVersions.js';
+import { reportTitle } from '../elevation/model/vendors.js';
 import { PACKETS, packetsFor } from './copies.js';
 import { reportHeader } from './header.js';
 import { doorOrder } from './doorOrder.js';
@@ -24,10 +25,10 @@ const drawerDrawingsKey = 'ff.drawerOrderDrawings';
 const visiblePackets = PACKETS.filter(({ name }) => name !== null);
 const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
-  { id: 'cabinet_order', label: 'Alpha Cabinet Order', order: true },
+  { id: 'cabinet_order', form: 'cabinetOrder', order: true },
   { id: 'door_order', label: 'Door Order Form', order: true },
   { id: 'door_spec', label: 'Door Spec Page', order: true },
-  { id: 'probox_order', label: 'ProBox Drawer Box Order', order: true },
+  { id: 'probox_order', form: 'drawerBoxOrder', order: true },
   { id: 'shop_drawings', label: 'Shop Drawings' },
 ];
 // Copy packets carry a printed label; order packets (no label) go to vendors.
@@ -114,7 +115,7 @@ export default function ReportsDialog({ onClose }) {
         reportWarnings.push(...order.warnings);
         if (!order.lines.length) messages.push('No cabinets to order in this room.');
         else built.set('cabinet_order', { document: (packet) => alphaOrderDocument(order, header, [packet]),
-          fileName: alphaOrderFileName(header, room.name) });
+          fileName: alphaOrderFileName(header, room.name, settings.vendors) });
       }
       const doorPackets = reportPackets('door_order');
       if (doorPackets.length) {
@@ -130,7 +131,7 @@ export default function ReportsDialog({ onClose }) {
         reportWarnings.push(...order.warnings);
         if (!order.lines.length) messages.push('No drawer boxes or roll-outs in this room.');
         else built.set('probox_order', { document: (packet) => proBoxOrderDocument(order, header, [packet]),
-          fileName: proBoxOrderFileName(header, room.name) });
+          fileName: proBoxOrderFileName(header, room.name, settings.vendors) });
       }
       for (const id of ['shop_drawings', 'door_spec']) {
         const drawingPackets = reportPackets(id);
@@ -220,9 +221,9 @@ export default function ReportsDialog({ onClose }) {
           <div className="grid grid-cols-2 gap-4">
             {[false, true].map((orders) => <div key={orders ? 'orders' : 'job'} className={orders ? ordersColumnClass : columnClass}>
               <p className={headingClass}>{orders ? 'Orders' : 'Job'}</p>
-              {REPORTS.filter((report) => Boolean(report.order) === orders).map(({ id, label }) => <label key={id} className="flex items-center gap-2">
+              {REPORTS.filter((report) => Boolean(report.order) === orders).map(({ id, label, form }) => <label key={id} className="flex items-center gap-2">
                 <input type="checkbox" checked={selected.includes(id)} onChange={(event) => toggleReport(id, event.target.checked)} />
-                {label}
+                {form ? reportTitle(form, settings.vendors) : label}
               </label>)}
             </div>)}
           </div>

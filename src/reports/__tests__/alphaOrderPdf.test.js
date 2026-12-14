@@ -154,7 +154,10 @@ describe('Alpha cabinet order PDF', () => {
     for (const label of ['Door & Drawer Front (DF)', 'Panels / Fillers / Parts']) {
       expect(fields(section(setup, label))).toEqual([['Face', 'By others'], ['Core', ' '], ['Back', ' ']]);
     }
-    expect(alphaOrderFileName(header, 'Kitchen')).toBe('Cardwell - Kitchen - Alpha Cabinet Order.pdf');
-    expect(alphaOrderFileName({ job: '' }, 'A/B')).toBe('Room - A-B - Alpha Cabinet Order.pdf');
+    expect(alphaOrderFileName(header, 'Kitchen', settings.vendors)).toBe('Cardwell - Kitchen - Alpha Cabinet Order.pdf');
+    expect(alphaOrderFileName({ job: '' }, 'A/B', settings.vendors)).toBe('Room - A-B - Alpha Cabinet Order.pdf');
+    const vendors = settings.vendors.map((vendor) => vendor.id === 'alpha' ? { ...vendor, name: 'ACC' } : vendor);
+    expect(alphaOrderFileName(header, 'Kitchen', vendors)).toBe('Cardwell - Kitchen - ACC Cabinet Order.pdf');
+    expect(alphaOrderFileName(header, 'Kitchen', [])).toBe('Cardwell - Kitchen - Cabinet Order.pdf');
   });
 });

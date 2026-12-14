@@ -95,8 +95,11 @@ describe('ProBox order PDF', () => {
   });
 
   it('uses the shared filename and per-copy footer on overflow pages', () => {
-    expect(proBoxOrderFileName(header, 'Kitchen')).toBe('Cardwell - Kitchen - ProBox Drawer Box Order.pdf');
-    expect(proBoxOrderFileName({ job: '' }, 'A/B')).toBe('Room - A-B - ProBox Drawer Box Order.pdf');
+    expect(proBoxOrderFileName(header, 'Kitchen', settings.vendors)).toBe('Cardwell - Kitchen - ProBox Drawer Box Order.pdf');
+    expect(proBoxOrderFileName({ job: '' }, 'A/B', settings.vendors)).toBe('Room - A-B - ProBox Drawer Box Order.pdf');
+    const vendors = settings.vendors.map((vendor) => vendor.id === 'probox' ? { ...vendor, name: 'Drawer Co' } : vendor);
+    expect(proBoxOrderFileName(header, 'Kitchen', vendors)).toBe('Cardwell - Kitchen - Drawer Co Drawer Box Order.pdf');
+    expect(proBoxOrderFileName(header, 'Kitchen', [])).toBe('Cardwell - Kitchen - Drawer Box Order.pdf');
     const { footer } = proBoxOrderDocument(order, header, ['master', 'drawer_order']);
     expect(texts(footer(3, 4))).toEqual(expect.arrayContaining(['Page 1 of 2', 'Revision 2', '10/19/2026']));
     expect(texts(footer(4, 4))).toContain('Page 2 of 2');

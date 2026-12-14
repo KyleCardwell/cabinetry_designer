@@ -32,6 +32,7 @@ describe('report header', () => {
       boxes: 'WHITE MELAMINE',
       edgebandAlert: null,
       faceFrame: false,
+      vendorNames: { cabinetOrder: 'Alpha', doorOrder: 'Stillwater', doorCheckIn: 'Alpha', drawerBoxOrder: 'ProBox' },
       drawerBoxOrder: DEFAULT_SETTINGS.drawerBoxOrder,
       company: { name: '', address: '', city: '', state: '', zip: '', phone: '', fax: '', cell: '', email: '', contact: '' },
       alphaAccount: '',

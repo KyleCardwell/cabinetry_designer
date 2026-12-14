@@ -49,12 +49,13 @@ function revealData(room, settings) {
 }
 
 function cabinetSetup(title, boxes, header, slide) {
+  const drawerMaterial = header.vendorNames.drawerBoxOrder ? `By others (${header.vendorNames.drawerBoxOrder})` : 'By others';
   return {
     title,
     box: { face: boxes, core: '', back: '', edge: "Alpha's Choice", shelf: boxes, shelfEdge: "Alpha's Choice" },
     finished: { face: header.wood, core: '', back: header.boxes },
-    drawer: { guides: slide.name, material: 'By others (ProBox)' },
-    rollout: { guides: slide.name, material: 'By others (ProBox)' },
+    drawer: { guides: slide.name, material: drawerMaterial },
+    rollout: { guides: slide.name, material: drawerMaterial },
     doors: { face: 'By others' },
     panels: { face: 'By others' },
   };
@@ -88,7 +89,7 @@ export function alphaOrder(room, settings, header) {
       if (setups.length === 1) setups.push(cabinetSetup('2nd Cabinet Setup', report.boxes, header, slide));
       else if (report.boxes !== setups[1].box.face) {
         warnings.push({ code: 'alpha-third-box-material',
-          message: `Cab ${number}: a third box material; Alpha's form has two setups.` });
+          message: `Cab ${number}: a third box material; the cabinet order form has two setups.` });
       }
     }
     return {

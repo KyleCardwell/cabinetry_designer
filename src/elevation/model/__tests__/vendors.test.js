@@ -1,5 +1,18 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_VENDORS, VENDOR_FORMS, isVendorList, vendorForForm } from '../vendors.js';
+import { DEFAULT_VENDORS, VENDOR_FORMS, isVendorList, reportTitle, vendorForForm } from '../vendors.js';
+
+it.each([
+  ['seeds', DEFAULT_VENDORS, ['Alpha Cabinet Order', 'Stillwater Door Order Form', 'Alpha Door Check-In', 'ProBox Drawer Box Order']],
+  ['renamed drawer vendor', DEFAULT_VENDORS.map((vendor) => vendor.id === 'probox' ? { ...vendor, name: 'Drawer Co' } : vendor),
+    ['Alpha Cabinet Order', 'Stillwater Door Order Form', 'Alpha Door Check-In', 'Drawer Co Drawer Box Order']],
+  ['unassigned forms', [], ['Cabinet Order', 'Door Order Form', 'Door Check-In', 'Drawer Box Order']],
+  ['shared cabinet form', [
+    ...DEFAULT_VENDORS.map((vendor) => vendor.id === 'alpha' ? { ...vendor, name: 'ACC' } : vendor),
+    { id: 'other', name: 'Other', forms: ['cabinetOrder'] },
+  ], ['ACC Cabinet Order', 'Stillwater Door Order Form', 'ACC Door Check-In', 'ProBox Drawer Box Order']],
+])('names report titles for %s (MT2)', (_label, vendors, expected) => {
+  expect(VENDOR_FORMS.map((form) => reportTitle(form, vendors))).toEqual(expected);
+});
 
 it.each([
   [DEFAULT_VENDORS, 'cabinetOrder', 'alpha'],

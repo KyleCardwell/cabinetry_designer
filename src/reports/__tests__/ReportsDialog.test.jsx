@@ -134,11 +134,14 @@ describe('Reports', () => {
     expect(checkbox(openDialog().dialog.tree, 'Door Order Form').props.checked).toBe(true);
   });
 
-  it('downloads one individual report without picking packets or printing a copy label (AO5)', async () => {
+  it('downloads an individual cabinet report using the vendor name (MT2)', async () => {
+    state.elevation.settings = { ...DEFAULT_SETTINGS,
+      vendors: DEFAULT_SETTINGS.vendors.map((vendor) => vendor.id === 'alpha' ? { ...vendor, name: 'ACC' } : vendor),
+    };
     storage.set('ff.reportPackets', '[]');
     const { dialog } = openDialog();
     check(dialog, 'Individual', true);
-    check(dialog, 'Alpha Cabinet Order', true);
+    check(dialog, 'ACC Cabinet Order', true);
     expect(button(dialog.tree, 'Download').props.disabled).toBe(false);
     await component(dialog.tree, 'form').props.onSubmit({ preventDefault: vi.fn() });
     expect(alphaOrderDocument.mock.calls.map((call) => call[2])).toEqual([['single']]);
@@ -147,7 +150,7 @@ describe('Reports', () => {
     expect(proBoxOrderDocument).not.toHaveBeenCalled();
     expect(requestShopDrawings).not.toHaveBeenCalled();
     expect(mergePdfs).toHaveBeenCalledWith(['Alpha Cabinet Order']);
-    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Alpha Cabinet Order.pdf');
+    expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - ACC Cabinet Order.pdf');
   });
 
   it('adds drawings last in Drawer Order only when requested (SR6)', async () => {

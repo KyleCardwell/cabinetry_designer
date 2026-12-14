@@ -108,7 +108,7 @@ export const SETTING_GROUPS = [
     ],
   },
   {
-    id: 'alpha-order', label: 'Alpha cabinet order',
+    id: 'alpha-order', label: 'Cabinet order form',
     keys: [
       'report.alphaEuroName', 'report.alphaFaceFrameName',
       'alphaApron.height', 'alphaApron.shortHeight', 'alphaApron.shortBoxUnder', 'alphaApron.dropOverlap',

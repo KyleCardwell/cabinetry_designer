@@ -1,5 +1,6 @@
 import { PACKETS } from './copies.js';
 import { reportFileName } from './pdfParts.js';
+import { reportTitle } from '../elevation/model/vendors.js';
 
 const BLUE = '#0070C0';
 const PURPLE = '#7030A0';
@@ -269,6 +270,6 @@ export function alphaOrderDocument(order, header, copyIds) {
   };
 }
 
-export function alphaOrderFileName(header, roomName) {
-  return reportFileName(header, roomName, 'Alpha Cabinet Order');
+export function alphaOrderFileName(header, roomName, vendors) {
+  return reportFileName(header, roomName, reportTitle('cabinetOrder', vendors));
 }

@@ -38,6 +38,19 @@ export function vendorForForm(vendors, form) {
   return vendors.find((vendor) => vendor.forms.includes(form)) ?? null;
 }
 
+const REPORT_TITLES = {
+  cabinetOrder: 'Cabinet Order',
+  drawerBoxOrder: 'Drawer Box Order',
+  doorOrder: 'Door Order Form',
+  doorCheckIn: 'Door Check-In',
+};
+
+export function reportTitle(form, vendors) {
+  const vendor = vendorForForm(vendors, form);
+  const title = REPORT_TITLES[form];
+  return vendor ? `${vendor.name} ${title}` : title;
+}
+
 export function vendorChoices(vendors) {
   return [...vendors, SHOP_VENDOR];
 }

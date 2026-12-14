@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
+import { VENDOR_FORMS, vendorForForm } from '../elevation/model/vendors.js';
 
 /** Build shared report labels from the room's effective settings. */
 export function reportHeader({ project, room, settings, revision, date = new Date() }) {
@@ -15,6 +16,7 @@ export function reportHeader({ project, room, settings, revision, date = new Dat
     address: project?.address ?? '',
     room: roomName,
     faceFrame,
+    vendorNames: Object.fromEntries(VENDOR_FORMS.map((form) => [form, vendorForForm(settings.vendors, form)?.name ?? null])),
     drawerBoxOrder: { ...DEFAULT_SETTINGS.drawerBoxOrder, ...settings.drawerBoxOrder },
     orderRoom: jobNumber ? `${jobNumber} ${roomName}` : roomName,
     wood: report.wood + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),

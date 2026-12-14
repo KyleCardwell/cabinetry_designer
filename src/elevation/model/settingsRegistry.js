@@ -128,8 +128,8 @@ export const SETTINGS_REGISTRY = [
     ['companyEmail', 'Email'],
     ['companyContact', 'Contact'],
     ['doorFormNote', 'Door form note'],
-    ['alphaEuroName', 'Alpha account (Euro)'],
-    ['alphaFaceFrameName', 'Alpha account (face frame)'],
+    ['alphaEuroName', 'Cabinet order account (Euro)'],
+    ['alphaFaceFrameName', 'Cabinet order account (face frame)'],
   ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'team' })),
   ...[
     ['shipTo', 'Ship to'],
@@ -146,10 +146,10 @@ export const SETTINGS_REGISTRY = [
     ['willCall', 'Will call'],
   ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'bool', lowest: 'project' })),
   ...[
-    ['height', 'Alpha apron height'],
-    ['shortHeight', 'Alpha short apron height'],
-    ['shortBoxUnder', 'Alpha short apron below box height'],
-    ['dropOverlap', 'Alpha apron overlap past a drop front'],
+    ['height', 'Sink apron height'],
+    ['shortHeight', 'Short sink apron height'],
+    ['shortBoxUnder', 'Short apron below box height'],
+    ['dropOverlap', 'Sink apron overlap past a drop front'],
   ].map(([leaf, label]) => ({ key: `alphaApron.${leaf}`, label, kind: 'number', lowest: 'room' })),
   { key: 'report.jobNumber', label: 'Job #', kind: 'text', highest: 'project', lowest: 'room' },
   ...[

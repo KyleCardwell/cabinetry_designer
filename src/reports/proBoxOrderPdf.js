@@ -1,4 +1,5 @@
 import { PACKETS } from './copies.js';
+import { reportTitle } from '../elevation/model/vendors.js';
 import { formatSize } from '../elevation/model/items/format.js';
 import { BORDER_LAYOUT, PAGE_MARGINS, checkbox, field, fieldLayout, underline, reportFileName, reportFooter } from './pdfParts.js';
 
@@ -92,6 +93,6 @@ export function proBoxOrderDocument(order, header, copyIds) {
   };
 }
 
-export function proBoxOrderFileName(header, roomName) {
-  return reportFileName(header, roomName, 'ProBox Drawer Box Order');
+export function proBoxOrderFileName(header, roomName, vendors) {
+  return reportFileName(header, roomName, reportTitle('drawerBoxOrder', vendors));
 }
