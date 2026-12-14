@@ -1,4 +1,5 @@
 import { treeRows } from './treeWalk.js';
+import { isInteriorMaterial } from './boxMaterials.js';
 import { isSeamKey, parseSeam } from './split/seamLinks.js';
 import { isPlainObject } from '@reduxjs/toolkit';
 import { INTERIOR_DIVIDERS, MAX_ROLLOUTS, SHELF_NOSINGS } from './constants.js';
@@ -99,7 +100,8 @@ export function isSectionAccessories(value) {
 export function isInteriorNode(node) {
   if (!isPlainObject(node)) return false;
   if (!Object.hasOwn(node, 'children')) {
-    return Object.keys(node).every((key) => ['shelves', 'hinges', 'lineBore', 'rollouts', 'accessories'].includes(key))
+    return Object.keys(node).every((key) => ['shelves', 'hinges', 'lineBore', 'rollouts', 'accessories', 'interiorMaterial'].includes(key))
+      && (!Object.hasOwn(node, 'interiorMaterial') || isInteriorMaterial(node.interiorMaterial))
       && (!Object.hasOwn(node, 'shelves') || isShelfSettings(node.shelves, true))
       && (!Object.hasOwn(node, 'rollouts') || isRollouts(node.rollouts))
       && (!Object.hasOwn(node, 'accessories') || isSectionAccessories(node.accessories))
@@ -149,6 +151,15 @@ export function setSectionFlag(interior, path, key, value) {
   const next = { ...target };
   if (value === null) delete next[key];
   else next[key] = value;
+  return replaceAt(interior, path, () => next);
+}
+
+export function setSectionInteriorMaterial(interior, path, value) {
+  const target = getInteriorNode(interior, path);
+  if (!target || target.children || (value !== null && !isInteriorMaterial(value))) return interior ?? {};
+  const next = { ...target };
+  if (value === null) delete next.interiorMaterial;
+  else next.interiorMaterial = value;
   return replaceAt(interior, path, () => next);
 }
 

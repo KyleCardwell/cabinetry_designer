@@ -169,6 +169,7 @@ export {
   setSectionRollouts,
   setRolloutItem,
   setSectionFlag,
+  setSectionInteriorMaterial,
   splitSection,
   splitSinkRollouts,
 } from './interiorTree.js';
@@ -359,6 +360,8 @@ export {
   isBoxMaterialPick, cleanLayerBoxMaterial, boxMaterialLevels, resolveBoxMaterial,
   roomBoxMaterial, cabinetBoxMaterial, materialName, materialText, boxBanding,
   isMelamine, boxMaterialOptions,
+  INTERIOR_MATERIAL_KINDS, isInteriorMaterial, resolveInteriorMaterial,
+  interiorMaterialKey, interiorMaterialOptions,
 } from './boxMaterials.js';
 export {
   CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,

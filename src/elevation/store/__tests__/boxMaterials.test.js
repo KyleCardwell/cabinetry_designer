@@ -1,15 +1,63 @@
 import { describe, expect, it } from 'vitest';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { gridLeaves } from '../../model/grid.js';
+import { newFinishGroup } from '../../model/finishGroups.js';
+import { setSectionInteriorMaterial } from '../../model/interiorTree.js';
+import { isRoom } from '../documentValidation.js';
 import elevationReducer, {
   createInitialElevationState,
   setBoxMaterialPick,
   setLayerBoxMaterial,
+  setCabinetInteriorMaterial,
+  setItemInterior,
 } from '../elevationSlice.js';
 
 const at = { roomId: 'room-1', wallId: 'wall-1', runId: 'run-1' };
 
 describe('box material reducers', () => {
+  it('stores eligible cabinet interiors and hand-edited section picks (MT4)', () => {
+    let state = createInitialElevationState({ activeRoomId: 'room-1', rooms: [room({
+      walls: [wall({ runs: [run({ autoCount: false, items: [auto('c1'), auto('c2'),
+        { id: 'panel', kind: 'panel', width: 0.75 }] })] })],
+    })] });
+    state.layers = { project: { values: { finishGroups: [newFinishGroup([], null, 'P1')] } } };
+    const target = { ...at, itemIds: ['c1', 'c2', 'panel'] };
+    for (const [value, expected] of [
+      [{ kind: 'material', materialId: 'mat-walnut' }, { kind: 'material', materialId: 'mat-walnut' }],
+      [{ kind: 'finished' }, { kind: 'finished' }],
+      [{ kind: 'finished', finishGroupId: 'P1' }, { kind: 'finished', finishGroupId: 'P1' }],
+      [{ kind: 'box' }, { kind: 'box' }],
+      [{ kind: 'material', materialId: 'mat-textured-melamine', color: ' Egger Nebraska Oak ' },
+        { kind: 'material', materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' }],
+      [{ kind: 'material', materialId: 'mat-walnut', color: 'Egger Nebraska Oak' },
+        { kind: 'material', materialId: 'mat-walnut' }],
+      [{ kind: 'material', materialId: 'mat-textured-melamine', color: ' ' },
+        { kind: 'material', materialId: 'mat-textured-melamine' }],
+      [null, undefined],
+    ]) {
+      state = elevationReducer(state, setCabinetInteriorMaterial({ ...target, value }));
+      expect(gridLeaves(state.rooms[0].walls[0].runs[0].grid).map((leaf) => leaf.interiorMaterial))
+        .toEqual([expected, expected, undefined]);
+      expect(isRoom(state.rooms[0])).toBe(true);
+    }
+    for (const value of [{ kind: 'finished', finishGroupId: 'gone' },
+      { kind: 'material', materialId: 'gone' }, { kind: 'box', materialId: 'mat-walnut' },
+      { kind: 'material', materialId: 'mat-white-melamine', color: 'x'.repeat(61) }]) {
+      expect(elevationReducer(state, setCabinetInteriorMaterial({ ...target, value }))).toBe(state);
+    }
+    const ineligible = { ...state, settings: { ...state.settings, materials: state.settings.materials
+      .map((row) => ({ ...row, uses: { ...row.uses, box: false, face: false } })) } };
+    expect(elevationReducer(ineligible, setCabinetInteriorMaterial({ ...target,
+      value: { kind: 'material', materialId: 'mat-walnut' } }))).toBe(ineligible);
+    const interior = setSectionInteriorMaterial(undefined, 'r', { kind: 'finished', finishGroupId: 'gone' });
+    state = elevationReducer(state, setItemInterior({ ...target, interior }));
+    const leaves = gridLeaves(state.rooms[0].walls[0].runs[0].grid);
+    expect(leaves[0].interior).toEqual({ interiorMaterial: { kind: 'finished', finishGroupId: 'gone' } });
+    expect(leaves[1].interior).toEqual(leaves[0].interior);
+    expect(leaves[1].interior).not.toBe(leaves[0].interior);
+    expect(isRoom(state.rooms[0])).toBe(true);
+  });
+
   it('sets and clears project and phase box picks using the settings catalog (MT4)', () => {
     let state = createInitialElevationState({ rooms: [room()] });
     state.layers = { project: { id: 'project', values: {} }, phase: { id: 'phase', values: {} } };

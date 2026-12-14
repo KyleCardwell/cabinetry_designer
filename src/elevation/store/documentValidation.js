@@ -17,7 +17,7 @@ import { PULL_KEYS, isPullList } from '../model/pulls.js';
 import { isSlideList } from '../model/slides.js';
 import { isAccessoryList } from '../model/accessories.js';
 import { isMaterialList } from '../model/materials.js';
-import { isBoxMaterialPick } from '../model/boxMaterials.js';
+import { isBoxMaterialPick, isInteriorMaterial } from '../model/boxMaterials.js';
 import { isVendorList } from '../model/vendors.js';
 import { isSectionProfileList } from '../model/sectionProfiles.js';
 import { isShapeList } from '../model/libraryShapes.js';
@@ -226,6 +226,7 @@ function isColumnAttach(item) {
 function isItem(item) {
   return Boolean(item)
     && (item.boxMaterial === undefined || (item.kind === 'cabinet' && isBoxMaterialPick(item.boxMaterial)))
+    && (item.interiorMaterial === undefined || (item.kind === 'cabinet' && isInteriorMaterial(item.interiorMaterial)))
     && (item.finishGroupId === undefined || (item.kind === 'cabinet' && isFinishGroupId(item.finishGroupId)))
     && hasStyleRefs(item)
     && hasPullRefs(item)

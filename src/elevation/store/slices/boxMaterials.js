@@ -1,4 +1,5 @@
-import { isBoxMaterialPick, isMelamine } from '../../model/boxMaterials.js';
+import { isBoxMaterialPick, isInteriorMaterial, isMelamine } from '../../model/boxMaterials.js';
+import { allFinishGroups } from '../../model/finishGroups.js';
 import { effectiveSettings } from '../../model/effectiveSettings.js';
 import { gridLeaves } from '../../model/grid.js';
 import { findMaterial } from '../../model/materials.js';
@@ -17,6 +18,39 @@ function materialPick(settings, materialId, color) {
 }
 
 export const boxMaterialReducers = {
+  setCabinetInteriorMaterial(state, action) {
+    const { roomId, itemIds = [], value } = action.payload ?? {};
+    const room = roomFor(state, roomId);
+    if (!room || !Array.isArray(itemIds)) return;
+    let pick = value;
+    if (value !== null) {
+      const settings = effectiveSettings(state, room);
+      if (value?.kind === 'material') {
+        const material = findMaterial(settings.materials, value.materialId);
+        if (!material || !(material.uses.box || material.uses.face)) return;
+        pick = { ...value };
+        if (!isMelamine(material)) delete pick.color;
+        else if (Object.hasOwn(pick, 'color')) {
+          if (typeof pick.color !== 'string') return;
+          if (pick.color.trim()) pick.color = pick.color.trim();
+          else delete pick.color;
+        }
+      }
+      if (!isInteriorMaterial(pick)) return;
+      if (pick.kind === 'finished' && pick.finishGroupId !== undefined
+        && !allFinishGroups(settings).some((group) => group.id === pick.finishGroupId)) return;
+    }
+    const run = runLocation(state, action.payload)?.run;
+    if (!run) return;
+    const targets = (run.grid ? gridLeaves(run.grid) : [])
+      .filter((item) => item.kind === 'cabinet' && itemIds.includes(item.id));
+    if (!targets.length) return;
+    for (const target of targets) {
+      if (pick === null) delete target.interiorMaterial;
+      else target.interiorMaterial = pick;
+    }
+    syncRoomAt(state, roomIndexFor(state, roomId));
+  },
   setLayerBoxMaterial(state, action) {
     const { level, materialId, color } = action.payload ?? {};
     const layer = ['project', 'phase'].includes(level) ? state.layers?.[level] : null;

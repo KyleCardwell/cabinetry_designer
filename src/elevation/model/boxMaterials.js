@@ -1,6 +1,23 @@
 import { isPlainObject } from '@reduxjs/toolkit';
 import { findLeaf } from './cellTree.js';
+import { allFinishGroups, finishGroupLevels, finishGroupText, resolveFinishGroup } from './finishGroups.js';
 import { findMaterial, materialOptions } from './materials.js';
+import { nodeAt } from './split/treeEdits.js';
+
+export const INTERIOR_MATERIAL_KINDS = ['box', 'finished', 'material'];
+
+export function isInteriorMaterial(value) {
+  if (!isPlainObject(value) || !INTERIOR_MATERIAL_KINDS.includes(value.kind)) return false;
+  if (value.kind === 'material') {
+    const pick = { ...value };
+    delete pick.kind;
+    return isBoxMaterialPick(pick);
+  }
+  const keys = value.kind === 'finished' ? ['kind', 'finishGroupId'] : ['kind'];
+  return Reflect.ownKeys(value).every((key) => keys.includes(key))
+    && (!Object.hasOwn(value, 'finishGroupId') || (typeof value.finishGroupId === 'string'
+      && value.finishGroupId.trim().length > 0));
+}
 
 export function isBoxMaterialPick(value) {
   return isPlainObject(value)
@@ -84,5 +101,69 @@ export function boxMaterialOptions(settings, level, { levels = [] } = {}) {
   return {
     inherit: { id: material?.id ?? null, text: inherit },
     options: materialOptions(settings?.materials, 'box').map(({ id, name }) => ({ id, text: name })),
+  };
+}
+
+export function resolveInteriorMaterial(room, settings, { run, cabinet, sectionPath = null } = {}) {
+  const section = sectionPath === null ? null : nodeAt(cabinet?.interior ?? {}, sectionPath, 'r');
+  const sectionPick = section?.children ? null : section?.interiorMaterial;
+  const pick = sectionPick ?? cabinet?.interiorMaterial ?? { kind: 'box' };
+  const source = sectionPick ? 'section' : cabinet?.interiorMaterial ? 'cabinet' : null;
+  const { kind } = pick;
+  if (kind === 'box') {
+    const { material, color, warnings } = cabinetBoxMaterial(room, settings, cabinet?.id);
+    return { kind, material, color, group: null, source, warnings };
+  }
+  const warnings = [];
+  if (kind === 'material') {
+    const material = findMaterial(settings?.materials, pick.materialId);
+    if (!material) warnings.push({ code: 'interior-material-missing', id: pick.materialId });
+    return { kind, material, color: isMelamine(material) ? pick.color ?? null : null,
+      group: null, source, warnings };
+  }
+  let group = null;
+  if (pick.finishGroupId !== undefined) {
+    group = allFinishGroups(settings).find((entry) => entry.id === pick.finishGroupId) ?? null;
+    if (!group) warnings.push({ code: 'interior-finish-group-unknown', id: pick.finishGroupId });
+  }
+  if (!group) {
+    const resolved = resolveFinishGroup(settings, finishGroupLevels({ room, run, cabinet }));
+    group = resolved.group;
+    warnings.push(...resolved.warnings.filter(({ code }) => code !== 'finish-group-material-missing'));
+  }
+  const id = group ? group.sheetMaterialId ?? group.materialId : null;
+  const material = findMaterial(settings?.materials, id);
+  if (group && !material) warnings.push({ code: 'finish-group-material-missing', groupId: group.id, id });
+  return { kind, material, color: isMelamine(material) ? group.finish || null : null,
+    group, source, warnings };
+}
+
+export function interiorMaterialKey({ kind, material, color, group }) {
+  return JSON.stringify([kind, material?.id ?? null, color ?? null, group?.id ?? null]);
+}
+
+export function interiorMaterialOptions(settings, { room, run, cabinet, sectionPath = null } = {}) {
+  const box = cabinetBoxMaterial(room, settings, cabinet?.id);
+  const { group } = resolveFinishGroup(settings, finishGroupLevels({ room, run, cabinet }));
+  let text = `Box material (${materialName(box.material, box.color) || 'none'})`;
+  if (sectionPath !== null) {
+    const inherited = resolveInteriorMaterial(room, settings, { run, cabinet });
+    const name = materialName(inherited.material, inherited.color) || 'none';
+    const kind = inherited.kind === 'box' ? 'Box' : inherited.kind === 'finished' ? 'Finished' : 'Material';
+    text = `Cabinet (${kind} · ${name})`;
+  }
+  const groups = ['project', 'phase'].flatMap((level) => (settings?.layerFinishGroups ?? [])
+    .filter((entry) => entry.level === level).flatMap(({ node }) => node.finishGroups ?? []));
+  const materials = (settings?.materials ?? []).filter((entry) => entry.uses.box || entry.uses.face)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    inherit: { value: null, text },
+    options: [
+      { value: { kind: 'box' }, text: 'Box material' },
+      { value: { kind: 'finished' }, text: `Finished (${group?.name ?? 'none'})` },
+      ...groups.map((entry) => ({ value: { kind: 'finished', finishGroupId: entry.id },
+        text: `Finished · ${finishGroupText(entry)}` })),
+      ...materials.map((entry) => ({ value: { kind: 'material', materialId: entry.id }, text: entry.name })),
+    ],
   };
 }
