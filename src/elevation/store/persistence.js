@@ -135,6 +135,17 @@ function normalizeRunWaterfall(run) {
   return entries.length ? { ...rest, waterfall: Object.fromEntries(entries) } : rest;
 }
 
+/** Rooms saved before MT5 ticked `shopBuilt`; it's now the Shop-built vendor pick. */
+function normalizeReportParts(parts) {
+  if (!isPlainObject(parts)) return parts;
+  return Object.fromEntries(Object.entries(parts).map(([key, entry]) => {
+    if (!isPlainObject(entry) || entry.shopBuilt !== true) return [key, entry];
+    const { shopBuilt: _shopBuilt, ...rest } = entry;
+    void _shopBuilt;
+    return [key, { vendorId: 'shop', ...rest }];
+  }));
+}
+
 /** Fill current settings and preserve room integrity before validation. */
 export function normalizeElevationDocument(document) {
   if (!document || document.schemaVersion !== ELEVATION_SCHEMA_VERSION) return document;
@@ -193,7 +204,7 @@ export function normalizeElevationDocument(document) {
         ...room,
         partNumberStart: room.partNumberStart ?? 1,
         partNumberOverrides: room.partNumberOverrides ?? {},
-        reportParts: room.reportParts ?? {},
+        reportParts: normalizeReportParts(room.reportParts ?? {}),
         reportNote: room.reportNote ?? '',
         profile: isPlainObject(room.profile) ? Object.fromEntries(
           Object.entries(room.profile).filter(([key, value]) => (
