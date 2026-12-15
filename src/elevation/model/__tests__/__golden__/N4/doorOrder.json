@@ -229,7 +229,8 @@
         }
       ],
       "styleId": "default",
-      "type": "doors"
+      "type": "doors",
+      "vendorId": "stillwater"
     }
   ],
   "warnings": []

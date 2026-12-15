@@ -447,9 +447,9 @@ describe('vendor items (RP2)', () => {
     expect(doorOrder(r, settings)).toEqual({ pages: [], warnings: [] });
   });
 
-  it('omits all three fronts of a shop-built cabinet and keeps another cabinet', () => {
+  it('omits all three shop-built fronts and orders another cabinet’s fronts (MT5)', () => {
     const r = room([run(), run('other', { id: 'other', kind: 'cabinet', face: face('door') }, { x: 60 })], {
-      reportParts: { cab: { vendorId: 'shop' } },
+      reportParts: { cab: { frontVendorId: 'shop' } },
     });
     expect(doorLines(r, settings).items.map(({ key }) => key)).toEqual(['other']);
     expect(lines(doorOrder(r, settings))).toEqual([

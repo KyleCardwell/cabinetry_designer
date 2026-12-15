@@ -9,11 +9,14 @@ import { midDefaults, partSizes } from '../doorSizes.js';
 import { doorProfileOffsets } from '../doorProfileLines.js';
 import { panelLevels, resolveDoorStyle } from '../doorStyleResolve.js';
 import { elevationParts } from '../elevationParts.js';
+import { itemFinishGroup } from '../finishGroups.js';
 import { endPanelSheet, isSheetCell } from '../panelThickness.js';
 import { wallEndPanelPartKey } from '../partNumbers.js';
+import { roomParts } from '../parts.js';
 import { resolveWall } from '../room.js';
 import { runScene } from '../runScene.js';
 import { partScribe } from '../scribe.js';
+import { roomVendors } from '../vendorRules.js';
 import { wallEndPanels } from '../wallEndPanels.js';
 import { WALL_SIDES } from '../wallSides.js';
 import { formatInch } from './format.js';
@@ -56,6 +59,8 @@ export function doorLines(room, settings) {
     const items = [];
     const warnings = [];
     const scribes = partScribe(room, settings);
+    const vendors = roomVendors(room, settings);
+    const parts = new Map(roomParts(room, settings).map((part) => [part.key, part]));
 
     const faceEdges = ['left', 'right', 'top', 'bottom'];
     const endEdges = (end) => end === 'left' ? ['back', 'front', 'top', 'bottom']
@@ -66,7 +71,11 @@ export function doorLines(room, settings) {
     function add(part, panel = false) {
       const { style, design, sizes, pieceId, kind, width, height, faceType } = part;
       const key = pieceId;
-      if (style.id === 'sheet' || room.reportParts?.[key]?.vendorId === 'shop') return;
+      if (style.id === 'sheet') return;
+      const { vendor } = panel ? vendors.part(pieceId) : vendors.front(pieceId, part);
+      if (vendor?.id === 'shop') return;
+      const unassembled = sizes.construction === 'five_piece'
+        && itemFinishGroup(room, settings, parts.get(pieceId)).group?.wireBrushed === true;
       const type = sizes.construction === 'slab' && sizes.slab === 'rule' ? 'slab'
         : ['drawer_front', 'false_front'].includes(faceType) ? 'drawer_fronts' : 'doors';
       const notes = [
@@ -76,7 +85,8 @@ export function doorLines(room, settings) {
         ...stileRailNotes(style, sizes),
       ];
       // Retain the drawing key for the existing unnumbered-part diagnostic.
-      items.push({ key, pieceId, kind, style, design, sizes, width, height, faceType, type, notes, sourceKey: part.key });
+      items.push({ key, pieceId, kind, style, design, sizes, width, height, faceType, type, notes,
+        vendor, unassembled, sourceKey: part.key });
     }
 
     function addPanel(wall, run, stored, rect, pieceId, kind, sheet = false, edges = faceEdges, source = {}) {

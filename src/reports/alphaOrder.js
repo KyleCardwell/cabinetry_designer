@@ -8,6 +8,8 @@ import { partNumbers } from '../elevation/model/partNumbers.js';
 import { itemFacts } from '../elevation/model/items/itemFacts.js';
 import { resolveSlide } from '../elevation/model/slides.js';
 import { isInsetStyle, resolveStyle, styleReveals, typeStandardReveals } from '../elevation/model/styles.js';
+import { roomVendors } from '../elevation/model/vendorRules.js';
+import { vendorForForm } from '../elevation/model/vendors.js';
 import { alphaNameFor } from './alphaName.js';
 import { alphaComments } from './alphaComments.js';
 import { shippingList } from './shippingList.js';
@@ -79,8 +81,14 @@ export function alphaOrder(room, settings, header) {
     const setups = [cabinetSetup('1st Cabinet Setup', materialText(roomBox.material, roomBox.finish), roomBanding, header, slide)];
     const partsByKey = new Map(parts.map((part) => [part.key, part]));
     const factsFor = itemFacts(room, settings);
+    const vendors = roomVendors(room, settings);
+    const boxVendor = vendorForForm(settings.vendors, 'cabinetOrder');
+    const ordersCabinet = (key) => {
+      const { vendor } = vendors.part(key);
+      return vendor == null || vendor.id === boxVendor?.id;
+    };
     const lines = shippingList(room, settings).rows
-      .filter(({ kind, key }) => kind === 'cabinet' && room.reportParts?.[key]?.vendorId !== 'shop')
+      .filter(({ kind, key }) => kind === 'cabinet' && ordersCabinet(key))
       .map((row) => {
         const part = partsByKey.get(row.key);
         const name = alphaNameFor(room, settings, part);
@@ -90,7 +98,7 @@ export function alphaOrder(room, settings, header) {
       });
     for (const part of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
       const { key, number } = part;
-      if (room.reportParts?.[key]?.vendorId === 'shop') continue;
+      if (!ordersCabinet(key)) continue;
       const { material, finish, group } = cabinetBoxMaterial(room, settings, key);
       const banding = boxBanding(group?.edgeband ? group : material);
       const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, finish), banding, header, slide);

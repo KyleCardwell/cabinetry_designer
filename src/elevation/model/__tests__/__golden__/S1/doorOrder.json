@@ -9,7 +9,7 @@
         "panelProfile": "FLAT",
         "style": "5PC",
         "thickness": "13/16\"",
-        "vendor": null,
+        "vendor": "STILLWATER",
         "wood": null
       },
       "sections": [
@@ -53,7 +53,8 @@
         }
       ],
       "styleId": "868eb766-e179-4b86-9ec4-9729920521c0",
-      "type": "drawer_fronts"
+      "type": "drawer_fronts",
+      "vendorId": "stillwater"
     },
     {
       "header": {
@@ -64,7 +65,7 @@
         "panelProfile": "FLAT",
         "style": "5PC",
         "thickness": "13/16\"",
-        "vendor": null,
+        "vendor": "STILLWATER",
         "wood": null
       },
       "sections": [
@@ -164,7 +165,8 @@
         }
       ],
       "styleId": "868eb766-e179-4b86-9ec4-9729920521c0",
-      "type": "doors"
+      "type": "doors",
+      "vendorId": "stillwater"
     }
   ],
   "warnings": []

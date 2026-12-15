@@ -37,10 +37,11 @@ it.each(['default', 'sheet'])('orders a short %s panel by size alone or omits sh
     sizes: { construction: 'slab', slab: 'rule' }, notes: ['do not sand edges'] }]);
 });
 
-it('adds construction offsets on the scribed edges of slab-applied panels (RP3)', () => {
+it('adds construction offsets on scribed slab panels picked to a vendor (MT5)', () => {
   const s = { ...settings, teamDoorStyle: { ...DEFAULT_DOOR_STYLE, designId: 'slab',
     appliedMoldings: [{ profileId: null, offset: 2 }] } };
-  const synced = syncRoom(room({ walls: [wall({ runs: [run({
+  const synced = syncRoom(room({ reportParts: { 'run-1:right': { vendorId: 'stillwater' } },
+    walls: [wall({ runs: [run({
     x: 10, width: 36, z: 0, height: 34.5, items: [auto('cab')],
     ends: { left: { type: 'none' }, right: { type: 'end_panel' } },
   })] })] }), s);

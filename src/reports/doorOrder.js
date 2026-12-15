@@ -70,7 +70,8 @@ export function doorOrder(room, settings) {
     const styles = new Map();
 
     function add(part) {
-      const { style, design, pieceId, width, height, type } = part;
+      const { style, design, pieceId, width, height, type, vendor, unassembled } = part;
+      const vendorId = vendor?.id ?? null;
       let number = byKey.get(pieceId);
       if (number === undefined) {
         number = '?';
@@ -81,13 +82,16 @@ export function doorOrder(room, settings) {
       });
       const styleData = styles.get(style.id);
       styleData.firstNumber = Math.min(styleData.firstNumber, numberOrder(number));
-      const key = `${style.id}:${type}`;
+      const key = JSON.stringify([style.id, vendorId, unassembled, type]);
       if (!pages.has(key)) pages.set(key, {
-        styleId: style.id, type,
-        header: type === 'slab' ? {
-          ...styleData.header, insideProfile: null, panelProfile: null,
-          notes: settings.report?.doorFormNote || null,
-        } : styleData.header,
+        styleId: style.id, vendorId, unassembled, type,
+        header: {
+          ...styleData.header,
+          ...(type === 'slab' ? { insideProfile: null, panelProfile: null } : {}),
+          vendor: vendor?.name.toUpperCase() ?? styleData.header.vendor,
+          notes: [unassembled && 'UNASSEMBLED', type === 'slab'
+            ? settings.report?.doorFormNote : styleData.header.notes].filter(Boolean).join(' - ') || null,
+        },
         items: [],
       });
       const page = pages.get(key);
@@ -96,12 +100,19 @@ export function doorOrder(room, settings) {
 
     for (const item of items) add(item);
 
-    const result = [...styles.entries()].sort(([, a], [, b]) => a.firstNumber - b.firstNumber)
-      .flatMap(([styleId]) => SECTIONS.filter(([type]) => pages.has(`${styleId}:${type}`))
-        .map(([id, title]) => {
-          const { items, ...page } = pages.get(`${styleId}:${id}`);
-          return { ...page, sections: [{ id, title, lines: mergeLines(items) }] };
-        }));
+    const styleOrder = new Map([...styles.entries()].sort(([, a], [, b]) => a.firstNumber - b.firstNumber)
+      .map(([id], index) => [id, index]));
+    const vendorOrder = new Map(settings.vendors.map(({ id }, index) => [id, index]));
+    const result = [...pages.values()].sort((a, b) =>
+      styleOrder.get(a.styleId) - styleOrder.get(b.styleId)
+      || (vendorOrder.get(a.vendorId) ?? vendorOrder.size) - (vendorOrder.get(b.vendorId) ?? vendorOrder.size)
+      || Number(a.unassembled) - Number(b.unassembled)
+      || SECTIONS.findIndex(([id]) => id === a.type) - SECTIONS.findIndex(([id]) => id === b.type))
+      .map(({ items, styleId, vendorId, type, header }) => ({
+        styleId, vendorId, type, header,
+        sections: [{ id: type, title: SECTIONS.find(([id]) => id === type)[1],
+          lines: mergeLines(items) }],
+      }));
     return { pages: result, warnings };
   }, room);
 }

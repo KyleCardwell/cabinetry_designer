@@ -125,7 +125,8 @@
         }
       ],
       "styleId": "default",
-      "type": "doors"
+      "type": "doors",
+      "vendorId": "stillwater"
     },
     {
       "header": {
@@ -188,7 +189,8 @@
         }
       ],
       "styleId": "17aa7ec7-1f4f-4bfb-9ae6-4d6b68f4dac9",
-      "type": "drawer_fronts"
+      "type": "drawer_fronts",
+      "vendorId": null
     }
   ],
   "warnings": []
