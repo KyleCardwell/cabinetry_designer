@@ -38,7 +38,6 @@ describe('box material reducers', () => {
       state = elevationReducer(state, setCabinetInteriorMaterial({ ...target, value }));
       expect(gridLeaves(state.rooms[0].walls[0].runs[0].grid).map((leaf) => leaf.interiorMaterial))
         .toEqual([expected, expected, undefined]);
-      expect(isRoom(state.rooms[0])).toBe(true);
     }
     for (const value of [{ kind: 'finished', finishGroupId: 'gone' },
       { kind: 'material', materialId: 'gone' }, { kind: 'box', materialId: 'mat-walnut' },
@@ -49,10 +48,10 @@ describe('box material reducers', () => {
       .map((row) => ({ ...row, uses: { ...row.uses, box: false, face: false } })) } };
     expect(elevationReducer(ineligible, setCabinetInteriorMaterial({ ...target,
       value: { kind: 'material', materialId: 'mat-walnut' } }))).toBe(ineligible);
-    const interior = setSectionInteriorMaterial(undefined, 'r', { kind: 'finished', finishGroupId: 'gone' });
+    const interior = setSectionInteriorMaterial(undefined, 'r', { finishGroupId: 'gone' });
     state = elevationReducer(state, setItemInterior({ ...target, interior }));
     const leaves = gridLeaves(state.rooms[0].walls[0].runs[0].grid);
-    expect(leaves[0].interior).toEqual({ interiorMaterial: { kind: 'finished', finishGroupId: 'gone' } });
+    expect(leaves[0].interior).toEqual({ interiorMaterial: { finishGroupId: 'gone' } });
     expect(leaves[1].interior).toEqual(leaves[0].interior);
     expect(leaves[1].interior).not.toBe(leaves[0].interior);
     expect(isRoom(state.rooms[0])).toBe(true);

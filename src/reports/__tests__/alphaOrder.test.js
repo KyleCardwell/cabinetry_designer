@@ -13,11 +13,11 @@ const settings = DEFAULT_SETTINGS;
 const W = { materialId: 'mat-white-melamine' };
 const B = { materialId: 'mat-black-melamine' };
 const M = { materialId: 'mat-prefinished-maple' };
-const T = { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' };
+const T = { materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const interiorSettings = { ...settings, layerFinishGroups: [
   { level: 'project', node: { finishGroups: [
     { ...newFinishGroup([], null, 'P2'),
-      materialId: T.materialId, finish: T.color },
+      materialId: T.materialId, finish: T.finish },
   ] } },
   { level: 'phase', node: { finishGroups: [
     { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' },

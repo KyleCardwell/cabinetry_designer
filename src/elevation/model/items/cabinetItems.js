@@ -29,8 +29,8 @@ export function boxMaterialNote(room, partId, settings) {
   const cabinet = cabinetBoxMaterial(room, settings, partId);
   const inherited = roomBoxMaterial(room, settings);
   return cabinet.source?.level === 'cabinet'
-    && (cabinet.material.id !== inherited.material?.id || cabinet.color !== inherited.color)
-    ? `${materialText(cabinet.material, cabinet.color)} BOX` : null;
+    && (cabinet.material.id !== inherited.material?.id || cabinet.finish !== inherited.finish)
+    ? `${materialText(cabinet.material, cabinet.finish)} BOX` : null;
 }
 
 /** Resolve material notes once for shipping and Alpha's interior formatters. */

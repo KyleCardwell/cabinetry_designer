@@ -1090,10 +1090,10 @@ describe('cabinet notes (RP2)', () => {
     [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-black-melamine' }, 'BLACK MELAMINE BOX'],
     [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-white-melamine' }, null],
     [{ materialId: 'mat-white-melamine' }, undefined, null],
-    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' },
-      { materialId: 'mat-textured-melamine', color: 'Egger Cashmere' }, 'EGGER CASHMERE MELAMINE BOX'],
-    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' },
-      { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' }, null],
+    [{ materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' },
+      { materialId: 'mat-textured-melamine', finish: 'Egger Cashmere' }, 'EGGER CASHMERE MELAMINE BOX'],
+    [{ materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' },
+      { materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' }, null],
   ])('prints a cabinet box note when its own pick differs from the room (MT4)', (roomPick, cabinetPick, note) => {
     const r = room([run('run', [{ ...cabinet(), face: face('open'), boxMaterial: cabinetPick }])], {
       boxMaterial: roomPick,

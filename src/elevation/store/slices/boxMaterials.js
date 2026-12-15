@@ -1,4 +1,4 @@
-import { isBoxMaterialPick, isInteriorMaterial, isMelamine } from '../../model/boxMaterials.js';
+import { isInteriorMaterial, isMelamine } from '../../model/boxMaterials.js';
 import { allFinishGroups } from '../../model/finishGroups.js';
 import { effectiveSettings } from '../../model/effectiveSettings.js';
 import { gridLeaves } from '../../model/grid.js';
@@ -14,7 +14,7 @@ function materialPick(settings, materialId, color) {
     if (typeof color !== 'string') return null;
     if (color.trim()) pick.color = color.trim();
   }
-  return isBoxMaterialPick(pick) ? pick : null;
+  return isInteriorMaterial({ kind: 'material', ...pick }) ? pick : null;
 }
 
 export const boxMaterialReducers = {

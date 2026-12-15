@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { isRoom } from '../../store/documentValidation.js';
 import {
-  boxBanding, boxMaterialLevels, boxMaterialOptions, cabinetBoxMaterial, cleanLayerBoxMaterial,
-  isBoxMaterialPick, isMelamine, materialName, materialText, resolveBoxMaterial, roomBoxMaterial,
-  INTERIOR_MATERIAL_KINDS, interiorMaterialKey, interiorMaterialOptions, isInteriorMaterial, resolveInteriorMaterial,
+  boxBanding, boxMaterialLevels, boxPickOptions, boxPickText, cabinetBoxMaterial, cleanLayerBoxMaterial,
+  isBoxMaterialPick, isMelamine, materialName, materialText, roomBoxMaterial,
+  finishSuffix, roomFinish, resolveSectionMaterial, sameBox,
 } from '../boxMaterials.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { effectiveSettings } from '../effectiveSettings.js';
@@ -16,17 +16,17 @@ import { isInteriorNode, setSectionInteriorMaterial, splitSection } from '../int
 const W = { materialId: 'mat-white-melamine' };
 const B = { materialId: 'mat-black-melamine' };
 const M = { materialId: 'mat-prefinished-maple' };
-const T = { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' };
+const T = { materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const project = { id: 'project', values: { boxMaterial: W } };
 const phase = { id: 'phase', values: { boxMaterial: B } };
 const catalogSettings = { ...DEFAULT_SETTINGS, materials: BUILT_IN_MATERIALS };
 const P1 = { ...newFinishGroup([], null, 'P1'),
   materialId: 'mat-paint-grade', finish: 'SW Alabaster' };
-const H1 = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' };
+const H1 = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut', finish: 'Natural' };
 const P2 = { ...newFinishGroup([P1], null, 'P2'),
   materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const interiorLayers = {
-  project: { values: { finishGroups: [P1, P2] } }, phase: { values: { finishGroups: [H1] } },
+  project: { values: { finishGroups: [P1, P2], finishGroupId: 'P1', boxMaterial: W } }, phase: { values: { finishGroups: [H1] } },
 };
 
 it.each([
@@ -60,11 +60,11 @@ it.each([
   const result = cabinetBoxMaterial(document, settings, 'cab');
   expect(result.material?.name ?? null).toBe(expected);
   expect(result.source).toEqual(source ? { level: source } : null);
-  expect(result.color).toBeNull();
+  expect(result.finish).toBeNull();
   expect(result.warnings).toEqual(warnings);
   const roomResult = roomBoxMaterial(document, settings);
   if (cabinetPick) expect(roomResult).toMatchObject({
-    material: { name: 'Prefinished Maple Ply' }, source: { level: 'room' }, color: null, warnings: [],
+    material: { name: 'Prefinished Maple Ply' }, source: { level: 'room' }, finish: null, warnings: [],
   });
   else expect(roomResult).toEqual(result);
   expect(cabinetBoxMaterial(document, settings, 'missing')).toEqual(roomResult);
@@ -78,12 +78,13 @@ it('validates box picks and keeps layer picks only at project and phase levels (
   const document = room({ boxMaterial: T, wallOrder: ['wall-1'],
     walls: [wall({ runs: [run({ items: [{ ...auto('cab'), boxMaterial: W }] })] })] });
   expect(isRoom(document)).toBe(true);
-  for (const pick of [W, T, { materialId: 'deleted-material' }, { ...T, color: 'a'.repeat(60) }]) {
+  for (const pick of [W, T, { finishGroupId: 'P1' }, { materialId: 'deleted-material' }, { ...T, finish: 'a'.repeat(60) }]) {
     expect(isBoxMaterialPick(pick)).toBe(true);
+    expect(isRoom({ ...document, boxMaterial: pick })).toBe(true);
   }
   for (const pick of [null, [], {}, { materialId: '' }, { materialId: ' ' }, { materialId: 12 },
-    { ...W, extra: true }, { ...T, color: '' }, { ...T, color: ' padded ' },
-    { ...T, color: 'a'.repeat(61) }, { ...T, color: 12 }, { ...T, color: undefined }]) {
+    { ...W, extra: true }, { ...T, finish: '' }, { ...T, finish: ' padded ' },
+    { ...T, finish: 'a'.repeat(61) }, { ...T, finish: 12 }, { ...T, finish: undefined }]) {
     expect(isBoxMaterialPick(pick)).toBe(false);
     expect(cleanLayerBoxMaterial({ boxMaterial: pick })).toEqual({});
     expect(isRoom({ ...document, boxMaterial: pick })).toBe(false);
@@ -108,143 +109,175 @@ it('formats box material names and banding for reports (MT4)', () => {
   }
 });
 
-it('offers sorted box materials and inherited picker text (MT4)', () => {
-  const settings = effectiveSettings({ settings: catalogSettings, layers: {
-    project: { values: { boxMaterial: B } }, phase: { values: { boxMaterial: W } },
-  } }, room());
-  expect(boxMaterialOptions(settings, 'room')).toEqual({
-    inherit: { id: W.materialId, text: 'Phase default (White Melamine)' },
-    options: [
-      { id: B.materialId, text: 'Black Melamine' },
-      { id: M.materialId, text: 'Prefinished Maple Ply' },
-      { id: T.materialId, text: 'Textured Melamine' },
-      { id: W.materialId, text: 'White Melamine' },
-    ],
-  });
-  expect(boxMaterialOptions(settings, 'project').inherit.text).toBe('None');
-  expect(boxMaterialOptions(settings, 'phase').inherit.text).toBe('Project default (Black Melamine)');
-  expect(boxMaterialOptions(settings, 'cabinet', {
-    levels: boxMaterialLevels({ room: room({ boxMaterial: M }) }),
-  }).inherit.text).toBe('Inherit (Prefinished Maple Ply)');
-  for (const [level, text] of [['project', 'None'], ['phase', 'None'],
-    ['room', 'None set'], ['cabinet', 'Inherit (none)']]) {
-    expect(boxMaterialOptions({}, level)).toEqual({ inherit: { id: null, text }, options: [] });
+it('offers finish groups before eligible materials with inherited box text (MT4.2)', () => {
+  const document = room({ boxMaterial: { materialId: 'mat-walnut' } });
+  const settings = effectiveSettings({ settings: catalogSettings, layers: interiorLayers }, document);
+  const options = boxPickOptions(settings, 'cabinet', { room: document });
+  expect(options.inherit).toEqual({ value: null, text: 'Inherit (Walnut · SW Alabaster)' });
+  expect(options.options).toEqual([
+    { value: { finishGroupId: 'P1' }, text: 'Proj A · Paint Grade · SW Alabaster' },
+    { value: { finishGroupId: 'P2' }, text: 'Proj B · Egger Nebraska Oak Melamine' },
+    { value: { finishGroupId: 'H1' }, text: 'Phase A · Walnut · Natural' },
+    ...['Black Melamine', 'Prefinished Maple Ply', 'Textured Melamine', 'White Melamine']
+      .map((text, index) => ({ value: { materialId: [B, M, T, W][index].materialId }, text })),
+  ]);
+  expect(boxPickOptions(settings, 'project').inherit).toEqual({ value: null, text: 'None' });
+  expect(boxPickOptions(settings, 'project').options.filter(({ value }) => value.finishGroupId)
+    .map(({ value }) => value.finishGroupId)).toEqual(['P1', 'P2']);
+  expect(boxPickOptions(settings, 'cabinet', { levels: boxMaterialLevels({ room: document }), room: document }))
+    .toEqual(options);
+  expect(boxPickOptions(settings, 'phase').inherit.text).toBe('Project default (White Melamine)');
+  expect(boxPickOptions(settings, 'room').inherit.text).toBe('Project default (White Melamine)');
+  const phaseSettings = { ...settings, layerBoxMaterials: [
+    { level: 'phase', node: { boxMaterial: { finishGroupId: 'H1' } } }, ...settings.layerBoxMaterials,
+  ] };
+  expect(boxPickOptions(phaseSettings, 'room', { room: document }).inherit.text)
+    .toBe('Phase default (Walnut · Natural)');
+  expect(boxPickOptions(settings, 'section', { room: document, cabinet: auto('cab') }).inherit.text)
+    .toBe('Cabinet boxes (Walnut · SW Alabaster)');
+  for (const [level, text] of [['project', 'None'], ['phase', 'None'], ['room', 'None set'],
+    ['cabinet', 'Inherit (none)'], ['section', 'Cabinet boxes (none)']]) {
+    expect(boxPickOptions({}, level)).toEqual({ inherit: { value: null, text }, options: [] });
   }
 });
 
-it('uses a melamine color only from the nearest whole box pick (MT4)', () => {
-  const texturedRoom = room({ boxMaterial: T });
-  const textured = roomBoxMaterial(texturedRoom, catalogSettings);
-  expect(textured).toMatchObject({ material: { name: 'Textured Melamine' }, color: 'Egger Nebraska Oak' });
-  expect(materialText(textured.material, textured.color)).toBe('EGGER NEBRASKA OAK MELAMINE');
-  expect(materialName(textured.material, textured.color)).toBe('Egger Nebraska Oak Melamine');
-  const white = roomBoxMaterial(room({ boxMaterial: { ...W, color: T.color } }), catalogSettings);
-  expect(white).toMatchObject({ material: { name: 'White Melamine' }, color: T.color });
-  expect(materialText(white.material, white.color)).toBe('EGGER NEBRASKA OAK MELAMINE');
-  const maple = roomBoxMaterial(room({ boxMaterial: { ...M, color: T.color } }), catalogSettings);
-  expect(maple).toMatchObject({ material: { name: 'Prefinished Maple Ply' }, color: null });
-  expect(materialText(maple.material, maple.color)).toBe('PREFINISHED MAPLE PLY');
-  const settings = effectiveSettings({ settings: catalogSettings,
-    layers: { project: { values: { boxMaterial: T } } } }, room());
-  const cabinet = resolveBoxMaterial(settings, boxMaterialLevels({ cabinet: { ...auto('cab'), boxMaterial: W } }));
-  expect(cabinet).toMatchObject({ material: { name: 'White Melamine' }, color: null, source: { level: 'cabinet' } });
-  expect(isMelamine(textured.material)).toBe(true);
-  expect(isMelamine(maple.material)).toBe(false);
+it('formats finishes and compares resolved boxes after trimming and folding case (MT4.2)', () => {
+  const walnut = findMaterial(BUILT_IN_MATERIALS, 'mat-walnut');
+  const melamine = findMaterial(BUILT_IN_MATERIALS, T.materialId);
+  expect(boxPickText({ material: walnut, finish: 'Natural' })).toBe('Walnut · Natural');
+  expect(boxPickText({ material: melamine, finish: T.finish })).toBe('Egger Nebraska Oak Melamine');
+  expect(boxPickText({ material: null, finish: null })).toBe('');
+  expect(materialName(melamine, T.finish)).toBe('Egger Nebraska Oak Melamine');
+  expect(isMelamine(melamine)).toBe(true);
+  expect(isMelamine(walnut)).toBe(false);
   expect(isMelamine(null)).toBe(false);
+  expect(finishSuffix(' Natural ', walnut, ' SW Alabaster ')).toBe(' - Natural');
+  expect(finishSuffix(' Natural ', walnut, ' natural ')).toBe('');
+  expect(finishSuffix(T.finish, melamine, null)).toBe('');
+  expect(finishSuffix(null, walnut, 'Natural')).toBe('');
+  expect(sameBox({ material: walnut, finish: ' Natural ' }, { material: walnut, finish: 'natural' })).toBe(true);
+  expect(sameBox({ material: walnut, finish: null }, { material: walnut, finish: '' })).toBe(true);
+  expect(sameBox({ material: walnut, finish: 'Natural' }, { material: walnut, finish: 'Ebony' })).toBe(false);
+  expect(sameBox({ material: walnut, finish: null }, { material: melamine, finish: null })).toBe(false);
 });
 
 it.each([
-  { name: 'implicit box interior', kind: 'box', material: 'White Melamine', source: null },
-  { name: 'cabinet finish group', pick: { kind: 'finished' }, kind: 'finished',
-    material: 'Walnut', groupId: 'H1', source: 'cabinet' },
-  { name: 'explicit project finish group', pick: { kind: 'finished', finishGroupId: 'P1' },
-    kind: 'finished', material: 'Paint Grade', groupId: 'P1', source: 'cabinet' },
-  { name: 'section box reset', pick: { kind: 'finished' }, sectionPick: { kind: 'box' },
-    kind: 'box', material: 'White Melamine', source: 'section' },
-  { name: 'catalog interior', pick: { kind: 'material', materialId: 'mat-prefinished-maple' },
-    kind: 'material', material: 'Prefinished Maple Ply', source: 'cabinet' },
-  { name: 'deleted group fallback', pick: { kind: 'finished', finishGroupId: 'gone' },
-    kind: 'finished', material: 'Walnut', groupId: 'H1', source: 'cabinet',
-    warnings: [{ code: 'interior-finish-group-unknown', id: 'gone' }] },
-  { name: 'missing finish groups', pick: { kind: 'finished' }, layers: {},
-    kind: 'finished', material: null, source: 'cabinet', warnings: [{ code: 'finish-group-missing' }] },
-  { name: 'melamine group color', pick: { kind: 'finished', finishGroupId: 'P2' },
-    kind: 'finished', material: 'Textured Melamine', color: 'Egger Nebraska Oak', groupId: 'P2', source: 'cabinet' },
-  { name: 'catalog melamine color', pick: { kind: 'material', ...T },
-    kind: 'material', material: 'Textured Melamine', color: 'Egger Nebraska Oak', source: 'cabinet' },
-  { name: 'missing catalog interior', pick: { kind: 'material', materialId: 'gone' },
-    kind: 'material', material: null, source: 'cabinet', warnings: [{ code: 'interior-material-missing', id: 'gone' }] },
-  { name: 'missing group sheet material', pick: { kind: 'finished', finishGroupId: 'P1' },
-    layers: { project: { values: { finishGroups: [{ ...P1, sheetMaterialId: 'gone' }] } } },
-    kind: 'finished', material: null, groupId: 'P1', source: 'cabinet',
-    warnings: [{ code: 'finish-group-material-missing', groupId: 'P1', id: 'gone' }] },
-])('resolves $name for cabinet and section interiors (MT4)', ({
-  pick, sectionPick, layers = interiorLayers, kind, material, groupId = null, color = null, source, warnings = [],
+  { name: 'room finish group', roomPick: { finishGroupId: 'P1' }, material: 'Paint Grade',
+    finish: 'SW Alabaster', groupId: 'P1' },
+  { name: 'room finish on unfinished walnut', roomPick: { materialId: 'mat-walnut' }, material: 'Walnut',
+    finish: 'SW Alabaster' },
+  { name: 'cabinet finish override', cabinetPick: { materialId: 'mat-white-oak', finish: 'Ebony' },
+    material: 'White Oak', finish: 'Ebony' },
+  { name: 'prefinished material ignores a stored finish', cabinetPick: { ...M, finish: 'x' },
+    material: 'Prefinished Maple Ply', finish: null },
+  { name: 'melamine finish group', cabinetPick: { finishGroupId: 'P2' }, material: 'Textured Melamine',
+    finish: 'Egger Nebraska Oak', groupId: 'P2', text: 'EGGER NEBRASKA OAK MELAMINE' },
+  { name: 'unknown group skips upward', roomPick: { finishGroupId: 'gone' }, material: 'White Melamine',
+    finish: null, warnings: [{ code: 'box-finish-group-unknown', level: 'room', id: 'gone' }], source: 'project' },
+  { name: 'melamine room has no room finish', roomGroup: 'P2', roomFinishOnly: true },
+  { name: 'exclusive box pick shapes', invalidShapes: [
+    { ...W, finishGroupId: 'P1' }, { kind: 'box' }, { ...W, finish: '' },
+  ] },
+  { name: 'section group or inherited cabinet box', sectionPicks: true },
+])('resolves $name (MT4.2)', ({
+  roomPick, cabinetPick, roomGroup, roomFinishOnly, invalidShapes, sectionPicks,
+  material, finish, groupId = null, text, warnings = [], source,
 }) => {
-  const cabinet = { ...auto('cab'), ...(pick ? { interiorMaterial: pick } : {}),
-    interior: splitSection({}, 'r', 'vertical', 2) };
-  if (sectionPick) cabinet.interior = setSectionInteriorMaterial(cabinet.interior, 'r.0', sectionPick);
-  const cabinetRun = run({ ...(layers.phase ? { finishGroupId: 'H1' } : {}), items: [cabinet] });
-  const document = room({ boxMaterial: W, wallOrder: ['wall-1'], walls: [wall({ runs: [cabinetRun] })] });
-  const settings = effectiveSettings({ settings: catalogSettings, layers }, document);
-  const result = resolveInteriorMaterial(document, settings, { run: cabinetRun, cabinet,
-    ...(sectionPick ? { sectionPath: 'r.0' } : {}) });
-  expect(result).toEqual({ kind, material: material ? expect.objectContaining({ name: material }) : null,
-    group: groupId ? expect.objectContaining({ id: groupId }) : null, color, source, warnings });
-  expect(interiorMaterialKey(result)).toBe(JSON.stringify([kind, result.material?.id ?? null, color, groupId]));
-  if (sectionPick) {
-    expect(resolveInteriorMaterial(document, settings, { run: cabinetRun, cabinet, sectionPath: 'r.1' }))
-      .toMatchObject({ kind: 'finished', material: { name: 'Walnut' }, source: 'cabinet', color: null });
+  if (invalidShapes) {
+    for (const value of invalidShapes) expect(isBoxMaterialPick(value)).toBe(false);
+    return;
   }
-  const options = interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet });
-  expect(options.inherit).toEqual({ value: null, text: 'Box material (White Melamine)' });
-  expect(options.options.slice(0, 2)).toEqual([
-    { value: { kind: 'box' }, text: 'Box material' },
-    { value: { kind: 'finished' }, text: `Finished (${layers.phase ? 'Phase A · Walnut' : 'none'})` },
-  ]);
-  if (sectionPick) {
-    expect(interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet, sectionPath: 'r.0' })
-      .inherit).toEqual({ value: null, text: 'Cabinet (Finished · Walnut)' });
-    expect(options.options[2]).toEqual({ value: { kind: 'finished', finishGroupId: 'P1' },
-      text: 'Finished · Proj A · Paint Grade · SW Alabaster' });
-    expect(options.options.some(({ value }) => value.kind === 'material')).toBe(false);
-    const sectionOptions = interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet, sectionPath: 'r.0' });
-    expect(sectionOptions.options.slice(5).map(({ text }) => text)).toEqual([
-      'Black Melamine', 'Paint Grade', 'Prefinished Maple Ply', 'Textured Melamine',
-      'Walnut', 'White Melamine', 'White Oak',
-    ]);
+  let cabinet = { ...auto('cab'), boxMaterial: cabinetPick ?? W };
+  if (sectionPicks) cabinet = { ...cabinet, interior: setSectionInteriorMaterial(
+    splitSection({}, 'r', 'vertical', 2), 'r.0', { finishGroupId: 'H1' },
+  ) };
+  const document = room({ ...(roomPick ? { boxMaterial: roomPick } : {}),
+    ...(roomGroup ? { finishGroupId: roomGroup } : {}),
+    wallOrder: ['wall-1'], walls: [wall({ runs: [run({ items: [cabinet] })] })] });
+  const settings = effectiveSettings({ settings: catalogSettings, layers: interiorLayers }, document);
+  if (roomFinishOnly) {
+    expect(roomFinish(document, settings)).toBeNull();
+    return;
   }
+  expect(roomFinish(document, settings)).toBe('SW Alabaster');
+  if (sectionPicks) {
+    expect(resolveSectionMaterial(document, settings, { cabinet, sectionPath: 'r.0' })).toMatchObject({
+      material: { name: 'Walnut' }, finish: 'Natural', group: { id: 'H1' }, source: 'section', warnings: [],
+    });
+    expect(resolveSectionMaterial(document, settings, { cabinet, sectionPath: 'r.1' })).toMatchObject({
+      material: { name: 'White Melamine' }, finish: null, group: null, source: 'cabinet', warnings: [],
+    });
+    expect(boxPickOptions(settings, 'cabinet', { room: document, cabinet, sectionPath: 'r.0' }).inherit.text)
+      .toBe('Cabinet boxes (White Melamine)');
+    return;
+  }
+  const result = cabinetPick ? cabinetBoxMaterial(document, settings, 'cab') : roomBoxMaterial(document, settings);
+  expect(result).toEqual({ material: expect.objectContaining({ name: material }), finish,
+    group: groupId ? expect.objectContaining({ id: groupId }) : null,
+    source: { level: source ?? (cabinetPick ? 'cabinet' : 'room') }, warnings });
+  if (text) expect(materialText(result.material, result.finish)).toBe(text);
 });
 
-it('validates interior picks on cabinet leaves and leaf sections by shape (MT4)', () => {
-  expect(INTERIOR_MATERIAL_KINDS).toEqual(['box', 'finished', 'material']);
+it('validates section box picks and rejects cabinet interior fields (MT4.2)', () => {
   const document = room({ wallOrder: ['wall-1'], walls: [wall({ runs: [run({ items: [auto('cab')] })] })] });
-  for (const value of [{ kind: 'box' }, { kind: 'finished' }, { kind: 'finished', finishGroupId: 'gone' },
-    { kind: 'material', materialId: 'gone' }, { kind: 'material', ...T }]) {
-    expect(isInteriorMaterial(value)).toBe(true);
+  for (const value of [W, T, { finishGroupId: 'gone' }, { materialId: 'gone', finish: 'Natural' }]) {
+    expect(isBoxMaterialPick(value)).toBe(true);
     const copy = structuredClone(document);
-    copy.walls[0].runs[0].grid.cells[0].node.interiorMaterial = value;
+    copy.walls[0].runs[0].grid.cells[0].node.interior = { interiorMaterial: value };
     expect(isRoom(copy)).toBe(true);
     expect(isInteriorNode({ interiorMaterial: value })).toBe(true);
-  }
-  for (const value of [{ kind: 'material' }, { kind: 'box', materialId: 'x' },
-    { kind: 'finished', finishGroupId: '' }, null, {}, { kind: 'unknown' },
-    { kind: 'material', ...T, color: ' padded ' }, { kind: 'material', ...T, extra: true }]) {
-    expect(isInteriorMaterial(value)).toBe(false);
-    const copy = structuredClone(document);
     copy.walls[0].runs[0].grid.cells[0].node.interiorMaterial = value;
     expect(isRoom(copy)).toBe(false);
+  }
+  for (const value of [{ kind: 'box' }, { kind: 'finished' }, { kind: 'material', ...W },
+    { finishGroupId: '' }, { finishGroupId: 'gone', finish: 'Natural' }, { ...W, color: 'White' }, null, {}]) {
+    expect(isBoxMaterialPick(value)).toBe(false);
     expect(isInteriorNode({ interiorMaterial: value })).toBe(false);
   }
 });
 
-it('sets and clears section interior materials only on leaves (MT4)', () => {
+it('sets and clears section box picks only on leaves (MT4.2)', () => {
   const tree = splitSection({}, 'r', 'vertical', 2);
-  const value = { kind: 'finished' };
+  const value = { finishGroupId: 'H1' };
   expect(setSectionInteriorMaterial(tree, 'r', value)).toBe(tree);
   expect(isInteriorNode({ ...tree, interiorMaterial: value })).toBe(false);
   const picked = setSectionInteriorMaterial(tree, 'r.0', value);
   expect(picked.children[0].interiorMaterial).toEqual(value);
   expect(isInteriorNode(picked)).toBe(true);
   expect(setSectionInteriorMaterial(picked, 'r.0', null)).toEqual(tree);
+});
+
+it('takes a melamine finish only from its own material pick (MT4.2)', () => {
+  for (const [pick, expected] of [[T, T.finish], [{ materialId: T.materialId }, null]]) {
+    const document = room({ boxMaterial: pick });
+    const settings = effectiveSettings({ settings: catalogSettings, layers: interiorLayers }, document);
+    expect(roomBoxMaterial(document, settings)).toMatchObject({ finish: expected, group: null });
+  }
+});
+
+it.each([
+  { sheetMaterialId: 'mat-prefinished-maple', finish: 'SW Alabaster' },
+  { sheetMaterialId: 'mat-textured-melamine', finish: null },
+])('resolves room finishes from the group sheet material (MT4.2)', ({ sheetMaterialId, finish }) => {
+  const document = room();
+  const settings = effectiveSettings({ settings: catalogSettings, layers: { project: { values: {
+    finishGroups: [{ ...P1, sheetMaterialId }], finishGroupId: 'P1', boxMaterial: { finishGroupId: 'P1' },
+  } } } }, document);
+  expect(roomFinish(document, settings)).toBe(finish);
+  expect(roomBoxMaterial(document, settings)).toMatchObject({ material: { id: sheetMaterialId },
+    finish: 'SW Alabaster', group: { id: 'P1' } });
+});
+
+it('resolves explicit section picks without inheriting other box levels (MT4.2)', () => {
+  const cabinet = { ...auto('cab'), boxMaterial: W, interior: { interiorMaterial: { materialId: 'mat-walnut' } } };
+  const document = room({ walls: [wall({ runs: [run({ items: [cabinet] })] })] });
+  const settings = effectiveSettings({ settings: catalogSettings, layers: interiorLayers }, document);
+  expect(resolveSectionMaterial(document, settings, { cabinet, sectionPath: 'r' })).toMatchObject({
+    material: { name: 'Walnut' }, finish: 'SW Alabaster', source: 'section',
+  });
+  const missing = { ...cabinet, interior: { interiorMaterial: { finishGroupId: 'gone' } } };
+  expect(resolveSectionMaterial(document, settings, { cabinet: missing, sectionPath: 'r' })).toEqual({
+    material: null, finish: null, group: null, source: null,
+    warnings: [{ code: 'box-finish-group-unknown', level: 'section', id: 'gone' }, { code: 'box-material-missing' }],
+  });
 });

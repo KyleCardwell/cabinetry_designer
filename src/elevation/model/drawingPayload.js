@@ -100,7 +100,7 @@ export function sheetSpec(room, settings) {
     details: roomDetails(room, settings),
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
       elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
-      ? materialText(boxMaterial.material, boxMaterial.color) : null,
+      ? materialText(boxMaterial.material, boxMaterial.finish) : null,
     drawers: drawerBoxLines(room, settings).length
       ? (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
         .replace(/ Ply$/i, '') : null,

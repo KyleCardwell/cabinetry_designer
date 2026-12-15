@@ -362,8 +362,8 @@ export {
 export {
   isBoxMaterialPick, cleanLayerBoxMaterial, boxMaterialLevels, resolveBoxMaterial,
   roomBoxMaterial, cabinetBoxMaterial, materialText, boxBanding,
-  boxMaterialOptions,
-  INTERIOR_MATERIAL_KINDS, isInteriorMaterial, resolveInteriorMaterial,
+  roomFinish, finishSuffix, boxPickText, resolveSectionMaterial, sameBox, boxPickOptions,
+  boxMaterialOptions, INTERIOR_MATERIAL_KINDS, isInteriorMaterial, resolveInteriorMaterial,
   interiorMaterialKey, interiorMaterialOptions,
 } from './boxMaterials.js';
 export {

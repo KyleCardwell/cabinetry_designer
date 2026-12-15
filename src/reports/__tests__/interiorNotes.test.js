@@ -64,7 +64,7 @@ describe('physical-section notes (IN15b)', () => {
       walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1', items: [
         { ...auto('cab'), interiorMaterial: { kind: 'finished' }, face: { type: 'pair_door' },
           interior: { direction: 'vertical', children: [
-            { interiorMaterial: { kind: 'box' }, shelves: { count: 2 } }, { shelves: { count: 1 } },
+            { interiorMaterial: { materialId: 'mat-white-melamine' }, shelves: { count: 2 } }, { shelves: { count: 1 } },
           ], dividers: [{ kind: 'fixed', at: 12 }] } },
       ] })] })] });
     const row = shippingList(design, settings).rows.find(({ key }) => key === 'cab');

@@ -23,7 +23,7 @@ describe('report header', () => {
   it.each([
     [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE'],
     [undefined, ''],
-    [{ materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' }, 'EGGER NEBRASKA OAK MELAMINE'],
+    [{ materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' }, 'EGGER NEBRASKA OAK MELAMINE'],
   ])('builds the Euro kitchen header with the room box material (MT4)', (boxMaterial, boxes) => {
     expect(reportHeader({ ...input, room: { ...room, boxMaterial } })).toEqual({
       job: 'Cardwell',
