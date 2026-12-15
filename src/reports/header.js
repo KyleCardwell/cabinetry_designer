@@ -1,4 +1,4 @@
-import { materialText, roomBoxMaterial } from '../elevation/model/boxMaterials.js';
+import { finishSuffix, materialText, roomBoxMaterial, roomFinish } from '../elevation/model/boxMaterials.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { VENDOR_FORMS, vendorForForm } from '../elevation/model/vendors.js';
 
@@ -23,7 +23,7 @@ export function reportHeader({ project, room, settings, revision, date = new Dat
     orderRoom: jobNumber ? `${jobNumber} ${roomName}` : roomName,
     wood: report.wood + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
     finish: report.finish,
-    boxes: materialText(material, finish),
+    boxes: (materialText(material, finish) + finishSuffix(finish, material, roomFinish(room, settings))).toUpperCase(),
     boxMaterial: material,
     edgebandAlert: report.edgebandAlert.trim() || null,
     company: {

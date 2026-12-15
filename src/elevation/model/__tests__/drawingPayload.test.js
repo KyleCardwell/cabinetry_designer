@@ -74,11 +74,11 @@ it.each([{ x: 12, y: 24, width: 144, depth: 96 }])(
 );
 
 it.each([
-  [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-black-melamine' }, 'BLACK MELAMINE BOX'],
+  [{ materialId: 'mat-white-melamine' }, { materialId: 'mat-white-oak', finish: 'Ebony' }, 'WHITE OAK BOX - EBONY'],
   [{ materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' },
     { materialId: 'mat-textured-melamine', finish: 'Egger Cashmere' }, 'EGGER CASHMERE MELAMINE BOX'],
 ])(
-  'places cabinet box material notes on individual and combined elevations (MT4)', (roomPick, cabinetPick, text) => {
+  'places cabinet box notes and finishes on individual and combined elevations (MT4.2)', (roomPick, cabinetPick, text) => {
     const config = { ...DEFAULT_SETTINGS, plotScale: 24 };
     const design = syncRoom(buildRoom({
       boxMaterial: roomPick,

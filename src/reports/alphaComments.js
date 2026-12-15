@@ -1,4 +1,5 @@
 import { boxMaterialNote, interiorMaterialNotes } from '../elevation/model/items/cabinetItems.js';
+import { boxBanding, cabinetBoxMaterial, materialText, roomBoxMaterial } from '../elevation/model/boxMaterials.js';
 import { boxConstruction } from '../elevation/model/boxConstruction.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { accessoryText } from '../elevation/model/accessories.js';
@@ -66,7 +67,7 @@ function interiorComments(room, part, facts, settings, faces, door) {
   const drawer = facts.drawerData();
   const boxes = drawer?.boxes ?? [];
   const roomSlideId = resolveSlide(settings).id;
-  const { sectionMaterials } = interiorMaterialNotes(room, settings, facts.run, facts.leaf, interior);
+  const { sectionMaterials } = interiorMaterialNotes(room, settings, facts.leaf, interior);
   const args = { interior, settings, faces, boxes, roomSlideId,
     sectionMaterials,
     shelves: data.shelves.get(part.key), rollouts: data.rollouts.get(part.key), accessories: data.accessories.get(part.key),
@@ -154,7 +155,13 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
     return note;
   });
   const boxNote = boxMaterialNote(room, part.key, settings);
-  const material = boxNote ? `Second Setup (${boxNote.slice(0, -4)} Box)` : null;
+  const cabinetBox = cabinetBoxMaterial(room, settings, part.key);
+  const roomBox = roomBoxMaterial(room, settings);
+  const setupKey = ({ material, finish, group }) => JSON.stringify([
+    materialText(material, finish), boxBanding(group?.edgeband ? group : material),
+  ]);
+  const material = setupKey(cabinetBox) !== setupKey(roomBox)
+    ? `Second Setup (${materialText(cabinetBox.material, cabinetBox.finish)} Box)` : null;
   const reveals = take(/^RV's/);
   const deck = take(/^deck up /).map((note) => note.replace(/^deck up/, 'Deck Up').replace('(with supports)', '(With Supports)'));
   const construction = take(/^(full top|top & bottom overlay sides|top overlays sides|bottom overlays sides|3\/4" inset back|1\/4" applied back|no back|no deck|no top|top spreaders|bottom spreaders|no left side|no right side|banded bottom)$/);

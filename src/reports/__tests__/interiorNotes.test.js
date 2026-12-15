@@ -56,26 +56,34 @@ describe('physical-section notes (IN15b)', () => {
   const zones = (...children) => ({ direction: 'vertical', children,
     dividers: children.slice(1).map(() => ({ kind: 'zone' })) });
 
-  it('prints a section box reset beneath a finished cabinet on shipping and Alpha notes (MT4)', () => {
-    const settings = { ...DEFAULT_SETTINGS, layerFinishGroups: [{ level: 'phase', node: { finishGroups: [
-      { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' },
-    ] } }] };
-    const design = room({ boxMaterial: { materialId: 'mat-white-melamine' },
-      walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1', items: [
-        { ...auto('cab'), interiorMaterial: { kind: 'finished' }, face: { type: 'pair_door' },
+  it.each([
+    [{ materialId: 'mat-white-melamine' }, { finishGroupId: 'H1' }, 'Walnut int - Natural', ['WHITE MELAMINE']],
+    [{ finishGroupId: 'H1' }, { materialId: 'mat-white-melamine' }, 'White Melamine int', ['WHITE MELAMINE', 'WALNUT']],
+  ])('prints section box picks and finishes in shipping and Alpha notes (MT4.2)', (boxMaterial, interiorMaterial, text, setups) => {
+    const settings = { ...DEFAULT_SETTINGS, layerFinishGroups: [
+      { level: 'project', node: { finishGroups: [
+        { ...newFinishGroup([], null, 'P1'), materialId: 'mat-paint-grade', finish: 'SW Alabaster' },
+      ] } },
+      { level: 'phase', node: { finishGroups: [
+        { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut', finish: 'Natural' },
+      ] } },
+    ] };
+    const design = room({ boxMaterial: { materialId: 'mat-white-melamine' }, finishGroupId: 'P1',
+      walls: [wall({ runs: [run({ autoCount: false, items: [
+        { ...auto('cab'), boxMaterial, face: { type: 'pair_door' },
           interior: { direction: 'vertical', children: [
-            { interiorMaterial: { materialId: 'mat-white-melamine' }, shelves: { count: 2 } }, { shelves: { count: 1 } },
+            { interiorMaterial, shelves: { count: 2 } }, { shelves: { count: 1 } },
           ], dividers: [{ kind: 'fixed', at: 12 }] } },
       ] })] })] });
     const row = shippingList(design, settings).rows.find(({ key }) => key === 'cab');
     expect(row.notes.filter((note) => /^(Top|Btm) Sec/.test(note))).toEqual([
-      'Top Sec (White Melamine int, 2 as)', 'Btm Sec (1 as)',
+      `Top Sec (${text}, 2 as)`, 'Btm Sec (1 as)',
     ]);
     const result = alphaOrder(design, settings, reportHeader({ room: design, settings }));
     expect(result.lines[0].comments.filter((note) => /^(Upper|Lower) Sec/.test(note))).toEqual([
-      'Upper Sec (White Melamine int, 2-AS)', 'Lower Sec (1-AS)',
+      `Upper Sec (${text}, 2-AS)`, 'Lower Sec (1-AS)',
     ]);
-    expect(result.setups.map(({ box }) => box.face)).toEqual(['WHITE MELAMINE', 'WALNUT']);
+    expect(result.setups.map(({ box }) => box.face)).toEqual(setups);
   });
 
   it.each([
@@ -118,7 +126,7 @@ describe('physical-section notes (IN15b)', () => {
     data.shelves.get('r.0.0').lineBore = false;
     data.shelves.get('r.0.0').lineBoreSource = 'manual';
     data.sectionMaterials = new Map([
-      ['r.0.0', 'White Melamine int'], ['r.0.1', 'fin int (Walnut)'],
+      ['r.0.0', 'White Melamine int'], ['r.0.1', 'Walnut int - Natural'],
     ]);
     data.boxes = [{ space: { x: 105, z: 80, width: 20, height: 10 } }];
     data.rollouts = new Map([

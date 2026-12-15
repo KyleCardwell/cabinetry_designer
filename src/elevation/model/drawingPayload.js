@@ -36,7 +36,7 @@ import { plotScale } from './drawingScale.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { teamDoorStyle, findDoorDesign, DOOR_DESIGNS } from './doorStyles.js';
 import { allDoorStyles } from './doorStyleResolve.js';
-import { materialText, roomBoxMaterial } from './boxMaterials.js';
+import { finishSuffix, materialText, roomBoxMaterial, roomFinish } from './boxMaterials.js';
 import { boxMaterialNote } from './items/cabinetItems.js';
 import { doorLines } from './items/doorLines.js';
 import { drawerBoxLines } from './items/drawerBoxLines.js';
@@ -100,7 +100,8 @@ export function sheetSpec(room, settings) {
     details: roomDetails(room, settings),
     interiors: room.walls.some((wall) => WALL_SIDES.some((side) =>
       elevationParts(room, wall, side, settings).some(({ kind }) => kind === 'cabinet')))
-      ? materialText(boxMaterial.material, boxMaterial.finish) : null,
+      ? (materialText(boxMaterial.material, boxMaterial.finish)
+        + finishSuffix(boxMaterial.finish, boxMaterial.material, roomFinish(room, settings))).toUpperCase() : null,
     drawers: drawerBoxLines(room, settings).length
       ? (settings.drawerBoxOrder?.sideMaterial ?? DEFAULT_SETTINGS.drawerBoxOrder.sideMaterial)
         .replace(/ Ply$/i, '') : null,

@@ -16,11 +16,12 @@ const M = { materialId: 'mat-prefinished-maple' };
 const T = { materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const interiorSettings = { ...settings, layerFinishGroups: [
   { level: 'project', node: { finishGroups: [
-    { ...newFinishGroup([], null, 'P2'),
+    { ...newFinishGroup([], null, 'P1'), materialId: 'mat-paint-grade', finish: 'SW Alabaster' },
+    { ...newFinishGroup([{ label: 'A' }], null, 'P2'),
       materialId: T.materialId, finish: T.finish },
   ] } },
   { level: 'phase', node: { finishGroups: [
-    { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' },
+    { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut', finish: 'Natural' },
   ] } },
 ] };
 
@@ -30,29 +31,32 @@ function order(design, effective = settings, project = { name: 'Cardwell' }) {
 
 describe('Alpha order data', () => {
   it.each([
-    ['cabinet finish group', { kind: 'finished' }, false, 'FIN INT (WALNUT)', 'WALNUT'],
-    ['missing finish group', { kind: 'finished' }, true, 'FIN INT', ''],
-    ['catalog material', { kind: 'material', ...M }, false, 'PREFINISHED MAPLE PLY INT', 'PREFINISHED MAPLE PLY'],
-    ['melamine finish group', { kind: 'finished', finishGroupId: 'P2' }, false,
-      'FIN INT (EGGER NEBRASKA OAK MELAMINE)', 'EGGER NEBRASKA OAK MELAMINE'],
-  ])('prints cabinet interior notes and setup materials for %s (MT4)', (_label, interiorMaterial, noGroup, note, material) => {
-    const effective = noGroup ? { ...interiorSettings, layerFinishGroups: [] } : interiorSettings;
-    const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
-      finishGroupId: noGroup ? undefined : 'H1',
-      items: [{ ...auto('cab'), boxMaterial: B, interiorMaterial }],
-    })] })] });
-    const notes = shippingList(design, effective).rows.find(({ key }) => key === 'cab').notes;
-    expect(notes.slice(0, 2)).toEqual(['BLACK MELAMINE BOX', note]);
-    expect(order(design, effective).setups[1]).toMatchObject({
-      box: { face: material, shelf: material }, finished: { back: 'WHITE MELAMINE' },
+    [{ finishGroupId: 'H1' }, 'P1', 'WALNUT BOX - NATURAL', 'WALNUT'],
+    [{ finishGroupId: 'H1' }, 'H1', 'WALNUT BOX', 'WALNUT'],
+    [{ materialId: 'mat-white-oak' }, 'P1', 'WHITE OAK BOX', 'WHITE OAK'],
+    [{ materialId: 'mat-white-oak', finish: 'Ebony' }, 'P1', 'WHITE OAK BOX - EBONY', 'WHITE OAK'],
+    [{ finishGroupId: 'P2' }, 'P1', 'EGGER NEBRASKA OAK MELAMINE BOX', 'EGGER NEBRASKA OAK MELAMINE'],
+    [W, 'P1', null, 'WHITE MELAMINE'],
+  ])('prints cabinet box notes with finishes and uses the box for Alpha setups (MT4.2)',
+    (boxMaterial, finishGroupId, note, material) => {
+      const design = room({ boxMaterial: W, finishGroupId, walls: [wall({ runs: [run({ autoCount: false,
+        items: [{ ...auto('cab'), boxMaterial }],
+      })] })] });
+      const notes = shippingList(design, interiorSettings).rows.find(({ key }) => key === 'cab').notes;
+      expect(notes.filter((text) => text.includes(' BOX'))).toEqual(note ? [note] : []);
+      const result = order(design, interiorSettings);
+      expect(result.setups.at(-1)).toMatchObject({
+        box: { face: material, shelf: material }, finished: { back: 'WHITE MELAMINE' },
+      });
+      expect(result.lines[0].comments.filter((text) => text.startsWith('Second Setup')))
+        .toEqual(note ? [`Second Setup (${material} Box)`] : []);
     });
-  });
 
-  it('shares finished interior setups and warns on a third box setup by cabinet number (MT4)', () => {
-    const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1',
-      items: [{ ...auto('c6'), interiorMaterial: { kind: 'material', ...B } },
-        { ...auto('c4'), interiorMaterial: { kind: 'finished' } },
-        { ...auto('c2'), interiorMaterial: { kind: 'finished' } }],
+  it('shares group and material box setups and warns on a third setup by cabinet number (MT4.2)', () => {
+    const design = room({ boxMaterial: W, finishGroupId: 'P1', walls: [wall({ runs: [run({ autoCount: false,
+      items: [{ ...auto('c6'), boxMaterial: B },
+        { ...auto('c4'), boxMaterial: { materialId: 'mat-walnut' } },
+        { ...auto('c2'), boxMaterial: { finishGroupId: 'H1' } }],
     })] })], partNumberOverrides: { c2: 2, c4: 4, c6: 6 } });
     const result = order(design, interiorSettings);
     expect(result.setups.map(({ box }) => box)).toEqual(['WHITE MELAMINE', 'WALNUT'].map((material) => ({
@@ -280,29 +284,36 @@ describe('Alpha order data', () => {
   });
 
   it.each([
-    { boxMaterial: B, cabinets: [], overrides: {}, reportParts: {},
-      setups: [['BLACK MELAMINE', 'BLACK']], instruction: 'Edgeband: BLACK', warnings: [] },
+    { boxMaterial: { finishGroupId: 'H1' }, cabinets: [['same', { materialId: 'mat-walnut', finish: 'Ebony' }]],
+      overrides: {}, reportParts: {}, effective: interiorSettings,
+      setups: [['WALNUT', "Alpha's Choice"]],
+      instruction: "Edgeband: Alpha's Choice (sample provided)", warnings: [] },
     { boxMaterial: W, cabinets: [['c6', B], ['c5', M], ['c3', M]],
       overrides: { c3: 3, c5: 5, c6: 6 }, reportParts: { c5: { shopBuilt: true } },
       setups: [['WHITE MELAMINE', "Alpha's Choice"], ['PREFINISHED MAPLE PLY', "Alpha's Choice"]],
       instruction: "Edgeband: Alpha's Choice (sample provided)",
       warnings: [{ code: 'alpha-third-box-material',
         message: 'Cab 6: a third box setup; the cabinet order form has two setups.' }] },
-    { boxMaterial: T, cabinets: [], overrides: {}, reportParts: {},
-      setups: [['EGGER NEBRASKA OAK MELAMINE', "Alpha's Choice"]],
-      instruction: "Edgeband: Alpha's Choice (sample provided)", warnings: [] },
-  ])('builds Alpha setups from box materials, banding and cabinet numbers (MT4)',
-    ({ boxMaterial, cabinets, overrides, reportParts, setups, instruction, warnings }) => {
+    { boxMaterial: { finishGroupId: 'H1' }, cabinets: [], overrides: {}, reportParts: {},
+      effective: { ...interiorSettings, layerFinishGroups: [{ level: 'phase', node: { finishGroups: [
+        { ...newFinishGroup([], null, 'H1'), materialId: B.materialId, finish: 'Black', edgeband: 'Walnut' },
+      ] } }] },
+      setups: [['BLACK MELAMINE', 'WALNUT']], instruction: 'Edgeband: WALNUT', warnings: [] },
+  ])('builds Alpha setups from box picks, banding and cabinet numbers (MT4.2)',
+    ({ boxMaterial, cabinets, overrides, reportParts, setups, instruction, warnings, effective = settings }) => {
       const design = room({ boxMaterial, walls: [wall({ runs: [run({ autoCount: false,
         items: cabinets.map(([id, pick]) => ({ ...auto(id), boxMaterial: pick })),
       })] })], partNumberOverrides: overrides, reportParts });
-      const result = order(design);
+      const result = order(design, effective);
       expect(result.setups.map(({ box }) => box)).toEqual(setups.map(([text, edge]) => ({
         face: text, core: '', back: '', edge, shelf: text, shelfEdge: edge,
       })));
       expect(result.warnings).toEqual(warnings);
       expect(result.specialInstructions[1]).toBe(instruction);
-      if (cabinets.length) expect(result.lines.map(({ number }) => number)).toEqual([3, 6]);
+      if (overrides.c3) expect(result.lines.map(({ number }) => number)).toEqual([3, 6]);
+      if (setups.length === 1) {
+        expect(result.lines.flatMap(({ comments }) => comments).filter((text) => text.startsWith('Second Setup'))).toEqual([]);
+      }
     });
 
   it('lists the room slide first and each resolved drawer and rollout slide once (AO4)', () => {

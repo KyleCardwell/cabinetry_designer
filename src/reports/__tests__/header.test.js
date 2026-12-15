@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { resolveSettings } from '../../elevation/model/settingsResolve.js';
-import { room as buildRoom } from '../../test/builders.js';
+import { auto, room as buildRoom, run, wall } from '../../test/builders.js';
 import { reportHeader } from '../header.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
+import { sheetSpec } from '../../elevation/model/drawingPayload.js';
+import { syncRoom } from '../../elevation/model/room.js';
 
 const project = { name: 'Cardwell', address: '4311 W 8480 S, West Jordan, UT 84088' };
 const room = buildRoom({ name: 'Kitchen', boxMaterial: { materialId: 'mat-white-melamine' } });
@@ -21,11 +24,23 @@ const input = { project, room, settings, revision: null, date: new Date(2026, 9,
 
 describe('report header', () => {
   it.each([
-    [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE'],
-    [undefined, ''],
-    [{ materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' }, 'EGGER NEBRASKA OAK MELAMINE'],
-  ])('builds the Euro kitchen header with the room box material (MT4)', (boxMaterial, boxes) => {
-    expect(reportHeader({ ...input, room: { ...room, boxMaterial } })).toEqual({
+    [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE', 'mat-white-melamine'],
+    [{ finishGroupId: 'P1' }, 'MDF', 'mat-paint-grade'],
+    [{ finishGroupId: 'H1' }, 'WALNUT - NATURAL', 'mat-walnut'],
+  ])('builds report and drawing headers from the room box pick and finish (MT4.2)', (boxMaterial, boxes, materialId) => {
+    const effective = { ...settings, layerFinishGroups: [
+      { level: 'project', node: { finishGroups: [
+        { ...newFinishGroup([], null, 'P1'), materialId: 'mat-paint-grade', finish: 'SW Alabaster' },
+      ] } },
+      { level: 'phase', node: { finishGroups: [
+        { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut', finish: 'Natural' },
+      ] } },
+    ] };
+    const design = syncRoom(buildRoom({ ...room, finishGroupId: 'P1', boxMaterial,
+      walls: [wall({ runs: [run({ autoCount: false, items: [auto('cab')] })] })],
+    }), effective);
+    expect(sheetSpec(design, effective).interiors).toBe(boxes);
+    expect(reportHeader({ ...input, room: design, settings: effective })).toEqual({
       job: 'Cardwell',
       jobNumber: '573',
       address: '4311 W 8480 S, West Jordan, UT 84088',
@@ -34,7 +49,7 @@ describe('report header', () => {
       wood: 'PAINT GRADE',
       finish: 'SW6885 - KNOCKOUT ORANGE',
       boxes,
-      boxMaterial: settings.materials.find(({ id }) => id === boxMaterial?.materialId) ?? null,
+      boxMaterial: settings.materials.find(({ id }) => id === materialId),
       edgebandAlert: null,
       faceFrame: false,
       vendorNames: { cabinetOrder: 'Alpha', doorOrder: 'Stillwater', doorCheckIn: 'Alpha', drawerBoxOrder: 'ProBox' },

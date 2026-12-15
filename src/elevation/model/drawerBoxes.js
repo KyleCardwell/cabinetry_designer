@@ -1,4 +1,4 @@
-import { cabinetBoxMaterial } from './boxMaterials.js';
+import { cabinetBoxMaterial, materialName } from './boxMaterials.js';
 import { boxAccessoryEffects, findEffect } from './accessoryEffects.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { findLeaf } from './cellTree.js';
@@ -51,8 +51,8 @@ export function isPrefinishedMaple(material) {
 
 /** Shared style and material inputs for drawer boxes and section roll-outs. */
 export function drawerBoxOptions(room, itemId, layout, settings) {
-  const { material } = cabinetBoxMaterial(room, settings, itemId);
-  return { inset: isInsetStyle(layout.style), prefinishedMaple: isPrefinishedMaple(material?.name) };
+  const { material, finish } = cabinetBoxMaterial(room, settings, itemId);
+  return { inset: isInsetStyle(layout.style), prefinishedMaple: isPrefinishedMaple(materialName(material, finish)) };
 }
 
 /** Sink wins ties, then accessory limits in stored item order; an unsized limit is smallest. */

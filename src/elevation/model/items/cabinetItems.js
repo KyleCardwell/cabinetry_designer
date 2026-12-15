@@ -1,6 +1,6 @@
 import { accessoryText } from '../accessories.js';
 import {
-  cabinetBoxMaterial, interiorMaterialKey, materialName, materialText, resolveInteriorMaterial, roomBoxMaterial,
+  cabinetBoxMaterial, finishSuffix, materialName, materialText, resolveSectionMaterial, roomBoxMaterial, roomFinish, sameBox,
 } from '../boxMaterials.js';
 import { boxConstruction } from '../boxConstruction.js';
 import { frameBottomParts } from '../bottoms.js';
@@ -28,25 +28,24 @@ const STACKED_BASE_MAX_HEIGHT = 36.5;
 export function boxMaterialNote(room, partId, settings) {
   const cabinet = cabinetBoxMaterial(room, settings, partId);
   const inherited = roomBoxMaterial(room, settings);
-  return cabinet.source?.level === 'cabinet'
-    && (cabinet.material.id !== inherited.material?.id || cabinet.finish !== inherited.finish)
-    ? `${materialText(cabinet.material, cabinet.finish)} BOX` : null;
+  return cabinet.source?.level === 'cabinet' && cabinet.material && !sameBox(cabinet, inherited)
+    ? (`${materialText(cabinet.material, cabinet.finish)} BOX`
+      + finishSuffix(cabinet.finish, cabinet.material, roomFinish(room, settings))).toUpperCase() : null;
 }
 
-/** Resolve material notes once for shipping and Alpha's interior formatters. */
-export function interiorMaterialNotes(room, settings, run, cabinet, interior) {
-  const resolved = resolveInteriorMaterial(room, settings, { run, cabinet });
-  const text = ({ kind, material, color }) => {
-    const name = materialName(material, color);
-    return kind === 'finished' ? `fin int${name ? ` (${name})` : ''}` : name ? `${name} int` : null;
-  };
+/** Resolve section material notes once for shipping and Alpha's interior formatters. */
+export function interiorMaterialNotes(room, settings, cabinet, interior) {
+  const resolved = resolveSectionMaterial(room, settings, { cabinet });
+  const inheritedFinish = roomFinish(room, settings);
   const sectionMaterials = new Map();
-  const cabinetKey = interiorMaterialKey(resolved);
   for (const { path } of interior?.sections ?? []) {
-    const section = resolveInteriorMaterial(room, settings, { run, cabinet, sectionPath: path });
-    if (interiorMaterialKey(section) !== cabinetKey) sectionMaterials.set(path, text(section));
+    const section = resolveSectionMaterial(room, settings, { cabinet, sectionPath: path });
+    if (section.source === 'section' && section.material && !sameBox(section, resolved)) {
+      sectionMaterials.set(path, `${materialName(section.material, section.finish)} int`
+        + finishSuffix(section.finish, section.material, inheritedFinish));
+    }
   }
-  return { cabinetNote: resolved.kind === 'box' ? null : text(resolved)?.toUpperCase(), sectionMaterials };
+  return { sectionMaterials };
 }
 
 /** Single doors and action pairs need shop instructions; pair halves share a path. */
@@ -129,7 +128,7 @@ function cabinetNotes(part, context, { room, settings }) {
     ...[...(data.rollouts.get(part.key)?.values() ?? [])]
       .flatMap(({ rollouts }) => rollouts.map(({ notch }) => notch ?? 0)));
   const interior = data.interiors.get(part.key);
-  const { cabinetNote, sectionMaterials } = interiorMaterialNotes(room, settings, run, leaf, interior);
+  const { sectionMaterials } = interiorMaterialNotes(room, settings, leaf, interior);
   const notes = interior ? interiorNotes({ interior, shelves: data.shelves.get(part.key),
     rollouts: data.rollouts.get(part.key), accessories: data.accessories.get(part.key),
     boxes: drawerData?.boxes ?? [], roomSlideId, settings,
@@ -177,7 +176,6 @@ function cabinetNotes(part, context, { room, settings }) {
     0.5: style.cabinetStyleId !== resolveStyle(settings, room).cabinetStyleId
       ? `${CABINET_STYLE_LABELS[style.cabinetStyleId].toUpperCase()} BOX` : null,
     1: boxMaterialNote(room, part.key, settings),
-    1.2: cabinetNote,
     1.5: [
       base && fullTop ? 'full top' : null,
       !base && box.top === 'spreaders' ? 'top spreaders' : null,
