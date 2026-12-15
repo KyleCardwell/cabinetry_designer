@@ -33,7 +33,7 @@ import {
   splitSinkRollouts,
 } from '../../model/index.js';
 import { drawerBoxOptions } from '../../model/drawerBoxes.js';
-import { interiorMaterialOptions } from '../../model/boxMaterials.js';
+import { boxPickOptions } from '../../model/boxMaterials.js';
 import { sectionAccessories } from '../../model/accessories.js';
 import { sectionRollouts } from '../../model/rollouts.js';
 import { BUILT_IN_SLIDES, resolveBoxSlide, resolveSlide } from '../../model/slides.js';
@@ -44,7 +44,7 @@ import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
-import InteriorMaterialPick from './InteriorMaterialPick.jsx';
+import BoxMaterialPick, { boxFinishPlaceholder } from './BoxMaterialPick.jsx';
 import SlideSelect from './SlideSelect.jsx';
 
 const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
@@ -259,9 +259,10 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
         ))}
         {interiorPath != null && shelf && (
           <div className="space-y-2">
-            {interior?.children && !selected.children && (
-              <InteriorMaterialPick label="Section interior" value={selected.interiorMaterial}
-                choices={interiorMaterialOptions(settings, { room, run, cabinet: item, sectionPath: path })}
+            {!selected.children && (
+              <BoxMaterialPick label="Section interior" value={selected.interiorMaterial}
+                choices={boxPickOptions(settings, 'section', { room, cabinet: item })}
+                finishPlaceholder={boxFinishPlaceholder(selected.interiorMaterial, settings, room)}
                 onChange={(value) => commit(setSectionInteriorMaterial(interior, path, value))} />
             )}
             <Field label="Adj. shelves">

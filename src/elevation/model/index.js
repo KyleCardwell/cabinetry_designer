@@ -363,8 +363,6 @@ export {
   isBoxMaterialPick, cleanLayerBoxMaterial, boxMaterialLevels, resolveBoxMaterial,
   roomBoxMaterial, cabinetBoxMaterial, materialText, boxBanding,
   roomFinish, finishSuffix, boxPickText, resolveSectionMaterial, sameBox, boxPickOptions,
-  boxMaterialOptions, INTERIOR_MATERIAL_KINDS, isInteriorMaterial, resolveInteriorMaterial,
-  interiorMaterialKey, interiorMaterialOptions,
 } from './boxMaterials.js';
 export {
   CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,
