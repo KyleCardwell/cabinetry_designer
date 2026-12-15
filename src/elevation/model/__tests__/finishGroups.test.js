@@ -4,7 +4,7 @@ import { isRoom } from '../../store/documentValidation.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { effectiveSettings } from '../effectiveSettings.js';
 import {
-  allFinishGroups, cleanLayerFinishGroups, finishGroupLevels, finishGroupOptions, finishGroupText,
+  allFinishGroups, cleanLayerFinishGroups, finishGroupFinish, finishGroupLevels, finishGroupOptions, finishGroupText, finishGroupWood,
   isFinishGroup, isFinishGroupList, itemFinishGroup, newFinishGroup, resolveFinishGroup,
 } from '../finishGroups.js';
 import { BUILT_IN_MATERIALS } from '../materials.js';
@@ -15,6 +15,49 @@ const B = newFinishGroup([P], null, 'P2');
 const H = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const project = { id: 'project', values: { finishGroups: [P], finishGroupId: P.id } };
 const phase = { id: 'phase', values: { finishGroups: [H], finishGroupId: H.id } };
+
+it.each([
+  { name: 'walnut', group: P, wood: ['WALNUT'], finish: 'NATURAL' },
+  { name: 'grain and wire brushing', group: { ...P, grain: 'vertical', wireBrushed: true },
+    options: [{}, { grain: false }],
+    wood: ['WALNUT - VERTICAL GRAIN - WIRE BRUSHED', 'WALNUT - WIRE BRUSHED'], finish: 'NATURAL' },
+  { name: 'paint grade', group: { ...P, materialId: 'mat-paint-grade', finish: 'SW Alabaster' },
+    wood: ['PAINT GRADE'], finish: 'SW ALABASTER' },
+  { name: 'melamine face color', group: H, wood: ['EGGER NEBRASKA OAK MELAMINE'], finish: '' },
+  { name: 'separate sheet material', group: { ...P, materialId: 'mat-white-oak', sheetMaterialId: 'mat-walnut' },
+    options: [{}, { form: 'solid' }, { form: 'sheet' }],
+    wood: ['WHITE OAK (WALNUT SHEETS)', 'WHITE OAK', 'WALNUT'], finish: 'NATURAL' },
+  { name: 'melamine sheet beside a wood face', group: { ...P, materialId: 'mat-white-oak', sheetMaterialId: 'mat-black-melamine' },
+    options: [{ form: 'sheet' }], wood: ['BLACK MELAMINE'], finish: 'NATURAL' },
+  { name: 'no group', group: null, wood: [''], finish: '' },
+])('formats report Wood and Finish for $name (MT6)', ({ group, options = [{}], wood, finish }) => {
+  const settings = { materials: BUILT_IN_MATERIALS,
+    layerFinishGroups: group ? [{ level: 'project', node: { finishGroups: [group], finishGroupId: group.id } }] : [] };
+  const resolved = resolveFinishGroup(settings);
+  expect(options.map((option) => finishGroupWood(resolved, option))).toEqual(wood);
+  expect(finishGroupFinish(resolved)).toBe(finish);
+});
+
+it('uses the agreed run group for shared tops and bases with part picks first (MT6)', () => {
+  const paint = { ...H, label: 'C', materialId: 'mat-paint-grade', finish: 'SW Alabaster' };
+  const document = room({ finishGroupId: paint.id, walls: [wall({ runs: [
+    run({ id: 'r1', finishGroupId: P.id }), run({ id: 'r2', finishGroupId: P.id }), run({ id: 'r3' }),
+  ] })], reportParts: { picked: { finishGroupId: B.id } } });
+  const settings = effectiveSettings({ settings: DEFAULT_SETTINGS, layers: {
+    project: { ...project, values: { ...project.values, finishGroups: [P, B, paint] } },
+  } }, document);
+  for (const kind of ['wood_top', 'furniture_base']) {
+    for (const [runIds, key, id, level] of [
+      [['r1', 'r2'], 'shared', P.id, 'run'],
+      [['r1', 'r3'], 'shared', paint.id, 'room'],
+      [['r1', 'r2'], 'picked', B.id, 'part'],
+      [['r1', 'r3'], 'picked', B.id, 'part'],
+    ]) {
+      expect(itemFinishGroup(document, settings, { kind, key, runIds }))
+        .toMatchObject({ group: { id }, source: { level } });
+    }
+  }
+});
 
 it.each([
   { name: 'project default', layers: { project }, picks: {}, id: 'P1', label: 'Proj A',

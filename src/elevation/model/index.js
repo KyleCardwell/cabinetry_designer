@@ -358,8 +358,9 @@ export { LEADER_BULGE, leaderArcPoints } from './leaderArc.js';
 export {
   FINISH_GROUP_GRAINS, isFinishGroup, isFinishGroupList, newFinishGroup, cleanLayerFinishGroups,
   allFinishGroups, finishGroupLevels, resolveFinishGroup, itemFinishGroup,
-  finishGroupText, finishGroupOptions,
+  finishGroupWood, finishGroupFinish, finishGroupText, finishGroupOptions,
 } from './finishGroups.js';
+export { roomFinishGroups, roomFinishText } from './roomFinishGroups.js';
 export {
   isBoxMaterialPick, cleanLayerBoxMaterial, boxMaterialLevels, resolveBoxMaterial,
   roomBoxMaterial, cabinetBoxMaterial, materialText, boxBanding,

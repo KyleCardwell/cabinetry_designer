@@ -104,11 +104,16 @@ export function resolveFinishGroup(settings, levels = []) {
   return { group, material, sheetMaterial, source, warnings };
 }
 
-/** Resolve report items against the stored room, including single-run aggregate parts. */
+/** Resolve report items; shared bases and tops follow their runs when the groups agree. */
 export function itemFinishGroup(room, settings, item) {
-  const runId = item.runId ?? (item.runIds?.length === 1 ? item.runIds[0] : null);
-  const run = runId == null ? null : (room.walls ?? [])
-    .flatMap((wall) => wall.runs ?? []).find((entry) => entry.id === runId);
+  const runs = (room.walls ?? []).flatMap((wall) => wall.runs ?? []);
+  let run = runs.find((entry) => entry.id === item.runId) ?? null;
+  if (item.runId == null && item.runIds?.length) {
+    const members = item.runIds.map((id) => runs.find((entry) => entry.id === id) ?? null);
+    const ids = members.map((run) => resolveFinishGroup(settings,
+      finishGroupLevels({ room, run })).group?.id ?? null);
+    if (ids.every((id) => id === ids[0])) [run] = members;
+  }
   const cabinetId = item.cabinetId ?? (item.kind === 'cabinet' ? item.key : null);
   const leaf = run?.grid && cabinetId != null ? findLeaf(run.grid, cabinetId) : null;
   return resolveFinishGroup(settings, finishGroupLevels({
@@ -117,6 +122,24 @@ export function itemFinishGroup(room, settings, item) {
     cabinet: leaf?.kind === 'cabinet' ? leaf : null,
     partEntry: item.kind === 'cabinet' ? null : room.reportParts?.[item.key],
   }));
+}
+
+/** Report Wood text for the group's face, sheets, or both. */
+export function finishGroupWood(resolved, { form = 'all', grain = true } = {}) {
+  const { group, material, sheetMaterial } = resolved ?? {};
+  if (!group || !material) return '';
+  const selected = form === 'sheet' ? sheetMaterial : material;
+  if (!selected) return '';
+  let name = materialName(selected, selected.id === material.id ? group.finish.trim() : null);
+  if (form === 'all' && sheetMaterial && sheetMaterial.id !== material.id) {
+    name += ` (${sheetMaterial.name} SHEETS)`;
+  }
+  return [name, grain && group.grain && `${group.grain} GRAIN`, group.wireBrushed && 'WIRE BRUSHED']
+    .filter(Boolean).join(' - ').toUpperCase();
+}
+
+export function finishGroupFinish(resolved) {
+  return !resolved?.group || isMelamine(resolved.material) ? '' : resolved.group.finish.trim().toUpperCase();
 }
 
 export function finishGroupText(group, materials) {
