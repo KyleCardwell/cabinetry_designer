@@ -20,10 +20,10 @@ const T = { materialId: 'mat-textured-melamine', color: 'Egger Nebraska Oak' };
 const project = { id: 'project', values: { boxMaterial: W } };
 const phase = { id: 'phase', values: { boxMaterial: B } };
 const catalogSettings = { ...DEFAULT_SETTINGS, materials: BUILT_IN_MATERIALS };
-const P1 = { ...newFinishGroup([], null, 'P1'), name: 'Paint Grade',
+const P1 = { ...newFinishGroup([], null, 'P1'),
   materialId: 'mat-paint-grade', finish: 'SW Alabaster' };
-const H1 = { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' };
-const P2 = { ...newFinishGroup([P1], null, 'P2'), name: 'Nebraska Oak',
+const H1 = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' };
+const P2 = { ...newFinishGroup([P1], null, 'P2'),
   materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const interiorLayers = {
   project: { values: { finishGroups: [P1, P2] } }, phase: { values: { finishGroups: [H1] } },
@@ -200,13 +200,13 @@ it.each([
   expect(options.inherit).toEqual({ value: null, text: 'Box material (White Melamine)' });
   expect(options.options.slice(0, 2)).toEqual([
     { value: { kind: 'box' }, text: 'Box material' },
-    { value: { kind: 'finished' }, text: `Finished (${layers.phase ? 'Walnut' : 'none'})` },
+    { value: { kind: 'finished' }, text: `Finished (${layers.phase ? 'Phase A · Walnut' : 'none'})` },
   ]);
   if (sectionPick) {
     expect(interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet, sectionPath: 'r.0' })
       .inherit).toEqual({ value: null, text: 'Cabinet (Finished · Walnut)' });
     expect(options.options[2]).toEqual({ value: { kind: 'finished', finishGroupId: 'P1' },
-      text: 'Finished · Proj A · Paint Grade' });
+      text: 'Finished · Proj A · Paint Grade · SW Alabaster' });
     expect(options.options.some(({ value }) => value.kind === 'material')).toBe(false);
     const sectionOptions = interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet, sectionPath: 'r.0' });
     expect(sectionOptions.options.slice(5).map(({ text }) => text)).toEqual([

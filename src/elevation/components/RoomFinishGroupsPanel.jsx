@@ -1,7 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { boxMaterialOptions } from '../model/boxMaterials.js';
 import { finishGroupOptions, finishGroupText } from '../model/finishGroups.js';
-import { findMaterial } from '../model/materials.js';
 import { setBoxMaterialPick, setFinishGroupPick } from '../store/elevationSlice.js';
 import { selectSettings } from '../store/selectors.js';
 import PanelSection from './panel/PanelSection.jsx';
@@ -44,10 +43,8 @@ export default function RoomFinishGroupsPanel() {
               <h3 className="text-xs font-semibold text-gray-300">From {level}</h3>
               {groups.map((group) => (
                 <p key={group.id} className="text-xs">
-                  <strong className="font-bold">{finishGroupText(group)}</strong>
+                  <strong className="font-bold">{finishGroupText(group, settings.materials)}</strong>
                   {[
-                    findMaterial(settings.materials, group.materialId)?.name,
-                    group.finish,
                     group.grain,
                     group.wireBrushed && 'Wire brushed',
                   ].filter(Boolean).map((detail, index) => <span key={index}> · {detail}</span>)}

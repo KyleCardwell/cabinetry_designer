@@ -72,6 +72,15 @@ export function findMaterial(materials, id) {
   return (materials ?? []).find((material) => material.id === String(id)) ?? null;
 }
 
+export function isMelamine(material) {
+  return material?.sheetKind === 'melamine';
+}
+
+export function materialName(material, color) {
+  if (!material) return '';
+  return isMelamine(material) && color ? `${color} Melamine` : material.name;
+}
+
 /**
  * The materials a picker offers, by name.
  *   'box'      → box_mat rows (box material, MT-D6)

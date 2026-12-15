@@ -4,28 +4,32 @@ import { isRoom } from '../../store/documentValidation.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { effectiveSettings } from '../effectiveSettings.js';
 import {
-  allFinishGroups, cleanLayerFinishGroups, finishGroupLevels, finishGroupOptions,
+  allFinishGroups, cleanLayerFinishGroups, finishGroupLevels, finishGroupOptions, finishGroupText,
   isFinishGroup, isFinishGroupList, itemFinishGroup, newFinishGroup, resolveFinishGroup,
 } from '../finishGroups.js';
 import { BUILT_IN_MATERIALS } from '../materials.js';
 import { cleanOverrides } from '../settingsResolve.js';
 
-const P = { ...newFinishGroup([], null, 'P1'), name: 'Paint Grade' };
-const H = { ...newFinishGroup([], null, 'H1'), name: 'Walnut' };
+const P = { ...newFinishGroup([], null, 'P1'), materialId: 'mat-walnut', finish: 'Natural' };
+const B = newFinishGroup([P], null, 'P2');
+const H = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-textured-melamine', finish: 'Egger Nebraska Oak' };
 const project = { id: 'project', values: { finishGroups: [P], finishGroupId: P.id } };
 const phase = { id: 'phase', values: { finishGroups: [H], finishGroupId: H.id } };
 
 it.each([
-  { name: 'project default', layers: { project }, picks: {}, id: 'P1', label: 'Proj A', source: 'project' },
-  { name: 'phase default', layers: { project, phase }, picks: {}, id: 'H1', label: 'Phase A', source: 'phase' },
+  { name: 'project default', layers: { project }, picks: {}, id: 'P1', label: 'Proj A',
+    source: 'project', text: 'Proj A · Walnut · Natural' },
+  { name: 'phase default', layers: { project, phase }, picks: {}, id: 'H1', label: 'Phase A',
+    source: 'phase', text: 'Phase A · Egger Nebraska Oak Melamine' },
   { name: 'part pick', layers: { project, phase }, picks: {
     room: room({ finishGroupId: 'P1' }), run: run({ finishGroupId: 'H1' }),
     cabinet: { ...auto('cab'), finishGroupId: 'P1' }, partEntry: { finishGroupId: 'H1' },
   }, id: 'H1', label: 'Phase A', source: 'part' },
-  { name: 'cabinet pick', layers: { project, phase }, picks: {
+  { name: 'cabinet pick without a material', layers: { project: { ...project,
+    values: { ...project.values, finishGroups: [P, B] } }, phase }, picks: {
     room: room({ finishGroupId: 'P1' }), run: run({ finishGroupId: 'H1' }),
-    cabinet: { ...auto('cab'), finishGroupId: 'P1' },
-  }, id: 'P1', label: 'Proj A', source: 'cabinet' },
+    cabinet: { ...auto('cab'), finishGroupId: 'P2' },
+  }, id: 'P2', label: 'Proj B', source: 'cabinet', text: 'Proj B · No material' },
   { name: 'run pick', layers: { project, phase }, picks: {
     room: room({ finishGroupId: 'P1' }), run: run({ finishGroupId: 'H1' }),
   }, id: 'H1', label: 'Phase A', source: 'run' },
@@ -33,8 +37,8 @@ it.each([
     id: 'H1', label: 'Phase A', source: 'phase',
     warnings: [{ code: 'finish-group-unknown', level: 'room', id: 'gone' }] },
   { name: 'no picks', layers: {}, picks: {}, id: null, warnings: [{ code: 'finish-group-missing' }] },
-])('resolves $name through the finish group chain (MT3)', ({ layers, picks, id, label, source, warnings = [] }) => {
-  const parts = { settings: DEFAULT_SETTINGS, layers };
+])('resolves $name and displays its label, material and finish (MT4.2)', ({ layers, picks, id, label, source, text, warnings = [] }) => {
+  const parts = { settings: { ...DEFAULT_SETTINGS, materials: BUILT_IN_MATERIALS }, layers };
   const settings = effectiveSettings(parts, picks.room);
   expect(effectiveSettings(parts, picks.room).layerFinishGroups).toBe(settings.layerFinishGroups);
   const result = resolveFinishGroup(settings, finishGroupLevels(picks));
@@ -42,27 +46,28 @@ it.each([
   expect(result.group?.displayLabel).toBe(label);
   expect(result.source).toEqual(source ? { level: source } : null);
   expect(result.warnings).toEqual(warnings);
-  expect(result.material).toBeNull();
-  expect(result.sheetMaterial).toBeNull();
+  expect(result.material?.id ?? null).toBe(result.group?.materialId ?? null);
+  expect(result.sheetMaterial).toBe(result.material);
+  if (text) expect(finishGroupText(result.group, settings.materials)).toBe(text);
   expect(settings).not.toHaveProperty('finishGroups');
   expect(settings).not.toHaveProperty('finishGroupId');
   expect(allFinishGroups(settings).map((group) => group.id)).toEqual([
-    ...(layers.phase ? ['H1'] : []), ...(layers.project ? ['P1'] : []),
+    ...(layers.phase ? ['H1'] : []), ...(layers.project?.values.finishGroups.map(({ id }) => id) ?? []),
   ]);
   const options = finishGroupOptions(settings, 'room');
   expect(options.options.map((entry) => entry.id)).toEqual([
-    ...(layers.project ? ['P1'] : []), ...(layers.phase ? ['H1'] : []),
+    ...(layers.project?.values.finishGroups.map(({ id }) => id) ?? []), ...(layers.phase ? ['H1'] : []),
   ]);
-  expect(options.inherit.text).toBe(layers.phase ? 'Phase default (Phase A · Walnut)'
-    : layers.project ? 'Project default (Proj A · Paint Grade)' : 'None set');
+  expect(options.inherit.text).toBe(layers.phase ? 'Phase default (Phase A · Egger Nebraska Oak Melamine)'
+    : layers.project ? 'Project default (Proj A · Walnut · Natural)' : 'None set');
   expect(finishGroupOptions(settings, 'project').inherit.text).toBe('None');
   expect(finishGroupOptions(settings, 'project').options.map(({ id }) => id))
-    .toEqual(layers.project ? ['P1'] : []);
+    .toEqual(layers.project?.values.finishGroups.map(({ id }) => id) ?? []);
   expect(finishGroupOptions(settings, 'phase').inherit.text)
-    .toBe(layers.project ? 'Project default (Proj A · Paint Grade)' : 'None');
+    .toBe(layers.project ? 'Project default (Proj A · Walnut · Natural)' : 'None');
   for (const level of ['run', 'cabinet', 'part']) {
     expect(finishGroupOptions(settings, level, { levels: finishGroupLevels(picks) }).inherit.text)
-      .toBe(id ? `Inherit (${label} · ${result.group.name})` : 'Inherit (none)');
+      .toBe(id ? `Inherit (${finishGroupText(result.group, settings.materials)})` : 'Inherit (none)');
   }
 });
 
@@ -101,7 +106,7 @@ it('uses report item ownership for part, cabinet and single-run group picks (MT3
   }
 });
 
-it('validates group lists and keeps finish picks only at their supported levels (MT3)', () => {
+it('allows identical groups, rejects names and keeps picks at supported levels (MT4.2)', () => {
   const values = { finishGroups: [H], finishGroupId: H.id, roundTo: 1 };
   for (const level of ['project', 'phase']) expect(cleanOverrides(values, level)).toEqual(values);
   for (const level of ['team', 'room', 'run', 'cabinet', 'part']) {
@@ -109,11 +114,12 @@ it('validates group lists and keeps finish picks only at their supported levels 
     expect(cleanOverrides(values, level)).not.toHaveProperty('finishGroupId');
   }
   expect(cleanOverrides(values, 'room')).toEqual({ roundTo: 1 });
-  expect(isFinishGroupList([H, { ...H, id: 'H2', label: 'B', name: ' walnut ' }])).toBe(false);
-  for (const duplicate of [{ ...P, name: H.name }, { ...P, id: H.id }, { ...P, label: H.label }]) {
+  expect(isFinishGroupList([H, { ...H, id: 'H2', label: 'B' }])).toBe(true);
+  expect(isFinishGroupList([{ ...H, name: 'Walnut' }])).toBe(false);
+  for (const duplicate of [{ ...P, id: H.id }, { ...P, label: H.label }]) {
     expect(isFinishGroupList([H, duplicate])).toBe(false);
   }
-  for (const changes of [{ name: '' }, { finish: 'a'.repeat(61) }, { grain: 'diagonal' },
+  for (const changes of [{ name: 'Walnut' }, { finish: 'a'.repeat(61) }, { grain: 'diagonal' },
     { materialId: 12 }, { sheetMaterialId: '' }, { wireBrushed: null }, { edgeband: '' }, { extra: true }]) {
     expect(isFinishGroup({ ...H, ...changes })).toBe(false);
   }
@@ -123,14 +129,14 @@ it('validates group lists and keeps finish picks only at their supported levels 
   expect(cleanLayerFinishGroups({ finishGroups: [incomplete], finishGroupId: '' })).toEqual({});
   expect(isFinishGroup({ ...H, materialId: 'deleted-material' })).toBe(true);
   const blank = newFinishGroup([], null, 'new');
-  expect(blank).toEqual({ id: 'new', label: 'A', name: 'New group', materialId: null,
+  expect(blank).toEqual({ id: 'new', label: 'A', materialId: null,
     sheetMaterialId: null, finish: '', wireBrushed: false, grain: null, edgeband: null });
   const second = newFinishGroup([blank], null, 'new2');
-  expect(second).toMatchObject({ label: 'B', name: 'New group 2' });
-  expect(newFinishGroup([blank, second], null, 'new3')).toMatchObject({ label: 'C', name: 'New group 3' });
+  expect(second).toMatchObject({ label: 'B' });
+  expect(newFinishGroup([blank, second], null, 'new3')).toMatchObject({ label: 'C' });
   const copy = newFinishGroup([H], { ...H, displayLabel: 'Phase A' }, 'copy');
-  expect(copy).toEqual({ ...H, id: 'copy', label: 'B', name: 'Walnut 2' });
-  expect(newFinishGroup([H, copy], H, 'copy3').name).toBe('Walnut 3');
+  expect(copy).toEqual({ ...H, id: 'copy', label: 'B' });
+  expect(newFinishGroup([H, copy], H, 'copy3')).toEqual({ ...H, id: 'copy3', label: 'C' });
   const document = room({ finishGroupId: P.id, wallOrder: ['wall-1'],
     walls: [wall({ runs: [run({ finishGroupId: H.id, items: [{ ...auto('cab'), finishGroupId: P.id }] })] })],
     reportParts: { shelf: { finishGroupId: H.id } } });

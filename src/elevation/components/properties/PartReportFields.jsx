@@ -48,7 +48,7 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
     if (kind === 'cabinet' || !choices.options.length) return choices;
     const part = roomParts(room, settings).find((item) => item.key === partKey) ?? { key: partKey, kind };
     const { group } = itemFinishGroup({ ...room, reportParts: undefined }, settings, part);
-    return { ...choices, inherit: { id: group?.id ?? null, text: `Inherit (${group ? finishGroupText(group) : 'none'})` } };
+    return { ...choices, inherit: { id: group?.id ?? null, text: `Inherit (${group ? finishGroupText(group, settings.materials) : 'none'})` } };
   }, [room, partKey, kind, settings]);
   const commit = (field, value) => dispatch(setReportPartField({
     roomId: room.id, key: partKey, field, value,

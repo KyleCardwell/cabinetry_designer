@@ -1,10 +1,10 @@
 import { isPlainObject } from '@reduxjs/toolkit';
 import { findLeaf } from './cellTree.js';
 import { nextDoorStyleLabel } from './doorStyleEdits.js';
-import { findMaterial } from './materials.js';
+import { findMaterial, isMelamine, materialName } from './materials.js';
 
 export const FINISH_GROUP_GRAINS = ['vertical', 'horizontal'];
-const GROUP_KEYS = ['id', 'label', 'name', 'materialId', 'sheetMaterialId', 'finish', 'wireBrushed', 'grain', 'edgeband'];
+const GROUP_KEYS = ['id', 'label', 'materialId', 'sheetMaterialId', 'finish', 'wireBrushed', 'grain', 'edgeband'];
 const isId = (value) => typeof value === 'string' && value.trim().length > 0;
 const isText = (value, min, max) => typeof value === 'string'
   && value.trim().length >= min && value.length <= max;
@@ -14,7 +14,6 @@ export function isFinishGroup(group) {
     && Reflect.ownKeys(group).length === GROUP_KEYS.length
     && GROUP_KEYS.every((key) => Object.hasOwn(group, key))
     && isId(group.id) && isId(group.label)
-    && isText(group.name, 1, 40)
     && (group.materialId === null || isId(group.materialId))
     && (group.sheetMaterialId === null || isId(group.sheetMaterialId))
     && isText(group.finish, 0, 60)
@@ -27,36 +26,24 @@ export function isFinishGroupList(list) {
   if (!Array.isArray(list)) return false;
   const ids = new Set();
   const labels = new Set();
-  const names = new Set();
   for (const group of list) {
     if (!isFinishGroup(group)) return false;
-    const name = group.name.trim().toLowerCase();
-    if (ids.has(group.id) || labels.has(group.label) || names.has(name)) return false;
+    if (ids.has(group.id) || labels.has(group.label)) return false;
     ids.add(group.id);
     labels.add(group.label);
-    names.add(name);
   }
   return true;
 }
 
-/** Blank or copied group, named and lettered within the target list. */
+/** Blank or copied group with a fresh id and the next letter in the target list. */
 export function newFinishGroup(list, base, id) {
-  const names = new Set(list.map((group) => group.name.trim().toLowerCase()));
-  const root = base ? base.name.trim() : 'New group';
-  let number = base ? 2 : 1;
-  let name;
-  do {
-    const suffix = number === 1 ? '' : ` ${number}`;
-    name = `${root.slice(0, 40 - suffix.length).trimEnd()}${suffix}`;
-    number += 1;
-  } while (names.has(name.toLowerCase()));
   const group = base ?? {
     materialId: null, sheetMaterialId: null, finish: '', wireBrushed: false, grain: null, edgeband: null,
   };
   // Display copies may be passed by a picker; only stored fields belong in the new group.
   return {
     ...Object.fromEntries(GROUP_KEYS.map((key) => [key, group[key]])),
-    id, label: nextDoorStyleLabel(list), name,
+    id, label: nextDoorStyleLabel(list),
   };
 }
 
@@ -132,8 +119,14 @@ export function itemFinishGroup(room, settings, item) {
   }));
 }
 
-export function finishGroupText(group) {
-  return `${group.displayLabel} · ${group.name}`;
+export function finishGroupText(group, materials) {
+  const material = findMaterial(materials, group.materialId);
+  const finish = group.finish.trim();
+  return [
+    group.displayLabel,
+    material ? materialName(material, finish) : 'No material',
+    !isMelamine(material) && finish,
+  ].filter(Boolean).join(' · ');
 }
 
 /** Inherit resolves only the supplied levels above this picker and the eligible defaults. */
@@ -142,7 +135,7 @@ export function finishGroupOptions(settings, level, { levels = [] } = {}) {
   const defaults = layers.filter((entry) => level === 'project' ? false
     : level === 'phase' ? entry.level === 'project' : true);
   const { group, source } = resolveFinishGroup({ ...settings, layerFinishGroups: defaults }, levels);
-  const text = group ? finishGroupText(group) : null;
+  const text = group ? finishGroupText(group, settings.materials) : null;
   let inherit;
   if (level === 'project') inherit = 'None';
   else if (level === 'phase') inherit = text ? `Project default (${text})` : 'None';
@@ -154,6 +147,6 @@ export function finishGroupOptions(settings, level, { levels = [] } = {}) {
     options: ['project', 'phase'].flatMap((entryLevel) => layers
       .filter((entry) => entry.level === entryLevel && (level !== 'project' || entryLevel === 'project'))
       .flatMap(({ node }) => node.finishGroups ?? []))
-      .map((entry) => ({ id: entry.id, text: finishGroupText(entry) })),
+      .map((entry) => ({ id: entry.id, text: finishGroupText(entry, settings.materials) })),
   };
 }

@@ -1,8 +1,10 @@
 import { isPlainObject } from '@reduxjs/toolkit';
 import { findLeaf } from './cellTree.js';
 import { allFinishGroups, finishGroupLevels, finishGroupText, resolveFinishGroup } from './finishGroups.js';
-import { findMaterial, materialOptions } from './materials.js';
+import { findMaterial, isMelamine, materialName, materialOptions } from './materials.js';
 import { nodeAt } from './split/treeEdits.js';
+
+export { isMelamine, materialName } from './materials.js';
 
 export const INTERIOR_MATERIAL_KINDS = ['box', 'finished', 'material'];
 
@@ -30,10 +32,6 @@ export function isBoxMaterialPick(value) {
 export function cleanLayerBoxMaterial(values) {
   return isPlainObject(values) && isBoxMaterialPick(values.boxMaterial)
     ? { boxMaterial: values.boxMaterial } : {};
-}
-
-export function isMelamine(material) {
-  return material?.sheetKind === 'melamine';
 }
 
 export function boxMaterialLevels({ room, cabinet }) {
@@ -71,11 +69,6 @@ export function cabinetBoxMaterial(room, settings, cabinetId) {
     }
   }
   return roomBoxMaterial(room, settings);
-}
-
-export function materialName(material, color) {
-  if (!material) return '';
-  return isMelamine(material) && color ? `${color} Melamine` : material.name;
 }
 
 /** Report text: capitals; an MDF sheet (e.g. the Paint Grade row) prints as MDF (Kyle 2026-12-15, MT4.1). */
@@ -162,9 +155,9 @@ export function interiorMaterialOptions(settings, { room, run, cabinet, sectionP
     inherit: { value: null, text },
     options: [
       { value: { kind: 'box' }, text: 'Box material' },
-      { value: { kind: 'finished' }, text: `Finished (${group?.name ?? 'none'})` },
+      { value: { kind: 'finished' }, text: `Finished (${group ? finishGroupText(group, settings.materials) : 'none'})` },
       ...groups.map((entry) => ({ value: { kind: 'finished', finishGroupId: entry.id },
-        text: `Finished · ${finishGroupText(entry)}` })),
+        text: `Finished · ${finishGroupText(entry, settings.materials)}` })),
       // A whole cabinet in another material is a Boxes pick; only sections list materials (MT4.1).
       ...(sectionPath === null ? [] : materials.map((entry) => ({
         value: { kind: 'material', materialId: entry.id }, text: entry.name }))),

@@ -15,7 +15,7 @@ import { newFinishGroup } from '../finishGroups.js';
 import { BUILT_IN_MATERIALS } from '../materials.js';
 
 it('freezes only materials named in the document, settings or layer groups (MT3)', () => {
-  const group = { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' };
+  const group = { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' };
   const layers = { phase: { id: 'phase', values: { finishGroups: [group], finishGroupId: group.id } } };
   const snapshot = buildSettingsSnapshot({ settings: DEFAULT_SETTINGS, document: room(), layers });
   expect(snapshot.materials).toEqual([BUILT_IN_MATERIALS.find(({ id }) => id === 'mat-walnut')]);

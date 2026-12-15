@@ -58,7 +58,7 @@ describe('physical-section notes (IN15b)', () => {
 
   it('prints a section box reset beneath a finished cabinet on shipping and Alpha notes (MT4)', () => {
     const settings = { ...DEFAULT_SETTINGS, layerFinishGroups: [{ level: 'phase', node: { finishGroups: [
-      { ...newFinishGroup([], null, 'H1'), name: 'Walnut', materialId: 'mat-walnut' },
+      { ...newFinishGroup([], null, 'H1'), materialId: 'mat-walnut' },
     ] } }] };
     const design = room({ boxMaterial: { materialId: 'mat-white-melamine' },
       walls: [wall({ runs: [run({ autoCount: false, finishGroupId: 'H1', items: [

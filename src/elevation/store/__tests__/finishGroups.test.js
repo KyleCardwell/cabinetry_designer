@@ -12,10 +12,10 @@ import elevationReducer, {
   updateLayerFinishGroup,
 } from '../elevationSlice.js';
 
-const PROJECT = { ...newFinishGroup([], null, 'P1'), name: 'Paint Grade', materialId: '12',
-  sheetMaterialId: '7', finish: 'Natural', wireBrushed: true, grain: 'horizontal', edgeband: 'Black' };
-const PHASE = { ...newFinishGroup([], null, 'H1'), name: 'Walnut' };
-const SECOND = { ...PHASE, id: 'H2', label: 'B', name: 'Oak' };
+const PROJECT = { ...newFinishGroup([], null, 'P1'), materialId: 'mat-walnut',
+  sheetMaterialId: null, finish: 'Natural', wireBrushed: true, grain: 'horizontal', edgeband: 'Black' };
+const PHASE = newFinishGroup([], null, 'H1');
+const SECOND = { ...PHASE, id: 'H2', label: 'B', materialId: 'mat-white-oak' };
 const apply = (state, ...actions) => actions.reduce(elevationReducer, state);
 const at = { roomId: 'room-1', wallId: 'wall-1', runId: 'run-1' };
 
@@ -25,20 +25,20 @@ describe('finish group reducers', () => {
       behavior: 'adds a blank phase group with label A and a fresh id',
       values: {},
       actions: () => [addLayerFinishGroup({ level: 'phase', baseId: null })],
-      expected: (id) => ({ finishGroups: [{ id, label: 'A', name: 'New group', materialId: null,
+      expected: (id) => ({ finishGroups: [{ id, label: 'A', materialId: null,
         sheetMaterialId: null, finish: '', wireBrushed: false, grain: null, edgeband: null }] }),
     },
     {
-      behavior: 'copies project fields into phase group B named Paint Grade 2',
+      behavior: 'copies project walnut and Natural finish fields into phase group B',
       values: { finishGroups: [PHASE] },
       actions: () => [addLayerFinishGroup({ level: 'phase', baseId: 'P1' })],
-      expected: (id) => ({ finishGroups: [PHASE, { ...PROJECT, id, label: 'B', name: 'Paint Grade 2' }] }),
+      expected: (id) => ({ finishGroups: [PHASE, { ...PROJECT, id, label: 'B' }] }),
     },
     {
-      behavior: 'refuses a duplicate name after trimming and ignoring case',
+      behavior: 'allows two groups with identical material and finish fields',
       values: { finishGroups: [PHASE, SECOND] },
-      actions: () => [updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, name: ' walnut ' } })],
-      expected: () => ({ finishGroups: [PHASE, SECOND] }),
+      actions: () => [updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...PHASE, label: 'B' } })],
+      expected: () => ({ finishGroups: [PHASE, { ...PHASE, id: 'H2', label: 'B' }] }),
     },
     {
       behavior: 'deletes the last phase group and clears its default pick',
@@ -62,7 +62,7 @@ describe('finish group reducers', () => {
       expected: () => ({ finishGroups: [PHASE] }),
       roomPick: 'H1',
     },
-  ])('$behavior (MT3)', ({ values, actions, expected, initialRoomPick, roomPick }) => {
+  ])('$behavior (MT4.2)', ({ values, actions, expected, initialRoomPick, roomPick }) => {
     const state = createInitialElevationState({ rooms: [room(initialRoomPick ? { finishGroupId: initialRoomPick } : {})] });
     state.layers = {
       project: { id: 'project', values: { finishGroups: [PROJECT] } },
@@ -89,7 +89,7 @@ describe('finish group reducers', () => {
     };
     const edited = apply(state,
       updateLayerFinishGroup({ level: 'phase', groupId: 'H1', group: { ...PHASE,
-        id: 'replacement', name: ' Walnut Brown ', finish: ' Natural ', edgeband: ' Black ' } }),
+        id: 'replacement', finish: ' Natural ', edgeband: ' Black ' } }),
       updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, edgeband: '  ' } }),
       setLayerFinishGroupPick({ level: 'project', groupId: 'P1' }),
       setLayerFinishGroupPick({ level: 'phase', groupId: 'P1' }),
@@ -99,7 +99,7 @@ describe('finish group reducers', () => {
       setFinishGroupPick({ ...at, level: 'cabinet', itemIds: ['c1', 'c2', 'panel'], groupId: 'H1' }),
     );
     expect(edited.layers.phase.values).toEqual({ finishGroups: [
-      { ...PHASE, name: 'Walnut Brown', finish: 'Natural', edgeband: 'Black' }, SECOND,
+      { ...PHASE, finish: 'Natural', edgeband: 'Black' }, SECOND,
     ], finishGroupId: 'H1' });
     expect(edited.layers.project.values.finishGroupId).toBe('P1');
     const pickedRun = edited.rooms[0].walls[0].runs[0];
@@ -113,6 +113,7 @@ describe('finish group reducers', () => {
       updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, label: 'A' } }),
       updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, materialId: 12 } }),
       updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, extra: true } }),
+      updateLayerFinishGroup({ level: 'phase', groupId: 'H2', group: { ...SECOND, name: 'Oak' } }),
       deleteLayerFinishGroup({ level: 'project', groupId: 'H1' }),
       setLayerFinishGroupPick({ level: 'phase', groupId: 'unknown' }),
       setFinishGroupPick({ ...at, level: 'wall', groupId: 'H1' }),

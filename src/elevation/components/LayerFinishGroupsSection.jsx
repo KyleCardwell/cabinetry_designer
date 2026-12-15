@@ -53,23 +53,11 @@ function GroupMaterialField({ label, value, options, emptyText, catalogLoaded, o
   </label>;
 }
 
-function FinishGroupBlock({ level, group, groups, materials, faceMaterials }) {
+function FinishGroupBlock({ level, group, materials, faceMaterials }) {
   const dispatch = useDispatch();
-  const [name, setName] = useState(group.name);
   const [deleting, setDeleting] = useState(false);
-  useEffect(() => setName(group.name), [group.name]);
-  const title = finishGroupText({ ...group, displayLabel: `${LAYER_STYLE_PREFIX[level]} ${group.label}` });
-  const trimmed = name.trim();
-  const error = !trimmed ? 'Every group needs a name'
-    : groups.some((entry) => entry.id !== group.id && entry.name.trim().toLowerCase() === trimmed.toLowerCase())
-    ? 'Another group already has this name' : '';
-  const errorId = `${level}-finish-group-${group.id}-error`;
+  const title = finishGroupText({ ...group, displayLabel: `${LAYER_STYLE_PREFIX[level]} ${group.label}` }, materials);
   const save = (changes) => dispatch(updateLayerFinishGroup({ level, groupId: group.id, group: { ...group, ...changes } }));
-  const commitName = () => {
-    if (error) return;
-    if (trimmed !== group.name) save({ name: trimmed });
-    setName(trimmed);
-  };
   const sheetMaterial = findMaterial(materials, group.sheetMaterialId ?? group.materialId);
 
   return <div className="space-y-3 rounded border border-gray-700 p-3" role="group" aria-label={title}>
@@ -87,27 +75,6 @@ function FinishGroupBlock({ level, group, groups, materials, faceMaterials }) {
         <button type="button" className={BUTTON_CLASS} onClick={() => setDeleting(false)}>Cancel</button>
       </div>
     </div>}
-    <label className="block text-xs text-gray-400">
-      Name
-      <input type="text" value={name} maxLength={40}
-        aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
-        onChange={(event) => setName(event.target.value)}
-        onBlur={() => {
-          if (error) setName(group.name);
-          else commitName();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            commitName();
-          }
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            setName(group.name);
-          }
-        }} className={`mt-1 w-full rounded border bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:outline-none ${error ? 'border-red-500 focus:border-red-500' : 'border-gray-600 focus:border-blue-500'}`} />
-    </label>
-    {error && <p id={errorId} className="text-xs text-red-400" role="alert">{error}</p>}
     <GroupMaterialField label="Material" value={group.materialId} options={faceMaterials}
       emptyText="— pick a material —" catalogLoaded={materials.length > 0}
       onChange={(materialId) => save({ materialId })} />
@@ -165,7 +132,7 @@ export default function LayerFinishGroupsSection({ level }) {
       </select>
     </label>
     {!materials.length && <p className="text-xs text-gray-500">The shop&apos;s materials aren&apos;t loaded.</p>}
-    {groups.map((group) => <FinishGroupBlock key={group.id} level={level} group={group} groups={groups}
+    {groups.map((group) => <FinishGroupBlock key={group.id} level={level} group={group}
       materials={materials} faceMaterials={faceMaterials} />)}
     <div className="flex items-end gap-2">
       <label className="block min-w-0 flex-1 text-xs text-gray-400">

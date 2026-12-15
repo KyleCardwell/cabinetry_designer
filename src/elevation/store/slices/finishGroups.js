@@ -46,7 +46,7 @@ export const finishGroupReducers = {
     const index = groups.findIndex((entry) => entry.id === groupId);
     if (index === -1) return;
     const next = { ...group, id: groupId };
-    for (const key of ['name', 'finish', 'edgeband']) {
+    for (const key of ['finish', 'edgeband']) {
       if (typeof next[key] === 'string') next[key] = next[key].trim();
     }
     if (next.edgeband === '') next.edgeband = null;
