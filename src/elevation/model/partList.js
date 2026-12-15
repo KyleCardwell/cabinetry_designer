@@ -6,11 +6,11 @@ import { numberItems } from './partNumbers.js';
 import { planDimensions } from './planDimensions.js';
 import { planMarks } from './planMarks.js';
 import { furnitureBaseGroups } from './furnitureBaseGroups.js';
-import { roomParts } from './parts.js';
+import { moldingPartKey, roomParts, runMoldingKey } from './parts.js';
 import { planParts, planShapes } from './planParts.js';
 import { woodTopGroups } from './woodTopGroups.js';
 
-const MOLDINGS = { toe_kick: 'molding:toeKick', top_mold: 'molding:topMold', crown: 'molding:crown' };
+const MOLDINGS = { toe_kick: 'toeKick', top_mold: 'topMold', crown: 'crown' };
 const OWN_BAND = /^(countertop|furniture_base)(:\d+)?$|^top-/;
 
 /**
@@ -19,7 +19,7 @@ const OWN_BAND = /^(countertop|furniture_base)(:\d+)?$|^top-/;
  * view) has its own id and falls back to its run's group only when the run has exactly one;
  * a run's own band that no group lists stays untagged.
  */
-export function itemIndex(items, { furnitureBases = [], woodTops = [] } = {}) {
+export function itemIndex(items, { furnitureBases = [], woodTops = [], moldingKey } = {}) {
   const exact = new Map(items.map((item) => [item.key, item]));
   const bands = new Map();
   for (const group of furnitureBases) {
@@ -34,13 +34,16 @@ export function itemIndex(items, { furnitureBases = [], woodTops = [] } = {}) {
     if (!runs) continue;
     for (const runId of item.runIds) runs.set(runId, runs.has(runId) ? null : item.key);
   }
-  return { exact, bands, byRun };
+  return { exact, bands, byRun, moldingKey };
 }
 
 /** First matching ownership rule, with longest colon-delimited item prefix winning. */
 export function pieceItemKey(piece, index) {
   const molding = MOLDINGS[piece.kind];
-  if (molding) return index.exact.has(molding) ? molding : null;
+  if (molding) {
+    const key = index.moldingKey?.(molding, piece.runId) ?? moldingPartKey(molding);
+    return index.exact.has(key) ? key : null;
+  }
   if (piece.kind === 'furniture_base' || piece.kind === 'countertop') {
     const kind = piece.kind === 'countertop' ? 'wood_top' : 'furniture_base';
     const owner = index.bands.get(piece.id);
@@ -66,8 +69,11 @@ export function roomPartList(room, settings) {
   return withBuildCache(() => {
     const items = roomParts(room, settings);
     const numbers = numberItems(room, items);
+    const runs = new Map((room.walls ?? []).flatMap((wall) => wall.runs ?? []).map((run) => [run.id, run]));
     const index = itemIndex(items, {
       furnitureBases: furnitureBaseGroups(room, settings), woodTops: woodTopGroups(room, settings),
+      moldingKey: (molding, runId) => runs.has(runId)
+        ? runMoldingKey(room, settings, molding, runs.get(runId)) : moldingPartKey(molding),
     });
     const tag = (piece) => ({ ...piece, itemKey: pieceItemKey(piece, index) });
     const shapes = planShapes(room, settings);

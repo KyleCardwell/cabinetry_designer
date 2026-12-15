@@ -7,7 +7,7 @@ import { frontDepth, runBackOffset } from '../corners.js';
 import { sheetThickness } from '../doorStyles.js';
 import { planPointToWallX } from '../geometry.js';
 import { moldingPast, moldingProfiles } from '../moldingProfiles.js';
-import { carriesMolding } from '../parts.js';
+import { carriesMolding, moldingRuns, runMoldingKey } from '../parts.js';
 import { resolveProfile } from '../profile.js';
 import { resolveWall } from '../room.js';
 import { bandPast, runBands, waterfallEnds } from '../runBands.js';
@@ -71,7 +71,7 @@ function insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths) {
   return extra;
 }
 
-export function shippingMoldings(room, settings) {
+export function shippingMoldings(room, settings, runIds = null) {
   const result = Object.fromEntries(Object.keys(MOLDINGS).map((kind) => [kind,
     { measured: 0, dimensions: new Map(), sizes: new Map() }]));
   const shelfDepths = new Map();
@@ -80,6 +80,7 @@ export function shippingMoldings(room, settings) {
       const wall = resolveWall(room, stored, side);
       const profile = resolveProfile(settings, room, wall);
       for (const run of wall.runs) {
+        if (runIds !== null && !runIds.has(run.id)) continue;
         const kinds = Object.keys(MOLDINGS).filter((kind) => carriesMolding(wall, run, profile, kind, settings));
         if (!kinds.length) continue;
         const scene = runScene(room, wall, run, settings);
@@ -174,10 +175,8 @@ export function shippingMoldings(room, settings) {
 }
 
 function moldingDescription(room, settings, part) {
-  const wall = room.walls?.find((wall) => {
-    const profile = resolveProfile(settings, room, wall);
-    return wall.runs.some((run) => carriesMolding(wall, run, profile, part.molding, settings));
-  });
+  const { wall } = moldingRuns(room, settings, part.molding)
+    .find(({ run }) => runMoldingKey(room, settings, part.molding, run) === part.key) ?? {};
   const profile = resolveProfile(settings, room, wall);
   const id = profile[`${part.molding}ProfileId`];
   return settings.sectionProfiles?.find((entry) => entry.id === id)?.name || MOLDINGS[part.molding];

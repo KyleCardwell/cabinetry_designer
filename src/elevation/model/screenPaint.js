@@ -2,16 +2,19 @@ import { activeBuildCache, withBuildCache } from './buildCache.js';
 import { faceDrawing } from './drawingPayload.js';
 import { furnitureBaseGroups } from './furnitureBaseGroups.js';
 import { itemIndex, pieceItemKey } from './partList.js';
-import { roomParts } from './parts.js';
+import { moldingPartKey, roomParts, runMoldingKey } from './parts.js';
 import { woodTopGroups } from './woodTopGroups.js';
 
 /** The stored wall face's drawing record, with the room part list's ownership tags. */
 export function screenFace(room, wall, side, settings, options) {
   return withBuildCache(() => {
+    const runs = new Map((room.walls ?? []).flatMap((wall) => wall.runs ?? []).map((run) => [run.id, run]));
     const index = activeBuildCache.byRoom('screenItemIndex', room, settings, () => itemIndex(
       roomParts(room, settings), {
         furnitureBases: furnitureBaseGroups(room, settings),
         woodTops: woodTopGroups(room, settings),
+        moldingKey: (molding, runId) => runs.has(runId)
+          ? runMoldingKey(room, settings, molding, runs.get(runId)) : moldingPartKey(molding),
       },
     ));
     const drawing = faceDrawing(room, wall, side, settings, options);

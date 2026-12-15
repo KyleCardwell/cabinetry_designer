@@ -5,6 +5,7 @@ import { elevationParts } from '../elevationParts.js';
 import { furnitureBaseGroups } from '../furnitureBaseGroups.js';
 import { runLegs } from '../legs.js';
 import { runLegFills } from '../legFills.js';
+import { moldingRuns, runMoldingKey } from '../parts.js';
 import {
   endPanelSheet, isSheetCell,
 } from '../panelThickness.js';
@@ -29,12 +30,20 @@ export function itemFacts(room, settings) {
   const legFills = new Map();
   let bases;
   let tops;
-  let moldings;
+  const moldings = new Map();
   let scribes;
   const factsFor = (part) => {
     if (part.kind === 'molding') {
-      moldings ??= shippingMoldings(room, settings);
-      return { molding: moldings[part.molding] };
+      const groupId = part.finishGroupId ?? null;
+      if (!moldings.has(groupId)) {
+        const runIds = new Set((room.walls ?? []).flatMap((wall) => wall.runs ?? [])
+          .filter((run) => runMoldingKey(room, settings, part.molding, run) === part.key)
+          .map(({ id }) => id));
+        moldings.set(groupId, shippingMoldings(room, settings, runIds));
+      }
+      const first = part.finishGroupId == null ? null : moldingRuns(room, settings, part.molding)
+        .find(({ run }) => runMoldingKey(room, settings, part.molding, run) === part.key);
+      return { molding: moldings.get(groupId)[part.molding], ...first };
     }
     if (part.kind === 'furniture_base') {
       bases ??= new Map(furnitureBaseGroups(room, settings).map((group) => [group.key, group]));

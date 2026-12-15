@@ -7,6 +7,7 @@ import { cornerEnd } from './cornerEnd.js';
 import { cornerReturnLegs } from './cornerLegs.js';
 import { cornerReturnPoint } from './corners.js';
 import { faceOutline } from './faceTree.js';
+import { finishGroupLevels, resolveFinishGroup } from './finishGroups.js';
 import { runBaseProfile as runBase } from './furnitureBase.js';
 import { furnitureBaseGroups } from './furnitureBaseGroups.js';
 import { wallLength } from './geometry.js';
@@ -26,8 +27,14 @@ export const PART_MOLDINGS = ['toeKick', 'topMold', 'crown'];
 const PART_KINDS = new Set(['cabinet', 'filler', 'end_panel', 'panel', 'shelf']);
 const LOWER_TYPES = new Set([CABINET_TYPE_IDS.BASE, CABINET_TYPE_IDS.TALL]);
 
-export function moldingPartKey(molding) {
-  return `molding:${molding}`;
+export function moldingPartKey(molding, groupId = null) {
+  return `molding:${molding}${groupId == null ? '' : `:${groupId}`}`;
+}
+
+export function runMoldingKey(room, settings, molding, run) {
+  const roomId = resolveFinishGroup(settings, finishGroupLevels({ room })).group?.id ?? null;
+  const runId = resolveFinishGroup(settings, finishGroupLevels({ room, run })).group?.id ?? null;
+  return moldingPartKey(molding, runId === roomId ? null : runId);
 }
 
 export function wallEndPanelPartKey(wallId, endpoint) {
@@ -50,6 +57,27 @@ export function carriesMolding(wall, run, profile, molding, settings) {
     return runBase(null, { profile }, run, {}).kind === 'toe_kick';
   }
   return runMoldings(wall, run, profile, settings)[molding] ?? false;
+}
+
+/** Molding owners in the same wall, face and run walk order as the numbered parts. */
+export function moldingRuns(room, settings, molding) {
+  return activeBuildCache ? activeBuildCache.byRoom(`moldingRuns:${molding}`, room, settings,
+    () => buildMoldingRuns(room, settings, molding)) : buildMoldingRuns(room, settings, molding);
+}
+
+function buildMoldingRuns(room, settings, molding) {
+  const walls = new Map((room?.walls ?? []).map((wall) => [wall.id, wall]));
+  return [...wallNumbers(room)].sort((a, b) => a[1] - b[1]).flatMap(([id]) => {
+    const stored = walls.get(id);
+    if (!stored) return [];
+    return WALL_SIDES.flatMap((side) => {
+      const wall = wallSideView(stored, side);
+      const profile = resolveProfile(settings, room, wall);
+      return runsInWalkOrder(wall)
+        .filter((run) => carriesMolding(wall, run, profile, molding, settings))
+        .map((run) => ({ wall, run }));
+    });
+  });
 }
 
 /**
@@ -256,7 +284,7 @@ function wallPanelPart(wall, panel) {
  * panels, then each face's runs in walk order, then right end panels), with each furniture base group
  * immediately before its earliest run's first part and each wood top after its runs' last part.
  * Each face frame follows its last cabinet and that cabinet's followers, before the run's end panels
- * and legs. One part per molding kind finishes the room. The single list part numbers, reports,
+ * and legs. One part per molding kind and finish group finishes the room. The single list part numbers, reports,
  * the estimator and the AI layer read.
  */
 export function roomParts(room, settings) {
@@ -325,13 +353,17 @@ function buildRoomParts(room, settings) {
   }
 
   for (const molding of PART_MOLDINGS) {
-    const present = walls.some((wall) => {
-      const profile = resolveProfile(settings, room, wall);
-      return wall.runs.some((run) => carriesMolding(wall, run, profile, molding, settings));
-    });
-    if (present) {
+    const keys = new Map(moldingRuns(room, settings, molding).map(({ run }) => {
+      const key = runMoldingKey(room, settings, molding, run);
+      const groupId = resolveFinishGroup(settings, finishGroupLevels({ room, run })).group?.id ?? null;
+      return [key, groupId];
+    }));
+    const plainKey = moldingPartKey(molding);
+    const ordered = [...keys].sort(([a], [b]) => Number(b === plainKey) - Number(a === plainKey));
+    for (const [key, groupId] of ordered) {
       parts.push({
-        key: moldingPartKey(molding),
+        key,
+        ...(key === plainKey ? {} : { finishGroupId: groupId }),
         kind: 'molding',
         wallId: null,
         side: null,

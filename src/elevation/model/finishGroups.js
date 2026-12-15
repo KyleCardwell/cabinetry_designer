@@ -108,6 +108,9 @@ export function resolveFinishGroup(settings, levels = []) {
 export function itemFinishGroup(room, settings, item) {
   const runs = (room.walls ?? []).flatMap((wall) => wall.runs ?? []);
   let run = runs.find((entry) => entry.id === item.runId) ?? null;
+  if (item.kind === 'molding' && item.finishGroupId != null) {
+    run = { finishGroupId: item.finishGroupId };
+  }
   if (item.runId == null && item.runIds?.length) {
     const members = item.runIds.map((id) => runs.find((entry) => entry.id === id) ?? null);
     const ids = members.map((run) => resolveFinishGroup(settings,

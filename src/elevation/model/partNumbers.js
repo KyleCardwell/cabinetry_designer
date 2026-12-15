@@ -18,7 +18,7 @@ import {
   PART_MOLDINGS,
   carriesMolding,
   compareRuns,
-  moldingPartKey,
+  runMoldingKey,
   roomParts,
   wallEndPanelPartKey,
 } from './parts.js';
@@ -87,35 +87,41 @@ export function wallMoldingBadges(room, wall, settings, byKey) {
   const profile = resolveProfile(settings, room, wall);
   const runs = [...wall.runs].sort(compareRuns);
   const badges = PART_MOLDINGS.flatMap((molding) => {
-    const key = moldingPartKey(molding);
-    const number = byKey.get(key);
-    const run = runs.find((candidate) => carriesMolding(wall, candidate, profile, molding, settings));
-    if (!run || number === undefined) return [];
-    const boxTop = run.z + run.height;
-    const toeKickHeight = run.overrides?.toeKickHeight ?? profile.toeKickHeight;
-    const rect = molding === 'toeKick'
-      ? {
-        x: run.x + Math.min(3, run.width / 2),
-        z: 0,
-        width: Math.max(0, run.width - 6),
-        height: toeKickHeight,
-      }
-      : molding === 'topMold'
-        ? { x: run.x, z: boxTop, width: run.width, height: profile.topMoldHeight }
-        : {
-          x: run.x,
-          z: boxTop + profile.crownStackHeight - profile.crownHeight,
-          width: run.width,
-          height: profile.crownHeight,
-        };
-    return [{
-      molding,
-      slot: MOLDING_BADGE_SLOTS[molding],
-      key,
-      number,
-      label: MOLDING_LABELS[molding],
-      ...rect,
-    }];
+    const firstRuns = new Map();
+    for (const run of runs) {
+      if (!carriesMolding(wall, run, profile, molding, settings)) continue;
+      const key = runMoldingKey(room, settings, molding, run);
+      if (!firstRuns.has(key)) firstRuns.set(key, run);
+    }
+    return [...firstRuns].flatMap(([key, run]) => {
+      const number = byKey.get(key);
+      if (number === undefined) return [];
+      const boxTop = run.z + run.height;
+      const toeKickHeight = run.overrides?.toeKickHeight ?? profile.toeKickHeight;
+      const rect = molding === 'toeKick'
+        ? {
+          x: run.x + Math.min(3, run.width / 2),
+          z: 0,
+          width: Math.max(0, run.width - 6),
+          height: toeKickHeight,
+        }
+        : molding === 'topMold'
+          ? { x: run.x, z: boxTop, width: run.width, height: profile.topMoldHeight }
+          : {
+            x: run.x,
+            z: boxTop + profile.crownStackHeight - profile.crownHeight,
+            width: run.width,
+            height: profile.crownHeight,
+          };
+      return [{
+        molding,
+        slot: MOLDING_BADGE_SLOTS[molding],
+        key,
+        number,
+        label: MOLDING_LABELS[molding],
+        ...rect,
+      }];
+    });
   });
   for (const group of furnitureBaseGroups(room, settings)) {
     const face = group.faces.find(({ wallId, side }) => wallId === wall.id && side === (wall.side ?? 'front'));
