@@ -6,6 +6,18 @@ import { openBelowDrops } from '../tees.js';
 import { formatSize } from './format.js';
 import { nosingNote, orderedThickness, TYPE_LABELS } from './shared.js';
 
+/** Drawn thickness shared by nosing notes and vendor rules, including sheet panels. */
+export function endPieceDrawnThickness(part, context, { room, settings }) {
+  const { wall, run, end, piece } = context;
+  if (part.source === 'corner_return') return context.corner.returnSide.width;
+  if (part.kind === 'end_panel' || context.blindPanel) return runEndThickness(room, wall, run, settings)[end];
+  if (part.kind === 'panel') {
+    const orientation = panelOrientation(piece);
+    return orientation === 'side' ? part.width : orientation === 'top' ? part.height
+      : context.rectangle().front - context.rectangle().back;
+  }
+}
+
 export const endPieceItems = {
   kinds: ['corner_return', 'filler', 'end_panel', 'panel', 'shelf'],
   description(part, context) {
@@ -84,7 +96,7 @@ export const endPieceItems = {
     }
   },
   notes(part, context, { room, settings }) {
-    const { run, scene, piece, shapeNotes, style, wall, end } = context;
+    const { run, scene, piece, shapeNotes, style } = context;
     const groups = {};
     // Scribe is already in the ordered size, so it gets no note of its own (Kyle 2026-10-23).
     if (part.source === 'corner_return') {
@@ -107,14 +119,7 @@ export const endPieceItems = {
       }
     }
     if (style && style.id !== 'sheet') {
-      let drawn;
-      if (part.source === 'corner_return') drawn = context.corner.returnSide.width;
-      else if (part.kind === 'end_panel' || context.blindPanel) drawn = runEndThickness(room, wall, run, settings)[end];
-      else if (part.kind === 'panel') {
-        const orientation = panelOrientation(piece);
-        drawn = orientation === 'side' ? part.width : orientation === 'top' ? part.height
-          : context.rectangle().front - context.rectangle().back;
-      }
+      const drawn = endPieceDrawnThickness(part, context, { room, settings });
       groups[11] = nosingNote(drawn, style);
     }
     return groups;

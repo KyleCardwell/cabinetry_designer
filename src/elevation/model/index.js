@@ -23,6 +23,7 @@ export {
   VENDOR_FORMS, VENDOR_FORM_LABELS, DEFAULT_VENDORS, SHOP_VENDOR,
   isVendor, isVendorList, findVendor, vendorForForm, vendorChoices, nextVendorName,
 } from './vendors.js';
+export { VENDOR_RULES, doorForm, ruleVendor, roomVendors } from './vendorRules.js';
 export {
   MAIN_CROWN_LINE, roomCrownLines, wallCrownLine, runCrownLine,
   runCrownTop, withRunCrownTop, faceCrownLines,

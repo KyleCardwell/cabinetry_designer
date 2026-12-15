@@ -2,6 +2,11 @@ import { wallPanelThickness } from '../panelThickness.js';
 import { formatSize } from './format.js';
 import { nosingNote, orderedThickness } from './shared.js';
 
+/** Drawn wall-panel thickness shared by nosing notes and vendor rules. */
+export function wallPanelDrawnThickness(part, context, { room, settings }) {
+  return wallPanelThickness(room, context.wall, settings)[context.endpoint];
+}
+
 export const wallPanelItems = {
   kinds: ['wall_end_panel'],
   description() {
@@ -21,11 +26,11 @@ export const wallPanelItems = {
       : orderedThickness(wallPanelThickness(room, wall, settings)[endpoint], style));
   },
   notes(part, context, { room, settings }) {
-    const { wall, endpoint, style } = context;
+    const { style } = context;
     const groups = {};
     const count = context.fit.returns?.length ?? 0;
     groups[8] = count === 2 ? 'C-shape' : count === 1 ? 'L-shape' : null;
-    const drawn = wallPanelThickness(room, wall, settings)[endpoint];
+    const drawn = wallPanelDrawnThickness(part, context, { room, settings });
     groups[11] = nosingNote(drawn, style);
     return groups;
   },
