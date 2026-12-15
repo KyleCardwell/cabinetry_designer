@@ -186,7 +186,7 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
   const drawerNotes = new Set((facts.drawerData()?.notes ?? []).map(({ text }) => text));
   const remaining = shippingNotes.filter((note) => !consumed.has(note) && note !== hinge
     && !drawerNotes.has(note) && note !== boxNote
-    && !/^OP's|^fin |^Shop-built|ProBox|drawing|hinge bore|^bi-fold doors (?:hl|hr|hinge\?)/i.test(note));
+    && !/^from |^doors from |^doors shop-built$|^OP's|^fin |^Shop-built|ProBox|drawing|hinge bore|^bi-fold doors (?:hl|hr|hinge\?)/i.test(note));
   return { finishLeft: sides.left.value, finishRight: sides.right.value, door,
     comments: [material, ...reveals, ...deck, ...fixedShelfNotes(interior, settings), ...contents.sections,
       ...contents.fronts, ...contents.flags, apron,

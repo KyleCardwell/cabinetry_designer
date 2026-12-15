@@ -1,5 +1,7 @@
 import { withBuildCache } from '../buildCache.js';
-import { bandItems } from './bandItems.js';
+import { findVendor } from '../vendors.js';
+import { roomVendors } from '../vendorRules.js';
+import { bandItems, moldingRipNotes } from './bandItems.js';
 import { cabinetItems } from './cabinetItems.js';
 import { drawerItems } from './drawerItems.js';
 import { endPieceItems } from './endPieceItems.js';
@@ -34,7 +36,8 @@ export function producerFor(item) {
 }
 
 export function itemReportContext(room, settings, { shop, numberOf, doorItems }) {
-  return { room, settings, shop, numberOf, doorNotes: (key) => doorItems.get(key)?.notes };
+  return { room, settings, shop, numberOf, vendors: roomVendors(room, settings),
+    doorNotes: (key) => doorItems.get(key)?.notes };
 }
 
 function describeItem(item, facts, ctx) {
@@ -43,11 +46,15 @@ function describeItem(item, facts, ctx) {
   if (name) return name;
   const description = (producerFor(item) ?? GENERIC).description(item, facts, ctx);
   if (item.kind === 'molding') return description;
-  return entry?.vendorId === 'shop' || facts.style?.id === 'sheet' ? `Shop-built ${description}` : description;
+  const resolved = ctx.vendors?.part(item.key);
+  const shopBuilt = resolved?.vendor?.id === 'shop' && (resolved.source === 'pick' || facts.style)
+    || resolved?.vendor == null && facts.style?.id === 'sheet';
+  return shopBuilt ? `Shop-built ${description}` : description;
 }
 
 export function itemDescription(room, settings, item) {
-  return withBuildCache(() => describeItem(item, itemFacts(room, settings)(item), { room, settings }), room);
+  return withBuildCache(() => describeItem(item, itemFacts(room, settings)(item),
+    { room, settings, vendors: roomVendors(room, settings) }), room);
 }
 
 /** Keep the specified note order, with free text last (#14). */
@@ -58,10 +65,18 @@ export function orderedNotes(groups) {
 
 export function itemReport(item, facts, ctx) {
   const producer = producerFor(item) ?? GENERIC;
+  const vendor = ctx.vendors?.part(item.key);
+  const external = vendor?.vendor && vendor.vendor.id !== 'shop'
+    && (vendor.source === 'pick' || ['melamine', 'veneer', 'mdf'].includes(vendor.row));
+  const frontId = item.kind === 'cabinet' && ctx.room.reportParts?.[item.key]?.frontVendorId;
+  const frontVendor = frontId && findVendor(frontId, ctx.settings.vendors);
+  const vendorNotes = [external ? `from ${vendor.vendor.name}` : null,
+    ...(vendor?.rips ? moldingRipNotes(item, facts.molding, ctx.settings) : []),
+    frontVendor ? frontVendor.id === 'shop' ? 'doors shop-built' : `doors from ${frontVendor.name}` : null];
   return {
     description: describeItem(item, facts, ctx),
-    size: producer.size(item, facts, ctx),
-    notes: orderedNotes({ 10: ctx.doorNotes(item.key), ...producer.notes?.(item, facts, ctx),
+    size: producer.size(item, facts, { ...ctx, vendor }),
+    notes: orderedNotes({ 0: vendorNotes, 10: ctx.doorNotes(item.key), ...producer.notes?.(item, facts, ctx),
       14: [ctx.room.reportParts?.[item.key]?.note] }),
   };
 }

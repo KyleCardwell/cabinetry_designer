@@ -4,6 +4,7 @@ import { bandFronts } from '../bandParts.js';
 import { bandPaths } from '../bandPaths.js';
 import { cornerLegBandParts } from '../bandSweep.js';
 import { frontDepth, runBackOffset } from '../corners.js';
+import { sheetThickness } from '../doorStyles.js';
 import { planPointToWallX } from '../geometry.js';
 import { moldingPast, moldingProfiles } from '../moldingProfiles.js';
 import { carriesMolding } from '../parts.js';
@@ -21,6 +22,25 @@ const MOLDINGS = { toeKick: 'Toe Kick', topMold: 'Top Mold', crown: 'Crown' };
 /** Whole measured feet, allowing a sixteenth over a whole foot. */
 export function moldingFeet(inches) {
   return Math.ceil((inches - 1 / 16) / 12);
+}
+
+export function foldedWidth(height, depth) {
+  return Math.ceil(height + depth + 0.5);
+}
+
+export function ripCount(inches) {
+  return inches <= 48 + 1 / 16 ? 1 : Math.ceil((inches - 1 / 16) / 96) + 1;
+}
+
+/** Ordered quantities and widths, followed by the single top-mold banding instruction. */
+export function moldingRipNotes(item, molding, settings) {
+  const lines = molding.sizes.flatMap(({ height, depth, measured }) => {
+    const folded = item.molding === 'topMold' && depth > sheetThickness(settings);
+    return [`${ripCount(measured)} ea`, folded
+      ? `${formatInch(foldedWidth(height, depth))} wide rips for L-shape`
+      : `${formatInch(height)} rips`];
+  });
+  return item.molding === 'topMold' ? [...lines, 'band 1 long edge'] : lines;
 }
 
 function insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths) {
@@ -53,7 +73,7 @@ function insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths) {
 
 export function shippingMoldings(room, settings) {
   const result = Object.fromEntries(Object.keys(MOLDINGS).map((kind) => [kind,
-    { measured: 0, dimensions: new Map() }]));
+    { measured: 0, dimensions: new Map(), sizes: new Map() }]));
   const shelfDepths = new Map();
   for (const stored of room.walls ?? []) {
     for (const side of WALL_SIDES) {
@@ -70,52 +90,64 @@ export function shippingMoldings(room, settings) {
           cornerLegBandParts(room, wall.id, run, end, settings));
         for (const kind of kinds) {
           const data = result[kind];
+          let measured = 0;
           const picked = moldings[kind];
           // A toe kick is ordered short of the box by its top gap: a 4" kick is 3 7/8" (Kyle 2026-10-23).
           const gap = kind === 'toeKick' ? settings.toeKickTopGap ?? DEFAULT_SETTINGS.toeKickTopGap : 0;
-          const height = formatInch((picked?.height ?? profile[`${kind}Height`]) - gap);
+          const heightInches = (kind === 'toeKick' ? run.overrides?.toeKickHeight ?? profile.toeKickHeight
+            : picked?.height ?? profile[`${kind}Height`]) - gap;
+          const height = formatInch(heightInches);
           const bounds = picked && sectionProfileBounds({ geometry: picked.geometry });
-          const depth = bounds ? formatInch(bounds.maxX - bounds.minX) : null;
+          let depthInches = bounds ? bounds.maxX - bounds.minX : null;
+          const depth = depthInches === null ? null : formatInch(depthInches);
           data.dimensions.set(`${height}:${depth}`, { height, depth });
           // Panel orientation needs resolved leaf dimensions, including nested grid cells.
           if (kind === 'topMold' && isShelvesOnlyRun(run)
             && !scene.cells.pieces.some((piece) => panelOrientation(piece) === 'top')) {
             const depth = run.depth + moldingPast(moldings, kind, settings);
             shelfDepths.set(formatInch(depth), depth);
+            depthInches = depth;
           }
           const returned = paths.flatMap((path) => path.kind === kind ? path.segments.filter((segment) =>
             segment.return && segment.runId === run.id && segment.wallId === wall.id && segment.face === side) : []);
           if (kind === 'toeKick') {
-            data.measured += bands.toeKicks.reduce((sum, band) => sum + band.width, 0);
+            measured += bands.toeKicks.reduce((sum, band) => sum + band.width, 0);
             if (bands.toeKicks.length) {
               const drawnEnds = [Math.min(...bands.toeKicks.map((band) => band.x)),
                 Math.max(...bands.toeKicks.map((band) => band.x + band.width))];
-              data.measured += insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths);
+              measured += insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths);
               // A free end returns under its end panel, from the kick's face back to the wall (Kyle 2026-12-10).
               const returnEnds = ['left', 'right'].filter((end) => !returned.some((segment) => segment.returnSide === end)
                 && [...ends].some(([key, cap]) => key.startsWith(`${run.id}|toeKick|`) && key.endsWith(`|${end}`)
                   && cap.type === 'return'));
-              data.measured += returnEnds.length
+              measured += returnEnds.length
                 * (bandFronts(room, wall, run, settings).toeKick - runBackOffset(run));
             }
           } else {
             const band = bands[kind];
-            data.measured += band.width + band.ends.filter((end, index) => end.type === 'return'
+            measured += band.width + band.ends.filter((end, index) => end.type === 'return'
               && !returned.some((segment) => segment.returnSide === (index === 0 ? 'left' : 'right'))).length
               * (frontDepth(run, settings) - runBackOffset(run) + moldingPast(moldings, kind, settings));
-            data.measured += insideMitreExtra(room, wall, run, settings, kind, band.ends.map(({ x }) => x), paths);
+            measured += insideMitreExtra(room, wall, run, settings, kind, band.ends.map(({ x }) => x), paths);
           }
-          data.measured += returned.reduce((sum, segment) => sum
+          measured += returned.reduce((sum, segment) => sum
             + Math.hypot(segment.to.x - segment.from.x, segment.to.y - segment.from.y), 0);
           const partKind = kind === 'toeKick' ? 'toe_kick' : kind === 'topMold' ? 'top_mold' : kind;
           for (const leg of legBands.filter((leg) => leg.kind === partKind)) {
-            data.measured += leg.width;
+            measured += leg.width;
             // A dropped leg still has a projected view, owned by the diagonal member.
             const member = ends.has(`${leg.id}|${kind}|${leg.z}|left`)
               ? leg.id : leg.id.replace('corner-leg:', 'corner-diagonal:');
             const returned = ['left', 'right'].some((side) =>
               ends.get(`${member}|${kind}|${leg.z}|${side}`)?.type === 'return');
-            if (kind !== 'toeKick' && returned) data.measured += leg.front - leg.back;
+            if (kind !== 'toeKick' && returned) measured += leg.front - leg.back;
+          }
+          data.measured += measured;
+          if (measured > 0) {
+            const key = `${heightInches}:${depthInches}`;
+            const size = data.sizes.get(key) ?? { height: heightInches, depth: depthInches, measured: 0 };
+            size.measured += measured;
+            data.sizes.set(key, size);
           }
         }
       }
@@ -123,6 +155,13 @@ export function shippingMoldings(room, settings) {
   }
   for (const data of Object.values(result)) {
     const dimensions = [...data.dimensions.values()];
+    const order = (size) => {
+      const index = dimensions.findIndex(({ height, depth }) => height === formatInch(size.height)
+        && depth === (size.depth === null ? null : formatInch(size.depth)));
+      return index < 0 ? dimensions.length : index;
+    };
+    // The existing height/depth notes come first, then shelf depths in numeric order.
+    data.sizes = [...data.sizes.values()].sort((a, b) => order(a) - order(b) || a.depth - b.depth);
     data.note = dimensions.every(({ depth }) => depth === null)
       ? `${dimensions.map(({ height }) => height).join(' & ')} tall`
       : dimensions.map(({ height, depth }) => `${height} tall${depth === null ? '' : ` x ${depth} deep`}`).join(' & ');
@@ -150,8 +189,11 @@ export const bandItems = {
     if (item.kind === 'molding') return moldingDescription(room, settings, item);
     return item.kind === 'furniture_base' ? 'Furniture Base' : 'Wood Top';
   },
-  size(item, facts) {
-    if (item.kind === 'molding') return `${moldingFeet(facts.molding.measured)} feet\nsend 1 extra length`;
+  size(item, facts, { vendor } = {}) {
+    if (item.kind === 'molding') {
+      const extra = !vendor?.rips || facts.molding.sizes.some(({ measured }) => measured > 48 + 1 / 16);
+      return `${moldingFeet(facts.molding.measured)} feet${extra ? '\nsend 1 extra length' : ''}`;
+    }
     if (item.kind === 'furniture_base') {
       const { base } = facts;
       return formatSize(base.orderedWidth, base.orderedHeight, base.depth);

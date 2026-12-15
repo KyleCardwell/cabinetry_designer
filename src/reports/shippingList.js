@@ -7,6 +7,40 @@ import { itemReport, itemReportContext } from '../elevation/model/items/itemRepo
 import { EPSILON } from '../elevation/model/items/shared.js';
 import { formatSize } from '../elevation/model/items/format.js';
 import { itemFacts } from '../elevation/model/items/itemFacts.js';
+import { findVendor, VENDOR_FORM_LABELS } from '../elevation/model/vendors.js';
+
+/** Collapse repeated faces and missing material rows into room-level shipping warnings. */
+function vendorWarnings(parts, fronts, ctx) {
+  const missingParts = new Set();
+  const missingFronts = new Set();
+  const forms = new Set();
+  const unknown = new Set();
+  const collect = (resolved, front = false) => {
+    for (const warning of resolved?.warnings ?? []) {
+      if (warning.code === 'vendor-row-missing') {
+        (front ? missingFronts : missingParts).add(ctx.numberOf(warning.key));
+      } else if (warning.code === 'vendor-form-missing') forms.add(warning.form);
+      else if (warning.code === 'vendor-unknown') unknown.add(ctx.numberOf(warning.key));
+    }
+  };
+  for (const part of parts) {
+    collect(ctx.vendors.part(part.key));
+    const pick = part.kind === 'cabinet' && ctx.room.reportParts?.[part.key]?.frontVendorId;
+    if (pick && !findVendor(pick, ctx.settings.vendors)) unknown.add(part.number);
+  }
+  for (const front of fronts) collect(ctx.vendors.front(front.key, front), true);
+  const numbers = (set) => [...set].sort((a, b) => a - b).join(', ');
+  const missing = [missingParts.size ? `parts ${numbers(missingParts)}` : null,
+    missingFronts.size ? `doors on ${numbers(missingFronts)}` : null].filter(Boolean);
+  return [
+    ...(missing.length ? [{ code: 'vendor-row-missing',
+      message: `No vendor for ${missing.join('; ')}. Pick a finish group whose material has a sheet kind.` }] : []),
+    ...[...forms].map((form) => ({ code: 'vendor-form-missing', form,
+      message: `No vendor gets the ${VENDOR_FORM_LABELS[form]} form (Shop settings, Vendors).` })),
+    ...[...unknown].sort((a, b) => a - b).map((number) => ({ code: 'vendor-unknown', number,
+      message: `Part ${number}: its picked vendor was removed; using the shop's rules.` })),
+  ];
+}
 
 /** One planned-length reason per island/peninsula wall, shared by both faces. */
 function wallLengthNotes(room, settings) {
@@ -28,9 +62,11 @@ export function shippingList(room, settings, shop = settings) {
     const numbers = new Map(parts.map(({ key, number }) => [key, number]));
     const numberOf = (id) => numbers.get(id);
     const factsFor = itemFacts(room, settings);
-    const doorItems = new Map(doorLines(room, settings).items
+    const doors = doorLines(room, settings).items;
+    const doorItems = new Map(doors
       .filter(({ kind }) => kind !== 'face').map((item) => [item.key, item]));
     const ctx = itemReportContext(room, settings, { shop, numberOf, doorItems });
+    const vendorIssues = vendorWarnings(parts, doors.filter(({ kind }) => kind === 'face'), ctx);
     const rows = parts
       .sort((a, b) => a.number - b.number).map((part) => ({
         number: part.number, key: part.key, kind: part.kind,
@@ -38,6 +74,7 @@ export function shippingList(room, settings, shop = settings) {
       }));
     rows.push({ number: null, key: 'adjustable-shelves', kind: 'adjustable_shelves',
       description: 'Adjustable Shelves', notes: [], size: '' });
-    return { rows, wallNotes: wallLengthNotes(room, settings), roomNote: room.reportNote?.trim() || null, warnings };
+    return { rows, wallNotes: [...wallLengthNotes(room, settings), ...vendorIssues.map(({ message }) => message)],
+      roomNote: room.reportNote?.trim() || null, warnings: [...warnings, ...vendorIssues] };
   }, room);
 }
