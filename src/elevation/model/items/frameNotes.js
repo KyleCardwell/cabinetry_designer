@@ -5,7 +5,7 @@ import { BOTTOM_PART_LABELS, frameBottomParts } from '../bottoms.js';
 import { cornerLap } from '../cornerLaps.js';
 import { sideOf } from '../frames.js';
 import { runItems } from '../grid.js';
-import { runEndThickness, wallPanelThickness } from '../panelThickness.js';
+import { endPanelThickness, wallPanelThickness } from '../panelThickness.js';
 import { runSeamGap } from '../styles.js';
 import { resolveTopSegments } from '../topSegments.js';
 import { wallEndPanelAt } from '../wallSides.js';
@@ -126,7 +126,7 @@ export function frameReasons(room, wall, run, scene, region, entries, settings, 
       if (region.legButts?.some((joint) => joint.side === side)) return 'butts end panel, no miter';
       if (pieces.some((piece) => piece.id === `${run.id}:${side}`
         && piece.kind === 'end_panel' && region.panelIds.includes(piece.id) && atEdge(piece, side))) {
-        return `mitered to ${formatInch(runEndThickness(room, wall, run, settings)[side])} end panel`;
+        return `mitered to ${formatInch(endPanelThickness(room, wall, run, side, settings))} end panel`;
       }
       if (region.wallPanels?.some((panel) => panel.side === side && atEdge(panel, side))) {
         const { endpoint } = wallEndPanelAt(room, wall, side, settings);

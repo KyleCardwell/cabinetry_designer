@@ -1330,6 +1330,14 @@ describe('shipping list rows (RP2)', () => {
     expect(row(r, 'run:left')).toMatchObject({ description: 'Base Filler', size: '6 x 30 1/2 x 13/16' });
   });
 
+  it('orders an end panel at its typed thickness, as nosing on a door style (MT5.2)', () => {
+    const end = (styleId) => ({ left: { type: 'none', width: null }, right: { type: 'end_panel', width: 1.5, styleId } });
+    const part = (styleId) => row(room([run('run', undefined, { width: 19.5, ends: end(styleId) })]), 'run:right');
+    expect(part('sheet').size).toBe('25 3/8 x 30 1/2 x 1 1/2');
+    expect(part('default')).toMatchObject({ size: '25 3/8 x 30 1/2 x 13/16',
+      notes: expect.arrayContaining(['add 11/16" square nosing, mitered (1 1/2" thick)']) });
+  });
+
   it('orders a free end by depth and accepts the explicit Shop-built flag', () => {
     const r = room([run('run', undefined, { width: 18.75, ends: ends('none', 'end_panel') })]);
     expect(row(r, 'run:right')).toMatchObject({ description: 'Base End Panel', size: '25 3/8 x 30 1/2 x 13/16' });

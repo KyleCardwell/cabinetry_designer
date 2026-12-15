@@ -31,6 +31,11 @@ export function runEndThickness(room, wall, run, settings) {
   ]));
 }
 
+/** A run end panel as drawn: its typed thickness, else its style's. */
+export function endPanelThickness(room, wall, run, side, settings) {
+  return run.ends?.[side]?.width ?? runEndThickness(room, wall, run, settings)[side];
+}
+
 export function wallPanelThickness(room, wall, settings) {
   return Object.fromEntries(['start', 'end'].map((endpoint) => {
     const panel = wall.endPanels?.[endpoint];

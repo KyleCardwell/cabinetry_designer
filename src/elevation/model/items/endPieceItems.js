@@ -1,5 +1,5 @@
 import { panelOrientation } from '../cells.js';
-import { runEndThickness } from '../panelThickness.js';
+import { endPanelThickness, runEndThickness } from '../panelThickness.js';
 import { fillerOrderedDepth, fillerReturnDepth, runFillerThickness } from '../planPieces.js';
 import { endPieceBottom, endPieceNotes, resolveStyle, runFrame } from '../styles.js';
 import { openBelowDrops } from '../tees.js';
@@ -10,7 +10,9 @@ import { nosingNote, orderedThickness, TYPE_LABELS } from './shared.js';
 export function endPieceDrawnThickness(part, context, { room, settings }) {
   const { wall, run, end, piece } = context;
   if (part.source === 'corner_return') return context.corner.returnSide.width;
-  if (part.kind === 'end_panel' || context.blindPanel) return runEndThickness(room, wall, run, settings)[end];
+  if (context.blindPanel) return runEndThickness(room, wall, run, settings)[end];
+  if (part.kind === 'end_panel') return piece?.inside ? runEndThickness(room, wall, run, settings)[end]
+    : endPanelThickness(room, wall, run, end, settings);
   if (part.kind === 'panel') {
     const orientation = panelOrientation(piece);
     return orientation === 'side' ? part.width : orientation === 'top' ? part.height
@@ -82,7 +84,7 @@ export const endPieceItems = {
         const frame = butted || mitered ? runFrame(room, run, settings).thickness : 0;
         const orderedDepth = butted ? depth - frame : depth + frame;
         return formatSize(orderedDepth + scribe.back + scribe.front,
-          height + heightScribe, orderedThickness(runEndThickness(room, wall, run, settings)[end], style));
+          height + heightScribe, orderedThickness(endPieceDrawnThickness(part, context, { room, settings }), style));
       }
       case 'panel': {
         const orientation = panelOrientation(piece);
