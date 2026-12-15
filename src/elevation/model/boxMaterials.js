@@ -78,7 +78,9 @@ export function materialName(material, color) {
   return isMelamine(material) && color ? `${color} Melamine` : material.name;
 }
 
+/** Report text: capitals; an MDF sheet (e.g. the Paint Grade row) prints as MDF (Kyle 2026-12-15, MT4.1). */
 export function materialText(material, color) {
+  if (material?.sheetKind === 'mdf') return 'MDF';
   return materialName(material, color).toUpperCase();
 }
 
@@ -163,7 +165,9 @@ export function interiorMaterialOptions(settings, { room, run, cabinet, sectionP
       { value: { kind: 'finished' }, text: `Finished (${group?.name ?? 'none'})` },
       ...groups.map((entry) => ({ value: { kind: 'finished', finishGroupId: entry.id },
         text: `Finished · ${finishGroupText(entry)}` })),
-      ...materials.map((entry) => ({ value: { kind: 'material', materialId: entry.id }, text: entry.name })),
+      // A whole cabinet in another material is a Boxes pick; only sections list materials (MT4.1).
+      ...(sectionPath === null ? [] : materials.map((entry) => ({
+        value: { kind: 'material', materialId: entry.id }, text: entry.name }))),
     ],
   };
 }

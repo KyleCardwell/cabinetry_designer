@@ -99,6 +99,7 @@ it('formats box material names and banding for reports (MT4)', () => {
   for (const [id, text, banding] of [
     [B.materialId, 'BLACK MELAMINE', 'BLACK'],
     [W.materialId, 'WHITE MELAMINE', "Alpha's Choice"],
+    ['mat-paint-grade', 'MDF', "Alpha's Choice"],
     [null, '', "Alpha's Choice"],
   ]) {
     const material = findMaterial(BUILT_IN_MATERIALS, id);
@@ -206,7 +207,9 @@ it.each([
       .inherit).toEqual({ value: null, text: 'Cabinet (Finished · Walnut)' });
     expect(options.options[2]).toEqual({ value: { kind: 'finished', finishGroupId: 'P1' },
       text: 'Finished · Proj A · Paint Grade' });
-    expect(options.options.slice(5).map(({ text }) => text)).toEqual([
+    expect(options.options.some(({ value }) => value.kind === 'material')).toBe(false);
+    const sectionOptions = interiorMaterialOptions(settings, { room: document, run: cabinetRun, cabinet, sectionPath: 'r.0' });
+    expect(sectionOptions.options.slice(5).map(({ text }) => text)).toEqual([
       'Black Melamine', 'Paint Grade', 'Prefinished Maple Ply', 'Textured Melamine',
       'Walnut', 'White Melamine', 'White Oak',
     ]);
