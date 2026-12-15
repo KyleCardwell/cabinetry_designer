@@ -37,7 +37,7 @@ export default function AccessoryEditor({ accessory, accessories, slides = [], s
   const reason = !savedAccessory.name ? 'Name is required'
     : duplicateName ? 'Name already used'
       : savedAccessory.effects.some((effect) => effect.kind === 'probox_note' && !effect.text)
-        ? 'Fill in or remove the ProBox note'
+        ? 'Fill in or remove the drawer box order note'
         : !isAccessoryList(accessories.map((entry) => entry.id === accessory.id ? savedAccessory : entry))
           ? 'Not a valid accessory' : '';
   const change = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));

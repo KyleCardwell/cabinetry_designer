@@ -3,7 +3,7 @@ import { ACCESSORY_EFFECT_KINDS, effectText } from '../elevation/model/accessory
 
 const LABELS = {
   clear_behind: 'Clear behind', max_depth: 'Max depth', max_height: 'Max height',
-  fixed_height: 'Fixed height', slide: 'Slide', probox_note: 'ProBox note',
+  fixed_height: 'Fixed height', slide: 'Slide', probox_note: 'Drawer box order note',
 };
 const DEFAULT_INCHES = { clear_behind: 2, max_depth: 18, max_height: 4.25, fixed_height: 4.25 };
 

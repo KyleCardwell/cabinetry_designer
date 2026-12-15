@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { MOLDING_LABELS, partNumbers } from '../model/partNumbers.js';
+import { roomVendors } from '../model/vendorRules.js';
 import { setReportPartField, setRoomPartNumberStart, setRoomReportNote } from '../store/elevationSlice.js';
 import { ReportTextField } from './properties/PartReportFields.jsx';
+import VendorPick from './properties/VendorPick.jsx';
 
 export default function RoomPartNumbersPanel() {
   const dispatch = useDispatch();
@@ -11,6 +13,7 @@ export default function RoomPartNumbersPanel() {
   const settings = useSelector(selectSettings);
   const room = rooms.find((candidate) => candidate.id === activeRoomId) ?? null;
   const numbers = useMemo(() => partNumbers(room, settings), [room, settings]);
+  const vendors = useMemo(() => room && roomVendors(room, settings), [room, settings]);
 
   if (!room) return null;
 
@@ -45,15 +48,25 @@ export default function RoomPartNumbersPanel() {
           onCommit={(value) => dispatch(setRoomReportNote({ roomId: room.id, value }))}
         />
         {numbers.parts.filter(({ kind }) => kind === 'molding').map((part) => (
-          <ReportTextField
-            key={`${room.id}:${part.key}`}
-            label={`${MOLDING_LABELS[part.molding]} #${part.number} note`}
-            value={room.reportParts?.[part.key]?.note ?? ''}
-            maxLength={200}
-            onCommit={(value) => dispatch(setReportPartField({
-              roomId: room.id, key: part.key, field: 'note', value,
-            }))}
-          />
+          <div key={`${room.id}:${part.key}`} className="space-y-2">
+            <p className="pt-2 text-xs font-medium text-gray-300">{MOLDING_LABELS[part.molding]} #{part.number}</p>
+            <VendorPick
+              value={room.reportParts?.[part.key]?.vendorId}
+              vendors={settings.vendors}
+              ruleText={vendors.part(part.key)?.byRule?.name}
+              onChange={(value) => dispatch(setReportPartField({
+                roomId: room.id, key: part.key, field: 'vendorId', value,
+              }))}
+            />
+            <ReportTextField
+              label={`${MOLDING_LABELS[part.molding]} #${part.number} note`}
+              value={room.reportParts?.[part.key]?.note ?? ''}
+              maxLength={200}
+              onCommit={(value) => dispatch(setReportPartField({
+                roomId: room.id, key: part.key, field: 'note', value,
+              }))}
+            />
+          </div>
         ))}
       </div>
       <p className="mt-2 text-xs text-gray-500">

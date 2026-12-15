@@ -1,5 +1,6 @@
 import SettingsPanel from '../elevation/components/SettingsPanel.jsx';
 import VendorsSection from '../elevation/components/VendorsSection.jsx';
+import VendorRulesTable from '../elevation/components/VendorRulesTable.jsx';
 import WorkspaceSourceBar, { useSandboxHidden, useShopReadOnly } from './WorkspaceSourceBar.jsx';
 
 /** `/settings`: the shop standard (SPEC-DB4 g; moved up from plan round D5). */
@@ -14,6 +15,7 @@ export default function SettingsPage() {
         {!sandboxHidden && <fieldset disabled={readOnly} className="min-w-0">
           <SettingsPanel />
           <VendorsSection />
+          <VendorRulesTable />
         </fieldset>}
       </div>
     </div>

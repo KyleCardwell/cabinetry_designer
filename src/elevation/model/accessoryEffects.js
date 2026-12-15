@@ -46,7 +46,7 @@ export function effectText(effect, slides = []) {
     case 'max_height': return `max ${formatInches(effect.inches)} tall`;
     case 'fixed_height': return `${formatInches(effect.inches)} tall box`;
     case 'slide': return slides.find((slide) => slide.id === effect.slideId)?.name ?? 'Missing slide';
-    case 'probox_note': return `ProBox: ${effect.text}`;
+    case 'probox_note': return `Order note: ${effect.text}`;
     default: return '';
   }
 }

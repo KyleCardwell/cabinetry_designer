@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { withBuildCache } from '../../model/buildCache.js';
+import { cornerLegBDetails } from '../../model/cornerLegs.js';
+import { runDoorDetails } from '../../model/doorDetails.js';
 import { finishGroupOptions, finishGroupText, itemFinishGroup } from '../../model/finishGroups.js';
+import { itemFacts } from '../../model/items/itemFacts.js';
 import { roomParts } from '../../model/parts.js';
+import { roomVendors } from '../../model/vendorRules.js';
 import { setPartFinishGroup, setReportPartField } from '../../store/elevationSlice.js';
 import { controlBorder } from '../overrideHelpers.js';
 import Field from './Field.jsx';
 import FinishGroupPick from './FinishGroupPick.jsx';
+import VendorPick from './VendorPick.jsx';
 
 export function ReportTextField({
   label, value = '', onCommit, maxLength, placeholder, overridden = false, multiline = false,
@@ -43,6 +49,22 @@ export function ReportTextField({
 export default function PartReportFields({ room, partKey, kind, settings, autoName }) {
   const dispatch = useDispatch();
   const entry = room.reportParts?.[partKey] ?? {};
+  const vendorRules = useMemo(() => withBuildCache(() => {
+    const vendors = roomVendors(room, settings);
+    const ruleText = vendors.part(partKey)?.byRule?.name ?? 'none';
+    if (kind !== 'cabinet') return { ruleText, frontRuleText: null };
+    const part = roomParts(room, settings).find(({ key }) => key === partKey);
+    if (!part) return { ruleText, frontRuleText: null };
+    const { wall, run, scene } = itemFacts(room, settings)(part);
+    const details = runDoorDetails(room, wall, run, settings, scene).parts;
+    const layout = scene.faceLayouts.get(partKey);
+    const returnDetails = layout?.corner?.kind === 90 && layout.cornerReturn?.legB
+      ? cornerLegBDetails(room, wall, run, settings, partKey, layout).doorDetails.parts : [];
+    const fronts = [...details, ...returnDetails]
+      .filter(({ kind, pieceId }) => kind === 'face' && pieceId === partKey);
+    const names = [...new Set(fronts.map((front) => vendors.front(partKey, front).byRule?.name ?? 'none'))];
+    return { ruleText, frontRuleText: names.length ? names.join(', ') : null };
+  }, room), [room, partKey, kind, settings]);
   const finishOptions = useMemo(() => {
     const choices = finishGroupOptions(settings, 'part');
     if (kind === 'cabinet' || !choices.options.length) return choices;
@@ -75,15 +97,22 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
           onChange={(groupId) => dispatch(setPartFinishGroup({ roomId: room.id, key: partKey, groupId }))}
         />
       )}
-      <label className="flex items-center gap-2 text-xs text-gray-400">
-        <input
-          type="checkbox"
-          aria-label="Shop-built"
-          checked={entry.vendorId === 'shop'}
-          onChange={(event) => commit('vendorId', event.target.checked ? 'shop' : null)}
+      <VendorPick
+        label={kind === 'cabinet' ? 'Box from' : 'Order from'}
+        value={entry.vendorId}
+        vendors={settings.vendors}
+        ruleText={vendorRules.ruleText}
+        onChange={(value) => commit('vendorId', value)}
+      />
+      {vendorRules.frontRuleText !== null && (
+        <VendorPick
+          label="Doors from"
+          value={entry.frontVendorId}
+          vendors={settings.vendors}
+          ruleText={vendorRules.frontRuleText}
+          onChange={(value) => commit('frontVendorId', value)}
         />
-        Shop-built
-      </label>
+      )}
       {textField('note', 'Note', 200)}
     </div>
   );

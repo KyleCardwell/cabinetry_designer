@@ -68,7 +68,7 @@ it('formats each effect and finds one kind or null (IN12c)', () => {
     [{ kind: 'fixed_height', inches: 3.25 }, '3 1/4" tall box'],
     [{ kind: 'slide', slideId: 'accuride-3832' }, 'Accuride 3832'],
     [{ kind: 'slide', slideId: 'gone' }, 'Missing slide'],
-    [{ kind: 'probox_note', text: '1/2" bottom' }, 'ProBox: 1/2" bottom'],
+    [{ kind: 'probox_note', text: '1/2" bottom' }, 'Order note: 1/2" bottom'],
   ];
   for (const [effect, text] of examples) expect(effectText(effect, BUILT_IN_SLIDES)).toBe(text);
   expect(effectText({ kind: 'slide', slideId: 'gone' })).toBe('Missing slide');

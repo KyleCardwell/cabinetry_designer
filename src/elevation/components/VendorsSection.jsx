@@ -78,7 +78,11 @@ function VendorRow({ vendor, vendors, index, focusName }) {
           <button type="button" className={BUTTON} aria-label={`Move ${vendor.name} down`} disabled={index === vendors.length - 1}
             onClick={() => dispatch(moveVendor({ vendorId: vendor.id, by: 1 }))}>↓</button>
           <button type="button" className={BUTTON} aria-label={`Remove ${vendor.name}`}
-            onClick={() => dispatch(deleteVendor({ vendorId: vendor.id }))}>Remove</button>
+            onClick={() => {
+              if (window.confirm(`Parts picked to come from ${vendor.name} go back to the shop's rules. Remove ${vendor.name}?`)) {
+                dispatch(deleteVendor({ vendorId: vendor.id }));
+              }
+            }}>Remove</button>
         </div>
       </td>
     </tr>
@@ -118,15 +122,17 @@ export default function VendorsSection() {
         setFocusVendorId(action.payload.id);
         dispatch(action);
       }}>Add vendor</button>
-      {['cabinetOrder', 'drawerBoxOrder'].map((form) => {
+      {VENDOR_FORMS.map((form) => {
         const count = vendors.filter((vendor) => vendor.forms.includes(form)).length;
         const label = VENDOR_FORM_LABELS[form].toLowerCase();
         if (count === 1) return null;
+        const parts = form === 'doorOrder' ? '5-piece doors'
+          : form === 'doorCheckIn' ? 'slab doors and parts' : null;
         return (
           <p key={form} className="text-xs text-gray-500">
             {count === 0
-              ? `No vendor gets the ${label} form; it prints without a vendor name.`
-              : `Reports use the first vendor with the ${label} form: ${vendorForForm(vendors, form).name}.`}
+              ? `No vendor gets the ${label} form; ${parts ? `${parts} have no vendor.` : 'it prints without a vendor name.'}`
+              : `${parts ? `${parts[0].toUpperCase()}${parts.slice(1)} go to` : 'Reports use'} the first vendor with the ${label} form: ${vendorForForm(vendors, form).name}.`}
           </p>
         );
       })}
