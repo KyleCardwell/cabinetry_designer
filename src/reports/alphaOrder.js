@@ -80,7 +80,7 @@ export function alphaOrder(room, settings, header) {
     const partsByKey = new Map(parts.map((part) => [part.key, part]));
     const factsFor = itemFacts(room, settings);
     const lines = shippingList(room, settings).rows
-      .filter(({ kind, key }) => kind === 'cabinet' && !room.reportParts?.[key]?.shopBuilt)
+      .filter(({ kind, key }) => kind === 'cabinet' && room.reportParts?.[key]?.vendorId !== 'shop')
       .map((row) => {
         const part = partsByKey.get(row.key);
         const name = alphaNameFor(room, settings, part);
@@ -90,7 +90,7 @@ export function alphaOrder(room, settings, header) {
       });
     for (const part of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
       const { key, number } = part;
-      if (room.reportParts?.[key]?.shopBuilt) continue;
+      if (room.reportParts?.[key]?.vendorId === 'shop') continue;
       const { material, finish, group } = cabinetBoxMaterial(room, settings, key);
       const banding = boxBanding(group?.edgeband ? group : material);
       const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, finish), banding, header, slide);

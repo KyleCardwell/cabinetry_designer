@@ -43,7 +43,7 @@ function describeItem(item, facts, ctx) {
   if (name) return name;
   const description = (producerFor(item) ?? GENERIC).description(item, facts, ctx);
   if (item.kind === 'molding') return description;
-  return entry?.shopBuilt || facts.style?.id === 'sheet' ? `Shop-built ${description}` : description;
+  return entry?.vendorId === 'shop' || facts.style?.id === 'sheet' ? `Shop-built ${description}` : description;
 }
 
 export function itemDescription(room, settings, item) {

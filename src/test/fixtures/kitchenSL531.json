@@ -892,7 +892,7 @@
   "doorStyleId": "43d35750-9eb4-4cf1-bcf9-1fa68242e3b0",
   "reportParts": {
     "1921bba7-13fe-4e89-bee0-d7c11e34a818:left": {
-      "shopBuilt": true
+      "vendorId": "shop"
     }
   },
   "partNumberStart": 1,

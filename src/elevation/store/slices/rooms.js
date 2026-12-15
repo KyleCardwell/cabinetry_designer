@@ -156,13 +156,17 @@ export const roomReducers = {
       const roomIndex = roomIndexFor(state, roomId);
       const limits = { name: 60, note: 200 };
       if (roomIndex === -1 || typeof key !== 'string' || key === ''
-        || !['name', 'shopBuilt', 'note'].includes(field)) return;
+        || !['name', 'note', 'vendorId', 'frontVendorId'].includes(field)) return;
       let nextValue;
-      if (value === null || value === false) nextValue = undefined;
-      else if (field === 'shopBuilt') {
-        if (value !== true && !(typeof value === 'string' && value.trim() === '')) return;
-        nextValue = value === true ? true : undefined;
-      } else {
+      if (field === 'vendorId' || field === 'frontVendorId') {
+        if (value === null || value === '') nextValue = undefined;
+        else {
+          if (typeof value !== 'string' || (value !== 'shop'
+            && !state.settings.vendors.some((vendor) => vendor.id === value))) return;
+          nextValue = value;
+        }
+      } else if (value === null || value === false) nextValue = undefined;
+      else {
         if (typeof value !== 'string') return;
         nextValue = value.trim().slice(0, limits[field]).trim() || undefined;
       }

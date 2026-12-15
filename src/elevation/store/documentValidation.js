@@ -288,8 +288,7 @@ function isReportParts(value) {
     isPlainObject(entry)
     && Object.keys(entry).length > 0
     && Object.entries(entry).every(([field, text]) => (
-      field === 'shopBuilt' ? text === true
-        : field === 'finishGroupId' ? isFinishGroupId(text)
+      ['vendorId', 'frontVendorId', 'finishGroupId'].includes(field) ? isFinishGroupId(text)
         : Object.hasOwn(limits, field) && isReportText(text, limits[field]) && text.length > 0
     ))
   ));

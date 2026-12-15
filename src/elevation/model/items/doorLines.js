@@ -66,7 +66,7 @@ export function doorLines(room, settings) {
     function add(part, panel = false) {
       const { style, design, sizes, pieceId, kind, width, height, faceType } = part;
       const key = pieceId;
-      if (style.id === 'sheet' || room.reportParts?.[key]?.shopBuilt) return;
+      if (style.id === 'sheet' || room.reportParts?.[key]?.vendorId === 'shop') return;
       const type = sizes.construction === 'slab' && sizes.slab === 'rule' ? 'slab'
         : ['drawer_front', 'false_front'].includes(faceType) ? 'drawer_fronts' : 'doors';
       const notes = [

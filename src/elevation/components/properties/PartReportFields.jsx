@@ -79,8 +79,8 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
         <input
           type="checkbox"
           aria-label="Shop-built"
-          checked={entry.shopBuilt === true}
-          onChange={(event) => commit('shopBuilt', event.target.checked)}
+          checked={entry.vendorId === 'shop'}
+          onChange={(event) => commit('vendorId', event.target.checked ? 'shop' : null)}
         />
         Shop-built
       </label>

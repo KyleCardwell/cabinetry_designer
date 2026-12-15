@@ -33,7 +33,7 @@ describe('inside panel door orders (IE1)', () => {
     }
     expect(result.warnings).toEqual([]);
     expect(room).toEqual(before);
-    room.reportParts = { 'a:inside-right': { shopBuilt: true } };
+    room.reportParts = { 'a:inside-right': { vendorId: 'shop' } };
     room.walls[0].runs[0].ends.left.styleId = 'sheet';
     const excluded = doorLines(syncRoom(room, insideSettings), insideSettings).items;
     expect(excluded.some(({ pieceId }) => pieceId === 'a:inside-right' || pieceId === 'c:inside-left')).toBe(false);
@@ -442,14 +442,14 @@ describe('vendor items (RP2)', () => {
   it('omits an explicitly shop-built panel from items and pages', () => {
     const r = room([run('run', { id: 'cab', kind: 'cabinet', face: face('open') }, {
       ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
-    })], { reportParts: { 'run:right': { shopBuilt: true } } });
+    })], { reportParts: { 'run:right': { vendorId: 'shop' } } });
     expect(doorLines(r, settings)).toEqual({ items: [], warnings: [] });
     expect(doorOrder(r, settings)).toEqual({ pages: [], warnings: [] });
   });
 
   it('omits all three fronts of a shop-built cabinet and keeps another cabinet', () => {
     const r = room([run(), run('other', { id: 'other', kind: 'cabinet', face: face('door') }, { x: 60 })], {
-      reportParts: { cab: { shopBuilt: true } },
+      reportParts: { cab: { vendorId: 'shop' } },
     });
     expect(doorLines(r, settings).items.map(({ key }) => key)).toEqual(['other']);
     expect(lines(doorOrder(r, settings))).toEqual([

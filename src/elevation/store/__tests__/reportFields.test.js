@@ -14,7 +14,7 @@ const setField = (state, field, value, extra = {}) => elevationReducer(state,
   setReportPartField({ key: 'c1', field, value, ...extra }));
 
 describe('room report fields (RP2)', () => {
-  it('trims a cabinet name, removes a blank name, and preserves sibling fields', () => {
+  it('trims and caps report text, clears blanks, and retains sibling fields (RP2)', () => {
     let state = setField(initialState(), 'name', '  Microwave Cabinet ');
     expect(state.rooms[0].reportParts.c1).toEqual({ name: 'Microwave Cabinet' });
     state = setField(state, 'name', '  ');
@@ -23,22 +23,6 @@ describe('room report fields (RP2)', () => {
     state = setField(state, 'note', '  Ship Fri  ');
     state = setField(state, 'name', null);
     expect(state.rooms[0].reportParts.c1).toEqual({ note: 'Ship Fri' });
-  });
-
-  it('stores shopBuilt only as true and removes cleared fields and empty entries', () => {
-    for (const value of [false, null, '  ']) {
-      let state = setField(initialState(), 'shopBuilt', true);
-      expect(state.rooms[0].reportParts.c1).toEqual({ shopBuilt: true });
-      state = setField(state, 'shopBuilt', value);
-      expect(state.rooms[0].reportParts).not.toHaveProperty('c1');
-    }
-    let state = setField(initialState(), 'note', 'x');
-    state = setField(state, 'shopBuilt', true);
-    state = setField(state, 'shopBuilt', false);
-    expect(state.rooms[0].reportParts.c1).toEqual({ note: 'x' });
-  });
-
-  it('caps trimmed name and note text at 60 and 200 characters', () => {
     for (const [field, limit] of [['name', 60], ['note', 200]]) {
       const state = setField(initialState(), field, `  ${'x'.repeat(250)}  `);
       expect(state.rooms[0].reportParts.c1).toEqual({ [field]: 'x'.repeat(limit) });
@@ -46,11 +30,28 @@ describe('room report fields (RP2)', () => {
     }
   });
 
+  it.each(['vendorId', 'frontVendorId'])('stores valid %s picks, refuses unknown vendors, and clears picks (MT5)', (field) => {
+    for (const value of [null, '']) {
+      let state = setField(initialState(), field, 'alpha');
+      expect(state.rooms[0].reportParts.c1).toEqual({ [field]: 'alpha' });
+      state = setField(state, field, value);
+      expect(state.rooms[0].reportParts).not.toHaveProperty('c1');
+    }
+    let state = setField(initialState(), 'note', 'x');
+    for (const value of ['nope', '  ', false, true, 1, undefined]) {
+      expect(setField(state, field, value)).toBe(state);
+    }
+    state = setField(state, field, 'shop');
+    expect(state.rooms[0].reportParts.c1).toEqual({ note: 'x', [field]: 'shop' });
+    state = setField(state, field, null);
+    expect(state.rooms[0].reportParts.c1).toEqual({ note: 'x' });
+  });
+
   it('ignores unknown fields, invalid inputs, keys and rooms and targets the requested room', () => {
     const state = setField(initialState(), 'note', 'Keep');
     for (const [field, value, extra] of [
       ['color', 'red'], ['boxes', 'MAPLE PLY'], ['constructor', 'red'], ['name', 7], ['note', {}],
-      ['shopBuilt', 'true'], ['shopBuilt', 1], ['note', 'x', { key: '' }],
+      ['note', 'x', { key: '' }],
       ['note', 'x', { key: null }], ['note', 'x', { roomId: 'missing' }],
     ]) expect(setField(state, field, value, extra)).toBe(state);
     let next = elevationReducer(state, addRoom({ name: 'Other' }));
@@ -59,12 +60,19 @@ describe('room report fields (RP2)', () => {
     expect(next.rooms[1].reportParts).toEqual({});
   });
 
-  it('rejects malformed report parts and room notes', () => {
-    const room = savedDocument().rooms[0];
+  it.each([
+    [{ a: { vendorId: 'gone' } }, true],
+    [{ a: { vendorId: '' } }, false],
+    [{ a: { ['shop' + 'Built']: true } }, false],
+  ])('validates report vendor picks %j as %s and saves valid report data (MT5)', (pickedParts, expected) => {
+    const document = savedDocument();
+    const room = document.rooms[0];
+    expect(isRoom({ ...room, reportParts: pickedParts })).toBe(expected);
     for (const reportParts of [
-      { a: { note: 7 } }, { a: { shopBuilt: false } }, { a: {} }, null, [],
+      { a: { note: 7 } }, { a: { vendorId: false } }, { a: {} }, null, [],
       { a: null }, { a: [] }, { a: { color: 'red' } }, { a: { boxes: 'MAPLE PLY' } }, { a: { note: '' } },
-      { a: { note: ' x ' } }, { a: { shopBuilt: null } },
+      { a: { note: ' x ' } }, { a: { frontVendorId: null } },
+      { a: { vendorId: ' ' } }, { a: { frontVendorId: '' } }, { a: { frontVendorId: 7 } },
       ...[['name', 60], ['note', 200]].map(([field, limit]) => (
         { a: { [field]: 'x'.repeat(limit + 1) } }
       )),
@@ -72,15 +80,11 @@ describe('room report fields (RP2)', () => {
     for (const reportNote of [null, false, 7, {}, ' x ', 'x'.repeat(401)]) {
       expect(isRoom({ ...room, reportNote })).toBe(false);
     }
-  });
-
-  it('accepts optional and populated report data and retains it through sync and saving', () => {
-    const document = savedDocument();
-    const room = document.rooms[0];
+    if (!expected) return;
     delete room.reportParts;
     expect(isRoom({ ...room, reportNote: 'Ship Fri' })).toBe(true);
-    for (const reportParts of [{}, { a: { note: 'x' } },
-      { a: { name: 'Cabinet', shopBuilt: true, note: 'x' }, removedPart: { note: 'Keep' } }]) {
+    for (const reportParts of [pickedParts, {}, { a: { note: 'x' } },
+      { a: { name: 'Cabinet', vendorId: 'alpha', frontVendorId: 'shop', note: 'x' }, removedPart: { note: 'Keep' } }]) {
       Object.assign(room, { reportParts, reportNote: 'Ship Fri' });
       expect(isRoom(room)).toBe(true);
       const normalized = normalizeElevationDocument(document);

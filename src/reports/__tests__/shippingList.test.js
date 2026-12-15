@@ -210,7 +210,7 @@ describe('shipping inside panels (IE1)', () => {
         expect(panel.size).toBe(`25 3/8 x 30 1/2 x ${styleId === 'sheet' ? '3/4' : '13/16'}`);
         expect(panel.description).toBe(`${styleId === 'sheet' ? 'Shop-built ' : ''}Base End Panel`);
       }
-      r.reportParts = { 'c:inside-left': { shopBuilt: true } };
+      r.reportParts = { 'c:inside-left': { vendorId: 'shop' } };
       expect(row(r, 'c:inside-left').description).toBe('Shop-built Base End Panel');
       r.reportParts = before.reportParts;
       expect(r).toEqual(before);
@@ -637,8 +637,8 @@ describe('ROT rows and cabinet rule notes (IN6)', () => {
   it('keeps overrides and free text, and leaves both sizes blank without a sized box', () => {
     const r = fixture();
     r.reportParts = {
-      'T:rot:r.1': { name: ' Custom ROT ', note: ' check fit ', shopBuilt: true },
-      'T:lid:r.1': { shopBuilt: true, note: ' lid note ' },
+      'T:rot:r.1': { name: ' Custom ROT ', note: ' check fit ', vendorId: 'shop' },
+      'T:lid:r.1': { vendorId: 'shop', note: ' lid note ' },
     };
     expect(row(r, 'T:rot:r.1')).toMatchObject({
       description: 'Custom ROT', notes: ['bottom up 1 3/4"', 'check fit'],
@@ -1311,7 +1311,7 @@ describe('shipping list rows (RP2)', () => {
   });
 
   it('lets the typed name replace the entire description and keeps free text last', () => {
-    const r = room(undefined, { reportParts: { cab: { name: 'Pencil Base', note: 'check pulls', shopBuilt: true } } });
+    const r = room(undefined, { reportParts: { cab: { name: 'Pencil Base', note: 'check pulls', vendorId: 'shop' } } });
     expect(row(r)).toMatchObject({ description: 'Pencil Base', notes: ['full top', 'fin left & right (dowel front holes)', 'DF\'s (1 - 5 7/8", 2 - 12", 21" drws)', 'check pulls'] });
     r.reportParts.cab.name = '  ';
     r.reportParts.cab.note = '   ';
@@ -1333,7 +1333,7 @@ describe('shipping list rows (RP2)', () => {
   it('orders a free end by depth and accepts the explicit Shop-built flag', () => {
     const r = room([run('run', undefined, { width: 18.75, ends: ends('none', 'end_panel') })]);
     expect(row(r, 'run:right')).toMatchObject({ description: 'Base End Panel', size: '25 3/8 x 30 1/2 x 13/16' });
-    r.reportParts = { 'run:right': { shopBuilt: true } };
+    r.reportParts = { 'run:right': { vendorId: 'shop' } };
     expect(row(r, 'run:right').description).toBe('Shop-built Base End Panel');
   });
 
@@ -1414,7 +1414,7 @@ describe('shipping list rows (RP2)', () => {
     } }] };
     const r = room([run('run', undefined, { top: 'crown' })], {
       profile: { ...settings.defaultProfile, crownProfileId: 'crown' },
-      reportParts: { 'molding:crown': { shopBuilt: true, note: ' Match existing ' } },
+      reportParts: { 'molding:crown': { vendorId: 'shop', note: ' Match existing ' } },
     }, {}, s);
     expect(row(r, 'molding:crown', s)).toMatchObject({ description: 'Cove', size: '7 feet\nsend 1 extra length',
       notes: ['4 1/2" tall x 1" deep', 'Match existing'] });
@@ -1574,7 +1574,7 @@ describe('panel, filler and base notes (RP2)', () => {
 
   it('keeps a shop-built end panel on shipping with its prefix', () => {
     const r = room([run('run', undefined, { ends: ends('none', 'end_panel') })], {
-      reportParts: { 'run:right': { shopBuilt: true } },
+      reportParts: { 'run:right': { vendorId: 'shop' } },
     });
     expect(row(r, 'run:right')).toMatchObject({ description: 'Shop-built Base End Panel', notes: [] });
   });

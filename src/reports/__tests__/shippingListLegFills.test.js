@@ -19,8 +19,8 @@ describe('leg fill shipping list (SH7.2)', () => {
     expect(row).toMatchObject({ key: 'run-1:endleg:left-front:fill', kind: 'leg_panel',
       description: 'Base End Panel', size: formatSize(18.375, 35, 0.8125), notes: [] });
     expect(shippingDescription(input, settings, part)).toBe('Base End Panel');
-    const shopBuilt = { ...input, reportParts: { 'run-1:endleg:left-front:fill': { shopBuilt: true, note: 'protect finish' } } };
-    expect(shippingList(shopBuilt, settings).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill'))
+    const shopPicked = { ...input, reportParts: { 'run-1:endleg:left-front:fill': { vendorId: 'shop', note: 'protect finish' } } };
+    expect(shippingList(shopPicked, settings).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill'))
       .toMatchObject({ description: 'Shop-built Base End Panel', notes: ['protect finish'] });
     expect(shippingDescription({ ...input, reportParts: { 'run-1:endleg:left-front:fill': { name: 'Custom panel' } } }, settings, part))
       .toBe('Custom panel');
@@ -61,7 +61,7 @@ describe('leg fill shipping list (SH7.3)', () => {
       const panel = { returns: 'both', ...(returnDepth === undefined ? {} : { returnDepth }) };
       const input = room({ walls: [wall({ runs: [run({ ...R,
         legs: undefined, ends: noEnds, endLegs: { ...fourEndLegs, left: { ...E, fit: 'between', panel } },
-      })] })], reportParts: { 'run-1:endleg:left-front:fill': { shopBuilt: true, note: 'protect finish' } } });
+      })] })], reportParts: { 'run-1:endleg:left-front:fill': { vendorId: 'shop', note: 'protect finish' } } });
       expect(shippingList(input, { ...settings, legPanelReturnDepth: 6 }).rows.find(({ key }) => key === 'run-1:endleg:left-front:fill'))
         .toMatchObject({ description: 'Shop-built Base End Panel', size: formatSize(18.375, 35, depth),
           notes: ['C-shape', 'protect finish'] });

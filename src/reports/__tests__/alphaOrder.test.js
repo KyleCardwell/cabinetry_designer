@@ -106,8 +106,8 @@ describe('Alpha order data', () => {
     { label: 'open tall with four shelves', width: 24, dimensions: { cabinetTypeId: 3, height: 84 },
       cell: { face: { type: 'open' }, interior: { shelves: { count: 4 } } },
       expected: { name: 'T', door: '', comments: ['RV\'s (3/32" L & R)', '4-AS', 'NPH (No Doors)'] } },
-    { label: 'shop-built cabinet', width: 24, shopBuilt: true },
-  ])('orders $label (AO4)', ({ width, dimensions, cell, dishwasher, shopBuilt, expected }) => {
+    { label: 'shop-built cabinet', width: 24, vendorId: 'shop' },
+  ])('orders $label (AO4)', ({ width, dimensions, cell, dishwasher, vendorId, expected }) => {
     const effective = { ...settings, runFlex: 0,
       report: { ...settings.report, wood: 'Maple' } };
     const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ x: 12, width: width + 6 + (dishwasher ? 24 : 0),
@@ -115,9 +115,9 @@ describe('Alpha order data', () => {
       ends: { left: { type: 'filler', width: 3 }, right: { type: 'filler', width: 3 } },
       items: [{ ...fixed('cab', width), ...cell },
         ...(dishwasher ? [{ ...fixed('dishwasher', 24), kind: 'void' }] : [])],
-    })] })], reportParts: shopBuilt ? { cab: { shopBuilt: true } } : {} });
+    })] })], reportParts: vendorId ? { cab: { vendorId } } : {} });
     const result = order(design, effective);
-    if (shopBuilt) expect(result.lines).toEqual([]);
+    if (vendorId === 'shop') expect(result.lines).toEqual([]);
     else {
       expect(result.lines).toHaveLength(1);
       expect(result.lines[0]).toMatchObject({ qty: 1, finishLeft: false, finishRight: false, ...expected });
@@ -268,7 +268,7 @@ describe('Alpha order data', () => {
     const design = syncRoom(room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
       items: cabinets.map((id) => ({ ...auto(id), boxMaterial: picks[id] })) })] })],
       partNumberOverrides: { second: 2, third: 3, shop: 1, 'room-material': 4 },
-      reportParts: { shop: { shopBuilt: true } },
+      reportParts: { shop: { vendorId: 'shop' } },
     }), effective);
     const result = order(design, effective);
     expect(result.setups).toEqual(['WHITE MELAMINE', 'PREFINISHED MAPLE PLY'].map((material, index) => ({
@@ -289,7 +289,7 @@ describe('Alpha order data', () => {
       setups: [['WALNUT', "Alpha's Choice"]],
       instruction: "Edgeband: Alpha's Choice (sample provided)", warnings: [] },
     { boxMaterial: W, cabinets: [['c6', B], ['c5', M], ['c3', M]],
-      overrides: { c3: 3, c5: 5, c6: 6 }, reportParts: { c5: { shopBuilt: true } },
+      overrides: { c3: 3, c5: 5, c6: 6 }, reportParts: { c5: { vendorId: 'shop' } },
       setups: [['WHITE MELAMINE', "Alpha's Choice"], ['PREFINISHED MAPLE PLY', "Alpha's Choice"]],
       instruction: "Edgeband: Alpha's Choice (sample provided)",
       warnings: [{ code: 'alpha-third-box-material',
