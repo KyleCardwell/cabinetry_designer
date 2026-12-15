@@ -4,23 +4,89 @@ import { resolveSettings } from '../../elevation/model/settingsResolve.js';
 import { auto, room as buildRoom, run, wall } from '../../test/builders.js';
 import { reportHeader } from '../header.js';
 import { newFinishGroup } from '../../elevation/model/finishGroups.js';
+import { alphaOrder } from '../alphaOrder.js';
 import { sheetSpec } from '../../elevation/model/drawingPayload.js';
 import { syncRoom } from '../../elevation/model/room.js';
+import { finishWarnings } from '../finishWarnings.js';
+
+const P = { ...newFinishGroup([], null, 'P'), materialId: 'mat-paint-grade', finish: 'SW Alabaster' };
+const W2 = { ...newFinishGroup([P], null, 'W2'), materialId: 'mat-walnut', finish: 'Natural',
+  wireBrushed: true, grain: 'vertical' };
 
 const project = { name: 'Cardwell', address: '4311 W 8480 S, West Jordan, UT 84088' };
-const room = buildRoom({ name: 'Kitchen', boxMaterial: { materialId: 'mat-white-melamine' } });
+const room = buildRoom({ name: 'Kitchen', finishGroupId: 'P', boxMaterial: { materialId: 'mat-white-melamine' } });
 const settings = {
   ...DEFAULT_SETTINGS,
+  layerFinishGroups: [{ level: 'project', node: { finishGroups: [P, W2] } }],
   report: {
     ...DEFAULT_SETTINGS.report,
     jobNumber: '573',
-    wood: 'PAINT GRADE',
-    finish: 'SW6885 - KNOCKOUT ORANGE',
-    wireBrushed: false,
     edgebandAlert: '',
   },
 };
 const input = { project, room, settings, revision: null, date: new Date(2026, 9, 15) };
+
+it.each([
+  { pick: null, wood: '', finish: '', warning: 'No finish group picked for this room; Wood and Finish print blank.' },
+  { pick: P.id, wood: 'PAINT GRADE', finish: 'SW ALABASTER',
+    warning: 'Parts 2: a picked finish group was removed; using the next one up.' },
+])('prints resolved room text and warns for missing or removed part picks (MT6)', ({ pick, wood, finish, warning }) => {
+  const design = buildRoom({ finishGroupId: pick, boxMaterial: room.boxMaterial,
+    walls: [wall({ runs: [run({ autoCount: false, top: 'none', overrides: { toeKickHeight: 0 },
+      ends: { left: { type: 'none' }, right: { type: 'none' } },
+      items: [{ ...auto('cab'), box: { finLeft: true } }, { id: 'panel', kind: 'panel', width: 18, depth: 0.75 }],
+    })] })], partNumberOverrides: { cab: 1, panel: 2 },
+    reportParts: pick ? { panel: { finishGroupId: 'removed' } } : {},
+  });
+  const header = reportHeader({ ...input, room: design });
+  expect(header).toMatchObject({ wood, finish });
+  expect(header.warnings.map(({ message }) => message)).toEqual([warning]);
+  expect(sheetSpec(design, settings)).toMatchObject({ wood, finish });
+  if (!pick) expect(alphaOrder(design, settings, header).lines[0].comments).toContain('Fin Left (Dowel Front Hole)');
+});
+
+it.each([[P, W2]])('uses the first group for setup sheets and each cabinet group for finished comments (MT6)', (first, second) => {
+  const design = buildRoom({ finishGroupId: first.id, boxMaterial: room.boxMaterial, walls: [wall({
+    runs: [first, second].map((group, index) => run({ id: `run-${index}`, x: index * 60, width: 60,
+      autoCount: false, finishGroupId: group.id, top: 'none', overrides: { toeKickHeight: 0 },
+      items: [{ ...auto(`cab-${index}`), box: { finLeft: true } }],
+    })),
+  })] });
+  const header = reportHeader({ ...input, room: design });
+  const order = alphaOrder(design, settings, header);
+  expect(order.setups[0].finished.face).toBe('PAINT GRADE');
+  expect(order.lines[0].comments).toContain('Fin Left (PAINT GRADE, Dowel Front Hole)');
+  expect(order.lines[1].comments).toContain('Fin Left (WALNUT - WIRE BRUSHED, Dowel Front Hole)');
+  expect(header).toMatchObject({ wood: 'PAINT GRADE / WALNUT - VERTICAL GRAIN - WIRE BRUSHED', finish: 'SW ALABASTER / NATURAL' });
+  const longSettings = { ...settings, materials: settings.materials.map((material) => ({ ...material, name: 'X'.repeat(100) })),
+    layerFinishGroups: [{ level: 'project', node: { finishGroups: [{ ...first, finish: 'Z'.repeat(60) }, { ...second, finish: 'Y'.repeat(60) }] } }],
+  };
+  const longHeader = reportHeader({ ...input, room: design, settings: longSettings });
+  expect(longHeader.wood.length).toBeGreaterThan(80);
+  expect(longHeader.finish.length).toBeGreaterThan(80);
+  expect(sheetSpec(design, longSettings)).toMatchObject({ wood: 'X'.repeat(80), finish: `${'Z'.repeat(60)} / ${'Y'.repeat(17)}` });
+});
+
+it('collects partial group, missing material and removed box warnings once with part numbers (MT6)', () => {
+  const design = buildRoom({ boxMaterial: { materialId: 'removed' }, walls: [wall({ runs: [run({
+    autoCount: false, top: 'none', overrides: { toeKickHeight: 0 },
+    ends: { left: { type: 'none' }, right: { type: 'none' } },
+    items: [{ ...auto('cab1'), finishGroupId: P.id, boxMaterial: { finishGroupId: 'removed' } },
+      { ...auto('cab2'), finishGroupId: P.id }, auto('cab3')],
+  })] })], partNumberOverrides: { cab1: 7, cab2: 2, cab3: 4 } });
+  for (const materialId of [null, 'removed']) {
+    const effective = { ...settings, layerFinishGroups: [{ level: 'project', node: {
+      finishGroups: [{ ...P, materialId, displayLabel: 'Proj A' }],
+    } }] };
+    expect(finishWarnings(design, effective)).toEqual([
+      { code: 'finish-group-missing', message: 'No finish group for parts 4; their Wood and Finish print blank.' },
+      { code: 'finish-group-material-missing', message: 'Proj A has no material; its Wood prints blank.' },
+      { code: 'box-material-unknown', message: "The room's picked box material was removed; using the next one up." },
+      { code: 'box-material-unknown', message: "Cab 7: its picked box material was removed; using the room's." },
+      { code: 'box-material-missing', message: 'No box material picked for this room.' },
+    ]);
+  }
+});
 
 describe('report header', () => {
   it.each([
@@ -39,7 +105,7 @@ describe('report header', () => {
     const design = syncRoom(buildRoom({ ...room, finishGroupId: 'P1', boxMaterial,
       walls: [wall({ runs: [run({ autoCount: false, items: [auto('cab')] })] })],
     }), effective);
-    expect(sheetSpec(design, effective).interiors).toBe(boxes);
+    expect(sheetSpec(design, effective)).toMatchObject({ interiors: boxes, wood: 'PAINT GRADE', finish: 'SW ALABASTER' });
     expect(reportHeader({ ...input, room: design, settings: effective })).toEqual({
       job: 'Cardwell',
       jobNumber: '573',
@@ -47,7 +113,8 @@ describe('report header', () => {
       room: 'KITCHEN',
       orderRoom: '573 KITCHEN',
       wood: 'PAINT GRADE',
-      finish: 'SW6885 - KNOCKOUT ORANGE',
+      finish: 'SW ALABASTER',
+      warnings: [],
       boxes,
       boxMaterial: settings.materials.find(({ id }) => id === materialId),
       edgebandAlert: null,
@@ -63,20 +130,25 @@ describe('report header', () => {
     });
   });
 
-  it('labels both face frame styles and wire brushed wood without a Job #', () => {
+  it.each([W2])('labels face frame rooms and prints group grain and wire brushing without a Job # (MT6)', (group) => {
     for (const cabinetStyleId of [14, 15]) {
       expect(reportHeader({
         ...input,
+        room: { ...room, finishGroupId: group.id },
         settings: {
           ...settings,
           defaultStyle: { ...settings.defaultStyle, cabinetStyleId },
-          report: { ...settings.report, jobNumber: '', wireBrushed: true },
+          report: { ...settings.report, jobNumber: '' },
         },
       })).toMatchObject({
         faceFrame: true,
         room: 'KITCHEN - FACE FRAME',
         orderRoom: 'KITCHEN - FACE FRAME',
-        wood: 'PAINT GRADE - WIRE BRUSHED',
+        wood: 'WALNUT - VERTICAL GRAIN - WIRE BRUSHED',
+        finish: 'NATURAL',
+      });
+      expect(sheetSpec({ ...room, finishGroupId: group.id }, settings)).toMatchObject({
+        wood: 'WALNUT - VERTICAL GRAIN - WIRE BRUSHED', finish: 'NATURAL',
       });
     }
   });
@@ -93,8 +165,6 @@ describe('report header', () => {
         ...settings.report,
         jobNumber: ' 573 ',
         edgebandAlert: '  Match edge  ',
-        wood: 'Maple',
-        finish: ' Clear ',
         companyName: 'Forever Furniture, Inc.',
         companyPhone: ' (801) 555-0123 ',
         companyFax: '801-555-0124',
@@ -105,8 +175,6 @@ describe('report header', () => {
         jobNumber: '573',
         orderRoom: '573 KITCHEN',
         edgebandAlert: 'Match edge',
-        wood: 'Maple',
-        finish: ' Clear ',
         boxes: 'WHITE MELAMINE',
         company: {
           name: 'Forever Furniture, Inc.', phone: ' (801) 555-0123 ', fax: '801-555-0124',
@@ -128,7 +196,7 @@ describe('report header', () => {
 it('includes face-frame, company address and ProBox defaults (IN11a)', () => {
   expect(reportHeader({
     ...input,
-    room: { name: 'Kitchen Opt 2' },
+    room: buildRoom({ name: 'Kitchen Opt 2' }),
     settings: {
       ...settings,
       defaultStyle: { ...settings.defaultStyle, cabinetStyleId: 14 },

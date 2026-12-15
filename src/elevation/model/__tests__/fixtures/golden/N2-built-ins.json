@@ -2061,14 +2061,11 @@
     },
     "settings": {
       "report": {
-        "wood": "",
-        "finish": "",
         "jobNumber": "",
         "companyFax": "444-444-4444",
         "companyZip": "",
         "companyCity": "",
         "companyName": "Kyle's Practice Company",
-        "wireBrushed": false,
         "companyPhone": "555-555-5555",
         "companyState": "",
         "doorFormNote": "No Midrails Unless Noted - Horizongal Grain on 5-Piece Drawer Front",

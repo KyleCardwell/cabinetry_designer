@@ -16,6 +16,7 @@ import { runTop } from './tops.js';
 import { elevationDoorDetails } from './elevationDoorDetails.js';
 import { doorDrawing } from './doorDetails.js';
 import { doorSectionSketch } from './doorSectionSketch.js';
+import { roomFinishText } from './roomFinishGroups.js';
 import { roomDetails } from './sheetDetails.js';
 import { elevationSwingMarks } from './swingMarks.js';
 import { elevationPulls } from './pullLayouts.js';
@@ -51,7 +52,7 @@ const up = (point) => [point.x + 0, 0 - point.y];
 
 /** Spec-box values from the room's effective settings and installed door order. */
 export function sheetSpec(room, settings) {
-  const report = settings.report ?? {};
+  const { wood, finish } = roomFinishText(room, settings);
   const boxMaterial = roomBoxMaterial(room, settings);
   const faceStyles = new Map();
   for (const { faceType, style } of doorLines(room, settings).items) {
@@ -90,8 +91,8 @@ export function sheetSpec(room, settings) {
     return `${style.label}: ${header.style} - ${parts.join(', ')}`;
   });
   return {
-    wood: (report.wood ?? '') + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
-    finish: report.finish ?? '',
+    wood: wood.slice(0, 80),
+    finish: finish.slice(0, 80),
     doorDetail,
     doorHeadings,
     ...(verifyDoorStyle ? { doorVerify: 'VERIFY DOOR STYLE' } : {}),

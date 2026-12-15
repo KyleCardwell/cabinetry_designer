@@ -16,7 +16,7 @@ it('builds half-inch shop drawings with ordered copy labels and the room spec (S
   expect(payload).not.toHaveProperty('sheet');
   expect(payload.room.revision).toBe('KC 12/10/26');
   expect(payload.shopDrawings).toMatchObject({ job: 'CARDWELL', room: 'KITCHEN', revision: 'KC 12/10/26',
-    copies: ['MASTER COPY', 'INSTALL COPY'], spec: { wood: settings.report.wood } });
+    copies: ['MASTER COPY', 'INSTALL COPY'], spec: { wood: '' } });
 });
 
 it.each(['door_order', 'single'])('builds an unlabeled spec-only drawing request for %s (SR6)', (packet) => {

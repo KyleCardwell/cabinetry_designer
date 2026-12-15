@@ -97,6 +97,7 @@ export default function ReportsDialog({ onClose }) {
     const reportWarnings = [];
     try {
       const header = reportHeader({ project: cloud?.project, room, settings, revision: drawingRevision(source, cloud?.room) });
+      reportWarnings.push(...header.warnings);
       const reportPackets = (id) => mode === 'individual'
         ? (selected.includes(id) ? ['single'] : []) : packetsFor(id, packets, { drawerDrawings });
       // Each report is built once, then printed within each destination's ordered packet.

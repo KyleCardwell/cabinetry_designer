@@ -1,4 +1,6 @@
 import { finishSuffix, materialText, roomBoxMaterial, roomFinish } from '../elevation/model/boxMaterials.js';
+import { roomFinishText } from '../elevation/model/roomFinishGroups.js';
+import { finishWarnings } from './finishWarnings.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { VENDOR_FORMS, vendorForForm } from '../elevation/model/vendors.js';
 
@@ -6,6 +8,7 @@ import { VENDOR_FORMS, vendorForForm } from '../elevation/model/vendors.js';
 export function reportHeader({ project, room, settings, revision, date = new Date() }) {
   const report = settings.report;
   const { material, finish } = roomBoxMaterial(room, settings);
+  const finishText = roomFinishText(room, settings);
   const jobNumber = report.jobNumber.trim();
   const faceFrame = [14, 15].includes(settings.defaultStyle.cabinetStyleId);
   const roomName = room.name.toUpperCase() + (faceFrame ? ' - FACE FRAME' : '');
@@ -21,8 +24,8 @@ export function reportHeader({ project, room, settings, revision, date = new Dat
     vendorNames: Object.fromEntries(VENDOR_FORMS.map((form) => [form, vendorForForm(settings.vendors, form)?.name ?? null])),
     drawerBoxOrder: { ...DEFAULT_SETTINGS.drawerBoxOrder, ...settings.drawerBoxOrder },
     orderRoom: jobNumber ? `${jobNumber} ${roomName}` : roomName,
-    wood: report.wood + (report.wireBrushed ? ' - WIRE BRUSHED' : ''),
-    finish: report.finish,
+    ...finishText,
+    warnings: finishWarnings(room, settings),
     boxes: (materialText(material, finish) + finishSuffix(finish, material, roomFinish(room, settings))).toUpperCase(),
     boxMaterial: material,
     edgebandAlert: report.edgebandAlert.trim() || null,

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { newFinishGroup } from '../finishGroups.js';
 import { phaseSheetSet, sheetPrintSummary } from '../sheetSet.js';
 import { DEFAULT_PREFS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
@@ -77,14 +78,15 @@ it('prints issued rooms with frozen libraries and settings and current phase sca
   const design = room({ walls: [wall({ runs: [run({ items: [auto('cab')] })] })],
     doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'style', label: 'A' }],
   });
-  const frozenSettings = { ...structuredClone(DEFAULT_SETTINGS),
-    report: { ...DEFAULT_SETTINGS.report, wood: 'Walnut' },
-  };
+  const frozenSettings = structuredClone(DEFAULT_SETTINGS);
+  const frozenLayers = { project: { values: { finishGroupId: 'W', finishGroups: [
+    { ...newFinishGroup([], null, 'W'), materialId: 'mat-walnut' },
+  ] } } };
   const built = phaseSheetSet({ project: { name: 'Tingey' }, phaseName: 'Main',
     rooms: [{ row: { room_id: 'laundry', name: 'Laundry', document: toRoomDocument(design),
-      schema_version: ELEVATION_SCHEMA_VERSION }, frozen: { settings: frozenSettings, layers: {} }, changed: false, movedIn: true }],
+      schema_version: ELEVATION_SCHEMA_VERSION }, frozen: { settings: frozenSettings, layers: frozenLayers }, changed: false, movedIn: true }],
     liveRooms: [{ room_id: 'pantry', name: 'Pantry' }, { room_id: 'laundry', name: 'Laundry' }],
-    settings: { ...DEFAULT_SETTINGS, doorDesigns: [], report: { ...DEFAULT_SETTINGS.report, wood: 'Pine' } },
+    settings: { ...DEFAULT_SETTINGS, doorDesigns: [] },
     prefs: { ...DEFAULT_PREFS, plotScale: 12 }, layers: {}, date: new Date(2026, 11, 3),
     assignment: { format: 1, pages: [{ page: 1, roomIds: ['laundry'] }], movedIn: ['laundry'] },
     printPages: [], revisions: ['DRAFT'],
@@ -96,7 +98,7 @@ it('prints issued rooms with frozen libraries and settings and current phase sca
   expect(built.payload).not.toHaveProperty('pageRevisions');
   expect(built.payload.sheet.revisions).toEqual(['DRAFT']);
   expect(built.payload.plotScale).toBe(12);
-  expect(built.payload.rooms[0]).toMatchObject({ changed: false, movedIn: true, spec: { wood: 'Walnut' } });
+  expect(built.payload.rooms[0]).toMatchObject({ changed: false, movedIn: true, spec: { wood: 'WALNUT' } });
 });
 
 it('builds phase sheets on Letter paper (SL7.3)', () => {

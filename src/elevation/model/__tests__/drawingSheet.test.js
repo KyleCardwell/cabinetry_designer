@@ -4,6 +4,7 @@ import { drawingSheet, sheetSpec, toDrawingPayload } from '../drawingPayload.js'
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
 import { effectiveSettings } from '../effectiveSettings.js';
+import { newFinishGroup } from '../finishGroups.js';
 import { syncRoom } from '../room.js';
 import { room, wall, run, auto } from '../../../test/builders.js';
 
@@ -108,8 +109,9 @@ it.each([
   '$behaviour (SL4.1)', ({ face, interiors, drawers }) => {
     const { profiles } = JSON.parse(readFileSync(new URL('./fixtures/sectionProfiles.json', import.meta.url), 'utf8'));
     const settings = {
-      ...DEFAULT_SETTINGS, report: { ...DEFAULT_SETTINGS.report,
-        wood: 'Maple', wireBrushed: true, finish: '' },
+      ...DEFAULT_SETTINGS, layerFinishGroups: [{ level: 'project', node: { finishGroupId: 'W', finishGroups: [
+        { ...newFinishGroup([], null, 'W'), materialId: 'mat-walnut', wireBrushed: true },
+      ] } }],
       doorDesigns: [...DOOR_DESIGNS, { ...DOOR_DESIGNS[0], id: '110', code: '110' }],
       sectionProfiles: [{ ...profiles.find(({ id }) => id === 'am1'), id: 'ogee', name: 'Ogee', kind: 'door_outside' }],
     };
@@ -128,7 +130,7 @@ it.each([
     }), settings);
     const spec = sheetSpec(design, settings);
     expect(spec).toEqual({
-      wood: 'Maple - WIRE BRUSHED', finish: '',
+      wood: 'WALNUT - WIRE BRUSHED', finish: '',
       doorDetail: face ? ['A: 110 - OGEE EDGE, SQUARE INSIDE, FLAT PANEL'] : [],
       doorHeadings: face ? [drawers ? 'Door/Drawer Detail:' : 'Door Detail:'] : [],
       doorSketches: face ? spec.doorDetail.map(() => expect.any(Object)) : [],

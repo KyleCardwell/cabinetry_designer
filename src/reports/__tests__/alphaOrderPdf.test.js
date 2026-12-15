@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
 import { auto, room, run, wall } from '../../test/builders.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
 import { reportHeader } from '../header.js';
 import { alphaOrder } from '../alphaOrder.js';
 import { alphaOrderDocument, alphaOrderFileName } from '../alphaOrderPdf.js';
 import { pdfBytes } from '../pdf.js';
 
 const settings = { ...DEFAULT_SETTINGS, runFlex: 0,
-  report: { ...DEFAULT_SETTINGS.report, wood: 'Maple', companyContact: 'Kyle',
+  layerFinishGroups: [{ level: 'project', node: { finishGroupId: 'W', finishGroups: [
+    { ...newFinishGroup([], null, 'W'), materialId: 'mat-walnut' },
+  ] } }],
+  report: { ...DEFAULT_SETTINGS.report, companyContact: 'Kyle',
     companyName: 'Forever Furniture, Inc.', alphaEuroName: 'Forever Furniture', companyPhone: '111', companyFax: '333',
     companyAddress: '10 Shop Way', companyCity: 'Denver', companyState: 'CO', companyZip: '80201',
     companyCell: '222', companyEmail: 'shop@example.com', shipTo: 'Job site', shipContact: 'Owner', shipCell: '444',
@@ -148,7 +152,7 @@ describe('Alpha cabinet order PDF', () => {
       ['Material', 'PREFINISHED MAPLE PLY'], ['AS Edge', "Alpha's Choice"], ['Thickness', ' '], ['AS Pin Style:', ' '],
     ]);
     for (const label of ['Finished Left (FL) & Right Sides (FR)', 'Finished Wall Bottom']) {
-      expect(fields(section(setup, label))).toEqual([['Face (Finished)', 'Maple'], ['Core', ' '], ['Back (Interior)', 'PREFINISHED MAPLE PLY']]);
+      expect(fields(section(setup, label))).toEqual([['Face (Finished)', 'WALNUT'], ['Core', ' '], ['Back (Interior)', 'PREFINISHED MAPLE PLY']]);
     }
     for (const label of ['Drawer Box (DRW)', 'Roll Out Drawer Box (RO)']) {
       expect(fields(section(setup, label))).toEqual([['Guides', 'Blum Tandem 562H'], ['Material', 'By others (ProBox)'], ['BTMs', ' ']]);

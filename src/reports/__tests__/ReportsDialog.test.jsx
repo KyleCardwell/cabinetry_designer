@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { DEFAULT_SETTINGS } from '../../elevation/model/constants.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
 import { syncRoom } from '../../elevation/model/room.js';
 import { auto, room, run, wall } from '../../test/builders.js';
 import ReportsButton from '../ReportsButton.jsx';
@@ -77,9 +78,14 @@ beforeEach(() => {
   state = { elevation: {
     rooms: [syncRoom(room({ id: 'r1', name: 'Kitchen',
       walls: [wall({ runs: [run({ items: [auto('cab')] })] })],
-      settingsOverrides: { report: { wood: 'Room oak' } },
+      settingsOverrides: { report: { edgebandAlert: 'Match sample' } },
+      boxMaterial: { materialId: 'mat-white-melamine' },
+      finishGroupId: 'P',
     }), DEFAULT_SETTINGS)],
     activeRoomId: 'r1', settings: DEFAULT_SETTINGS, prefs: {},
+    layers: { project: { values: { finishGroups: [
+      { ...newFinishGroup([], null, 'P'), materialId: 'mat-paint-grade', finish: 'SW Alabaster' },
+    ] } } },
     source: 'cloud', cloud: { project: { id: 42, name: 'Cardwell', address: '123 Main' }, room: { lastVersion: null } },
   } };
   useSelector.mockImplementation((select) => select(state));
@@ -197,6 +203,7 @@ describe('Reports', () => {
   it('prints individual reports once in list order with unlabeled drawings and layout notes (SR6)', async () => {
     storage.set('ff.reportMode', 'individual');
     storage.set('ff.individualReports', '["shop_drawings","probox_order"]');
+    state.elevation.rooms[0].finishGroupId = null;
     requestShopDrawings.mockResolvedValue({ blob: new Blob([new Uint8Array([2])]), pages: 2,
       notes: [{ kind: 'underFloor', view: 'Elevation B', percent: 44 }] });
     const { dialog } = openDialog();
@@ -207,7 +214,11 @@ describe('Reports', () => {
     expect(proBoxOrderDocument.mock.calls.map((call) => call[2])).toEqual([['single']]);
     expect(mergePdfs).toHaveBeenCalledWith(['ProBox Drawer Box Order', 'Shop 1–2']);
     expect(saveBlob.mock.calls[0][1]).toBe('Cardwell - Kitchen - Reports.pdf');
-    expect(text(component(dialog.tree, 'ul'))).toBe('Elevation B prints at 44% (under 70%)');
+    expect(nodes(component(dialog.tree, 'ul')).filter((node) => node.type === 'li').map(text)).toEqual([
+      'No finish group picked for this room; Wood and Finish print blank.',
+      'Elevation B prints at 44% (under 70%)',
+    ]);
+    expect(reportHeader).toHaveBeenCalledTimes(1);
   });
 
   it('prints Door Order with just the door form and spec page and explains missing doors (SR6)', async () => {

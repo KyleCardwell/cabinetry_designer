@@ -25,6 +25,10 @@ const interiorSettings = { ...settings, layerFinishGroups: [
   ] } },
 ] };
 
+const woodSettings = { ...interiorSettings, layerFinishGroups: interiorSettings.layerFinishGroups.map((layer) => ({
+  ...layer, node: { ...layer.node, ...(layer.level === 'phase' ? { finishGroupId: 'H1' } : {}) },
+})) };
+
 function order(design, effective = settings, project = { name: 'Cardwell' }) {
   return alphaOrder(design, effective, reportHeader({ project, room: design, settings: effective, revision: null }));
 }
@@ -93,23 +97,22 @@ describe('Alpha order data', () => {
     { label: 'trash beside a dishwasher', width: 17, dishwasher: true,
       cell: { purpose: 'trash', face: { type: 'door', action: 'pullout' }, shelves: { count: 0 } },
       expected: { name: 'BU', door: '', finishRight: true,
-        comments: ['NLB', 'NPH (Trash)', 'Full Top', 'Fin Right (Maple, Dowel Front Hole)'] } },
+        comments: ['NLB', 'NPH (Trash)', 'Full Top', 'Fin Right (WALNUT, Dowel Front Hole)'] } },
     { label: 'sink with two false fronts', width: 36, cell: { purpose: 'sink', face: {
       direction: 'vertical', children: [{ direction: 'horizontal', size: 5.875,
         children: [{ type: 'false_front' }, { type: 'false_front' }] }, { type: 'pair_door' }],
     } }, expected: { name: 'BS2FF/Apron', door: 'Pair',
-      comments: ['NLB', 'Apron (7 1/2" Tall, Maple, Set Back 1/8")', '2 false fronts'] } },
+      comments: ['NLB', 'Apron (7 1/2" Tall, WALNUT, Set Back 1/8")', '2 false fronts'] } },
     { label: 'short vanity sink', width: 24, dimensions: { height: 15, depth: 19 },
       cell: { purpose: 'sink', face: { type: 'door', hinge: 'left' } },
       expected: { name: 'VSU/Apron', door: 'Hinge-Left',
-        comments: ['RV\'s (3/32" L & R)', 'NLB', 'Apron (4 1/2" Tall, Maple, Set Back 1/8")'] } },
+        comments: ['RV\'s (3/32" L & R)', 'NLB', 'Apron (4 1/2" Tall, WALNUT, Set Back 1/8")'] } },
     { label: 'open tall with four shelves', width: 24, dimensions: { cabinetTypeId: 3, height: 84 },
       cell: { face: { type: 'open' }, interior: { shelves: { count: 4 } } },
       expected: { name: 'T', door: '', comments: ['RV\'s (3/32" L & R)', '4-AS', 'NPH (No Doors)'] } },
     { label: 'shop-built cabinet', width: 24, vendorId: 'shop' },
   ])('orders $label (AO4)', ({ width, dimensions, cell, dishwasher, vendorId, expected }) => {
-    const effective = { ...settings, runFlex: 0,
-      report: { ...settings.report, wood: 'Maple' } };
+    const effective = { ...woodSettings, runFlex: 0 };
     const design = room({ boxMaterial: W, walls: [wall({ runs: [run({ x: 12, width: width + 6 + (dishwasher ? 24 : 0),
       autoCount: false, ...dimensions,
       ends: { left: { type: 'filler', width: 3 }, right: { type: 'filler', width: 3 } },
@@ -148,8 +151,7 @@ describe('Alpha order data', () => {
   });
 
   it('orders alternate setup, reveals, fixed shelves, sections and construction comments by cabinet number (AO4)', () => {
-    const effective = { ...settings, runFlex: 0,
-      report: { ...settings.report, wood: 'Maple' } };
+    const effective = { ...woodSettings, runFlex: 0 };
     const design = room({ boxMaterial: M, walls: [wall({ runs: [run({ x: 12, width: 60, autoCount: false,
       items: [{ ...fixed('cab', 24), boxMaterial: W, reveals: { top: 8 }, purpose: 'sink',
         face: { direction: 'vertical', children: [{ type: 'door', hinge: 'right' }, { type: 'door', hinge: 'left', size: 12.3125 }] },
@@ -164,9 +166,9 @@ describe('Alpha order data', () => {
     expect(result.lines[1]).toMatchObject({ door: '', finishLeft: true, finishRight: true,
       comments: ['Second Setup (WHITE MELAMINE Box)', 'RV\'s (8" T)', '2-FS\'s (Up 12 1/8", 12 7/8")',
         'Upper Sec (Hinge-Right, 2-AS)', 'Lower Sec (Hinge-Left, NLB)',
-        'Apron (8 1/2" Tall, Maple, Set Back 1/8")', 'Full Top', 'Top & BTM OL Left & Right',
-        '3/4" Inset Back', 'Fin Top (Maple, Dowel)', 'Fin BTM (Maple, Dowel)',
-        'Fin Left (Maple, Dowel Front Hole)', 'Fin Right (Maple, Dowel Front Hole)', 'Check site dimensions'],
+        'Apron (8 1/2" Tall, WALNUT, Set Back 1/8")', 'Full Top', 'Top & BTM OL Left & Right',
+        '3/4" Inset Back', 'Fin Top (WALNUT, Dowel)', 'Fin BTM (WALNUT, Dowel)',
+        'Fin Left (WALNUT, Dowel Front Hole)', 'Fin Right (WALNUT, Dowel Front Hole)', 'Check site dimensions'],
     });
   });
 
@@ -253,9 +255,7 @@ describe('Alpha order data', () => {
     expect(result.specialInstructions).toEqual(['Drawer Guides: Blum Tandem 562H', expected, 'Call before delivery']);
     expect(order({ ...design, reportNote: '  ' }, effective).specialInstructions)
       .toEqual(['Drawer Guides: Blum Tandem 562H', expected]);
-    expect(result.warnings).toEqual(boxMaterial ? [] : [
-      { code: 'box-material-missing', message: 'No box material picked for this room.' },
-    ]);
+    expect(result.warnings).toEqual([]);
   });
 
   it.each([
@@ -263,7 +263,7 @@ describe('Alpha order data', () => {
     ['additional materials', ['third', 'second', 'shop', 'room-material'], [{ code: 'alpha-third-box-material',
       message: "Cab 3: a third box setup; the cabinet order form has two setups." }]],
   ])('selects two box setups by cabinet number for %s (MT4)', (_label, cabinets, warnings) => {
-    const effective = { ...settings, report: { ...settings.report, wood: 'Maple' } };
+    const effective = woodSettings;
     const picks = { second: M, third: B, shop: B, 'room-material': W };
     const design = syncRoom(room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
       items: cabinets.map((id) => ({ ...auto(id), boxMaterial: picks[id] })) })] })],
@@ -274,7 +274,7 @@ describe('Alpha order data', () => {
     expect(result.setups).toEqual(['WHITE MELAMINE', 'PREFINISHED MAPLE PLY'].map((material, index) => ({
       title: index ? '2nd Cabinet Setup' : '1st Cabinet Setup',
       box: { face: material, core: '', back: '', edge: "Alpha's Choice", shelf: material, shelfEdge: "Alpha's Choice" },
-      finished: { face: 'Maple', core: '', back: 'WHITE MELAMINE' },
+      finished: { face: 'WALNUT', core: '', back: 'WHITE MELAMINE' },
       drawer: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
       rollout: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
       doors: { face: 'By others' }, panels: { face: 'By others' },

@@ -4,6 +4,7 @@ import { boxConstruction } from '../elevation/model/boxConstruction.js';
 import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
 import { accessoryText } from '../elevation/model/accessories.js';
 import { sheetThickness } from '../elevation/model/doorStyles.js';
+import { finishGroupWood, itemFinishGroup } from '../elevation/model/finishGroups.js';
 import { finishedSides } from '../elevation/model/finishedSides.js';
 import { getInteriorNode } from '../elevation/model/interiorTree.js';
 import { hingeNote } from '../elevation/model/items/cabinetItems.js';
@@ -16,6 +17,7 @@ import { resolveSlide } from '../elevation/model/slides.js';
 
 const doorFace = ({ type }) => type === 'door' || type === 'pair_door';
 const hinged = (face) => doorFace(face) && !face.action;
+const withWood = (...text) => text.filter(Boolean).join(', ');
 const words = (text) => text.replace(/\b(\d+) as\b/g, '$1-AS').replace(/\b(\d+) ro\b/g, "$1-RO's");
 
 function doorLabel(face) {
@@ -140,8 +142,9 @@ function interiorComments(room, part, facts, settings, faces, door) {
 }
 
 /** Alpha's ordered comments, keeping unconsumed shipping notes at the end. */
-export function alphaComments(room, settings, header, part, facts, shippingNotes) {
+export function alphaComments(room, settings, part, facts, shippingNotes) {
   const { leaf, run, wall, piece, scene } = facts;
+  const wood = finishGroupWood(itemFinishGroup(room, settings, part), { form: 'sheet', grain: false });
   const layout = scene.faceLayouts.get(part.key);
   const faces = [...(layout?.faces ?? []), ...(layout?.cornerReturn?.legB?.faces ?? [])].sort(faceOrder);
   const door = nonHingedPurpose(leaf) ? '' : agreedDoor(faces);
@@ -180,7 +183,7 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
       : layout.reveals.values.top;
     const height = top > config.height ? top + config.dropOverlap
       : part.height < config.shortBoxUnder ? config.shortHeight : config.height;
-    apron = `Apron (${formatInch(height)} Tall, ${header.wood}, Set Back 1/8")`;
+    apron = `Apron (${withWood(`${formatInch(height)} Tall`, wood, 'Set Back 1/8"')})`;
   }
   const hinge = hingeNote(faces);
   const drawerNotes = new Set((facts.drawerData()?.notes ?? []).map(({ text }) => text));
@@ -191,9 +194,9 @@ export function alphaComments(room, settings, header, part, facts, shippingNotes
     comments: [material, ...reveals, ...deck, ...fixedShelfNotes(interior, settings), ...contents.sections,
       ...contents.fronts, ...contents.flags, apron,
       ...Object.keys(constructionNames).filter((note) => construction.includes(note)).map((note) => constructionNames[note]),
-      box.finTop ? `Fin Top (${header.wood}, Dowel)` : null,
-      box.finBottom ? `Fin BTM (${header.wood}, Dowel)` : null,
-      sides.left.value ? `Fin Left (${header.wood}, Dowel Front Hole)` : null,
-      sides.right.value ? `Fin Right (${header.wood}, Dowel Front Hole)` : null,
+      box.finTop ? `Fin Top (${withWood(wood, 'Dowel')})` : null,
+      box.finBottom ? `Fin BTM (${withWood(wood, 'Dowel')})` : null,
+      sides.left.value ? `Fin Left (${withWood(wood, 'Dowel Front Hole')})` : null,
+      sides.right.value ? `Fin Right (${withWood(wood, 'Dowel Front Hole')})` : null,
       ...remaining].filter(Boolean) };
 }

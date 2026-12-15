@@ -1,6 +1,8 @@
 import { boxBanding, cabinetBoxMaterial, materialText, roomBoxMaterial } from '../elevation/model/boxMaterials.js';
 import { withBuildCache } from '../elevation/model/buildCache.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../elevation/model/constants.js';
+import { finishGroupWood } from '../elevation/model/finishGroups.js';
+import { roomFinishGroups } from '../elevation/model/roomFinishGroups.js';
 import { resolveDoorStyle } from '../elevation/model/doorStyleResolve.js';
 import { drawerBoxLines } from '../elevation/model/items/drawerBoxLines.js';
 import { formatInch } from '../elevation/model/items/format.js';
@@ -51,12 +53,12 @@ function revealData(room, settings) {
   } };
 }
 
-function cabinetSetup(title, boxes, banding, header, slide) {
+function cabinetSetup(title, boxes, banding, header, slide, finishedFace) {
   const drawerMaterial = header.vendorNames.drawerBoxOrder ? `By others (${header.vendorNames.drawerBoxOrder})` : 'By others';
   return {
     title,
     box: { face: boxes, core: '', back: '', edge: banding, shelf: boxes, shelfEdge: banding },
-    finished: { face: header.wood, core: '', back: header.boxes },
+    finished: { face: finishedFace, core: '', back: header.boxes },
     drawer: { guides: slide.name, material: drawerMaterial },
     rollout: { guides: slide.name, material: drawerMaterial },
     doors: { face: 'By others' },
@@ -77,8 +79,8 @@ export function alphaOrder(room, settings, header) {
         : "Edgeband: Alpha's Choice (sample provided)");
     const { parts, warnings: numberWarnings } = partNumbers(room, settings);
     const warnings = [...numberWarnings];
-    if (!header.boxMaterial) warnings.push({ code: 'box-material-missing', message: 'No box material picked for this room.' });
-    const setups = [cabinetSetup('1st Cabinet Setup', materialText(roomBox.material, roomBox.finish), roomBanding, header, slide)];
+    const finishedFace = finishGroupWood(roomFinishGroups(room, settings)[0]?.resolved, { form: 'sheet', grain: false });
+    const setups = [cabinetSetup('1st Cabinet Setup', materialText(roomBox.material, roomBox.finish), roomBanding, header, slide, finishedFace)];
     const partsByKey = new Map(parts.map((part) => [part.key, part]));
     const factsFor = itemFacts(room, settings);
     const vendors = roomVendors(room, settings);
@@ -94,14 +96,14 @@ export function alphaOrder(room, settings, header) {
         const name = alphaNameFor(room, settings, part);
         const [width, height, depth] = row.size.split(' x ');
         return { number: row.number, qty: 1, name, width, height, depth,
-          ...alphaComments(room, settings, header, part, factsFor(part), row.notes) };
+          ...alphaComments(room, settings, part, factsFor(part), row.notes) };
       });
     for (const part of parts.filter(({ kind }) => kind === 'cabinet').sort((a, b) => a.number - b.number)) {
       const { key, number } = part;
       if (!ordersCabinet(key)) continue;
       const { material, finish, group } = cabinetBoxMaterial(room, settings, key);
       const banding = boxBanding(group?.edgeband ? group : material);
-      const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, finish), banding, header, slide);
+      const setup = cabinetSetup('2nd Cabinet Setup', materialText(material, finish), banding, header, slide, finishedFace);
       if (JSON.stringify(setup.box) === JSON.stringify(setups[0].box)) continue;
       if (setups.length === 1) setups.push(setup);
       else if (JSON.stringify(setup.box) !== JSON.stringify(setups[1].box)) {

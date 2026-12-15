@@ -63,8 +63,8 @@ const expectedGroups = [
     'report.companyName', 'report.companyAddress', 'report.companyCity', 'report.companyState',
     'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.companyCell',
     'report.companyEmail', 'report.companyContact', 'report.doorFormNote',
-    'report.jobNumber', 'report.wood', 'report.finish',
-    'report.wireBrushed', 'report.edgebandAlert',
+    'report.jobNumber',
+    'report.edgebandAlert',
   ]],
   ['Shipping', [
     'report.shipTo', 'report.shipContact', 'report.shipCell', 'report.shipAddress', 'report.shipCity',
@@ -86,21 +86,21 @@ describe('setting groups and choice labels (DB2)', () => {
       .filter((key) => /^(defaultProfile|faceReveals|defaultStyle)\./.test(key)));
   });
 
-  it('groups 154 team keys in order with one scribe setting (RP3, AO1)', () => {
+  it('groups 151 team keys in order with one scribe setting (RP3, AO1)', () => {
     const groups = groupsFor('team');
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups.map(([label, keys]) => [label, keys.filter((key) => allowedAt(key, 'team'))]));
     expect(groups.flatMap(({ keys }) => keys)).not.toContain('report.jobNumber');
-    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 7, 14, 1, 14, 7, 18, 10, 15, 10, 6]);
-    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(154);
+    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 7, 14, 1, 14, 7, 18, 10, 12, 10, 6]);
+    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(151);
     expect(new Set(groups.map(({ id }) => id)).size).toBe(14);
     for (const { id } of groups) expect(id).toEqual(expect.any(String));
   });
 
-  it('filters room groups to 124 allowed keys; shipping stops at project (RP3, AO1)', () => {
+  it('filters room groups to 121 allowed keys; shipping stops at project (RP3, AO1)', () => {
     const groups = groupsFor('room');
     const keys = groups.flatMap((group) => group.keys);
-    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 7, 14, 1, 7, 7, 18, 10, 5, 4]);
-    expect(keys).toHaveLength(124);
+    expect(groups.map((group) => group.keys.length)).toEqual([11, 17, 14, 9, 7, 14, 1, 7, 7, 18, 10, 2, 4]);
+    expect(keys).toHaveLength(121);
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups
       .map(([label, groupKeys]) => [label, groupKeys.filter((key) => allowedAt(key, 'room'))])
       .filter(([, groupKeys]) => groupKeys.length));

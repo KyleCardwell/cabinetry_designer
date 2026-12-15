@@ -130,10 +130,10 @@ describe('setting value validation (DB2)', () => {
 
 
 describe('report settings (RP1)', () => {
-  it('resolves project wood over team wood', () => {
-    expect(resolveSetting('report.wood', [
-      { level: 'team', values: { report: { wood: 'PAINT GRADE' } } },
-      { level: 'project', values: { report: { wood: 'MAPLE' } } },
+  it('resolves project edgeband alert over team alert', () => {
+    expect(resolveSetting('report.edgebandAlert', [
+      { level: 'team', values: { report: { edgebandAlert: 'PAINT GRADE' } } },
+      { level: 'project', values: { report: { edgebandAlert: 'MAPLE' } } },
     ])).toEqual({ value: 'MAPLE', source: { level: 'project' } });
   });
 
@@ -162,18 +162,18 @@ describe('report settings (RP1)', () => {
   });
 
   it('validates trimmed strings up to 120 characters', () => {
-    expect(isValidSettingValue('report.wood', 12)).toBe(false);
-    expect(isValidSettingValue('report.wood', 'x'.repeat(121))).toBe(false);
-    expect(isValidSettingValue('report.wood', 'OAK')).toBe(true);
-    expect(isValidSettingValue('report.wood', ` ${'x'.repeat(120)} `)).toBe(true);
-    for (const value of [null, undefined, {}, [], true]) expect(isValidSettingValue('report.wood', value)).toBe(false);
+    expect(isValidSettingValue('report.edgebandAlert', 12)).toBe(false);
+    expect(isValidSettingValue('report.edgebandAlert', 'x'.repeat(121))).toBe(false);
+    expect(isValidSettingValue('report.edgebandAlert', 'OAK')).toBe(true);
+    expect(isValidSettingValue('report.edgebandAlert', ` ${'x'.repeat(120)} `)).toBe(true);
+    for (const value of [null, undefined, {}, [], true]) expect(isValidSettingValue('report.edgebandAlert', value)).toBe(false);
   });
 
-  it('defaults every report text to blank and wire brushed to false', () => {
+  it('defaults report text to blank and delivery choices to false', () => {
     expect(resolveSettings().report).toEqual({
       companyAddress: '', companyCity: '', companyState: '', companyZip: '',
       companyName: '', companyPhone: '', companyFax: '', doorFormNote: '', jobNumber: '',
-      wood: '', finish: '', wireBrushed: false, edgebandAlert: '',
+      edgebandAlert: '',
       companyCell: '', companyEmail: '', companyContact: '', alphaEuroName: '', alphaFaceFrameName: '',
       shipTo: '', shipContact: '', shipCell: '', shipAddress: '', shipCity: '', shipState: '', shipZip: '',
       residentialDelivery: false, liftGate: false, willCall: false,
@@ -181,13 +181,13 @@ describe('report settings (RP1)', () => {
   });
 
   it('trims stored text, prunes blank overrides and inherits past blank or invalid stored text', () => {
-    const values = { report: { wood: ' OAK ', finish: '   ', wireBrushed: false } };
-    expect(cleanOverrides(values, 'room')).toEqual({ report: { wood: 'OAK', wireBrushed: false } });
-    expect(values.report.wood).toBe(' OAK ');
-    expect(withOverride(values, 'report.wood', ' MAPLE ').report.wood).toBe('MAPLE');
-    expect(withOverride({ report: { wood: 'OAK' } }, 'report.wood', '  ')).toEqual({});
-    for (const wood of ['  ', 12, 'x'.repeat(121)]) {
-      expect(resolveSetting('report.wood', [team({ report: { wood: ' OAK ' } }), room({ report: { wood } })]))
+    const values = { report: { edgebandAlert: ' OAK ', jobNumber: '   ' } };
+    expect(cleanOverrides(values, 'room')).toEqual({ report: { edgebandAlert: 'OAK' } });
+    expect(values.report.edgebandAlert).toBe(' OAK ');
+    expect(withOverride(values, 'report.edgebandAlert', ' MAPLE ').report.edgebandAlert).toBe('MAPLE');
+    expect(withOverride({ report: { edgebandAlert: 'OAK' } }, 'report.edgebandAlert', '  ')).toEqual({});
+    for (const edgebandAlert of ['  ', 12, 'x'.repeat(121)]) {
+      expect(resolveSetting('report.edgebandAlert', [team({ report: { edgebandAlert: ' OAK ' } }), room({ report: { edgebandAlert } })]))
         .toEqual({ value: 'OAK', source: { level: 'team', id: 'shop' } });
     }
   });

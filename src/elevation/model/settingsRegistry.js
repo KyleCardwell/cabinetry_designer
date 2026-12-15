@@ -152,12 +152,7 @@ export const SETTINGS_REGISTRY = [
     ['dropOverlap', 'Sink apron overlap past a drop front'],
   ].map(([leaf, label]) => ({ key: `alphaApron.${leaf}`, label, kind: 'number', lowest: 'room' })),
   { key: 'report.jobNumber', label: 'Job #', kind: 'text', highest: 'project', lowest: 'room' },
-  ...[
-    ['wood', 'Wood'],
-    ['finish', 'Finish'],
-    ['edgebandAlert', 'Edgeband alert'],
-  ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'room' })),
-  { key: 'report.wireBrushed', label: 'Wire brushed', kind: 'bool', lowest: 'room' },
+  { key: 'report.edgebandAlert', label: 'Edgeband alert', kind: 'text', lowest: 'room' },
   { key: 'doorPullId', label: 'Door pull', kind: 'pull', lowest: 'room' },
   { key: 'drawerPullId', label: 'Drawer pull', kind: 'pull', lowest: 'room' },
   { key: 'pullHeight', label: 'Tall door pull height', kind: 'number', lowest: 'room' },

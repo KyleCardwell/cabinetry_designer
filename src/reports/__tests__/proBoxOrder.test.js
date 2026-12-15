@@ -205,7 +205,8 @@ describe('ProBox order model', () => {
     const shared = vi.spyOn(interiors, 'wallInteriorData');
     const numbers = vi.spyOn(numbering, 'partNumbers');
     const result = order(r);
-    expect(numbers).toHaveBeenCalledTimes(1);
+    // The shared header warnings and the drawer order both read numbering.
+    expect(numbers).toHaveBeenCalledTimes(2);
     expect(shared.mock.calls.map(([, wall, side]) => [wall.id, side])).toEqual([
       ['wall', 'front'], ['wall', 'back'], ['second', 'front'], ['second', 'back'],
     ]);
@@ -224,7 +225,7 @@ describe('ProBox order model', () => {
     });
     const duplicate = { code: 'duplicate-part-number', number: 10, keys: ['a', 'other'] };
     vi.spyOn(numbering, 'partNumbers').mockReturnValue({
-      byKey: new Map([['a', 10], ['b', 2]]), warnings: [duplicate],
+      parts: [], byKey: new Map([['a', 10], ['b', 2]]), warnings: [duplicate],
     });
     const data = {
       boxes: new Map([

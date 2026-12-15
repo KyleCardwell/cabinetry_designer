@@ -106,9 +106,6 @@ export const DEFAULT_SETTINGS = {
     willCall: false,
     doorFormNote: '',
     jobNumber: '',
-    wood: '',
-    finish: '',
-    wireBrushed: false,
     edgebandAlert: '',
   },
   /** Alpha sink apron sizes (AO-D24, AO-D26): standard, short (box under shortBoxUnder), drop-front overlap. */

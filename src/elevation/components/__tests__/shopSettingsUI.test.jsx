@@ -108,9 +108,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('shop report settings (RP1)', () => {
-  it('shows fifteen shop fields, trims text without interrupting typing, rejects overlong values and clears blanks (MT4)', () => {
+  it('shows twelve shop fields, trims text without interrupting typing, rejects overlong values and clears blanks (MT4)', () => {
     const group = section(openGroup('Reports'), 'Reports');
-    expect(controls(group)).toHaveLength(15);
+    expect(controls(group)).toHaveLength(12);
     expect(field(group, 'Job #')).toBeUndefined();
     const input = field(group, 'Company name');
     expect(input.props).toMatchObject({ type: 'text', value: '' });
@@ -124,8 +124,6 @@ describe('shop report settings (RP1)', () => {
     commit('Company name', '   ');
     expect(state.settings.report).not.toHaveProperty('companyName');
     expect(field(render(), 'Company name').props.value).toBe('');
-    field(render(), 'Wire brushed').props.onChange({ target: { checked: true } });
-    expect(state.settings.report.wireBrushed).toBe(true);
   });
 });
 
