@@ -24,6 +24,33 @@ const document = (overrides = {}, copyIds = ['master']) => shippingListDocument(
 const titleRows = (node) => node.table.body[0][0].table.body;
 
 describe('shipping list PDF definition (RP2)', () => {
+  it('prints finish headings and section rows before wall and room notes (MT6)', () => {
+    const rows = list.rows.map((row, index) => ({ ...row, key: `row-${index}` }));
+    const sections = [
+      { groupId: null, wood: '', finish: '', rowKeys: ['row-1', 'row-3'] },
+      { groupId: 'P', wood: 'PAINT GRADE', finish: 'SW ALABASTER', rowKeys: ['row-0'] },
+      { groupId: 'W', wood: 'WALNUT', finish: '', rowKeys: ['row-2'] },
+    ];
+    const definition = shippingListDocument({ ...list, rows, sections,
+      wallNotes: ['Island 120 (planned 119 7/8)'], roomNote: 'Ship Friday',
+    }, header, ['master', 'single']);
+    for (const node of definition.content) {
+      const body = node.table.body.slice(2);
+      const headings = body.filter(([cell]) => cell.fillColor);
+      expect(headings).toEqual([
+        'No finish group', 'Wood: PAINT GRADE     Finish: SW ALABASTER', 'Wood: WALNUT',
+      ].map((text) => [
+        { text, colSpan: 6, bold: true, fillColor: '#D9D9D9', border: allBorders }, {}, {}, {}, {}, {},
+      ]));
+      expect(body.map((row) => row[3].text ?? row[0].text)).toEqual([
+        'No finish group', 'Filler', 'Adjustable Shelves',
+        'Wood: PAINT GRADE     Finish: SW ALABASTER', 'Base', 'Wood: WALNUT', 'Crown',
+        'Island 120 (planned 119 7/8)', 'Room notes: Ship Friday',
+      ]);
+      expect(body.filter(([cell]) => !cell.colSpan).map(([cell]) => cell.text)).toEqual(['2', '', '1', '3']);
+    }
+  });
+
   it('builds labeled packets and an unlabeled individual shipping list (SR6)', () => {
     const before = structuredClone({ list, header });
     const definition = document({}, ['single', 'master']);

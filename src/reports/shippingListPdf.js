@@ -33,6 +33,26 @@ function shippingTable(list, header, copy) {
     { text: header.edgebandAlert, color: '#DC2626', fontSize: 11, bold: true, colSpan: 3 }, {}, {},
   ]);
 
+  const partRow = (row) => [
+    bordered({ text: row.number == null ? '' : String(row.number), alignment: 'center' }),
+    bordered({ text: '' }),
+    bordered({ text: '' }),
+    bordered({ text: row.description, alignment: 'left' }),
+    bordered(row.notes.length ? {
+      stack: row.notes.map((text) => ({ text, fontSize: 9 })),
+    } : { text: '' }),
+    bordered({ text: sizeText(row.size), alignment: 'center' }),
+  ];
+  const rowsByKey = new Map(list.rows.map((row) => [row.key, row]));
+  const partRows = list.sections ? list.sections.flatMap((section) => [
+    fullRow(bordered({
+      text: section.groupId == null ? 'No finish group'
+        : `Wood: ${section.wood}${section.finish ? `     Finish: ${section.finish}` : ''}`,
+      bold: true, fillColor: '#D9D9D9',
+    })),
+    ...section.rowKeys.map((key) => partRow(rowsByKey.get(key))),
+  ]) : list.rows.map(partRow);
+
   const rows = [
     fullRow({
       table: { widths: ['auto', '*', 'auto'], body: titleRows }, layout: 'noBorders', fontSize: 10,
@@ -41,16 +61,7 @@ function shippingTable(list, header, copy) {
     ['Part #', 'Built', 'Shipped', 'Description', 'Notes', 'Size'].map((text) => bordered({
       text, alignment: 'center', bold: true, fillColor: '#D9D9D9',
     })),
-    ...list.rows.map((row) => [
-      bordered({ text: row.number == null ? '' : String(row.number), alignment: 'center' }),
-      bordered({ text: '' }),
-      bordered({ text: '' }),
-      bordered({ text: row.description, alignment: 'left' }),
-      bordered(row.notes.length ? {
-        stack: row.notes.map((text) => ({ text, fontSize: 9 })),
-      } : { text: '' }),
-      bordered({ text: sizeText(row.size), alignment: 'center' }),
-    ]),
+    ...partRows,
   ];
   for (const text of list.wallNotes ?? []) rows.push(fullRow(bordered({ text, fontSize: 9 })));
   if (list.roomNote) rows.push(fullRow(bordered({ text: `Room notes: ${list.roomNote}`, bold: true })));

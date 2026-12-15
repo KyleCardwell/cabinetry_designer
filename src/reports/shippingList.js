@@ -1,6 +1,8 @@
 import { withBuildCache } from '../elevation/model/buildCache.js';
 import { wallLength } from '../elevation/model/geometry.js';
 import { partNumbers } from '../elevation/model/partNumbers.js';
+import { finishGroupFinish, finishGroupWood } from '../elevation/model/finishGroups.js';
+import { roomFinishGroups } from '../elevation/model/roomFinishGroups.js';
 import { wallBuiltEnds } from '../elevation/model/wallEndPanels.js';
 import { doorLines } from '../elevation/model/items/doorLines.js';
 import { itemReport, itemReportContext } from '../elevation/model/items/itemReport.js';
@@ -74,7 +76,15 @@ export function shippingList(room, settings, shop = settings) {
       }));
     rows.push({ number: null, key: 'adjustable-shelves', kind: 'adjustable_shelves',
       description: 'Adjustable Shelves', notes: [], size: '' });
-    return { rows, wallNotes: [...wallLengthNotes(room, settings), ...vendorIssues.map(({ message }) => message)],
+    const groups = roomFinishGroups(room, settings);
+    const sections = groups.length > 1 ? groups.map(({ id, resolved, partKeys }, index) => {
+      const keys = new Set(partKeys);
+      return { groupId: id, wood: finishGroupWood(resolved), finish: finishGroupFinish(resolved),
+        rowKeys: rows.filter(({ key }) => keys.has(key) || (index === 0 && key === 'adjustable-shelves'))
+          .map(({ key }) => key) };
+    }) : null;
+    return { rows, ...(sections ? { sections } : {}),
+      wallNotes: [...wallLengthNotes(room, settings), ...vendorIssues.map(({ message }) => message)],
       roomNote: room.reportNote?.trim() || null, warnings: [...warnings, ...vendorIssues] };
   }, room);
 }
