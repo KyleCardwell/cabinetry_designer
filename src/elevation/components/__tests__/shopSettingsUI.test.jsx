@@ -108,9 +108,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('shop report settings (RP1)', () => {
-  it('shows twelve shop fields, trims text without interrupting typing, rejects overlong values and clears blanks (MT4)', () => {
+  it('shows thirteen shop fields, trims text without interrupting typing, rejects overlong values and clears blanks (MT4)', () => {
     const group = section(openGroup('Reports'), 'Reports');
-    expect(controls(group)).toHaveLength(12);
+    expect(controls(group)).toHaveLength(13);
     expect(field(group, 'Job #')).toBeUndefined();
     const input = field(group, 'Company name');
     expect(input.props).toMatchObject({ type: 'text', value: '' });

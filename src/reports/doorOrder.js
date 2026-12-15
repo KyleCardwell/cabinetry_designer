@@ -1,7 +1,11 @@
 import { doorLines } from '../elevation/model/items/doorLines.js';
 import { withBuildCache } from '../elevation/model/buildCache.js';
+import { DEFAULT_SETTINGS } from '../elevation/model/constants.js';
+import { finishGroupFinish, finishGroupWood } from '../elevation/model/finishGroups.js';
 import { partNumbers } from '../elevation/model/partNumbers.js';
+import { roomFinishGroups } from '../elevation/model/roomFinishGroups.js';
 import { roundTo } from '../elevation/model/units.js';
+import { doorForm } from '../elevation/model/vendorRules.js';
 import { formatInch, formatSize } from '../elevation/model/items/format.js';
 
 const EPSILON = 1e-6;
@@ -47,7 +51,6 @@ function pageHeader(style, design, settings, warnings) {
   const fivePiece = design.construction === 'five_piece';
   return {
     style: design.code?.trim() || design.description?.toUpperCase(),
-    wood: style.material || null,
     vendor: design.vendor?.toUpperCase() || null,
     thickness: formatInch(style.thickness),
     edgeProfile: profileName(style.profiles.outside, design.profileNames.outside.toUpperCase(), 'outside'),
@@ -60,6 +63,16 @@ function pageHeader(style, design, settings, warnings) {
   };
 }
 
+function pageWood(design, resolved, settings) {
+  if (!resolved.group || !resolved.material) return null;
+  const fivePiece = design.construction === 'five_piece';
+  if (fivePiece && resolved.material.sheetKind === 'mdf') {
+    const wood = settings.report?.paintGradeDoorWood?.trim() || DEFAULT_SETTINGS.report.paintGradeDoorWood;
+    return [wood, resolved.group.wireBrushed && 'WIRE BRUSHED'].filter(Boolean).join(' - ').toUpperCase();
+  }
+  return finishGroupWood(resolved, { form: doorForm(design, resolved.material), grain: !fivePiece }) || null;
+}
+
 /** Installed door order pages, preserving vendor grouping and line merging. */
 export function doorOrder(room, settings) {
   return withBuildCache(() => {
@@ -68,10 +81,13 @@ export function doorOrder(room, settings) {
     const warnings = [...itemWarnings];
     const pages = new Map();
     const styles = new Map();
+    const groupOrder = new Map(roomFinishGroups(room, settings).map(({ id }, index) => [id, index]));
+    const multipleGroups = new Set(items.map(({ finishGroup }) => finishGroup.group?.id ?? null)).size > 1;
 
     function add(part) {
-      const { style, design, pieceId, width, height, type, vendor, unassembled } = part;
+      const { style, design, pieceId, width, height, type, vendor, finishGroup, unassembled } = part;
       const vendorId = vendor?.id ?? null;
+      const groupId = finishGroup.group?.id ?? null;
       let number = byKey.get(pieceId);
       if (number === undefined) {
         number = '?';
@@ -82,11 +98,13 @@ export function doorOrder(room, settings) {
       });
       const styleData = styles.get(style.id);
       styleData.firstNumber = Math.min(styleData.firstNumber, numberOrder(number));
-      const key = JSON.stringify([style.id, vendorId, unassembled, type]);
+      const key = JSON.stringify([style.id, vendorId, groupId, unassembled, type]);
       if (!pages.has(key)) pages.set(key, {
-        styleId: style.id, vendorId, unassembled, type,
+        styleId: style.id, vendorId, groupId, unassembled, type,
         header: {
           ...styleData.header,
+          wood: pageWood(design, finishGroup, settings),
+          ...(multipleGroups ? { finish: finishGroupFinish(finishGroup) } : {}),
           ...(type === 'slab' ? { insideProfile: null, panelProfile: null } : {}),
           vendor: vendor?.name.toUpperCase() ?? styleData.header.vendor,
           notes: [unassembled && 'UNASSEMBLED', type === 'slab'
@@ -106,6 +124,7 @@ export function doorOrder(room, settings) {
     const result = [...pages.values()].sort((a, b) =>
       styleOrder.get(a.styleId) - styleOrder.get(b.styleId)
       || (vendorOrder.get(a.vendorId) ?? vendorOrder.size) - (vendorOrder.get(b.vendorId) ?? vendorOrder.size)
+      || (groupOrder.get(a.groupId) ?? groupOrder.size) - (groupOrder.get(b.groupId) ?? groupOrder.size)
       || Number(a.unassembled) - Number(b.unassembled)
       || SECTIONS.findIndex(([id]) => id === a.type) - SECTIONS.findIndex(([id]) => id === b.type))
       .map(({ items, styleId, vendorId, type, header }) => ({

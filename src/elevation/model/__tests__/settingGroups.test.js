@@ -63,6 +63,7 @@ const expectedGroups = [
     'report.companyName', 'report.companyAddress', 'report.companyCity', 'report.companyState',
     'report.companyZip', 'report.companyPhone', 'report.companyFax', 'report.companyCell',
     'report.companyEmail', 'report.companyContact', 'report.doorFormNote',
+    'report.paintGradeDoorWood',
     'report.jobNumber',
     'report.edgebandAlert',
   ]],
@@ -86,12 +87,12 @@ describe('setting groups and choice labels (DB2)', () => {
       .filter((key) => /^(defaultProfile|faceReveals|defaultStyle)\./.test(key)));
   });
 
-  it('groups 151 team keys in order with one scribe setting (RP3, AO1)', () => {
+  it('groups 152 team keys in order with one scribe setting (RP3, AO1)', () => {
     const groups = groupsFor('team');
     expect(groups.map(({ label, keys }) => [label, keys])).toEqual(expectedGroups.map(([label, keys]) => [label, keys.filter((key) => allowedAt(key, 'team'))]));
     expect(groups.flatMap(({ keys }) => keys)).not.toContain('report.jobNumber');
-    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 7, 14, 1, 14, 7, 18, 10, 12, 10, 6]);
-    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(151);
+    expect(groups.map(({ keys }) => keys.length)).toEqual([12, 17, 14, 9, 7, 14, 1, 14, 7, 18, 10, 13, 10, 6]);
+    expect(groups.flatMap(({ keys }) => keys)).toHaveLength(152);
     expect(new Set(groups.map(({ id }) => id)).size).toBe(14);
     for (const { id } of groups) expect(id).toEqual(expect.any(String));
   });

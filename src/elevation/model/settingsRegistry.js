@@ -128,6 +128,7 @@ export const SETTINGS_REGISTRY = [
     ['companyEmail', 'Email'],
     ['companyContact', 'Contact'],
     ['doorFormNote', 'Door form note'],
+    ['paintGradeDoorWood', 'Paint grade 5-piece wood'],
     ['alphaEuroName', 'Cabinet order account (Euro)'],
     ['alphaFaceFrameName', 'Cabinet order account (face frame)'],
   ].map(([key, label]) => ({ key: `report.${key}`, label, kind: 'text', lowest: 'team' })),

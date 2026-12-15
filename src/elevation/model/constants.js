@@ -105,6 +105,7 @@ export const DEFAULT_SETTINGS = {
     liftGate: false,
     willCall: false,
     doorFormNote: '',
+    paintGradeDoorWood: 'MAPLE/MDF',
     jobNumber: '',
     edgebandAlert: '',
   },

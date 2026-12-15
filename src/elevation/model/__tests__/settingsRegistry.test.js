@@ -56,13 +56,13 @@ it('registers wood top corners with Miter default and inheritance through room s
 });
 
 describe('settings registry (DB1)', () => {
-  it('registers 196 settings leaves with project-level verify flags (MT4)', () => {
+  it('registers 197 settings leaves with project-level verify flags (MT4)', () => {
     const settings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS)
       .filter(([key]) => ![...LIBRARY_KEYS, ...PREF_KEYS].includes(key)));
     const keys = SETTINGS_REGISTRY.map(({ key }) => key);
     const verifyKeys = Object.values(VERIFY_KEYS).map((flag) => `defaultProfile.${flag}`);
     expect(keys.toSorted()).toEqual([...leaves(settings), ...verifyKeys].toSorted());
-    expect(new Set(keys).size).toBe(196);
+    expect(new Set(keys).size).toBe(197);
     expect(DEFAULT_SETTINGS.scribe).toBe(0.5);
     expect(registryEntry('scribe')).toMatchObject({ label: 'Scribe', kind: 'number' });
     for (const key of ['furnitureBaseScribe', 'woodTopScribe']) {
@@ -70,7 +70,7 @@ describe('settings registry (DB1)', () => {
       expect(registryEntry(key)).toBeUndefined();
     }
     expect(SETTINGS_REGISTRY.filter(({ key }) => allowedAt(key, 'room'))).toHaveLength(121);
-    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'team')).toHaveLength(20);
+    expect(SETTINGS_REGISTRY.filter(({ lowest }) => lowest === 'team')).toHaveLength(21);
   });
 
   it('provides labels, kinds, choices, and managed metadata for every leaf', () => {
@@ -199,15 +199,16 @@ it('registers ProBox text defaults through room scope and company address only a
     }
   });
   for (const [leaf, label] of [['companyAddress', 'Address'], ['companyCity', 'City'],
-    ['companyState', 'State'], ['companyZip', 'Zip']]) {
+    ['companyState', 'State'], ['companyZip', 'Zip'], ['paintGradeDoorWood', 'Paint grade 5-piece wood']]) {
     const key = `report.${leaf}`;
-    expect(DEFAULT_SETTINGS.report[leaf]).toBe('');
+    const fallback = leaf === 'paintGradeDoorWood' ? 'MAPLE/MDF' : '';
+    expect(DEFAULT_SETTINGS.report[leaf]).toBe(fallback);
     expect(registryEntry(key)).toEqual({ key, label, kind: 'text', lowest: 'team' });
     expect(cleanOverrides({ report: { [leaf]: 'Shop' } }, 'team')).toEqual({ report: { [leaf]: 'Shop' } });
     for (const level of ['project', 'phase', 'room', 'wall', 'run', 'cabinet', 'face']) {
       expect(allowedAt(key, level)).toBe(false);
       expect(cleanOverrides({ report: { [leaf]: 'Other' } }, level)).toEqual({});
-      expect(resolveSetting(key, [{ level, values: { report: { [leaf]: 'Other' } } }]).value).toBe('');
+      expect(resolveSetting(key, [{ level, values: { report: { [leaf]: 'Other' } } }]).value).toBe(fallback);
     }
   }
 });

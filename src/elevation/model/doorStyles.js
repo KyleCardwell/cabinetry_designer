@@ -100,6 +100,7 @@ export function findDoorDesign(designId, designs = DOOR_DESIGNS) {
 }
 
 const DOOR_STYLE_FIELDS = [
+  // Retired material text remains accepted so saved style lists stay valid (MT6).
   'id', 'label', 'name', 'material', 'designId', 'thickness', 'stiles', 'rails', 'mid',
   'panel', 'profiles', 'appliedMoldings', 'arch', 'shortFace', 'verify',
 ];

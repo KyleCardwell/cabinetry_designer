@@ -150,7 +150,7 @@ describe('door order PDF definition', () => {
       'Inside Profile:', 'Applied Molding:', 'Notes:',
     ]);
     expect(rows.slice(2).map((row) => row[1].text)).toEqual([
-      'Cardwell', '123 KITCHEN', 'WHITE OAK - WIRE BRUSHED', '110 - 13/16" thick',
+      'Cardwell', '123 KITCHEN', '', '110 - 13/16" thick',
       'FLAT', 'SQUARE', 'BEAD', 'COVE', page.header.notes,
     ]);
     expect(rows.find(([cell]) => cell.text === 'Style:').slice(0, 2)).toEqual([
@@ -162,6 +162,10 @@ describe('door order PDF definition', () => {
     });
     expect(rows.find(([cell]) => cell.text === 'Edge Profile:')[2].text).toBe('');
     expect(texts(content).some((text) => text.startsWith('Thickness'))).toBe(false);
+    const finished = { ...page, header: { ...page.header, wood: 'WALNUT', finish: 'NATURAL' } };
+    const finishRows = titleRows(doorOrderDocument({ pages: [finished] }, header, ['door_order']).content[0]);
+    expect(finishRows.slice(4, 6).map((row) => [row[0].text, row[1].text]))
+      .toEqual([['Wood:', 'WALNUT'], ['Finish:', 'NATURAL']]);
   });
 
   it('keeps notes aligned with values and wrapping across the last two columns', () => {

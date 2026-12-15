@@ -1,3 +1,4 @@
+import { auto, room, run, wall } from '../../test/builders.js';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, CABINET_TYPE_IDS } from '../../elevation/model/constants.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../elevation/model/doorStyles.js';
@@ -46,31 +47,6 @@ const drawers = (top = 5.875) => ({
   direction: 'vertical', size: null,
   children: [face('drawer_front', top), face('drawer_front', 12), face('drawer_front', 12)],
 });
-const cell = (node) => ({ col: 0, row: 0, colSpan: 1, rowSpan: 1, node });
-function run(id = 'run', node = { id: 'cab', kind: 'cabinet', face: drawers() }, overrides = {}) {
-  return {
-    id, cabinetTypeId: CABINET_TYPE_IDS.BASE, x: 24, width: 18, z: 4, height: 30.5, depth: 24,
-    heightMode: 'manual', autoCount: false, maxCabinetWidth: null, overrides: {},
-    anchors: { left: false, right: false },
-    ends: { left: { type: 'none', width: null }, right: { type: 'none', width: null } },
-    grid: {
-      id: `${id}:grid`, cols: [{ id: `${id}:col`, size: null, sizeMode: 'auto' }],
-      rows: [{ id: `${id}:row`, size: null, sizeMode: 'auto' }], cells: [cell(node)],
-    },
-    ...overrides,
-  };
-}
-function room(runs = [run()], overrides = {}, wallOverrides = {}, s = settings) {
-  return syncRoom({
-    id: 'room', name: 'Kitchen', profile: { ...DEFAULT_SETTINGS.defaultProfile }, wallOrder: ['wall'],
-    walls: [{
-      id: 'wall', name: 'Wall', x1: 0, y1: 0, x2: 144, y2: 0, height: 96, thickness: 4.5,
-      flipped: false, connections: { start: null, end: null }, landings: { start: null, end: null },
-      profile: {}, openings: [], joints: [], soffits: [], endPanels: { start: null, end: null },
-      runs, ...wallOverrides,
-    }], ...overrides,
-  }, s);
-}
 const sections = (order) => order.pages.flatMap((page) => page.sections);
 const pageKeys = (order) => order.pages.map(({ styleId, type, sections }) => {
   expect(sections).toHaveLength(1);
@@ -108,9 +84,9 @@ describe('door order form data', () => {
     } };
     const columns = { split: 'cols', children: [{ size: 3 }, {}], mids: [{ width: 4 }] };
     const sizes = { layout: { split: 'rows', children: [{ ...columns, size: 10.375 }, columns] } };
-    const r = room([run('run', { id: 'cab', kind: 'cabinet', face: face('door', null, { sizes }) }, {
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null, sizes } },
-    })], {}, {}, s);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('door', null, { sizes }) }], ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null, sizes } } })] })] }), s);
     const before = structuredClone(r);
     const items = doorLines(r, s).items;
     expect(items.map(({ kind }) => kind)).toEqual(['face', 'endPanel']);
@@ -129,12 +105,14 @@ describe('door order form data', () => {
   });
 
   it('keeps same-size glass and standard doors on separate lines with the sash note first (IN14)', () => {
-    const r = room([run('run', { id: 'cab', kind: 'cabinet', face: {
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'cab', kind: 'cabinet', face: {
       direction: 'horizontal', size: null, children: [
         face('door', null, { panelMaterial: 'glass', sizes: { stiles: { left: 3.5 } } }),
         face('door'),
       ],
-    } }, { width: 36 })]);
+    } }], width: 36 })] })] }), settings);
     const items = doorLines(r, settings).items;
     expect(items.map(({ notes }) => notes)).toEqual([
       ['sash panel (glass)', '3 1/2" LS'], [],
@@ -177,10 +155,9 @@ describe('door order form data', () => {
   });
 
   it('orders installed drawers and scribed end panels (RP3)', () => {
-    const r = room([run('run', undefined, {
-      width: 18.8125,
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
-    })]);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      items: [{ ...auto('cab'), face: drawers() }], width: 18.8125, ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } } })] })] }), settings);
     const before = structuredClone(r);
     const order = doorOrder(r, settings);
     const numbers = partNumbers(r, settings).byKey;
@@ -201,10 +178,9 @@ describe('door order form data', () => {
   });
 
   it('puts a short-face slab in Slab without frame notes', () => {
-    const order = doorOrder(room([run('run', { id: 'cab', kind: 'cabinet', face: drawers(4.5) }, {
-      width: 18.8125,
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
-    })]), settings);
+    const order = doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: drawers(4.5) }], width: 18.8125, ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } } })] })] }), settings), settings);
     expect(pageKeys(order)).toEqual([
       { styleId: 'default', type: 'drawer_fronts' }, { styleId: 'default', type: 'doors' },
       { styleId: 'default', type: 'slab' },
@@ -215,21 +191,24 @@ describe('door order form data', () => {
   });
 
   it('merges the two 14 7/8 inch halves of a Euro 30 inch pair', () => {
-    const order = doorOrder(room([run('pair', { id: 'cab', kind: 'cabinet', face: face('pair_door') }, { width: 30 })]), settings);
+    const order = doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'pair', x: 24, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('pair_door') }], width: 30 })] })] }), settings), settings);
     expect(lines(order)).toEqual([
       { number: 1, qty: 2, width: 14.875, height: 30.125, size: '14 7/8 x 30 1/8', notes: '' },
     ]);
   });
 
   it('skips joined sheet ends and sheet panel cells', () => {
-    const r = room([
-      run('joined', { id: 'cab', kind: 'cabinet', face: face('open') }, {
-        anchors: { left: { to: 'follow', runId: 'other', side: 'right', offset: 0 }, right: false },
-        ends: { left: { type: 'end_panel', width: null }, right: { type: 'none', width: null } },
-      }),
-      run('other', { id: 'sheet', kind: 'panel', align: 'back', styleId: 'sheet', depth: 0.75 }, { x: 60 }),
-      run('sheet-default', { id: 'sheet-default', kind: 'panel', align: 'front', depth: 0.75 }, { x: 90 }),
-    ]);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [
+      run({ id: 'joined', x: 24, width: 18, autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('open') }], anchors: { left: { to: 'follow', runId: 'other', side: 'right', offset: 0 }, right: false }, ends: { left: { type: 'end_panel', width: null }, right: { type: 'none', width: null } } }),
+      run({ id: 'other', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'sheet', kind: 'panel', align: 'back', styleId: 'sheet', depth: 0.75 }], x: 60 }),
+      run({ id: 'sheet-default', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'sheet-default', kind: 'panel', align: 'front', depth: 0.75 }], x: 90 }),
+    ] })] }), settings);
     expect(doorOrder(r, settings)).toEqual({ pages: [], warnings: [] });
     r.walls[0].runs.find(({ id }) => id === 'joined').ends.left.styleId = 'default';
     expect(lines(doorOrder(syncRoom(r, settings), settings))).toEqual([
@@ -240,31 +219,39 @@ describe('door order form data', () => {
   it('groups resolved styles and builds their header in part number order', () => {
     const s = { ...settings, report: { ...settings.report, doorFormNote: 'No Midrails Unless Noted' },
       doorDesigns: [...DOOR_DESIGNS, { ...DOOR_DESIGNS[0], id: '110', code: '110', description: 'Square', vendor: 'Stillwater' }] };
-    const a = { ...style, id: 'A', designId: '110', material: 'MAPLE/MDF' };
-    const r = room([
-      run('fronts', undefined, { drawerFrontStyleId: 'default' }),
-      run('doors', { id: 'door', kind: 'cabinet', face: face('door') }, { x: 60 }),
-    ], { doorStyles: [a], doorStyleId: 'A', partNumberOverrides: { door: 1, cab: 9 } }, {}, s);
+    const a = { ...style, id: 'A', designId: '110' };
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [
+      run({ id: 'fronts', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ ...auto('cab'), face: drawers() }], drawerFrontStyleId: 'default' }),
+      run({ id: 'doors', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'door', kind: 'cabinet', face: face('door') }], x: 60 }),
+    ] })], doorStyles: [a], doorStyleId: 'A', partNumberOverrides: { door: 1, cab: 9 } }), s);
     const order = doorOrder(r, s);
     expect(pageKeys(order)).toEqual([
       { styleId: 'A', type: 'doors' }, { styleId: 'default', type: 'drawer_fronts' },
     ]);
     expect(order.pages[0].header).toEqual({
-      style: '110', wood: 'MAPLE/MDF', vendor: 'STILLWATER', thickness: '13/16"',
+      style: '110', wood: null, vendor: 'STILLWATER', thickness: '13/16"',
       edgeProfile: 'SQUARE', insideProfile: 'SQUARE', panelProfile: 'FLAT', appliedMoldings: null,
       notes: '3" Stiles & Rails - No Midrails Unless Noted',
     });
   });
 
   it('has no pages or warnings without faces or panels', () => {
-    expect(doorOrder(room([]), settings)).toEqual({ pages: [], warnings: [] });
-    expect(doorOrder(room([run('open', { id: 'cab', kind: 'cabinet', face: face('open') })]), settings))
+    expect(doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [] })] }), settings), settings)).toEqual({ pages: [], warnings: [] });
+    expect(doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'open', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('open') }] })] })] }), settings), settings))
       .toEqual({ pages: [], warnings: [] });
   });
 
   it.each(['No Midrails Unless Noted', null])('omits frame details from a rule-slab header with note %s (RP1.1)', (note) => {
     const s = { ...settings, report: { doorFormNote: note } };
-    const order = doorOrder(room([run('run', { id: 'cab', kind: 'cabinet', face: drawers(4.5) })]), s);
+    const order = doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'cab', kind: 'cabinet', face: drawers(4.5) }] })] })] }), settings), s);
     expect(pageKeys(order)).toEqual([
       { styleId: 'default', type: 'drawer_fronts' }, { styleId: 'default', type: 'slab' },
     ]);
@@ -279,18 +266,26 @@ describe('door order form data', () => {
 
   it.each(['', '   '])('uses the upper-cased description when the design code is %j (RP1.1)', (code) => {
     const s = { ...settings, doorDesigns: [{ ...DOOR_DESIGNS[0], code, description: 'Square' }] };
-    const order = doorOrder(room(), s);
+    const order = doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } },
+      items: [{ ...auto('cab'), face: drawers() }] })] })] }), settings), s);
     expect(order.pages[0].header.style).toBe('SQUARE');
   });
 
   it('keeps all types of a style together before the next style despite interleaved part numbers', () => {
     const a = { ...style, id: 'A' };
-    const r = room([
-      run('a-door', { id: 'a-door', kind: 'cabinet', face: face('door') }, { x: 0, doorStyleId: 'A' }),
-      run('b-door', { id: 'b-door', kind: 'cabinet', face: face('door') }, { x: 30 }),
-      run('a-fronts', { id: 'a-fronts', kind: 'cabinet', face: drawers(4.5) }, { x: 60, drawerFrontStyleId: 'A' }),
-      run('b-fronts', { id: 'b-fronts', kind: 'cabinet', face: drawers(4.5) }, { x: 90 }),
-    ], { doorStyles: [a], partNumberOverrides: { 'a-door': 1, 'b-door': 2, 'a-fronts': 9, 'b-fronts': 3 } });
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [
+      run({ id: 'a-door', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'a-door', kind: 'cabinet', face: face('door') }], x: 0, doorStyleId: 'A' }),
+      run({ id: 'b-door', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'b-door', kind: 'cabinet', face: face('door') }], x: 30 }),
+      run({ id: 'a-fronts', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'a-fronts', kind: 'cabinet', face: drawers(4.5) }], x: 60, drawerFrontStyleId: 'A' }),
+      run({ id: 'b-fronts', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'b-fronts', kind: 'cabinet', face: drawers(4.5) }], x: 90 }),
+    ] })], doorStyles: [a], partNumberOverrides: { 'a-door': 1, 'b-door': 2, 'a-fronts': 9, 'b-fronts': 3 } }), settings);
     const order = doorOrder(r, settings);
     expect(pageKeys(order)).toEqual([
       { styleId: 'A', type: 'drawer_fronts' }, { styleId: 'A', type: 'doors' }, { styleId: 'A', type: 'slab' },
@@ -317,9 +312,11 @@ describe('door order form data', () => {
 
   it('keeps slab-design fronts in their regular sections and preserves false-front notes', () => {
     const slab = { ...style, id: 'slab-style', designId: 'slab' };
-    const r = room([run('run', { id: 'cab', kind: 'cabinet', face: {
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'cab', kind: 'cabinet', face: {
       direction: 'vertical', size: null, children: [face('false_front', 4.5), face('door')],
-    } })], { doorStyles: [slab], doorStyleId: slab.id });
+    } }] })] })], doorStyles: [slab], doorStyleId: slab.id }), settings);
     const order = doorOrder(r, { ...settings, report: { doorFormNote: 'Shop note' } });
     expect(pageKeys(order)).toEqual([
       { styleId: slab.id, type: 'drawer_fronts' }, { styleId: slab.id, type: 'doors' },
@@ -331,23 +328,21 @@ describe('door order form data', () => {
   });
 
   it('lists back and wall end panels once and omits sheet blind panels (GC6.4)', () => {
-    let r = room([
-      run('blind', { id: 'cab', kind: 'cabinet', face: face('open') }, {
-        x: 25, width: 24, height: 86, cabinetTypeId: CABINET_TYPE_IDS.TALL, blind: { left: 42, right: null },
-        ends: { left: { type: 'blind', width: 3 }, right: { type: 'none', width: null } },
-      }),
-      run('back', { id: 'back', kind: 'panel', align: 'back', depth: 0.75 }, { x: 60 }),
-      run('wallrun', { id: 'open', kind: 'cabinet', face: face('open') }, {
-        x: 0, anchors: { left: true, right: true }, wallSide: 'back',
-      }),
-    ], {}, { endPanels: { start: null, end: { width: 0.8125 } } });
+    let r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [
+      run({ id: 'blind', autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('open') }], x: 25, width: 24, height: 86, cabinetTypeId: CABINET_TYPE_IDS.TALL, blind: { left: 42, right: null }, ends: { left: { type: 'blind', width: 3 }, right: { type: 'none', width: null } } }),
+      run({ id: 'back', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'back', kind: 'panel', align: 'back', depth: 0.75 }], x: 60 }),
+      run({ id: 'wallrun', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'open', kind: 'cabinet', face: face('open') }], x: 0, anchors: { left: true, right: true }, wallSide: 'back' }),
+    ], endPanels: { start: null, end: { width: 0.8125 } } })] }), settings);
     r.walls[0].connections.start = { wallId: 'neighbor', endpoint: 'start' };
     r.walls.push({
       ...r.walls[0], id: 'neighbor', x2: 0, y2: 96, endPanels: { start: null, end: null },
       connections: { start: { wallId: 'wall', endpoint: 'start' }, end: null },
-      runs: [run('neighbor', { id: 'neighbor-cab', kind: 'cabinet', face: face('open') }, {
-        anchors: { left: false, right: true },
-      })],
+      runs: [run({ id: 'neighbor', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'neighbor-cab', kind: 'cabinet', face: face('open') }], anchors: { left: false, right: true } })],
     });
     r.wallOrder.push('neighbor');
     r = syncRoom(r, settings);
@@ -368,9 +363,9 @@ describe('door order form data', () => {
     const custom = { ...style, id: 'custom', stiles: { left: 3, right: 3 }, rails: { top: 2.75, bottom: 2.75 },
       panel: { ...style.panel, type: 'raised' }, profiles: { outside: 'edge', inside: 'gone', panel: null },
       appliedMoldings: [{ profileId: 'bead', offset: 0 }, { profileId: 'missing', offset: 0 }, { profileId: null, offset: 1 }] };
-    const order = doorOrder(room([run('run', { id: 'cab', kind: 'cabinet', face: drawers(4.5) }, {
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
-    })], { doorStyles: [custom], doorStyleId: custom.id }, {}, s), s);
+    const order = doorOrder(syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: drawers(4.5) }], ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } } })] })], doorStyles: [custom], doorStyleId: custom.id }), s), s);
     expect(pageKeys(order)).toEqual([
       { styleId: 'custom', type: 'drawer_fronts' }, { styleId: 'custom', type: 'doors' },
       { styleId: 'custom', type: 'slab' },
@@ -386,7 +381,10 @@ describe('door order form data', () => {
   });
 
   it('marks an unnumbered part with ? and warns', () => {
-    const r = room();
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } },
+      items: [{ ...auto('cab'), face: drawers() }] })] })] }), settings);
     // A corrupt/incomplete numbering map is exceptional; keep the actual drawing model in use.
     const get = vi.spyOn(numbering, 'partNumbers').mockReturnValueOnce({ byKey: new Map() });
     try {
@@ -404,11 +402,10 @@ describe('door order form data', () => {
 
 describe('vendor items (RP2)', () => {
   it('keeps cabinet ownership and unjoined panel note lines', () => {
-    const r = room([run('run', undefined, {
-      width: 18.8125,
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null,
-        sizes: { stiles: { left: 3.5 }, notes: { left: 'scribe' } } } },
-    })]);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      items: [{ ...auto('cab'), face: drawers() }], width: 18.8125, ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null,
+        sizes: { stiles: { left: 3.5 }, notes: { left: 'scribe' } } } } })] })] }), settings);
     const before = structuredClone(r);
     const result = doorLines(r, settings);
     expect(result.warnings).toEqual([]);
@@ -422,7 +419,9 @@ describe('vendor items (RP2)', () => {
   });
 
   it('orders a side panel cell depth by height rather than its elevation thickness', () => {
-    const r = room([run('run', { id: 'side', kind: 'panel', styleId: 'default' }, { width: 1.5625 })]);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'side', kind: 'panel', styleId: 'default' }], width: 1.5625 })] })] }), settings);
     expect(lines(doorOrder(r, settings))).toEqual([
       expect.objectContaining({ size: '25 3/8 x 30 1/2', notes: 'do not sand edges - 3 1/2" LS' }),
     ]);
@@ -430,7 +429,9 @@ describe('vendor items (RP2)', () => {
   });
 
   it('orders a top panel cell width by depth and sizes its rails from the face', () => {
-    const r = room([run('run', { id: 'top', kind: 'panel', styleId: 'default' }, { width: 18, height: 0.75 })]);
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'top', kind: 'panel', styleId: 'default' }], width: 18, height: 0.75 })] })] }), settings);
     expect(lines(doorOrder(r, settings))).toEqual([
       expect.objectContaining({ size: '18 x 24 1/2', notes: 'do not sand edges - 3 1/2" TR' }),
     ]);
@@ -440,17 +441,18 @@ describe('vendor items (RP2)', () => {
   });
 
   it('omits an explicitly shop-built panel from items and pages', () => {
-    const r = room([run('run', { id: 'cab', kind: 'cabinet', face: face('open') }, {
-      ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } },
-    })], { reportParts: { 'run:right': { vendorId: 'shop' } } });
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      items: [{ width: null, id: 'cab', kind: 'cabinet', face: face('open') }], ends: { left: { type: 'none', width: null }, right: { type: 'end_panel', width: null } } })] })], reportParts: { 'run:right': { vendorId: 'shop' } } }), settings);
     expect(doorLines(r, settings)).toEqual({ items: [], warnings: [] });
     expect(doorOrder(r, settings)).toEqual({ pages: [], warnings: [] });
   });
 
   it('omits all three shop-built fronts and orders another cabinet’s fronts (MT5)', () => {
-    const r = room([run(), run('other', { id: 'other', kind: 'cabinet', face: face('door') }, { x: 60 })], {
-      reportParts: { cab: { frontVendorId: 'shop' } },
-    });
+    const r = syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [run({ id: 'run', x: 24, width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ ...auto('cab'), face: drawers() }] }), run({ id: 'other', width: 18, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null, id: 'other', kind: 'cabinet', face: face('door') }], x: 60 })] })], reportParts: { cab: { frontVendorId: 'shop' } } }), settings);
     expect(doorLines(r, settings).items.map(({ key }) => key)).toEqual(['other']);
     expect(lines(doorOrder(r, settings))).toEqual([
       expect.objectContaining({ number: partNumbers(r, settings).byKey.get('other'), qty: 1 }),
@@ -463,12 +465,14 @@ describe('layout order notes and paired doors (MR2c)', () => {
   const cols = (children) => ({ split: 'cols', children });
   const sized = (layout, mid) => partSizes(style, DOOR_DESIGNS[0], { width: 30, height: 39, sizes: { layout } }, mid);
   const pairRoom = (layout) => {
-    const pair = run('pair', {
+    const pair = run({ id: 'pair', x: 24, autoCount: false,
+      ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [{ width: null,
       id: 'cab', kind: 'cabinet', face: face('pair_door', null, { sizes: { layout } }),
-    }, { width: 60.25, height: 39.375 });
+    }], width: 60.25, height: 39.375 });
     // Fix the box width so run rounding cannot change the 30-inch door halves.
     pair.grid.cols[0] = { ...pair.grid.cols[0], size: 60.25, sizeMode: 'manual' };
-    return room([pair]);
+    return syncRoom(room({ id: 'room', name: 'Kitchen', wallOrder: ['wall'],
+      walls: [wall({ id: 'wall', name: 'Wall', runs: [pair] })] }), settings);
   };
 
   it('orders full rails and three partial stiles by true coordinates', () => {

@@ -26,7 +26,8 @@ function styleTable(page, header, copy) {
     }),
     detailRow('Job:', header.job),
     detailRow('Room:', header.orderRoom),
-    detailRow('Wood:', details.wood ?? header.wood),
+    detailRow('Wood:', details.wood ?? ''),
+    ...(details.finish !== undefined ? [detailRow('Finish:', details.finish)] : []),
     detailRow('Style:', `${details.style} - ${details.thickness} thick`, {
       text: copy.label ?? '', bold: true, color: '#DC2626', fontSize: 13, alignment: 'center',
     }, { margin: [0, 8, 0, 0] }),

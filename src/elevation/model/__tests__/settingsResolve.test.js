@@ -169,11 +169,11 @@ describe('report settings (RP1)', () => {
     for (const value of [null, undefined, {}, [], true]) expect(isValidSettingValue('report.edgebandAlert', value)).toBe(false);
   });
 
-  it('defaults report text to blank and delivery choices to false', () => {
+  it('defaults paint-grade door wood, other report text and delivery choices (MT6)', () => {
     expect(resolveSettings().report).toEqual({
       companyAddress: '', companyCity: '', companyState: '', companyZip: '',
       companyName: '', companyPhone: '', companyFax: '', doorFormNote: '', jobNumber: '',
-      edgebandAlert: '',
+      edgebandAlert: '', paintGradeDoorWood: 'MAPLE/MDF',
       companyCell: '', companyEmail: '', companyContact: '', alphaEuroName: '', alphaFaceFrameName: '',
       shipTo: '', shipContact: '', shipCell: '', shipAddress: '', shipCity: '', shipState: '', shipZip: '',
       residentialDelivery: false, liftGate: false, willCall: false,
