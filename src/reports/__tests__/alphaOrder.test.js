@@ -262,7 +262,7 @@ describe('Alpha order data', () => {
     ['one alternate material', ['second'], []],
     ['additional materials', ['third', 'second', 'shop', 'room-material'], [{ code: 'alpha-third-box-material',
       message: "Cab 3: a third box setup; the cabinet order form has two setups." }]],
-  ])('selects two box setups by cabinet number for %s (MT4)', (_label, cabinets, warnings) => {
+  ])('selects box setups and repeats the five-piece room parts half for %s (AO6)', (_label, cabinets, warnings) => {
     const effective = woodSettings;
     const picks = { second: M, third: B, shop: B, 'room-material': W };
     const design = syncRoom(room({ boxMaterial: W, walls: [wall({ runs: [run({ autoCount: false,
@@ -271,13 +271,14 @@ describe('Alpha order data', () => {
       reportParts: { shop: { vendorId: 'shop' } },
     }), effective);
     const result = order(design, effective);
+    expect(result.lines.every(({ kind }) => kind === 'cabinet')).toBe(true);
     expect(result.setups).toEqual(['WHITE MELAMINE', 'PREFINISHED MAPLE PLY'].map((material, index) => ({
       title: index ? '2nd Cabinet Setup' : '1st Cabinet Setup',
       box: { face: material, core: '', back: '', edge: "Alpha's Choice", shelf: material, shelfEdge: "Alpha's Choice" },
       finished: { face: 'WALNUT', core: '', back: 'WHITE MELAMINE' },
       drawer: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
       rollout: { guides: 'Blum Tandem 562H', material: 'By others (ProBox)' },
-      doors: { face: 'By others' }, panels: { face: 'By others' },
+      doors: { face: 'By others', edge: '' }, panels: { face: 'By others', edge: '' }, grain: '',
     })));
     expect(result.warnings).toEqual(warnings);
     expect(order(room({ boxMaterial: W }), effective).setups).toEqual([result.setups[0]]);
