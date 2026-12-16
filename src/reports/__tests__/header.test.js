@@ -88,6 +88,19 @@ it('collects partial group, missing material and removed box warnings once with 
   }
 });
 
+it.each([
+  ['phase', { finishGroupId: 'removed' }, { finishGroups: [P], finishGroupId: 'P' }, {},
+    ["The phase's default finish group was removed; using the project's."]],
+  ['room', {}, { finishGroups: [P], finishGroupId: 'P' }, { finishGroupId: 'removed' },
+    ["The room's picked finish group was removed; using the next one up."]],
+  ['overridden phase', { finishGroupId: 'removed' }, { finishGroups: [P] }, { finishGroupId: 'P' }, []],
+])('names the %s level whose finish group pick was removed (MT6.1)', (_name, phase, projectNode, picks, messages) => {
+  const design = buildRoom({ boxMaterial: room.boxMaterial, ...picks,
+    walls: [wall({ runs: [run({ autoCount: false, items: [auto('cab')] })] })] });
+  const effective = { ...settings, layerFinishGroups: [{ level: 'phase', node: phase }, { level: 'project', node: projectNode }] };
+  expect(finishWarnings(design, effective).map(({ message }) => message)).toEqual(messages);
+});
+
 describe('report header', () => {
   it.each([
     [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE', 'mat-white-melamine'],

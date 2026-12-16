@@ -62,7 +62,10 @@ export const finishGroupReducers = {
     if (!groups.some((group) => group.id === groupId)) return;
     layer.values.finishGroups = groups.filter((group) => group.id !== groupId);
     if (!layer.values.finishGroups.length) delete layer.values.finishGroups;
-    if (layer.values.finishGroupId === groupId) delete layer.values.finishGroupId;
+    // A project group can also be the open phase's default.
+    for (const { values } of [layer, ...(level === 'project' && state.layers.phase ? [state.layers.phase] : [])]) {
+      if (values?.finishGroupId === groupId) delete values.finishGroupId;
+    }
     syncRooms(state);
   },
   setLayerFinishGroupPick(state, action) {

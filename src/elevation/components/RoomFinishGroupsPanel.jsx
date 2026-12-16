@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { boxPickOptions } from '../model/boxMaterials.js';
-import { finishGroupOptions, finishGroupText } from '../model/finishGroups.js';
+import { finishGroupLevels, finishGroupOptions, finishGroupText, resolveFinishGroup } from '../model/finishGroups.js';
 import { setBoxMaterialPick, setFinishGroupPick } from '../store/elevationSlice.js';
 import { selectSettings } from '../store/selectors.js';
 import PanelSection from './panel/PanelSection.jsx';
@@ -16,6 +16,8 @@ export default function RoomFinishGroupsPanel() {
   const boxOptions = boxPickOptions(settings, 'room', { room });
   if (!room || (!layers.length && !boxOptions.options.length && settings.materials?.length > 0)) return null;
   const options = finishGroupOptions(settings, 'room');
+  const removedDefaults = resolveFinishGroup(settings, finishGroupLevels({ room })).warnings
+    .filter(({ code, level }) => code === 'finish-group-unknown' && ['phase', 'project'].includes(level));
 
   return (
     <PanelSection id="left.finishGroups" title="Materials" level={2}>
@@ -33,6 +35,11 @@ export default function RoomFinishGroupsPanel() {
         ) : (
           <p className="text-xs text-gray-400">
             No finish groups yet. Add them in Project or Phase settings on the project page.
+          </p>
+        ))}
+        {removedDefaults.map(({ level }) => (
+          <p key={level} className="text-xs text-amber-300">
+            The {level}&apos;s default finish group was removed. Pick another in {level === 'phase' ? 'Phase' : 'Project'} settings on the project page.
           </p>
         ))}
         {['phase', 'project'].map((level) => {

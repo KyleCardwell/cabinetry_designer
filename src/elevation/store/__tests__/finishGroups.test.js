@@ -137,6 +137,16 @@ describe('finish group reducers', () => {
     expect(gridLeaves(clearedRun.grid).every((item) => !Object.hasOwn(item, 'finishGroupId'))).toBe(true);
   });
 
+  it('clears the open phase default when its project group is deleted (MT6.1)', () => {
+    const state = createInitialElevationState({ rooms: [room()] });
+    state.layers = {
+      project: { id: 'project', values: { finishGroups: [PROJECT] } },
+      phase: { id: 'phase', values: { finishGroupId: 'P1' } },
+    };
+    const next = apply(state, deleteLayerFinishGroup({ level: 'project', groupId: 'P1' }));
+    expect(next.layers.phase.values).toEqual({});
+  });
+
   it('sets and clears part picks, removes empty entries and refuses cabinet leaf keys (MT3)', () => {
     const state = createInitialElevationState({ activeRoomId: 'room-1', rooms: [room({
       walls: [wall({ runs: [run({ autoCount: false, items: [auto('cab')] })] })],

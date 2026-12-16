@@ -18,8 +18,9 @@ export function finishWarnings(room, settings) {
     } else if (missing.length) {
       add('finish-group-missing', `No finish group for parts ${missing.join(', ')}; their Wood and Finish print blank.`);
     }
+    const finishes = parts.length ? resolved.map(({ finish }) => finish) : [own];
     const groups = new Map();
-    for (const finish of parts.length ? resolved.map(({ finish }) => finish) : [own]) {
+    for (const finish of finishes) {
       if (finish.group && (!finish.material || finish.warnings.some(({ code }) => code === 'finish-group-material-missing'))) {
         groups.set(finish.group.id, finish.group);
       }
@@ -27,7 +28,18 @@ export function finishWarnings(room, settings) {
     for (const group of groups.values()) {
       add('finish-group-material-missing', `${group.displayLabel ?? group.label} has no material; its Wood prints blank.`);
     }
-    const removed = resolved.filter(({ finish }) => finish.warnings.some(({ code }) => code === 'finish-group-unknown'))
+    const removedAt = (finish, levels) => finish.warnings.some(({ code, level }) => code === 'finish-group-unknown' && levels.includes(level));
+    for (const level of ['project', 'phase']) {
+      const affected = finishes.filter((finish) => removedAt(finish, [level]));
+      if (!affected.length) continue;
+      const next = affected.some(({ source }) => source?.level === 'project')
+        ? "using the project's" : `pick one in ${level === 'phase' ? 'Phase' : 'Project'} settings`;
+      add('finish-group-unknown', `The ${level}'s default finish group was removed; ${next}.`);
+    }
+    if (finishes.some((finish) => removedAt(finish, ['room']))) {
+      add('finish-group-unknown', "The room's picked finish group was removed; using the next one up.");
+    }
+    const removed = resolved.filter(({ finish }) => removedAt(finish, ['run', 'cabinet', 'part']))
       .map(({ part }) => part.number);
     if (removed.length) {
       add('finish-group-unknown', `Parts ${removed.join(', ')}: a picked finish group was removed; using the next one up.`);
