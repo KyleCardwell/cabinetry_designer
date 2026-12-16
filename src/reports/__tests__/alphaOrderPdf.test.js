@@ -144,6 +144,29 @@ describe('Alpha cabinet order PDF', () => {
     expect(texts(customer)).toContain(header.date);
   });
 
+  it('prints part rows with blank side and hinge cells and setup faces, edges and grain (AO6)', async () => {
+    const part = { kind: 'part', number: 13, qty: 1, name: 'Filler', width: '7', height: '31', depth: '3/4',
+      comments: ['Band 2-Widths & 1-Height', 'Check sample'] };
+    const setup = { ...order.setups[0],
+      doors: { face: 'WALNUT - EBONY', edge: 'Walnut band' },
+      panels: { face: 'WALNUT - EBONY', edge: 'Walnut band' }, grain: 'Horizontal' };
+    const doc = document({ ...order, setups: [setup], lines: [part] });
+    const [, setupPage, list] = doc.content[0].stack;
+    for (const label of ['Door & Drawer Front (DF)', 'Panels / Fillers / Parts']) {
+      expect(fields(section(setupPage, label))).toEqual([['Face', 'WALNUT - EBONY'], ['Core', ' '], ['Back', ' ']]);
+    }
+    for (const label of ['Door Edge', 'End Panel Edge']) {
+      expect(fields(section(setupPage, label))).toEqual([['Name/#', 'Walnut band'], ['Thickness', ' ']]);
+    }
+    expect(fields(setupPage)).toContainEqual(['Grain:', 'Horizontal']);
+    const block = list.table.body[1][0].stack;
+    expect(block[1].table.body[0].map(({ text }) => text)).toEqual([
+      '13', '1', 'Filler', '', '', '7', '31', '3/4', '',
+    ]);
+    expect(block[3].table.body.map(([{ text }]) => text)).toEqual(part.comments);
+    expect((await PDFDocument.load(await pdfBytes(doc))).getPageCount()).toBe(3);
+  });
+
   it('prints setup materials with blank write-ins and names the Alpha order download (AO5)', () => {
     const setup = document().content[0].stack[1];
     expect(fields(section(setup, 'Cabinet Box Material'))).toEqual([['Face', 'PREFINISHED MAPLE PLY'], ['Core', ' '], ['Back', ' ']]);

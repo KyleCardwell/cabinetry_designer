@@ -185,15 +185,15 @@ function setupPage(order, setup, index) {
     heading('File Rail', 49.2, 539, 70, 11, { bold: true, italics: true, alignment: 'left' }),
     drawing([rule(98.2, 552, 300.1)]),
     group('Door & Drawer Front (DF)', 1, 392.5, material(setup.doors), true),
-    group('Door Edge', 1, 464.5, edge()),
-    field('Grain:', '', 311, 359.5, 561.5, 548, { labelSize: 10, color: '#494529', labelStyle: { alignment: 'left' } }),
+    group('Door Edge', 1, 464.5, edge(setup.doors.edge)),
+    field('Grain:', setup.grain, 311, 359.5, 561.5, 548, { labelSize: 10, color: '#494529', labelStyle: { alignment: 'left' } }),
     at('Hinge Bore on Doors by ACC', 311, 550, 154, { fontSize: 11.5 }),
     centered('', 466.1, 550, 64.9, { fontSize: 12.5, color: BLUE }),
     drawing([rule(308, 549, 562.3), rule(466.1, 549, 466.1, 563.4), rule(531, 549, 531, 563.4)]),
     group('Roll Out Drawer Box (RO)', 0, 584.5, drawer(setup.rollout), true),
     group('Roll Out Edge', 0, 656.5, edge()),
     group('Panels / Fillers / Parts', 1, 584.5, material(setup.panels), true),
-    group('End Panel Edge', 1, 656.5, edge()),
+    group('End Panel Edge', 1, 656.5, edge(setup.panels.edge)),
   );
   return { pageBreak: 'before', stack };
 }
@@ -227,11 +227,12 @@ function cabinetList(order) {
   const hinges = { 'Hinge-Left': 'L', 'Hinge-Right': 'R', Pair: 'P', 'Hinge @ Top': 'T', 'Hinge @ BTM': 'B',
     'Glass (H-L)': 'L', 'Glass (H-R)': 'R', 'Glass (Pair)': 'P' };
   const blocks = order.lines.map((line) => {
+    const part = line.kind === 'part';
     const comments = [...(line.door?.startsWith('Glass (') ? [line.door] : []), ...line.comments];
     return [{ stack: [
       { canvas: dottedSeparators(3, 17.5), relativePosition: { x: 0, y: 0 } },
-      mainRow([line.number, line.qty, line.name, `${line.finishLeft ? 'F' : 'U'} - ${line.finishRight ? 'F' : 'U'}`,
-        hinges[line.door] ?? '*', line.width, line.height, line.depth, '']),
+      mainRow([line.number, line.qty, line.name, part ? '' : `${line.finishLeft ? 'F' : 'U'} - ${line.finishRight ? 'F' : 'U'}`,
+        part ? '' : hinges[line.door] ?? '*', line.width, line.height, line.depth, '']),
       { canvas: [{ ...rule(236.8, 0, PAGE_WIDTH, 0, 1), dash: DASH }], relativePosition: { x: 0, y: 0 } },
       ...(comments.length ? [{ table: { widths: [331], body: comments.map((text) => [{ text, fontSize: 7,
         lineHeight: 14 / (7 * 1.171875), margin: [0.6, 0, 0, 0] }]) }, margin: [236.8, 0, 0, 0], layout: {
