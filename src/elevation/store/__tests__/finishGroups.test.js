@@ -137,13 +137,14 @@ describe('finish group reducers', () => {
     expect(gridLeaves(clearedRun.grid).every((item) => !Object.hasOwn(item, 'finishGroupId'))).toBe(true);
   });
 
-  it('clears the open phase default when its project group is deleted (MT6.1)', () => {
+  it('clears project and open phase defaults, boxes too, when their project group is deleted (MT6.2)', () => {
     const state = createInitialElevationState({ rooms: [room()] });
     state.layers = {
-      project: { id: 'project', values: { finishGroups: [PROJECT] } },
-      phase: { id: 'phase', values: { finishGroupId: 'P1' } },
+      project: { id: 'project', values: { finishGroups: [PROJECT], boxMaterial: { finishGroupId: 'P1' } } },
+      phase: { id: 'phase', values: { finishGroupId: 'P1', boxMaterial: { finishGroupId: 'P1' } } },
     };
     const next = apply(state, deleteLayerFinishGroup({ level: 'project', groupId: 'P1' }));
+    expect(next.layers.project.values).toEqual({});
     expect(next.layers.phase.values).toEqual({});
   });
 

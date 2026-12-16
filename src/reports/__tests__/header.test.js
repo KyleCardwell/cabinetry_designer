@@ -101,6 +101,17 @@ it.each([
   expect(finishWarnings(design, effective).map(({ message }) => message)).toEqual(messages);
 });
 
+it.each([
+  ['phase', { finishGroupId: 'removed' }, { materialId: 'mat-white-melamine' },
+    ["The phase's default box material was removed; using the project's."]],
+  ['project', undefined, { materialId: 'removed' },
+    ["The project's default box material was removed; pick one in Project settings.", 'No box material picked for this room.']],
+])('names the %s level whose default box material was removed (MT6.2)', (_name, phaseBox, projectBox, messages) => {
+  const effective = { ...settings, layerBoxMaterials: [{ level: 'phase', node: { boxMaterial: phaseBox } },
+    { level: 'project', node: { boxMaterial: projectBox } }] };
+  expect(finishWarnings(buildRoom({ finishGroupId: 'P' }), effective).map(({ message }) => message)).toEqual(messages);
+});
+
 describe('report header', () => {
   it.each([
     [{ materialId: 'mat-white-melamine' }, 'WHITE MELAMINE', 'mat-white-melamine'],

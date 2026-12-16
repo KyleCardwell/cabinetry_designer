@@ -1,11 +1,19 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { boxPickOptions } from '../model/boxMaterials.js';
+import { boxPickOptions, roomBoxMaterial } from '../model/boxMaterials.js';
 import { finishGroupLevels, finishGroupOptions, finishGroupText, resolveFinishGroup } from '../model/finishGroups.js';
 import { setBoxMaterialPick, setFinishGroupPick } from '../store/elevationSlice.js';
 import { selectSettings } from '../store/selectors.js';
 import PanelSection from './panel/PanelSection.jsx';
 import FinishGroupPick from './properties/FinishGroupPick.jsx';
 import BoxMaterialPick, { boxFinishPlaceholder } from './properties/BoxMaterialPick.jsx';
+
+function RemovedDefaults({ what, warnings }) {
+  return warnings.filter(({ level }) => ['phase', 'project'].includes(level)).map(({ level }) => (
+    <p key={level} className="text-xs text-amber-300">
+      The {level}&apos;s default {what} was removed. Pick another in {level === 'phase' ? 'Phase' : 'Project'} settings on the project page.
+    </p>
+  ));
+}
 
 export default function RoomFinishGroupsPanel() {
   const dispatch = useDispatch();
@@ -16,8 +24,11 @@ export default function RoomFinishGroupsPanel() {
   const boxOptions = boxPickOptions(settings, 'room', { room });
   if (!room || (!layers.length && !boxOptions.options.length && settings.materials?.length > 0)) return null;
   const options = finishGroupOptions(settings, 'room');
-  const removedDefaults = resolveFinishGroup(settings, finishGroupLevels({ room })).warnings
-    .filter(({ code, level }) => code === 'finish-group-unknown' && ['phase', 'project'].includes(level));
+  const removedGroups = resolveFinishGroup(settings, finishGroupLevels({ room })).warnings
+    .filter(({ code }) => code === 'finish-group-unknown');
+  // Without the shop's catalog every material would look removed.
+  const removedBoxes = settings.materials?.length > 0 ? roomBoxMaterial(room, settings).warnings
+    .filter(({ code }) => ['box-material-unknown', 'box-finish-group-unknown'].includes(code)) : [];
 
   return (
     <PanelSection id="left.finishGroups" title="Materials" level={2}>
@@ -25,6 +36,7 @@ export default function RoomFinishGroupsPanel() {
         <BoxMaterialPick value={room.boxMaterial} choices={boxOptions}
           finishPlaceholder={boxFinishPlaceholder(room.boxMaterial, settings, room)}
           onChange={(pick) => dispatch(setBoxMaterialPick({ roomId: room.id, level: 'room', pick }))} />
+        <RemovedDefaults what="box material" warnings={removedBoxes} />
         {layers.length > 0 && (options.options.length > 0 ? (
           <FinishGroupPick
             label="Room"
@@ -37,11 +49,7 @@ export default function RoomFinishGroupsPanel() {
             No finish groups yet. Add them in Project or Phase settings on the project page.
           </p>
         ))}
-        {removedDefaults.map(({ level }) => (
-          <p key={level} className="text-xs text-amber-300">
-            The {level}&apos;s default finish group was removed. Pick another in {level === 'phase' ? 'Phase' : 'Project'} settings on the project page.
-          </p>
-        ))}
+        <RemovedDefaults what="finish group" warnings={removedGroups} />
         {['phase', 'project'].map((level) => {
           const groups = layers.filter((entry) => entry.level === level)
             .flatMap(({ node }) => node.finishGroups ?? []);

@@ -3,6 +3,8 @@ import { withBuildCache } from '../elevation/model/buildCache.js';
 import { finishGroupLevels, itemFinishGroup, resolveFinishGroup } from '../elevation/model/finishGroups.js';
 import { partNumbers } from '../elevation/model/partNumbers.js';
 
+const BOX_REMOVED = ['box-material-unknown', 'box-finish-group-unknown'];
+
 /** Shared download warnings, independent of the reports selected. */
 export function finishWarnings(room, settings) {
   return withBuildCache(() => {
@@ -29,12 +31,14 @@ export function finishWarnings(room, settings) {
       add('finish-group-material-missing', `${group.displayLabel ?? group.label} has no material; its Wood prints blank.`);
     }
     const removedAt = (finish, levels) => finish.warnings.some(({ code, level }) => code === 'finish-group-unknown' && levels.includes(level));
-    for (const level of ['project', 'phase']) {
-      const affected = finishes.filter((finish) => removedAt(finish, [level]));
-      if (!affected.length) continue;
+    const addRemovedDefault = (code, level, what, affected) => {
+      if (!affected.length) return;
       const next = affected.some(({ source }) => source?.level === 'project')
         ? "using the project's" : `pick one in ${level === 'phase' ? 'Phase' : 'Project'} settings`;
-      add('finish-group-unknown', `The ${level}'s default finish group was removed; ${next}.`);
+      add(code, `The ${level}'s default ${what} was removed; ${next}.`);
+    };
+    for (const level of ['project', 'phase']) {
+      addRemovedDefault('finish-group-unknown', level, 'finish group', finishes.filter((finish) => removedAt(finish, [level])));
     }
     if (finishes.some((finish) => removedAt(finish, ['room']))) {
       add('finish-group-unknown', "The room's picked finish group was removed; using the next one up.");
@@ -45,14 +49,16 @@ export function finishWarnings(room, settings) {
       add('finish-group-unknown', `Parts ${removed.join(', ')}: a picked finish group was removed; using the next one up.`);
     }
     const roomBox = roomBoxMaterial(room, settings);
-    const removedBox = ({ warnings }) => warnings.some(({ code }) => ['box-material-unknown', 'box-finish-group-unknown'].includes(code));
-    if (removedBox(roomBox)) {
+    const removedBoxAt = (box, at) => box.warnings.some(({ code, level }) => level === at && BOX_REMOVED.includes(code));
+    for (const level of ['project', 'phase']) {
+      addRemovedDefault('box-material-unknown', level, 'box material', [roomBox].filter((box) => removedBoxAt(box, level)));
+    }
+    if (removedBoxAt(roomBox, 'room')) {
       add('box-material-unknown', "The room's picked box material was removed; using the next one up.");
     }
     for (const part of numbered.filter(({ kind }) => kind === 'cabinet')) {
       const box = cabinetBoxMaterial(room, settings, part.key);
-      if (box.warnings.some(({ code, level }) => level === 'cabinet'
-        && ['box-material-unknown', 'box-finish-group-unknown'].includes(code))) {
+      if (removedBoxAt(box, 'cabinet')) {
         add('box-material-unknown', `Cab ${part.number}: its picked box material was removed; using the room's.`);
       }
     }
