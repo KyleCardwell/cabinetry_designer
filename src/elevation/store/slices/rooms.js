@@ -154,11 +154,14 @@ export const roomReducers = {
     setReportPartField(state, action) {
       const { roomId, key, field, value } = action.payload;
       const roomIndex = roomIndexFor(state, roomId);
-      const limits = { name: 60, note: 200 };
+      const limits = { name: 60, note: 200, banding: 40 };
       if (roomIndex === -1 || typeof key !== 'string' || key === ''
-        || !['name', 'note', 'vendorId', 'frontVendorId'].includes(field)) return;
+        || !['name', 'note', 'vendorId', 'frontVendorId', 'banding', 'shelfFold'].includes(field)) return;
       let nextValue;
-      if (field === 'vendorId' || field === 'frontVendorId') {
+      if (field === 'shelfFold') {
+        if (value !== 'l' && value !== null) return;
+        nextValue = value === 'l' ? value : undefined;
+      } else if (field === 'vendorId' || field === 'frontVendorId') {
         if (value === null || value === '') nextValue = undefined;
         else {
           if (typeof value !== 'string' || (value !== 'shop'

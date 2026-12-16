@@ -42,7 +42,7 @@ it('describes vendor picks and material rules with vendor notes first and typed 
   const veneerRows = shippingList(veneer, settings).rows;
   expect(veneerRows.find(({ key }) => key === 'run-1:left').notes[0]).toBe('from Alpha');
   expect(veneerRows.find(({ key }) => key === 'run-1:right')).toMatchObject({
-    description: 'Base End Panel', notes: ['from Alpha'],
+    description: 'Base End Panel', notes: ['from Alpha', 'band 2w, 1h'],
   });
   const panel = roomParts(veneer, settings).find(({ key }) => key === 'run-1:right');
   expect(itemDescription(veneer, settings, panel)).toBe('Base End Panel');
@@ -53,7 +53,7 @@ it('describes vendor picks and material rules with vendor notes first and typed 
     ends: { left: { type: 'none' }, right: { type: 'end_panel', styleId: 'sheet' } },
   })] })] };
   const paintRows = shippingList(painted, settings).rows;
-  expect(paintRows.find(({ key }) => key === 'run-1:right').notes).toEqual(['from Alpha']);
+  expect(paintRows.find(({ key }) => key === 'run-1:right').notes).toEqual(['from Alpha', 'band 2w, 1h']);
   expect(paintRows.find(({ key }) => key === 'side')).toMatchObject({ description: 'Shop-built Base Side Panel',
     notes: ['add 13/16" square nosing, mitered (1 9/16" thick)'] });
   const picked = { ...document, reportParts: { 'run-1:left': { vendorId: 'alpha', note: 'check' },
@@ -61,6 +61,12 @@ it('describes vendor picks and material rules with vendor notes first and typed 
   const pickedNotes = shippingList(picked, settings).rows.find(({ key }) => key === 'run-1:left').notes;
   expect(pickedNotes[0]).toBe('from Alpha');
   expect(pickedNotes.at(-1)).toBe('check');
+  const fivePiece = { ...document, reportParts: { 'run-1:right': { vendorId: 'alpha' } },
+    walls: [wall({ runs: [run({ autoCount: false, items: [auto('cab')],
+      ends: { left: { type: 'none' }, right: { type: 'end_panel', styleId: 'five-piece-square' } },
+    })] })] };
+  expect(shippingList(fivePiece, settings).rows.find(({ key }) => key === 'run-1:right').notes.slice(0, 2))
+    .toEqual(['from Alpha', 'do not sand edges']);
   const shopFiller = { ...document, reportParts: { 'run-1:left': { vendorId: 'shop' } } };
   expect(shippingList(shopFiller, settings).rows.find(({ key }) => key === 'run-1:left').description)
     .toBe('Shop-built Base Filler');

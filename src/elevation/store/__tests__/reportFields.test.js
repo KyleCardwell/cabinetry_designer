@@ -14,7 +14,7 @@ const setField = (state, field, value, extra = {}) => elevationReducer(state,
   setReportPartField({ key: 'c1', field, value, ...extra }));
 
 describe('room report fields (RP2)', () => {
-  it('trims and caps report text, clears blanks, and retains sibling fields (RP2)', () => {
+  it('trims and caps report text and stores or clears the shelf fold pick (AO6)', () => {
     let state = setField(initialState(), 'name', '  Microwave Cabinet ');
     expect(state.rooms[0].reportParts.c1).toEqual({ name: 'Microwave Cabinet' });
     state = setField(state, 'name', '  ');
@@ -23,11 +23,20 @@ describe('room report fields (RP2)', () => {
     state = setField(state, 'note', '  Ship Fri  ');
     state = setField(state, 'name', null);
     expect(state.rooms[0].reportParts.c1).toEqual({ note: 'Ship Fri' });
-    for (const [field, limit] of [['name', 60], ['note', 200]]) {
+    for (const [field, limit] of [['name', 60], ['note', 200], ['banding', 40]]) {
       const state = setField(initialState(), field, `  ${'x'.repeat(250)}  `);
       expect(state.rooms[0].reportParts.c1).toEqual({ [field]: 'x'.repeat(limit) });
       expect(isRoom(state.rooms[0])).toBe(true);
     }
+    state = setField(state, 'banding', '  no banding  ');
+    state = setField(state, 'shelfFold', 'l');
+    expect(state.rooms[0].reportParts.c1).toEqual({ note: 'Ship Fri', banding: 'no banding', shelfFold: 'l' });
+    for (const value of ['', 'wrapped', 'L', false, undefined]) {
+      expect(setField(state, 'shelfFold', value)).toBe(state);
+    }
+    state = setField(state, 'shelfFold', null);
+    state = setField(state, 'banding', '   ');
+    expect(state.rooms[0].reportParts.c1).toEqual({ note: 'Ship Fri' });
   });
 
   it.each(['vendorId', 'frontVendorId'])('stores valid %s picks, refuses unknown vendors, and clears picks (MT5)', (field) => {
@@ -72,8 +81,9 @@ describe('room report fields (RP2)', () => {
       { a: { note: 7 } }, { a: { vendorId: false } }, { a: {} }, null, [],
       { a: null }, { a: [] }, { a: { color: 'red' } }, { a: { boxes: 'MAPLE PLY' } }, { a: { note: '' } },
       { a: { note: ' x ' } }, { a: { frontVendorId: null } },
+      { a: { shelfFold: 'wrapped' } }, { a: { shelfFold: null } }, { a: { banding: '' } },
       { a: { vendorId: ' ' } }, { a: { frontVendorId: '' } }, { a: { frontVendorId: 7 } },
-      ...[['name', 60], ['note', 200]].map(([field, limit]) => (
+      ...[['name', 60], ['note', 200], ['banding', 40]].map(([field, limit]) => (
         { a: { [field]: 'x'.repeat(limit + 1) } }
       )),
     ]) expect(isRoom({ ...room, reportParts })).toBe(false);
@@ -83,7 +93,7 @@ describe('room report fields (RP2)', () => {
     if (!expected) return;
     delete room.reportParts;
     expect(isRoom({ ...room, reportNote: 'Ship Fri' })).toBe(true);
-    for (const reportParts of [pickedParts, {}, { a: { note: 'x' } },
+    for (const reportParts of [pickedParts, {}, { a: { note: 'x' } }, { a: { banding: 'no banding', shelfFold: 'l' } },
       { a: { name: 'Cabinet', vendorId: 'alpha', frontVendorId: 'shop', note: 'x' }, removedPart: { note: 'Keep' } }]) {
       Object.assign(room, { reportParts, reportNote: 'Ship Fri' });
       expect(isRoom(room)).toBe(true);

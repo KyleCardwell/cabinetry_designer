@@ -283,12 +283,13 @@ function isFinishGroupId(value) {
 }
 
 function isReportParts(value) {
-  const limits = { name: 60, note: 200 };
+  const limits = { name: 60, note: 200, banding: 40 };
   return isPlainObject(value) && Object.values(value).every((entry) => (
     isPlainObject(entry)
     && Object.keys(entry).length > 0
     && Object.entries(entry).every(([field, text]) => (
-      ['vendorId', 'frontVendorId', 'finishGroupId'].includes(field) ? isFinishGroupId(text)
+      field === 'shelfFold' ? text === 'l'
+        : ['vendorId', 'frontVendorId', 'finishGroupId'].includes(field) ? isFinishGroupId(text)
         : Object.hasOwn(limits, field) && isReportText(text, limits[field]) && text.length > 0
     ))
   ));

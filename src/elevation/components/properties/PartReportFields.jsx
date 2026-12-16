@@ -5,6 +5,7 @@ import { cornerLegBDetails } from '../../model/cornerLegs.js';
 import { runDoorDetails } from '../../model/doorDetails.js';
 import { finishGroupOptions, finishGroupText, itemFinishGroup } from '../../model/finishGroups.js';
 import { itemFacts } from '../../model/items/itemFacts.js';
+import { cabinetOrderSheetPart } from '../../model/items/itemReport.js';
 import { roomParts } from '../../model/parts.js';
 import { roomVendors } from '../../model/vendorRules.js';
 import { setPartFinishGroup, setReportPartField } from '../../store/elevationSlice.js';
@@ -75,6 +76,12 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
   }, room), [room, partKey, kind, settings]);
   const finishOptions = useMemo(() => partFinishOptions(room, settings, partKey, kind),
     [room, settings, partKey, kind]);
+  const sheet = useMemo(() => withBuildCache(() => {
+    const part = roomParts(room, settings).find(({ key }) => key === partKey);
+    return part ? cabinetOrderSheetPart(part, itemFacts(room, settings)(part), {
+      room, settings, vendors: roomVendors(room, settings),
+    }) : null;
+  }, room), [room, settings, partKey]);
   const commit = (field, value) => dispatch(setReportPartField({
     roomId: room.id, key: partKey, field, value,
   }));
@@ -107,6 +114,20 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
         ruleText={vendorRules.ruleText}
         onChange={(value) => commit('vendorId', value)}
       />
+      {sheet && textField('banding', 'Banding', 40, sheet.banding ?? '')}
+      {sheet && kind === 'shelf' && (
+        <Field label="Shelf fold">
+          <select
+            aria-label="Shelf fold"
+            value={entry.shelfFold ?? ''}
+            onChange={(event) => commit('shelfFold', event.target.value || null)}
+            className={`w-full rounded border ${controlBorder(entry.shelfFold === 'l')} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+          >
+            <option value="">Wrapped</option>
+            <option value="l">L-shape</option>
+          </select>
+        </Field>
+      )}
       {vendorRules.frontRuleText !== null && (
         <VendorPick
           label="Doors from"
