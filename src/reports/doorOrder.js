@@ -5,7 +5,7 @@ import { finishGroupFinish, finishGroupWood } from '../elevation/model/finishGro
 import { partNumbers } from '../elevation/model/partNumbers.js';
 import { roomFinishGroups } from '../elevation/model/roomFinishGroups.js';
 import { roundTo } from '../elevation/model/units.js';
-import { doorForm } from '../elevation/model/vendorRules.js';
+import { doorForm, onCabinetOrder } from '../elevation/model/vendorRules.js';
 import { formatInch, formatSize } from '../elevation/model/items/format.js';
 
 const EPSILON = 1e-6;
@@ -116,7 +116,11 @@ export function doorOrder(room, settings) {
       page.items.push({ number, width, height, notes: part.notes.join(' - ') });
     }
 
-    for (const item of items) add(item);
+    for (const item of items) {
+      if (item.kind !== 'face' && item.sizes.construction !== 'five_piece'
+        && onCabinetOrder(item, settings.vendors)) continue;
+      add(item);
+    }
 
     const styleOrder = new Map([...styles.entries()].sort(([, a], [, b]) => a.firstNumber - b.firstNumber)
       .map(([id], index) => [id, index]));

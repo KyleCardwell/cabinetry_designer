@@ -7,7 +7,7 @@ import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
 import { newFinishGroup, resolveFinishGroup } from '../finishGroups.js';
 import { BUILT_IN_MATERIALS } from '../materials.js';
 import { roomParts } from '../parts.js';
-import { roomVendors, ruleVendor } from '../vendorRules.js';
+import { onCabinetOrder, roomVendors, ruleVendor } from '../vendorRules.js';
 import { DEFAULT_VENDORS } from '../vendors.js';
 
 const styles = DOOR_DESIGNS.map((design) => ({ ...DEFAULT_DOOR_STYLE, id: design.id,
@@ -119,4 +119,21 @@ it('resolves fronts separately from box picks and routes cabinets, ROTs and crow
   }
   const frozen = Object.freeze(document);
   expect(roomVendors(frozen, settings)).toBe(roomVendors(frozen, settings));
+});
+
+
+it('routes walnut slab parts and fronts to the cabinet order assignment (AO6)', () => {
+  const vendors = [{ id: 'X', name: 'X', forms: ['cabinetOrder'] },
+    { id: 'old', name: 'Old', forms: ['doorCheckIn'] }];
+  const finishGroup = resolveFinishGroup(settings, [{ level: 'room', node: { finishGroupId: 'walnut' } }]);
+  const design = DOOR_DESIGNS.find(({ id }) => id === 'slab-mdf');
+  for (const column of ['fillers', 'panels', 'fronts', 'shelves', 'topMold']) {
+    const resolved = ruleVendor(vendors, { column, design, finishGroup });
+    expect(resolved.vendor.id).toBe('X');
+    expect(onCabinetOrder(resolved, vendors)).toBe(true);
+  }
+  for (const resolved of [null, { vendor: null }, { vendor: { id: 'old' } }]) {
+    expect(onCabinetOrder(resolved, vendors)).toBe(false);
+  }
+  expect(onCabinetOrder({ vendor: { id: 'X' } }, [])).toBe(false);
 });

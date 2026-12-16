@@ -12,7 +12,7 @@ const COLUMNS = [
   ['fronts', 'Doors & DFs'], ['panels', 'Panels'], ['fillers', 'Fillers'],
   ['shelves', 'Floating shelves'], ['toeKick', 'Toe kick'], ['topMold', 'Top mold'],
 ];
-const JOB_FORMS = { doors: 'doorOrder', slab: 'doorCheckIn' };
+const JOB_FORMS = { doors: 'doorOrder', slab: 'cabinetOrder' };
 
 export default function VendorRulesTable() {
   const vendors = useSelector((state) => state.elevation.settings.vendors);

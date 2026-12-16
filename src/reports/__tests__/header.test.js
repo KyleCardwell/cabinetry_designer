@@ -143,7 +143,7 @@ describe('report header', () => {
       boxMaterial: settings.materials.find(({ id }) => id === materialId),
       edgebandAlert: null,
       faceFrame: false,
-      vendorNames: { cabinetOrder: 'Alpha', doorOrder: 'Stillwater', doorCheckIn: 'Alpha', drawerBoxOrder: 'ProBox' },
+      vendorNames: { cabinetOrder: 'Alpha', doorOrder: 'Stillwater', drawerBoxOrder: 'ProBox' },
       drawerBoxOrder: DEFAULT_SETTINGS.drawerBoxOrder,
       company: { name: '', address: '', city: '', state: '', zip: '', phone: '', fax: '', cell: '', email: '', contact: '' },
       alphaAccount: '',

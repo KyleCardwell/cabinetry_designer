@@ -127,7 +127,7 @@ export default function VendorsSection() {
         const label = VENDOR_FORM_LABELS[form].toLowerCase();
         if (count === 1) return null;
         const parts = form === 'doorOrder' ? '5-piece doors'
-          : form === 'doorCheckIn' ? 'slab doors and parts' : null;
+          : form === 'cabinetOrder' ? 'cabinets, slab doors and sheet parts' : null;
         return (
           <p key={form} className="text-xs text-gray-500">
             {count === 0

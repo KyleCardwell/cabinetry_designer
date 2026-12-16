@@ -17,7 +17,7 @@ export const VENDOR_RULES = {
   mdf: { fronts: 'slab', panels: 'slab', fillers: 'shop', shelves: 'shop', toeKick: 'shop', topMold: 'shop' },
 };
 
-const JOB_FORMS = { doors: 'doorOrder', slab: 'doorCheckIn', box: 'cabinetOrder', drawers: 'drawerBoxOrder' };
+const JOB_FORMS = { doors: 'doorOrder', slab: 'cabinetOrder', box: 'cabinetOrder', drawers: 'drawerBoxOrder' };
 const LENGTH_COLUMNS = ['fillers', 'toeKick', 'topMold'];
 const RIP_COLUMNS = ['toeKick', 'topMold'];
 
@@ -47,6 +47,12 @@ export function ruleVendor(vendors, { column, design, finishGroup, nosing = fals
     vendor, row, rips: RIP_COLUMNS.includes(column) && vendor != null && vendor.id !== 'shop',
     warning: vendor ? null : { code: 'vendor-form-missing', form },
   };
+}
+
+/** Whether a resolved part or front belongs to the cabinet order vendor. */
+export function onCabinetOrder(resolved, vendors) {
+  const vendor = vendorForForm(vendors, 'cabinetOrder');
+  return vendor != null && resolved?.vendor?.id === vendor.id;
 }
 
 function partColumn(part, facts) {

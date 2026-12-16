@@ -2,6 +2,7 @@ import { auto, room, run, wall } from '../../test/builders.js';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, CABINET_TYPE_IDS } from '../../elevation/model/constants.js';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../elevation/model/doorStyles.js';
+import { newFinishGroup } from '../../elevation/model/finishGroups.js';
 import { midDefaults, partSizes } from '../../elevation/model/doorSizes.js';
 import { runDoorDetails } from '../../elevation/model/doorDetails.js';
 import { doorProfileOffsets } from '../../elevation/model/doorProfileLines.js';
@@ -538,4 +539,34 @@ describe('layout order notes and paired doors (MR2c)', () => {
       '3 1/4" MS 15" oc from left (4 1/4" w/ molding)',
     ]);
   });
+});
+
+
+it.each([
+  ['slab-mdf', null, 'ALPHA', false],
+  ['slab-mdf', 'stillwater', 'STILLWATER', true],
+  ['five-piece-square', 'alpha', 'ALPHA', true],
+])('orders %s panels picked to %s on %s when required (AO6)', (designId, vendorId, vendorName, panelIncluded) => {
+  const stock = { ...settings, runFlex: 0, layerFinishGroups: [{ level: 'project', node: {
+    finishGroups: [{ ...newFinishGroup([], null, 'walnut'), materialId: 'mat-walnut', grain: 'vertical' }],
+  } }] };
+  const styles = DOOR_DESIGNS.map((design) => ({ ...DEFAULT_DOOR_STYLE, id: design.id,
+    designId: design.id, thickness: design.defaults.thickness }));
+  const document = room({ doorStyles: styles, doorStyleId: designId, finishGroupId: 'walnut',
+    walls: [wall({ runs: [run({ width: 120, autoCount: false, items: [auto('cab')],
+      ends: { left: { type: 'filler', width: 3 }, right: { type: 'end_panel' } } })] })],
+    reportParts: vendorId ? { 'run-1:right': { vendorId } } : {} });
+  const order = doorOrder(document, stock);
+  const panelPage = order.pages.find((page) => page.sections.some(({ lines }) => lines.some(({ number }) => number === 3)));
+  expect(Boolean(panelPage)).toBe(panelIncluded);
+  if (panelIncluded) {
+    expect(panelPage.header.vendor).toBe(vendorName);
+    expect(panelPage.sections.flatMap(({ lines }) => lines)).toContainEqual(expect.objectContaining({
+      number: 3, size: '25 3/8 x 30 1/2',
+    }));
+  } else {
+    expect(order.pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines))).toEqual([
+      expect.objectContaining({ number: 2, size: '57 31/32 x 30 1/8' }),
+    ]);
+  }
 });
