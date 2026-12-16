@@ -32,14 +32,19 @@ export function ripCount(inches) {
   return inches <= 48 + 1 / 16 ? 1 : Math.ceil((inches - 1 / 16) / 96) + 1;
 }
 
+/** Numeric rip quantities and widths shared by reports. */
+export function moldingRips(item, molding, settings) {
+  return molding.sizes.map(({ height, depth, measured }) => {
+    const folded = item.molding === 'topMold' && depth > sheetThickness(settings);
+    return { count: ripCount(measured), width: folded ? foldedWidth(height, depth) : height, folded };
+  });
+}
+
 /** Ordered quantities and widths, followed by the single top-mold banding instruction. */
 export function moldingRipNotes(item, molding, settings) {
-  const lines = molding.sizes.flatMap(({ height, depth, measured }) => {
-    const folded = item.molding === 'topMold' && depth > sheetThickness(settings);
-    return [`${ripCount(measured)} ea`, folded
-      ? `${formatInch(foldedWidth(height, depth))} wide rips for L-shape`
-      : `${formatInch(height)} rips`];
-  });
+  const lines = moldingRips(item, molding, settings).flatMap(({ count, width, folded }) => [
+    `${count} ea`, folded ? `${formatInch(width)} wide rips for L-shape` : `${formatInch(width)} rips`,
+  ]);
   return item.molding === 'topMold' ? [...lines, 'band 1 long edge'] : lines;
 }
 
