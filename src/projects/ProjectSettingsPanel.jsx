@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { groupsFor } from '../elevation/model/settingGroups.js';
-import SettingGroups, { countOverrides, layerProfileCount } from '../elevation/components/SettingGroups.jsx';
+import { countOverrides, layerProfileCount } from '../elevation/model/settingSections.js';
+import SettingGroups from '../elevation/components/SettingGroups.jsx';
 import { selectDesignPermissions } from '../store/permissions.js';
 import LayerDoorStylesSection from '../elevation/components/LayerDoorStylesSection.jsx';
 import LayerFinishGroupsSection from '../elevation/components/LayerFinishGroupsSection.jsx';

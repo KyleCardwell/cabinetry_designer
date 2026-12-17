@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { room } from '../../../test/builders.js';
-import { countOverrides, layerProfileCount } from '../../components/SettingGroups.jsx';
+import { countOverrides, layerProfileCount } from '../../model/settingSections.js';
 import { bandFieldsFor } from '../../model/heightBands.js';
 import { cleanOverrides, resolveSetting } from '../../model/settingsResolve.js';
 import elevationReducer, { createInitialElevationState, setLayerSetting } from '../elevationSlice.js';
