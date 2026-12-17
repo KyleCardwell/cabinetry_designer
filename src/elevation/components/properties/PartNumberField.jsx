@@ -1,3 +1,4 @@
+import { Input } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { setPartNumberOverride } from '../../store/elevationSlice.js';
 
@@ -21,7 +22,7 @@ export default function PartNumberField({
 
   return (
     <Field label="Part number">
-      <input
+      <Input
         type="number"
         min="1"
         step="1"
@@ -39,11 +40,7 @@ export default function PartNumberField({
           }
         }}
         aria-label="Part number"
-        className={`w-full rounded border bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:outline-none ${
-          duplicate
-            ? 'border-amber-500 focus:border-amber-400'
-            : 'border-gray-600 focus:border-blue-500'
-        }`}
+        invalid={duplicate}
       />
     </Field>
   );

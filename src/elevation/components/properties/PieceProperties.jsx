@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
@@ -31,19 +32,18 @@ function InsidePanelProperties({ room, wall, run, piece, cells, settings }) {
     <>
       <PanelSection id="piece.insidePanel" title="Inside end panel">
         <Field label="Style">
-          <select
+          <Select
             aria-label="Inside end panel style"
             value={styleId}
             onChange={(event) => dispatch(setPartStyle({
               roomId: room.id, wallId: wall.id, runId: run.id,
               part: 'runEnd', side: piece.side, styleId: event.target.value,
             }))}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             {picker.options.map((option) => <option key={option.id} value={option.id}>{option.text}</option>)}
             {!picker.options.some((option) => option.id === styleId)
               && <option value={styleId}>Missing ({styleId})</option>}
-          </select>
+          </Select>
         </Field>
         <p className="mt-1 text-xs text-gray-500">Uses the run’s {piece.side} end panel style.</p>
       </PanelSection>
@@ -79,13 +79,13 @@ function InteriorFillerProperties({ wallId, run, piece, item, extendRuns }) {
           }))}
         />
       </PanelSection>
-      <button
+      <Button
         type="button"
         onClick={() => dispatch(removeItem(actionBase))}
-        className="w-full rounded bg-red-900/70 px-3 py-2 text-sm text-red-100 hover:bg-red-800"
+        variant="danger" className="w-full"
       >
         Remove
-      </button>
+      </Button>
     </div>
   );
 }

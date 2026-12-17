@@ -1,3 +1,5 @@
+import { Select } from '../../../ui/index.js';
+import Field from './Field.jsx';
 import {
   partSizeRows,
   pickOptions,
@@ -11,8 +13,6 @@ import { formatInches, formatInchesInput } from '../../model/units.js';
 import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import MidLayoutFields from './MidLayoutFields.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const NOTE_CLASS = 'min-w-0 flex-1 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-xs text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function PartStyleFields({
@@ -54,21 +54,19 @@ export default function PartStyleFields({
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs text-gray-400">
-        Style
-        <select
+      <Field label="Style">
+        <Select
           value={styleId}
           onChange={(event) => onChange({ styleId: event.target.value || null })}
           aria-label={`${label} style`}
-          className={`mt-1 ${SELECT_CLASS}`}
         >
           <option value="">{picker.inherit.text}</option>
           {picker.options.map((option) => (
             <option key={option.id} value={option.id}>{option.text}</option>
           ))}
           {missingPick && <option value={styleId}>Missing ({styleId})</option>}
-        </select>
-      </label>
+        </Select>
+      </Field>
       <h4 className="text-xs font-semibold text-gray-400">{`${rows.title} · ${style.label}`}</h4>
       {rows.note ? (
         <p className="text-xs text-gray-400">{rows.note}</p>

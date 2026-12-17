@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import {
   RUN_TOP_OPTIONS,
@@ -18,8 +19,6 @@ import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import Field from './Field.jsx';
 
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-
 export default function RunTopFields({ room, wall, run, settings }) {
   const dispatch = useDispatch();
   const at = { wallId: wall.id, runId: run.id };
@@ -37,40 +36,36 @@ export default function RunTopFields({ room, wall, run, settings }) {
 
   return (
     <div className="mt-3 space-y-3">
-      <label className="block text-xs text-gray-400">
-        Top
-        <select
+      <Field label="Top">
+        <Select
           value={run.top ?? ''}
           onChange={(event) => dispatch(setRunFaceOptions({ ...at, top: event.target.value || null }))}
           aria-label="Run top"
-          className={`mt-1 ${SELECT_CLASS}`}
         >
           <option value="">{`Default · ${TOP_LABELS[defaultTop]}`}</option>
           {RUN_TOP_OPTIONS.map((value) => (
             <option key={value} value={value}>{TOP_LABELS[value]}</option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
       {woodTop && (
         <div>
-          <label className="block text-xs text-gray-400">
-            Nosing profile
-            <select
+          <Field label="Nosing profile">
+            <Select
               value={pickedId === null ? 'plain' : pickedId ?? ''}
               onChange={(event) => {
                 const value = event.target.value === 'plain' ? null : event.target.value || undefined;
                 dispatch(setRunOverride({ ...at, key: 'nosingProfileId', value }));
               }}
               aria-label="Run Nosing profile"
-              className={`mt-1 ${SELECT_CLASS}`}
             >
               <option value="">Inherit</option>
               <option value="plain">None</option>
               {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
               {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-            </select>
-          </label>
+            </Select>
+          </Field>
           <VerifyCheckbox
             ariaLabel="Run Nosing profile verify"
             setsPick={pickedId !== undefined}

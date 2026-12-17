@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../../model/doorStyles.js';
@@ -48,7 +49,7 @@ function editor({ sizes, slab = false, style = {}, width = 30, height = 39 } = {
   };
   const field = (label) => nodes(render()).find(({ props }) => props['aria-label'] === `Door ${label}`);
   const click = (label) => {
-    const button = nodes(render()).find(({ type, props }) => type === 'button'
+    const button = nodes(render()).find(({ type, props }) => (type === 'button' || type === Button)
       && (text(props.children) === label || props['aria-label'] === `Door ${label}`));
     return button.props.onClick();
   };
@@ -102,7 +103,7 @@ describe('copy / paste layout (MR5)', () => {
     useSelector.mockImplementation((selector) => selector({ elevation }));
     useDispatch.mockReturnValue((action) => { elevation = elevationReducer(elevation, action); });
   });
-  const button = (ui, name) => nodes(ui.render()).find(({ type, props }) => type === 'button'
+  const button = (ui, name) => nodes(ui.render()).find(({ type, props }) => (type === 'button' || type === Button)
     && props['aria-label'] === `Door ${name}`);
 
   it('on a 26 × 39 door the typed 8" holds and the auto panels re-share', () => {

@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../../store/selectors.js';
@@ -37,8 +38,6 @@ const PANEL_SIDES = [
   ['above', 'Above'],
   ['below', 'Below'],
 ];
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function CellKindSection({ wall, run, piece, item }) {
   const dispatch = useDispatch();
@@ -59,19 +58,18 @@ export default function CellKindSection({ wall, run, piece, item }) {
     <PanelSection id="piece.kind" title="Kind">
       <div className="space-y-2">
         <Field label="Kind">
-          <select
+          <Select
             value={item.kind}
             onChange={(event) => dispatch(setCellKind({
               ...actionBase,
               kind: event.target.value,
             }))}
             aria-label="Cell kind"
-            className={SELECT_CLASS}
           >
             {KIND_OPTIONS.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         {isFloorOpening && (
           <label className="flex items-center gap-2 text-xs text-gray-300">
@@ -88,35 +86,33 @@ export default function CellKindSection({ wall, run, piece, item }) {
         )}
         {item.kind === 'panel' && (
           <Field label="Panel type">
-            <select
+            <Select
               value={orientation}
               onChange={(event) => dispatch(setPanelType({
                 ...actionBase,
                 type: event.target.value,
               }))}
               aria-label="Panel type"
-              className={SELECT_CLASS}
             >
               {typeOptions.map((type) => (
                 <option key={type} value={type}>{PANEL_TYPE_LABELS[type]}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
         {item.kind === 'panel' && (orientation === 'side' || orientation === 'top') && (
           <Field label="Doors">
-            <select
+            <Select
               value={item.doors ?? 'flush'}
               onChange={(event) => dispatch(setPanelDoors({
                 ...actionBase,
                 doors: event.target.value,
               }))}
               aria-label="Panel doors"
-              className={SELECT_CLASS}
             >
               <option value="flush">Flush — panel to door face</option>
               <option value="cover">Cover — doors lap over</option>
-            </select>
+            </Select>
           </Field>
         )}
         {item.kind === 'panel' && extendDirections(piece).length > 0 && (
@@ -147,14 +143,14 @@ export default function CellKindSection({ wall, run, piece, item }) {
           <p className="mb-1 text-xs text-gray-400">Add panel</p>
           <div className="grid grid-cols-4 gap-2">
             {PANEL_SIDES.map(([side, label]) => (
-              <button
+              <Button
                 key={side}
                 type="button"
                 onClick={() => dispatch(addPanel({ ...actionBase, side }))}
-                className={BUTTON_CLASS}
+                size="sm"
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

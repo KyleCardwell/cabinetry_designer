@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import {
@@ -61,13 +62,13 @@ export default function WallEndPanelProperties({
         label="Wall end panel"
         onChange={(patch) => dispatch(setPartStyle({ ...where, ...patch }))}
       />
-      <button
+      <Button
         type="button"
         onClick={() => dispatch(setWallEndPanel({ wallId: wall.id, endpoint: panel.endpoint, panel: null }))}
-        className="w-full rounded bg-red-900/70 px-3 py-2 text-sm text-red-100 hover:bg-red-800"
+        variant="danger" className="w-full"
       >
         Remove panel
-      </button>
+      </Button>
     </div>
   );
 }

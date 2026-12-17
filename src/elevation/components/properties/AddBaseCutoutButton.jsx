@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { v4 as uuid } from 'uuid';
 import { baseCutoutSpan } from '../../model/baseCutouts.js';
@@ -23,15 +24,15 @@ export default function AddBaseCutoutButton({ room, wall, run, piece, settings, 
   if (coveringBaseCutouts(run, piece, settings, bottomCabinets).length) return null;
 
   return (
-    <button
+    <Button
       type="button"
       onClick={() => dispatch(addBaseCutout({
         wallId: wall.id, runId: run.id,
         cutout: { id: uuid(), from: piece.id, to: piece.id },
       }))}
-      className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600"
+      className="w-full"
     >
       Add base cutout
-    </button>
+    </Button>
   );
 }

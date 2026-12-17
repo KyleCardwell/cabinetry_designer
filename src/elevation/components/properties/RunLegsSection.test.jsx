@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -22,7 +23,7 @@ const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.actions),
     ...([LegFields, LegPanelFields, LegShapeSelect, LegHeightFields, LegSitsOnSelect].includes(tree.type) ? nodes(tree.type(tree.props)) : [])] : [];
 const field = (tree, label) => nodes(tree).find(({ props }) => props['aria-label'] === label);
-const button = (tree, text) => nodes(tree).find(({ type, props }) => type === 'button' && props.children === text);
+const button = (tree, text) => nodes(tree).find(({ type, props }) => (type === 'button' || type === Button) && props.children === text);
 const change = (node, value) => node.props.onChange({ target: { value } });
 let state;
 let dispatch;

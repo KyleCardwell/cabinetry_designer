@@ -1,3 +1,4 @@
+import { Button, Input, Select } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { DEFAULT_SETTINGS, cabinetDrawerBoxesFor, formatInches, getFaceNode, wallInteriors } from '../../model/index.js';
@@ -11,10 +12,6 @@ import Field from './Field.jsx';
 import SlideSelect from './SlideSelect.jsx';
 
 const frontLabel = (height, kind) => `${kind === 'rot' ? 'ROT · front' : kind === 'hamper' ? 'Hamper · front' : 'Front'} ${formatInches(height)}`;
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const NUMBER_CLASS = 'w-16 rounded border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
 
 function warningText(warning, box, settings, interior) {
   switch (warning.code) {
@@ -119,31 +116,31 @@ export default function DrawerBoxFields({ room, wall, run, item, itemIds = [item
                     const key = `${box.path}.${index}`;
                     return (
                       <div key={key} aria-label={`Drawer accessory ${key}`} className="space-y-2 rounded border border-gray-700 p-2">
-                        <select aria-label={`Drawer accessory pick ${key}`} className={SELECT_CLASS} value={accessoryId}
+                        <Select aria-label={`Drawer accessory pick ${key}`} value={accessoryId}
                           onChange={(event) => patchBox(box.path, {
                             accessories: setAccessoryItem(pick.accessories, index, { accessoryId: event.target.value }),
                           })}>
                           {accessory?.attachesTo !== 'drawer_box' && <option value={accessoryId}>{name}</option>}
                           {accessoryOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                        </select>
+                        </Select>
                         <Field label="Qty">
-                          <input type="number" aria-label={`Drawer accessory qty ${key}`} className={NUMBER_CLASS}
+                          <Input type="number" aria-label={`Drawer accessory qty ${key}`} className="!w-16"
                             min={1} max={20} step={1} value={qty}
                             onChange={(event) => patchBox(box.path, {
                               accessories: setAccessoryItem(pick.accessories, index, { qty: Number(event.target.value) }),
                             })} />
                         </Field>
-                        <button type="button" aria-label={`Remove ${name}`} className={BUTTON_CLASS}
-                          onClick={() => patchBox(box.path, { accessories: removeAccessoryItem(pick.accessories, index) ?? null })}>Remove</button>
+                        <Button type="button" aria-label={`Remove ${name}`} size="sm"
+                          onClick={() => patchBox(box.path, { accessories: removeAccessoryItem(pick.accessories, index) ?? null })}>Remove</Button>
                       </div>
                     );
                   })}
-                  <select aria-label={`Add drawer accessory ${box.path}`} className={SELECT_CLASS} value=""
+                  <Select aria-label={`Add drawer accessory ${box.path}`} value=""
                     disabled={accessoryOptions.length === 0}
                     onChange={(event) => patchBox(box.path, { accessories: addAccessoryItem(pick.accessories, event.target.value) })}>
                     <option value="">Add accessory…</option>
                     {accessoryOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
+                  </Select>
                   {accessoryOptions.length === 0 && (
                     <p className="text-xs text-gray-400">Add drawer box accessories in Library → Accessories.</p>
                   )}

@@ -1,3 +1,4 @@
+import { Button, Input, Select } from '../../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectRoomInheritedChain, selectSettings } from '../../store/selectors.js';
@@ -51,7 +52,6 @@ import { autoInchProps } from '../autoInchProps.js';
 import HeightBands from '../HeightBands.jsx';
 import { bandFieldsFor } from '../../model/heightBands.js';
 import OverrideInput from '../OverrideInput.jsx';
-import { controlBorder } from '../overrideHelpers.js';
 import DoorStylePicks from './DoorStylePicks.jsx';
 import PullPicks from './PullPicks.jsx';
 import Field from './Field.jsx';
@@ -176,36 +176,33 @@ export default function WallHeightProperties({ room, wall, plan }) {
   const renderHeightField = ({ key, label, type, pickKind: kind }) => {
     if (type === 'crownLine') return (
       <Field label={label}>
-        <select
+        <Select
           aria-label="Wall Crown line"
           value={wall.crownLineId ?? ''}
           onChange={(event) => dispatch(setWallCrownLine({ wallId: wall.id, lineId: event.target.value || null }))}
-          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
         >
           <option value="">{`Room default (${mainCrownLine.short} · ${formatInches(mainCrownLine.height)})`}</option>
           {crownLines.map((line) => <option key={line.id} value={line.id}>{`${line.label} · ${formatInches(line.height)}`}</option>)}
-        </select>
+        </Select>
       </Field>
     );
     // Walls retain their existing override capabilities (no box-height override).
     if (key === 'baseBoxHeight') return null;
     if (type === 'baseKind') return (
-      <label className="block text-xs text-gray-400">
-        Base
-        <select
+      <Field label="Base">
+        <Select
           aria-label="Wall Base override"
           value={wall.profile.baseKind ?? ''}
           onChange={(event) => {
             const value = event.target.value || undefined;
             dispatch(updateWall({ wallId: wall.id, changes: { profile: { baseKind: value } } }));
           }}
-          className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
         >
           <option value="">Inherit</option>
           <option value="toe_kick">Toe kick</option>
           <option value="furniture_base">Furniture base</option>
-        </select>
-      </label>
+        </Select>
+      </Field>
     );
     if (key === 'furnitureBaseProud') return (
       <label className="block text-xs text-gray-400">
@@ -230,23 +227,21 @@ export default function WallHeightProperties({ room, wall, plan }) {
           : settings.sectionProfiles?.find((entry) => entry.id === inheritedProfile[key])?.name ?? 'Missing profile';
       return (
         <div key={key}>
-          <label className="block text-xs text-gray-400">
-            {label}
-            <select
+          <Field label={label}>
+            <Select
               aria-label={`Wall ${label} override`}
               value={molding ? pickedId ?? '' : pickedId === null ? 'plain' : pickedId ?? ''}
               onChange={(event) => {
                 const value = event.target.value === 'plain' ? null : event.target.value || undefined;
                 dispatch(updateWall({ wallId: wall.id, changes: { profile: { [key]: value } } }));
               }}
-              className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="">{molding ? `Inherit (${inheritedText})` : 'Inherit'}</option>
               {molding ? <option value="none">None</option> : <option value="plain">{kind === 'light_rail' ? 'Standard' : kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain'}</option>}
               {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
               {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-            </select>
-          </label>
+            </Select>
+          </Field>
           {flag && (!molding || (resolvedProfile[key] != null && resolvedProfile[key] !== 'none')) && (
             <VerifyCheckbox
               ariaLabel={`Wall ${label} verify`}
@@ -293,7 +288,6 @@ export default function WallHeightProperties({ room, wall, plan }) {
     if (!neighbour) return null;
     const neighbourLabel = wallLabel(room, neighbour);
     const label = `Extend past ${neighbourLabel}`;
-    const buttonClass = 'w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600';
     const afterAction = () => {
       setExtendDrafts({});
       setExtendKey((key) => key + 1);
@@ -318,7 +312,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 }}
               />
             </Field>
-            <button
+            <Button
               type="button"
               onClick={() => {
                 dispatch(extendPastCorner({
@@ -326,10 +320,10 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 }));
                 afterAction();
               }}
-              className={buttonClass}
+              className="w-full"
             >
               Extend past
-            </button>
+            </Button>
             <p className="text-xs text-gray-500">
               {`${wallLabel(room, wall)} grows past ${neighbourLabel}; ${neighbourLabel} then lands on its face.`}
             </p>
@@ -339,7 +333,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
             {`In line with ${neighbourLabel}: there's no corner to extend past.`}
           </p>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => {
             dispatch(disconnectWallEndpoint({ wallId: wall.id, endpoint }));
@@ -348,10 +342,10 @@ export default function WallHeightProperties({ room, wall, plan }) {
             ));
             afterAction();
           }}
-          className={buttonClass}
+          className="w-full"
         >
           Detach corner
-        </button>
+        </Button>
         <p className="text-xs text-gray-500">Unjoins the walls. Both ends stay where they are.</p>
       </section>
     );
@@ -387,7 +381,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
         </h3>
         <div className="space-y-2.5">
           <Field label="Measured from">
-            <select
+            <Select
               value={landing.ref}
               onChange={(event) => {
                 const ref = event.target.value;
@@ -397,7 +391,6 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 dispatch(setWallLanding({ wallId: wall.id, endpoint, ref }));
               }}
               aria-label={`${side} landing measured from`}
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="left">{landingEndLabel(room, host, landing.side, 'left')}</option>
               <option value="right">{landingEndLabel(room, host, landing.side, 'right')}</option>
@@ -406,10 +399,10 @@ export default function WallHeightProperties({ room, wall, plan }) {
                   {wallLabel(room, referenceWall)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="To">
-            <select
+            <Select
               value={landing.to}
               onChange={(event) => dispatch(setWallLanding({
                 wallId: wall.id,
@@ -417,12 +410,11 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 to: event.target.value,
               }))}
               aria-label={`${side} landing measured to`}
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="near">Near face</option>
               <option value="far">Far face</option>
               <option value="center">Center</option>
-            </select>
+            </Select>
           </Field>
           <Field label="Distance">
             <InchInput
@@ -437,38 +429,37 @@ export default function WallHeightProperties({ room, wall, plan }) {
             />
           </Field>
           <Field label="Moves">
-            <select
+            <Select
               value={move}
               onChange={(event) => {
                 const value = event.target.value;
                 setLandingMoves((moves) => ({ ...moves, [endpoint]: value }));
               }}
               aria-label={`${side} landing moves`}
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="landed">{wallLabel(room, wall)}</option>
               <option value="host" disabled={!canMoveHost}>{wallLabel(room, host)}</option>
-            </select>
+            </Select>
           </Field>
           {wallCornerEnd(room, wall.id, endpoint) && (
-            <button
+            <Button
               type="button"
               onClick={() => dispatch(makeWallCorner({ wallId: wall.id, endpoint, move }))}
-              className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600"
+              className="w-full"
             >
               Make corner
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             onClick={() => dispatch(detachWallLanding({
               wallId: wall.id,
               endpoint,
             }))}
-            className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600"
+            className="w-full"
           >
             Detach
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -480,7 +471,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
         <p className="mb-3 text-sm font-medium text-gray-200">{wallLabel(room, wall)}</p>
         <div className="mb-3 grid grid-cols-2 gap-2.5">
           <Field label="Name (optional)">
-            <input
+            <Input
               type="text"
               value={wall.name}
               onChange={(event) => dispatch(updateWall({
@@ -488,11 +479,10 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 changes: { name: event.target.value },
               }))}
               aria-label="Wall name"
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             />
           </Field>
           <Field label="Number">
-            <input
+            <Input
               type="number"
               min="1"
               step="1"
@@ -510,25 +500,21 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 }
               }}
               aria-label="Wall number"
-              className={`w-full rounded border bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:outline-none ${
-                duplicateNumber
-                  ? 'border-amber-500 focus:border-amber-400'
-                  : 'border-gray-600 focus:border-blue-500'
-              }`}
+              invalid={duplicateNumber}
             />
           </Field>
         </div>
         {!isWallFirst && (
           <div className="mb-3 space-y-1">
-            <button
+            <Button
               type="button"
               disabled={firstWallBlock !== null}
               title={firstWallHint ?? undefined}
               onClick={() => dispatch(makeWallFirst({ wallId: wall.id }))}
-              className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-700"
+              className="w-full"
             >
               Make this Wall 1
-            </button>
+            </Button>
             {firstWallHint && <p className="text-xs text-gray-500">{firstWallHint}</p>}
           </div>
         )}
@@ -551,7 +537,7 @@ export default function WallHeightProperties({ room, wall, plan }) {
         )}
         <div className="mb-3">
           <Field label="T-fillers (Euro)">
-            <select
+            <Select
               value={wall.tFiller ?? ''}
               onChange={(event) => dispatch(setWallTFiller({
                 roomId: room.id,
@@ -559,13 +545,13 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 value: event.target.value || null,
               }))}
               aria-label="Wall T-fillers"
-              className={`w-full rounded border ${controlBorder(wall.tFiller != null)} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+              overridden={wall.tFiller != null}
             >
               <option value="">{`Follow room (${inheritedTFiller})`}</option>
               <option value="none">None</option>
               <option value="seams">Between cabinets</option>
               <option value="all">Every edge</option>
-            </select>
+            </Select>
           </Field>
         </div>
         {plan ? (
@@ -617,13 +603,13 @@ export default function WallHeightProperties({ room, wall, plan }) {
                 }))}
               />
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => dispatch(flipWall({ wallId: wall.id }))}
-              className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600"
+              className="w-full"
             >
               Flip interior side
-            </button>
+            </Button>
           </div>
         ) : (
           <>

@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { canAttachWall, canMoveWallGroup, heldBy, wallAttachmentStatus } from '../../model/wallGroups.js';
 import { wallLabel } from '../../model/topology.js';
@@ -5,8 +6,6 @@ import { setWallAttachment } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const POINTS = [['left', 'Left end'], ['center', 'Center'], ['right', 'Right end']];
 
 /** Wall attachments always use the stored wall's front frame, in either view. */
@@ -27,12 +26,12 @@ export default function WallLineSection({ room, wall }) {
   return (
     <PanelSection id="wall.line" title="Line" level={2}>
       <Field label="Line">
-        <select value={attach?.lineId ?? ''} aria-label="Wall layout line" className={SELECT_CLASS}
+        <Select value={attach?.lineId ?? ''} aria-label="Wall layout line"
           onChange={(event) => update(event.target.value
             ? { lineId: event.target.value, at: 'center', offset: 0 } : null)}>
           <option value="">None</option>
           {lines.map((line) => <option key={line.id} value={line.id}>{line.label}</option>)}
-        </select>
+        </Select>
       </Field>
       {attach && status && (
         <>

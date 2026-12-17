@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { legWarningText, runLegs } from '../../model/legs.js';
@@ -7,7 +8,7 @@ import { wallEndLegList, wallLegRun } from '../../model/wallEndLegs.js';
 import { wallSideView } from '../../model/wallSides.js';
 import { setWallEndLegs } from '../../store/elevationSlice.js';
 import Field from './Field.jsx';
-import LegFields, { LEG_SELECT_CLASS, LegPanelFields, liveLegShapes } from './LegFields.jsx';
+import LegFields, { LegPanelFields, liveLegShapes } from './LegFields.jsx';
 
 export default function WallEndLegsFields({ room, wall, endpoint, label, settings }) {
   const dispatch = useDispatch();
@@ -74,14 +75,14 @@ export default function WallEndLegsFields({ room, wall, endpoint, label, setting
           <div key={face} className="space-y-2">
             <div className="text-xs font-medium text-gray-300">{face === 'front' ? 'Front face' : 'Back face'}</div>
             <Field label="Legs">
-              <select aria-label={`${label} ${face}-face Legs`} value={end?.faces[face]?.legs ?? ''}
-                disabled={!run} className={LEG_SELECT_CLASS}
+              <Select aria-label={`${label} ${face}-face Legs`} value={end?.faces[face]?.legs ?? ''}
+                disabled={!run}
                 onChange={(event) => changeLegs(face, event.target.value)}>
                 <option value="">None</option>
                 <option value="front">Front</option>
                 <option value="back">Back</option>
                 <option value="both">Both</option>
-              </select>
+              </Select>
             </Field>
             {!run && <p className="text-xs text-gray-500">No run on this face stops at this end.</p>}
             {['front', 'back'].filter((edge) => end?.faces[face]?.[edge]).map((edge) => {
@@ -108,7 +109,7 @@ export default function WallEndLegsFields({ room, wall, endpoint, label, setting
       })}
       {hasPanel && count === 2 && <div className="space-y-2" aria-label={`${label} panel fit`}>
         <Field label="Fit">
-          <select aria-label={`${label} Fit`} value={end.fit ?? ''} className={LEG_SELECT_CLASS}
+          <Select aria-label={`${label} Fit`} value={end.fit ?? ''}
             onChange={(event) => {
               const next = { ...end };
               if (event.target.value) next.fit = event.target.value;
@@ -120,7 +121,7 @@ export default function WallEndLegsFields({ room, wall, endpoint, label, setting
             }}>
             <option value="">Inside the legs</option>
             <option value="between">Between the legs</option>
-          </select>
+          </Select>
         </Field>
         {end.fit === 'between' && <LegPanelFields panel={end.panel ?? {}} settings={settings}
           label={`${label} panel`} onChange={updatePanel} showFullDepth={false} />}
@@ -130,10 +131,10 @@ export default function WallEndLegsFields({ room, wall, endpoint, label, setting
       </div>}
       {!hasPanel && <p className="text-xs text-gray-500">Turn the end panel on to fit it between the legs.</p>}
       <p className="text-xs text-gray-500">Along: to the leg&apos;s outside face from the wall end. In/out: the front leg&apos;s front face from the doors, the back leg&apos;s back face from the run back. + = proud, − = into the run.</p>
-      {end && otherFree && <button type="button" className="text-xs text-blue-400"
+      {end && otherFree && <Button type="button" variant="link" size="sm"
         onClick={() => dispatch(setWallEndLegs({ roomId: room.id, wallId: source.id, endpoint: other,
           endLegs: { faces: structuredClone(end.faces) },
-        }))}>Copy to the other end</button>}
+        }))}>Copy to the other end</Button>}
     </div>
   );
 }

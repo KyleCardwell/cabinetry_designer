@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { cornerEnd } from '../../model/cornerEnd.js';
@@ -53,15 +54,15 @@ export default function CornerLegProperties({ room, ownerWall, ownerRun, side, s
         ))}
       </dl>
       <WarningsList layout={{ errors: [], warnings: corner.warnings }} />
-      <button type="button"
-        className="w-full rounded bg-blue-700 px-3 py-2 text-sm text-white hover:bg-blue-600"
+      <Button type="button"
+        variant="primary" className="w-full"
         onClick={() => {
           dispatch(setActiveWall(ownerWall.id));
           if (wallSideOf(ownerRun) === 'back') dispatch(setActiveWallSide('back'));
           dispatch(setSelection({ runId: ownerRun.id, pieceId: corner.columnId }));
         }}>
         {`Edit on ${label}`}
-      </button>
+      </Button>
     </div>
   );
 }

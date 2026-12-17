@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useSelector } from 'react-redux';
 import { findRoomLine } from '../../model/roomLines.js';
 import { wallLabel } from '../../model/topology.js';
@@ -9,7 +10,6 @@ import Field from './Field.jsx';
 
 export const NEW_LINE = '__new';
 const POINTS = [['left', 'Left edge'], ['center', 'Center'], ['right', 'Right edge']];
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export function roomLineSquareMessage(room, line) {
   if (!line?.roomLine || line.square !== false) return null;
@@ -39,7 +39,7 @@ export default function LineAttachSection({
   return (
     <>
       <Field label="Line">
-        <select
+        <Select
           value={line ? line.id : ''}
           onChange={(event) => {
             const { value } = event.target;
@@ -50,7 +50,6 @@ export default function LineAttachSection({
             else onAttach({ lineId: value, at: 'center', offset: 0 });
           }}
           aria-label={`${ariaPrefix} layout line`}
-          className={SELECT_CLASS}
         >
           <option value="">None</option>
           {lines.filter((candidate) => candidate.square !== false || candidate.id === attach?.lineId).map((candidate) => (
@@ -60,7 +59,7 @@ export default function LineAttachSection({
           {extraOptions.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
-        </select>
+        </Select>
       </Field>
       {line && attach && (
         <>

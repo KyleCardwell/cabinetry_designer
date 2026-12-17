@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { ITEM_KINDS } from '../../model/constants.js';
 import { removeWallItem, setSelection, updateWallItem } from '../../store/elevationSlice.js';
@@ -6,7 +7,6 @@ import { wallItems } from '../../model/wallItems.js';
 import { wallSideFrame, wallSideOf } from '../../model/wallSides.js';
 import InchInput from '../InchInput.jsx';
 import Field from './Field.jsx';
-import { LEG_SELECT_CLASS } from './LegFields.jsx';
 import WarningsList from './WarningsList.jsx';
 
 export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, onRemove }) {
@@ -19,10 +19,10 @@ export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, o
   const update = (patch) => onUpdate(item.id, patch);
   const select = (label, value, choices, onChange) => (
     <Field label={label}>
-      <select aria-label={`Wall item ${item.id} ${label}`} value={value} className={LEG_SELECT_CLASS}
+      <Select aria-label={`Wall item ${item.id} ${label}`} value={value}
         onChange={(event) => onChange(event.target.value)}>
         {choices.map(([id, name, disabled]) => <option key={id} value={id} disabled={disabled}>{name}</option>)}
-      </select>
+      </Select>
     </Field>
   );
   const inches = (label, value, onCommit, props = {}) => (
@@ -76,10 +76,10 @@ export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, o
         {inches('Height', item.z, dimension('z'))}
         {inches('Gap from wall', item.gap, dimension('gap'))}
       </div>
-      <button type="button" aria-label={`Delete wall item ${item.id}`} onClick={() => onRemove(item.id)}
-        className="mt-2 rounded bg-red-900/70 px-2.5 py-1.5 text-xs text-red-100 hover:bg-red-800">
+      <Button type="button" aria-label={`Delete wall item ${item.id}`} onClick={() => onRemove(item.id)}
+        variant="danger" size="sm" className="mt-2">
         Delete
-      </button>
+      </Button>
     </div>
   );
 }

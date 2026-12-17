@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { teeSides } from '../../model/index.js';
 import { setItemTFiller } from '../../store/elevationSlice.js';
@@ -30,7 +31,7 @@ export default function TFillerSection({
       <div className="space-y-2">
         {touching.map((side) => (
           <Field key={side} label={`${side[0].toUpperCase()}${side.slice(1)} edge`}>
-            <select
+            <Select
               value={toChoice(sides[side].own)}
               onChange={(event) => {
                 const value = TO_VALUE[event.target.value];
@@ -44,12 +45,11 @@ export default function TFillerSection({
                 }));
               }}
               aria-label={`${side} edge T-filler`}
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="follow">{`Follow run (${sides[side].on ? 'on' : 'off'})`}</option>
               <option value="yes">T-filler</option>
               <option value="no">No T-filler</option>
-            </select>
+            </Select>
           </Field>
         ))}
       </div>

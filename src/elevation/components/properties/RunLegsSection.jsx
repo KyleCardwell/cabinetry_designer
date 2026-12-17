@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { CABINET_TYPE_IDS } from '../../model/constants.js';
@@ -49,10 +50,10 @@ export default function RunLegsSection({ room, wall, run, settings }) {
   };
   return (
     <PanelSection id="run.legs" title="Legs" actions={<div className="flex gap-2">
-      <button type="button" aria-label="Undo legs edit" disabled={!history.past.length}
-        onClick={() => restore(false)} className="text-xs text-gray-300 disabled:opacity-40">Undo</button>
-      <button type="button" aria-label="Redo legs edit" disabled={!history.future.length}
-        onClick={() => restore(true)} className="text-xs text-gray-300 disabled:opacity-40">Redo</button>
+      <Button type="button" aria-label="Undo legs edit" disabled={!history.past.length}
+        onClick={() => restore(false)} size="sm">Undo</Button>
+      <Button type="button" aria-label="Redo legs edit" disabled={!history.future.length}
+        onClick={() => restore(true)} size="sm">Redo</Button>
     </div>}>
       <div className="space-y-3">
         {['left', 'right'].filter((side) => run._wallEnds?.[side] || run.endLegs?.[side]).map((side) => {

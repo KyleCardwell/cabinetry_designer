@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -11,7 +12,6 @@ import { setClipboard } from '../../store/elevationSlice.js';
 import { selectClipboard } from '../../store/selectors.js';
 
 const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-gray-700';
 const NUMBER_CLASS = 'w-16 rounded border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function MidLayoutFields({ layout, resolved, slab, label, onLayout }) {
@@ -121,26 +121,26 @@ export default function MidLayoutFields({ layout, resolved, slab, label, onLayou
         <h4 className="font-semibold">Panels</h4>
         {!layout && root && <span>{formatInchesInput(root.width)} × {formatInchesInput(root.height)}</span>}
         <div className="ml-auto flex gap-1">
-          <button
+          <Button
             type="button"
             disabled={!layout}
             aria-label={`${label} Copy layout`}
-            className={`${BUTTON_CLASS} ${DISABLED_CLASS} py-1`}
+            size="sm"
             onClick={() => layout && dispatch(setClipboard({ kind: 'midLayout', data: structuredClone(layout) }))}
           >
             Copy layout
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={!copied}
             aria-label={`${label} Paste layout`}
-            className={`${BUTTON_CLASS} ${DISABLED_CLASS} py-1`}
+            size="sm"
             onClick={() => {
               if (copied && commit(structuredClone(copied))) select('root');
             }}
           >
             Paste layout
-          </button>
+          </Button>
         </div>
       </div>
       {layout && <div className="space-y-1">{outline(layout)}</div>}
@@ -166,7 +166,7 @@ export default function MidLayoutFields({ layout, resolved, slab, label, onLayou
           />
         </label>
         {node?.split ? (
-          <button type="button" className={BUTTON_CLASS} onClick={() => commit(equalizeLayout(layout, path))}>Equal</button>
+          <Button type="button" size="sm" onClick={() => commit(equalizeLayout(layout, path))}>Equal</Button>
         ) : layout ? (
           <>
             <button
@@ -213,20 +213,20 @@ export default function MidLayoutFields({ layout, resolved, slab, label, onLayou
           </>
         ) : (
           <>
-            <button type="button" className={BUTTON_CLASS} onClick={() => commit(splitLayout(undefined, 'root', 'rows', Number(sections)))}>Mid rails</button>
-            <button type="button" className={BUTTON_CLASS} onClick={() => commit(splitLayout(undefined, 'root', 'cols', Number(sections)))}>Mid stiles</button>
+            <Button type="button" size="sm" onClick={() => commit(splitLayout(undefined, 'root', 'rows', Number(sections)))}>Mid rails</Button>
+            <Button type="button" size="sm" onClick={() => commit(splitLayout(undefined, 'root', 'cols', Number(sections)))}>Mid stiles</Button>
           </>
         )}
         {layout && (
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            size="sm"
             onClick={() => {
               if (commit(path === 'root' ? undefined : removeLayoutChild(layout, path))) select('root');
             }}
           >
             {path === 'root' ? 'Remove mids' : 'Remove'}
-          </button>
+          </Button>
         )}
       </div>
     </div>

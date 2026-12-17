@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { columnLayoutOf, findCell } from '../../model/cellTree.js';
@@ -9,9 +10,6 @@ import {
   setClipboard,
 } from '../../store/elevationSlice.js';
 import PanelSection from '../panel/PanelSection.jsx';
-
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const REMOVE_CLASS = 'rounded bg-red-900/70 px-2.5 py-2 text-xs text-red-100 hover:bg-red-800';
 
 // cellId names the root column, including when a nested leaf is selected.
 export default function ColumnActionsSection({ wall, run, cellId }) {
@@ -32,7 +30,7 @@ export default function ColumnActionsSection({ wall, run, cellId }) {
   return (
     <PanelSection id="piece.column" title="Column">
       <div className="grid grid-cols-2 gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => {
             dispatch(setClipboard({ kind: 'columnLayout', data: columnLayoutOf(run.grid, cellId) }));
@@ -40,23 +38,23 @@ export default function ColumnActionsSection({ wall, run, cellId }) {
             clearTimeout(copyTimer.current);
             copyTimer.current = setTimeout(() => setCopied(false), 1500);
           }}
-          className={BUTTON_CLASS}
+          size="sm"
         >
           {copied ? 'Copied' : 'Copy column'}
-        </button>
+        </Button>
         {targetable && clipboard?.kind === 'columnLayout' && (
-          <button type="button" onClick={() => dispatch(pasteColumn(actionBase))} className={BUTTON_CLASS}>
+          <Button type="button" onClick={() => dispatch(pasteColumn(actionBase))} size="sm">
             Paste column
-          </button>
+          </Button>
         )}
         {targetable && (
-          <button type="button" onClick={() => dispatch(applyColumnToRun(actionBase))} className={BUTTON_CLASS}>
+          <Button type="button" onClick={() => dispatch(applyColumnToRun(actionBase))} size="sm">
             Apply to all columns
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={() => dispatch(removeColumn(actionBase))} className={REMOVE_CLASS}>
+        <Button type="button" onClick={() => dispatch(removeColumn(actionBase))} variant="danger" size="sm">
           Remove column
-        </button>
+        </Button>
       </div>
     </PanelSection>
   );

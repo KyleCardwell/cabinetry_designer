@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -58,7 +59,7 @@ function render(overrides = {}) {
   return tree;
 }
 const field = (label) => nodes(render()).find(({ props }) => props['aria-label'] === label);
-const button = (label) => nodes(render()).find((node) => node.type === 'button' && text(node) === label);
+const button = (label) => nodes(render()).find((node) => (node.type === 'button' || node.type === Button) && text(node) === label);
 const click = (label) => button(label).props.onClick();
 const change = (label, value) => field(label).props.onChange({ target: { value } });
 const commit = (label, value) => field(label).props.onCommit(value);

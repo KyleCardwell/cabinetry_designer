@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -8,9 +9,6 @@ import {
   splitCell,
   unsplitCell,
 } from '../../store/elevationSlice.js';
-
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const REMOVE_CLASS = 'rounded bg-red-900/70 px-2.5 py-2 text-xs text-red-100 hover:bg-red-800';
 const NUMBER_CLASS = 'w-16 rounded border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function CellSplitSection({
@@ -54,45 +52,45 @@ export default function CellSplitSection({
         {canSplit && (
           <div className="grid grid-cols-2 gap-2">
             {directions.includes('across') && (
-              <button type="button" onClick={() => split('across')} className={BUTTON_CLASS}>
+              <Button type="button" onClick={() => split('across')} size="sm">
                 Split across
-              </button>
+              </Button>
             )}
             {directions.includes('down') && (
-              <button type="button" onClick={() => split('down')} className={BUTTON_CLASS}>
+              <Button type="button" onClick={() => split('down')} size="sm">
                 Split down
-              </button>
+              </Button>
             )}
           </div>
         )}
         {(nested || removable) && (
           <div className="grid grid-cols-3 gap-2">
             {nested && (
-              <button
+              <Button
                 type="button"
                 onClick={() => dispatch(equalizeCells(actionBase))}
-                className={BUTTON_CLASS}
+                size="sm"
               >
                 Make equal
-              </button>
+              </Button>
             )}
             {nested && (
-              <button
+              <Button
                 type="button"
                 onClick={() => dispatch(unsplitCell(actionBase))}
-                className={BUTTON_CLASS}
+                size="sm"
               >
                 Unsplit
-              </button>
+              </Button>
             )}
             {removable && (
-              <button
+              <Button
                 type="button"
                 onClick={() => dispatch(removeCell(actionBase))}
-                className={REMOVE_CLASS}
+                variant="danger" size="sm"
               >
                 Remove cell
-              </button>
+              </Button>
             )}
           </div>
         )}

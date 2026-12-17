@@ -1,8 +1,7 @@
+import { Select } from '../../../ui/index.js';
 import { CABINET_STYLE_IDS, CABINET_STYLE_LABELS, formatInches } from '../../model/index.js';
 import InchInput from '../InchInput.jsx';
 import OverrideField from '../OverrideField.jsx';
-
-const SELECT_CLASS = 'w-full rounded border bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 /**
  * Style / bead controls for one level (room, run or cabinet).
@@ -26,20 +25,20 @@ export default function StyleFields({
         inheritedText={CABINET_STYLE_LABELS[inherited.cabinetStyleId]}
         onReset={() => change('cabinetStyleId', null)}
       >
-        {(borderClass) => <select
+        {() => <Select
           value={own.cabinetStyleId ?? ''}
           onChange={(event) => change(
             'cabinetStyleId',
             event.target.value === '' ? null : Number(event.target.value),
           )}
           aria-label={`${label} style`}
-          className={`${SELECT_CLASS} ${borderClass}`}
+          overridden={own.cabinetStyleId != null}
         >
           <option value="">Inherit ({CABINET_STYLE_LABELS[inherited.cabinetStyleId]})</option>
           {Object.values(CABINET_STYLE_IDS).map((id) => (
             <option key={id} value={id}>{CABINET_STYLE_LABELS[id]}</option>
           ))}
-        </select>}
+        </Select>}
       </OverrideField>
 
       {effectiveId === CABINET_STYLE_IDS.BEADED_INSET && (

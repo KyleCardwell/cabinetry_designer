@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { boxInsets, frameRegions } from '../../model/index.js';
@@ -126,15 +127,14 @@ export default function RunProperties({
     { id: 'layout', label: 'Layout', sections: [
       <PanelSection key="run" id="run.type" title="Run">
         <Field label="Type">
-          <select
+          <Select
             value={run.cabinetTypeId}
             onChange={(event) => changeType(Number(event.target.value))}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             {RUN_TYPES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
         </Field>
       </PanelSection>,
       <RunGeometrySection

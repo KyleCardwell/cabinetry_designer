@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -76,7 +77,7 @@ describe('top segment properties (ST4)', () => {
     }
     for (const value of ['', '0', '-1', 'garbage']) typeDrop(value);
     expect(run().topSegments).toEqual(before);
-    expect(nodes(render()).filter(({ type }) => type === 'select').map(({ props }) => props['aria-label']))
+    expect(nodes(render()).filter(({ type }) => (type === 'select' || type === Select)).map(({ props }) => props['aria-label']))
       .toEqual(['Segment 1 From', 'Segment 1 To', 'Segment 1 Kind', 'Segment 1 Mode']);
     expect(toElevationDocument(state).rooms[0].walls[0].runs[0].topSegments).toEqual(before);
     field(render(), 'Remove top segment 1').props.onClick();

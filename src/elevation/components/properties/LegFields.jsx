@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import CoordInput from '../../../library/profileEditor/CoordInput.jsx';
 import { frontDepth, runBackOffset } from '../../model/corners.js';
 import { resolveShape } from '../../model/libraryShapes.js';
@@ -6,7 +7,6 @@ import { formatProfileCoord } from '../../model/profileEditing.js';
 import { formatInches } from '../../model/units.js';
 import Field from './Field.jsx';
 
-export const LEG_SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 export const liveLegShapes = (settings) => (settings.shapes ?? [])
   .filter((shape) => shape.kind === 'leg' && !shape.archived)
   .sort((a, b) => a.name.localeCompare(b.name));
@@ -17,13 +17,13 @@ export function LegShapeSelect({ settings, value, onChange, label }) {
   const current = settings.shapes?.find(({ id }) => id === value);
   return (
     <Field label="Shape">
-      <select aria-label={label} value={value ?? ''}
+      <Select aria-label={label} value={value ?? ''}
         onChange={(event) => onChange(event.target.value ? { shapeId: event.target.value } : { square: {} })}
-        className={LEG_SELECT_CLASS}>
+        >
         <option value="">Square</option>
         {shapes.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         {unavailable && <option value={value}>{current?.name ?? 'Missing shape'} (archived)</option>}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -31,12 +31,12 @@ export function LegShapeSelect({ settings, value, onChange, label }) {
 export function LegSitsOnSelect({ value, onChange, label }) {
   return (
     <Field label="Sits on">
-      <select aria-label={label} value={value ?? ''} onChange={(event) => onChange(event.target.value || undefined)}
-        className={LEG_SELECT_CLASS}>
+      <Select aria-label={label} value={value ?? ''} onChange={(event) => onChange(event.target.value || undefined)}
+        >
         <option value="">Floor</option>
         <option value="base">Furniture base</option>
         <option value="countertop">Countertop below</option>
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -44,13 +44,13 @@ export function LegSitsOnSelect({ value, onChange, label }) {
 export function LegHeightFields({ value, onChange, fullHeight, label, showFullHeight = false }) {
   return (
     <Field label="Height">
-      <select aria-label={label} value={typeof value === 'number' ? 'custom' : value}
+      <Select aria-label={label} value={typeof value === 'number' ? 'custom' : value}
         onChange={(event) => onChange(event.target.value === 'custom' ? Math.max(fullHeight, 1) : event.target.value)}
-        className={LEG_SELECT_CLASS}>
+        >
         <option value="full">{showFullHeight ? `Full (${formatInches(fullHeight)})` : 'Full'}</option>
         <option value="feet">Feet</option>
         <option value="custom">Custom</option>
-      </select>
+      </Select>
       {typeof value === 'number' && <CoordInput aria-label={`${label} inches`} className="mt-1" value={value}
         onCommit={(next) => {
           if (!Number.isFinite(next) || next <= 0) return false;
@@ -79,13 +79,13 @@ export function LegPanelFields({ panel, settings, label, onChange, children, sho
           </Field>
         ))}
         <Field label="Returns">
-          <select aria-label={`${label} Returns`} value={panel.returns ?? ''}
-            onChange={(event) => onChange('returns', event.target.value || undefined)} className={LEG_SELECT_CLASS}>
+          <Select aria-label={`${label} Returns`} value={panel.returns ?? ''}
+            onChange={(event) => onChange('returns', event.target.value || undefined)} >
             <option value="">None</option>
             <option value="front">Front</option>
             <option value="back">Back</option>
             <option value="both">Both</option>
-          </select>
+          </Select>
         </Field>
         {panel.returns && <Field label="Return depth">
           <CoordInput aria-label={`${label} Return depth`} value={panel.returnDepth} allowBlank

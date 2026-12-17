@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch, useSelector } from 'react-redux';
 import { runItems } from '../../model/index.js';
@@ -16,7 +17,6 @@ import {
 import InchInput from '../InchInput.jsx';
 import Field from './Field.jsx';
 import GapField from './GapField.jsx';
-import { controlBorder } from '../overrideHelpers.js';
 
 export default function RunCabinetsSection({ run, actionBase }) {
   const dispatch = useDispatch();
@@ -49,20 +49,20 @@ export default function RunCabinetsSection({ run, actionBase }) {
 
         <div className="mt-2">
           <Field label="T-fillers (Euro)">
-            <select
+            <Select
               value={run.tFiller ?? ''}
               onChange={(event) => dispatch(setRunTFiller({
                 ...actionBase,
                 value: event.target.value || null,
               }))}
               aria-label="Run T-fillers"
-              className={`w-full rounded border ${controlBorder(run.tFiller != null)} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+              overridden={run.tFiller != null}
             >
               <option value="">{`Follow ${inheritedFrom} (${inheritedTFiller})`}</option>
               <option value="none">None</option>
               <option value="seams">Between cabinets</option>
               <option value="all">Every edge</option>
-            </select>
+            </Select>
           </Field>
         </div>
 

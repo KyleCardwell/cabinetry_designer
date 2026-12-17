@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { PINNABLE_KINDS } from '../../model/constants.js';
 import { pinTargetsForRun, returnExtents, wallViewForRun } from '../../model/index.js';
@@ -8,7 +9,6 @@ import Field, { ReadOnlyValue } from './Field.jsx';
 import { RUN_TYPES } from './constants.js';
 
 const returnKey = ({ wallId, runId }) => JSON.stringify([wallId, runId]);
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 /**
  * A root column following a return (desk return dying into the run, DR3b). LL4: wall-end and opening
@@ -53,14 +53,13 @@ export default function PinSection({ room, wall, run, item, piece, settings, nes
       {isReturn && (
         <div className="mt-3 space-y-2.5">
           <Field label="Return">
-            <select
+            <Select
               value={returnKey(item.pin)}
               onChange={(event) => {
                 const [wallId, runId] = JSON.parse(event.target.value);
                 updatePin({ wallId, runId });
               }}
               aria-label="Pinned return"
-              className={SELECT_CLASS}
             >
               {!returns.some((target) => returnKey(target) === returnKey(item.pin)) && (
                 <option value={returnKey(item.pin)}>Missing return</option>
@@ -75,10 +74,10 @@ export default function PinSection({ room, wall, run, item, piece, settings, nes
                   </option>
                 );
               })}
-            </select>
+            </Select>
           </Field>
           <Field label="Edge">
-            <select
+            <Select
               value={item.pin.edge}
               onChange={(event) => {
                 const edge = event.target.value;
@@ -89,13 +88,12 @@ export default function PinSection({ room, wall, run, item, piece, settings, nes
                 });
               }}
               aria-label="Pinned return edge"
-              className={SELECT_CLASS}
             >
               <option value="left">Left</option>
               <option value="right">Right</option>
               <option value="center">Center</option>
               <option value="both">Both</option>
-            </select>
+            </Select>
           </Field>
           <Field label={item.pin.edge === 'both' ? 'Left offset' : 'Offset'}>
             <InchInput

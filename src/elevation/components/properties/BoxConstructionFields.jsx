@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { boxConstruction } from '../../model/boxConstruction.js';
 import { finishedSides } from '../../model/finishedSides.js';
@@ -5,8 +6,6 @@ import { setCabinetBox } from '../../store/elevationSlice.js';
 import { selectSettings } from '../../store/selectors.js';
 import Field from './Field.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const FULL_PART_OPTIONS = [
   ['between', 'Between sides'], ['overlay', 'Overlay sides'], ['spreaders', 'Spreaders'], ['none', 'None'],
 ];
@@ -46,9 +45,8 @@ export default function BoxConstructionFields({ room, wall, run, item }) {
           const autoLabel = options.find(([value]) => value === automatic[key])[1];
           return (
             <Field key={key} label={label}>
-              <select
+              <Select
                 aria-label={label}
-                className={SELECT_CLASS}
                 value={manual[key] == null ? '' : String(manual[key])}
                 onChange={(event) => set(key, event.target.value === '' ? null
                   : options.find(([value]) => String(value) === event.target.value)[0])}
@@ -57,7 +55,7 @@ export default function BoxConstructionFields({ room, wall, run, item }) {
                 {options.map(([value, optionLabel]) => (
                   <option key={String(value)} value={String(value)}>{optionLabel}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
           );
         })}
@@ -97,10 +95,10 @@ export default function BoxConstructionFields({ room, wall, run, item }) {
                 {picked ? `Manual (${finishLabel})` : `Auto (${finishLabel} · ${sourceLabel})`}
               </span>
               {picked && (
-                <button type="button" className="ml-2 text-xs text-blue-400"
+                <Button type="button" variant="link" size="sm" className="ml-2"
                   aria-label={`Reset finished ${side} to auto`} onClick={() => set(key, null)}>
                   Auto
-                </button>
+                </Button>
               )}
             </Field>
           );

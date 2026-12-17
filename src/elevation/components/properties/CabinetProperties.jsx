@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import PanelSection from '../panel/PanelSection.jsx';
 import PanelTabs from '../panel/PanelTabs.jsx';
@@ -155,34 +156,34 @@ export default function CabinetProperties({
                 </section>
 
                 <section className="grid grid-cols-2 gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => dispatch(addItemAfter({ ...actionBase, kind: 'cabinet', side: 'left' }))}
-                    className="rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600"
+                    size="sm"
                   >
                     Add cabinet left
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => dispatch(addItemAfter({ ...actionBase, kind: 'cabinet', side: 'right' }))}
-                    className="rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600"
+                    size="sm"
                   >
                     Add cabinet right
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => dispatch(addItemAfter({ ...actionBase, kind: 'filler', side: 'left' }))}
-                    className="rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600"
+                    size="sm"
                   >
                     Add filler left
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => dispatch(addItemAfter({ ...actionBase, kind: 'filler', side: 'right' }))}
-                    className="rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600"
+                    size="sm"
                   >
                     Add filler right
-                  </button>
+                  </Button>
                 </section>
                 <ColumnActionsSection wall={wall} run={run} cellId={item.id} />
               </>

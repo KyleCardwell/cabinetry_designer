@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
@@ -117,7 +118,7 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                     settings={settings} actionBase={actionBase} />
                 )}
                 <Field label={`Anchor ${side}`}>
-                  <select
+                  <Select
                     value={anchorValue}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -179,7 +180,6 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                       }));
                     }}
                     aria-label={`${side} run anchor`}
-                    className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="free">Free</option>
                     <option value="corner">Corner</option>
@@ -233,7 +233,7 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                           </option>
                         )))}
                     </optgroup>
-                  </select>
+                  </Select>
                 </Field>
                 {linkAnchor ? (
                   <div className="mt-3 space-y-2 border-t border-gray-700 pt-3">
@@ -322,7 +322,7 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                     <Field label={wallAnchor
                       ? 'Clearance'
                       : insideCorner ? 'Corner clearance' : 'End offset'}>
-                      <select
+                      <Select
                         value={clearanceMode}
                         onChange={(event) => {
                           const mode = event.target.value;
@@ -333,12 +333,11 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                           }));
                         }}
                         aria-label={`${side} corner clearance`}
-                        className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                       >
                         {clearanceModes.map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                     {clearanceMode === 'custom' && (
                       <Field label="Custom clearance">

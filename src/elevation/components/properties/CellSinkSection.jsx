@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { formatInches, formatInchesInput, resolveSink, runScene, runSinks, sinkRoomKind } from '../../model/index.js';
 import { gridLeaves } from '../../model/grid.js';
@@ -7,8 +8,6 @@ import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
 import SinkFaucetFields from './SinkFaucetFields.jsx';
 import WarningsList from './WarningsList.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function CellSinkSection({ room, wall, run, piece, item, settings }) {
   const dispatch = useDispatch();
@@ -60,35 +59,34 @@ export default function CellSinkSection({ room, wall, run, piece, item, settings
     <PanelSection id="piece.sink" title="Sink">
       <div className="space-y-2.5">
         <Field label="Spans to">
-          <select
+          <Select
             value={stored.spanTo ?? ''}
             onChange={(event) => patch('spanTo', event.target.value || undefined)}
             aria-label="Sink spans to"
-            className={SELECT_CLASS}
           >
             <option value="">None</option>
             {stored.spanTo && !candidates.some(({ id }) => id === stored.spanTo) && (
               <option value={stored.spanTo}>Missing cell</option>
             )}
             {candidates.map(({ id }) => <option key={id} value={id}>{label(id)}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label="Shape">
-          <select value={sink.shape} onChange={(event) => patch('shape', event.target.value)} aria-label="Sink shape" className={SELECT_CLASS}>
+          <Select value={sink.shape} onChange={(event) => patch('shape', event.target.value)} aria-label="Sink shape" >
             <option value="oval">Oval</option>
             <option value="round">Round</option>
             <option value="rectangle">Rectangle</option>
-          </select>
+          </Select>
         </Field>
         {inchField('width', 'Width')}
         {sink.shape !== 'round' && inchField('depth', 'Depth')}
         {sink.shape === 'rectangle' && inchField('radius', 'Corner radius')}
         <Field label="Mount">
-          <select value={sink.mount} onChange={(event) => patch('mount', event.target.value)} aria-label="Sink mount" className={SELECT_CLASS}>
+          <Select value={sink.mount} onChange={(event) => patch('mount', event.target.value)} aria-label="Sink mount" >
             <option value="undermount">Undermount</option>
             <option value="drop_in">Drop-in</option>
             <option value="vessel">Vessel</option>
-          </select>
+          </Select>
         </Field>
         {sink.mount === 'vessel' && inchField('height', 'Height')}
         {inchField('setback', 'Setback')}

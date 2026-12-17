@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { EXTEND_TARGETS, runShortLabel } from '../../model/index.js';
 import InchInput from '../InchInput.jsx';
 import Field from './Field.jsx';
@@ -13,7 +14,6 @@ const TARGET_LABELS = {
   ceiling: 'To the ceiling / soffit',
   wall: 'To the wall end',
 };
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 function optionValue(target) {
   if (!target) return '';
@@ -31,7 +31,7 @@ export default function ExtendFields({ directions, extend, runs = [], label, onC
     return (
       <div key={direction}>
         <Field label={DIRECTION_LABELS[direction]}>
-          <select
+          <Select
             value={optionValue(target)}
             onChange={(event) => {
               const { value } = event.target;
@@ -41,7 +41,6 @@ export default function ExtendFields({ directions, extend, runs = [], label, onC
               else onChange(direction, { to: value });
             }}
             aria-label={`${label} extend ${direction}`}
-            className={SELECT_CLASS}
           >
             <option value="">No</option>
             {fixed.map((to) => (
@@ -51,7 +50,7 @@ export default function ExtendFields({ directions, extend, runs = [], label, onC
               <option key={other.id} value={`run:${other.id}`}>{`To ${runShortLabel(other)}`}</option>
             ))}
             <option value="by">By a distance</option>
-          </select>
+          </Select>
         </Field>
         {target?.to === 'by' && (
           <Field label="Distance">

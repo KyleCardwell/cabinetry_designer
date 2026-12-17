@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import {
   Fragment,
@@ -208,14 +209,13 @@ export default function RunGeometrySection({
           {(recessesOn(wall).length > 0 || run.recessId) && (
             <div className="col-span-2">
               <Field label="Sits on">
-                <select
+                <Select
                   value={run.recessId ?? ''}
                   onChange={(event) => dispatch(setRunRecess({
                     ...actionBase,
                     recessId: event.target.value || null,
                   }))}
                   aria-label="Run plane"
-                  className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                 >
                   <option value="">Wall face</option>
                   {recessesOn(wall).map((recess) => (
@@ -223,7 +223,7 @@ export default function RunGeometrySection({
                       {`${recess.label} ${recess.kind === 'projection' ? 'face' : 'back'}`}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
             </div>
           )}
@@ -270,7 +270,7 @@ export default function RunGeometrySection({
         </div>
         {canCenter && room && (
           <div className="mt-2.5">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 const refusal = centerPickRefusal(room, wall.id, run, settings);
@@ -278,10 +278,10 @@ export default function RunGeometrySection({
                 else dispatch(startCenterPick({ wallId: wall.id, runId: run.id }));
               }}
               aria-label="Center run over a cell"
-              className="rounded border border-gray-600 bg-gray-800 px-2.5 py-1 text-xs text-gray-200 hover:border-blue-500 hover:text-white"
+              size="sm"
             >
               Center over…
-            </button>
+            </Button>
           </div>
         )}
         <div className="mt-2.5">

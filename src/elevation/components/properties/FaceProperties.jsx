@@ -1,3 +1,5 @@
+import { Button, Input, Select } from '../../../ui/index.js';
+import Field from './Field.jsx';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -45,9 +47,7 @@ import DrawerBoxFields from './DrawerBoxFields.jsx';
 import PartStyleFields from './PartStyleFields.jsx';
 
 const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-700';
 const NUMBER_CLASS = 'w-16 rounded border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const SLOT_LABELS = {
   outside: 'Outside edge',
   inside: 'Inside profile',
@@ -201,27 +201,27 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
         stored === null ? (
           <span className="text-xs text-gray-500">Default</span>
         ) : (
-          <button
+          <Button
             type="button"
             onClick={() => applyPreset(null)}
-            className="rounded bg-gray-700 px-2 py-1 text-xs text-gray-100 hover:bg-gray-600"
+            size="sm"
           >
             Reset
-          </button>
+          </Button>
         )
       }>
         <div className="space-y-3">
           <div className="grid grid-cols-4 gap-2">
             {presetsFor(run.cabinetTypeId).map((preset) => (
-              <button
+              <Button
                 key={preset.key}
                 type="button"
                 title={preset.description}
                 onClick={() => applyPreset(preset.face)}
-                className={BUTTON_CLASS}
+                size="sm"
               >
                 {preset.label}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -237,16 +237,15 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
               >
                 <div className="min-w-0 flex-1">
                   {node.type ? (
-                    <select
+                    <Select
                       value={node.type}
                       onChange={(event) => commit(setFaceType(face, path, event.target.value))}
                       aria-label={`Face type ${path}`}
-                      className={SELECT_CLASS}
                     >
                       {FACE_TYPES.map((type) => (
                         <option key={type} value={type}>{FACE_TYPE_LABELS[type]}</option>
                       ))}
-                    </select>
+                    </Select>
                   ) : (
                     <span className="text-xs text-gray-300">{groupLabel(node)}</span>
                   )}
@@ -310,75 +309,66 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                 />
               )}
               {pullPick && (
-                <label className="block text-xs text-gray-300">
-                  Pull
-                  <select
+                <Field label="Pull">
+                  <Select
                     value={selected.type === 'false_front' && selected.pullId === 'none' ? '' : selected.pullId ?? ''}
                     onChange={(event) => commitIfChanged(setFacePull(face, facePath, event.target.value || null))}
                     aria-label="Pull"
-                    className={`${SELECT_CLASS} mt-1`}
                   >
                     <option value="">{pullPick.inherit.text}</option>
                     {pullPick.options.map((option) => <option key={option.id} value={option.id}>{option.text}</option>)}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
               )}
               {autoPull && (
                 <>
-                  <label className="block text-xs text-gray-300">
-                    Pull position
-                    <select
+                  <Field label="Pull position">
+                    <Select
                       value={selected.pullAt ?? ''}
                       onChange={(event) => commitIfChanged(setFacePullPlacement(
                         face, facePath, { pullAt: event.target.value || null },
                       ))}
                       aria-label="Pull position"
-                      className={`${SELECT_CLASS} mt-1`}
                     >
                       <option value="">{`Auto (${autoPull.warnings.includes('pull-needs-hinge') ? 'needs hinge' : pullPositionLabel(autoPull.at)})`}</option>
                       {PULL_POSITIONS[drawerPulls ? 'drawer' : 'door'].map((at) => (
                         <option key={at} value={at}>{pullPositionLabel(at)}</option>
                       ))}
-                    </select>
-                  </label>
+                    </Select>
+                  </Field>
                   {resolvedPull.kind === 'pull' && (
-                    <label className="block text-xs text-gray-300">
-                      Pull direction
-                      <select
+                    <Field label="Pull direction">
+                      <Select
                         value={selected.pullOrientation ?? ''}
                         onChange={(event) => commitIfChanged(setFacePullPlacement(
                           face, facePath, { pullOrientation: event.target.value || null },
                         ))}
                         aria-label="Pull direction"
-                        className={`${SELECT_CLASS} mt-1`}
                       >
                         <option value="">{`Auto (${autoPull.orientation === 'vertical' ? 'Vertical' : 'Horizontal'})`}</option>
                         <option value="vertical">Vertical</option>
                         <option value="horizontal">Horizontal</option>
-                      </select>
-                    </label>
+                      </Select>
+                    </Field>
                   )}
                   {drawerPulls && (
-                    <label className="block text-xs text-gray-300">
-                      Pulls across
-                      <select
+                    <Field label="Pulls across">
+                      <Select
                         value={selected.pullCount ?? 1}
                         onChange={(event) => commitIfChanged(setFacePullPlacement(
                           face, facePath, { pullCount: Number(event.target.value) },
                         ))}
                         aria-label="Pulls across"
-                        className={`${SELECT_CLASS} mt-1`}
                       >
                         {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
-                      </select>
-                    </label>
+                      </Select>
+                    </Field>
                   )}
                 </>
               )}
               {['door', 'pair_door'].includes(selected.type) && (
-                <label className="block text-xs text-gray-300">
-                  Opens
-                  <select
+                <Field label="Opens">
+                  <Select
                     value={selected.action ?? 'swing'}
                     onChange={(event) => commitIfChanged(setFaceAction(
                       face,
@@ -386,37 +376,33 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                       event.target.value === 'swing' ? null : event.target.value,
                     ))}
                     aria-label="Opens"
-                    className={`${SELECT_CLASS} mt-1`}
                   >
                     <option value="swing">Swing</option>
                     <option value="flipper">Flipper</option>
                     <option value="pocket">Pocket</option>
                     <option value="sliding">Sliding</option>
                     {selected.type === 'door' && <option value="pullout">Pull-out</option>}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
               )}
               {['door', 'pair_door'].includes(selected.type) && selected.action !== 'pullout' && (
                 <div>
-                  <label className="block text-xs text-gray-300">
-                    Panel
-                    <select
+                  <Field label="Panel">
+                    <Select
                       value={selected.panelMaterial ?? ''}
                       onChange={(event) => commitIfChanged(setFacePanelMaterial(face, facePath, event.target.value || null))}
                       aria-label="Panel"
-                      className={`${SELECT_CLASS} mt-1`}
                     >
                       <option value="">Standard</option>
                       {PANEL_MATERIALS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-                    </select>
-                  </label>
+                    </Select>
+                  </Field>
                   {/* Material-specific options can follow the picker here. */}
                 </div>
               )}
               {selected.type === 'door' && !['sliding', 'pullout'].includes(selected.action) && (
-                <label className="block text-xs text-gray-300">
-                  Hinge
-                  <select
+                <Field label="Hinge">
+                  <Select
                     value={selected.hinge ?? ''}
                     onChange={(event) => commitIfChanged(setFaceHinge(
                       face,
@@ -424,7 +410,6 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                       event.target.value || null,
                     ))}
                     aria-label="Hinge"
-                    className={`${SELECT_CLASS} mt-1`}
                   >
                     <option value="">
                       {resolvedFace?.hingeRule ? `Auto (${resolvedFace.hinge})` : 'Auto'}
@@ -437,8 +422,8 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                         <option value="bottom">Bottom</option>
                       </>
                     )}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
               )}
               {selected.type ? (
                 <div className="flex items-center gap-2">
@@ -498,7 +483,7 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                       />
                     </svg>
                   </button>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => commitIfChanged(makeDrawerStack(
                       face,
@@ -506,17 +491,17 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                       Number(splitCount),
                       { match: run.cabinetTypeId === CABINET_TYPE_IDS.TALL },
                     ))}
-                    className={BUTTON_CLASS}
+                    size="sm"
                   >
                     Drawer stack
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center gap-2">
                     <label className="flex items-center gap-2 text-xs text-gray-300">
                       Sections
-                      <input
+                      <Input
                         type="number"
                         min={1}
                         max={MAX_FACE_SPLIT}
@@ -525,16 +510,16 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                           if (event.target.value === '') return;
                           commitIfChanged(setGroupCount(face, facePath, Number(event.target.value)));
                         }}
-                        className={NUMBER_CLASS}
+                        className="!w-16"
                       />
                     </label>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => commitIfChanged(equalizeGroup(face, facePath))}
-                      className={BUTTON_CLASS}
+                      size="sm"
                     >
                       Make equal
-                    </button>
+                    </Button>
                   </div>
                   {facePath !== ROOT_FACE_PATH
                     && getFaceNode(face, parentFacePath(facePath))?.direction === 'vertical' && (
@@ -571,21 +556,21 @@ export default function FaceProperties({ part, wall, run, piece, item, itemIds =
                 </>
               )}
               {facePath !== ROOT_FACE_PATH && (
-                <button type="button" onClick={remove} className={BUTTON_CLASS}>
+                <Button type="button" onClick={remove} size="sm">
                   Remove
-                </button>
+                </Button>
               )}
             </div>
           )}
 
-          <button
+          <Button
             type="button"
             onClick={applyToSameWidth}
             disabled={!hasOtherMatches}
-            className={`w-full ${BUTTON_CLASS} ${DISABLED_CLASS}`}
+            size="sm" className="w-full"
           >
             Apply to same-width cabinets
-          </button>
+          </Button>
 
           {[...new Set(warnings.filter(({ code }) => code === 'door-profile-too-thin').map(({ slot }) => slot))].map((slot) => (
             <p key={`too-thin:${slot}`} className="text-xs font-medium text-amber-300">

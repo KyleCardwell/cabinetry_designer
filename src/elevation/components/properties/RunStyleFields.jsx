@@ -1,10 +1,10 @@
+import { Select } from '../../../ui/index.js';
+import Field from './Field.jsx';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch } from 'react-redux';
 import { CABINET_TYPE_IDS, isInsetStyle, resolveStyle } from '../../model/index.js';
 import { setRunFaceOptions, setRunStyle } from '../../store/elevationSlice.js';
 import StyleFields from './StyleFields.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 const UPPER_BOTTOM_LABELS = {
   overhang: 'Overhang (doors below box)',
@@ -44,19 +44,17 @@ export default function RunStyleFields({ room, wall, run, settings }) {
 
         {run.cabinetTypeId === CABINET_TYPE_IDS.UPPER && (
           !(run.bottom?.length) ? (
-            <label className="block text-xs text-gray-400">
-              Bottom
-              <select
+            <Field label="Bottom">
+              <Select
                 value={run.upperBottom === 'flush' ? 'counter' : (run.upperBottom ?? 'overhang')}
                 onChange={(event) => dispatch(setRunFaceOptions({ ...at, upperBottom: event.target.value }))}
                 aria-label="Upper bottom"
-                className={`mt-1 ${SELECT_CLASS}`}
               >
                 {Object.entries(UPPER_BOTTOM_LABELS).map(([value, text]) => (
                   <option key={value} value={value}>{text}</option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </Field>
           ) : (
             <p className="text-xs text-gray-500">Bottom: set by Below the run</p>
           )

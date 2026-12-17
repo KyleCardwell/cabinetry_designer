@@ -1,3 +1,4 @@
+import { Input, Select } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -51,7 +52,7 @@ const dispatch = vi.fn((action) => { state = elevationReducer(state, action); re
 const render = (overrides = {}) => DrawerBoxFields({ room: room(), wall: wall(), run: run(),
   item: item(), settings: state.settings, ...overrides });
 const field = (label, tree = render()) => nodes(tree).find(({ type, props }) =>
-  (type === 'select' || type === 'div' || type === 'input' || type === InchInput) && props['aria-label'] === label);
+  ((type === 'select' || type === Select) || type === 'div' || (type === 'input' || type === Input) || type === InchInput) && props['aria-label'] === label);
 const commit = (label, value) => field(label).props.onCommit(value);
 
 beforeEach(() => {

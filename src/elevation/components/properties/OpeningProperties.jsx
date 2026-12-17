@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { Fragment, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import {
@@ -61,13 +62,13 @@ export default function OpeningProperties({ wall, opening, settings, placementMe
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             Opening
           </h3>
-          <button
+          <Button
             type="button"
             onClick={() => dispatch(deleteOpening(actionBase))}
-            className="rounded bg-red-900/70 px-2.5 py-1.5 text-xs text-red-100 hover:bg-red-800"
+            variant="danger" size="sm"
           >
             Delete
-          </button>
+          </Button>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <OverrideInput
@@ -80,7 +81,7 @@ export default function OpeningProperties({ wall, opening, settings, placementMe
             aria-label="Opening label"
           />
           <Field label="Kind">
-            <select
+            <Select
               value={opening.kind}
               onChange={(event) => {
                 const kind = event.target.value;
@@ -90,26 +91,24 @@ export default function OpeningProperties({ wall, opening, settings, placementMe
                 });
               }}
               aria-label="Opening kind"
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="door">Door</option>
               <option value="window">Window</option>
-            </select>
+            </Select>
           </Field>
           {(recesses.length > 0 || opening.recessId) && (
             <div className="col-span-2">
               <Field label="Set in">
-                <select
+                <Select
                   value={opening.recessId ?? ''}
                   onChange={(event) => update({ recessId: event.target.value || null })}
                   aria-label="Opening recess"
-                  className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                 >
                   <option value="">Wall face</option>
                   {recesses.map((recess) => (
                     <option key={recess.id} value={recess.id}>{`${recess.label} back`}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
             </div>
           )}

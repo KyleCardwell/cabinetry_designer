@@ -1,5 +1,5 @@
+import { Select } from '../../../ui/index.js';
 import { vendorChoices } from '../../model/vendors.js';
-import { controlBorder } from '../overrideHelpers.js';
 import Field from './Field.jsx';
 
 export default function VendorPick({ label = 'Order from', value, vendors, ruleText, onChange }) {
@@ -10,16 +10,16 @@ export default function VendorPick({ label = 'Order from', value, vendors, ruleT
 
   return (
     <Field label={label}>
-      <select
+      <Select
         aria-label={label}
         value={pick}
         onChange={(event) => onChange(event.target.value || null)}
-        className={`w-full rounded border ${controlBorder(overridden)} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+        overridden={overridden}
       >
         <option value="">By rule ({ruleText || 'none'})</option>
         {missing && <option value={pick} disabled>Missing vendor</option>}
         {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </select>
+      </Select>
     </Field>
   );
 }

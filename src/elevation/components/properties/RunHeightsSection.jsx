@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch } from 'react-redux';
 import {
@@ -72,49 +73,47 @@ export default function RunHeightsSection({
     if (type === 'crownLine') return (
       <>
         <Field label={label}>
-          <select
+          <Select
             aria-label="Run Crown line"
             value={run.crownLineId ?? ''}
             disabled={boxTopSet}
             onChange={(event) => dispatch(setRunCrownLine({ ...actionBase, lineId: event.target.value || null }))}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none disabled:text-gray-500"
+            className="disabled:text-gray-500"
           >
             <option value="">{`Wall default (${inheritedCrownLine.short} · ${formatInches(inheritedCrownLine.height)})`}</option>
             {crownLines.map((line) => <option key={line.id} value={line.id}>{`${line.label} · ${formatInches(line.height)}`}</option>)}
-          </select>
+          </Select>
         </Field>
         {boxTopSet && <p className="mt-1 text-xs text-gray-500">Box top is set, so the crown sits on the box.</p>}
       </>
     );
     if (type === 'baseKind') return floorBase ? (
       <Field label="Base override">
-        <select
+        <Select
           aria-label="Run Base override"
           value={run.overrides.baseKind ?? ''}
           onChange={(event) => setBaseOverride('baseKind', event.target.value || undefined)}
-          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
         >
           <option value="">Inherit</option>
           <option value="toe_kick">Toe kick</option>
           <option value="furniture_base">Furniture base</option>
-        </select>
+        </Select>
       </Field>
     ) : null;
     if (key === 'furnitureBaseProfileId') return floorBase ? (
       <>
         <Field label="Furniture base profile">
-          <select
+          <Select
             aria-label="Run Furniture base profile override"
             value={profileId === null ? 'plain' : profileId ?? ''}
             onChange={(event) => setBaseOverride('furnitureBaseProfileId',
               event.target.value === 'plain' ? null : event.target.value || undefined)}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="">Inherit</option>
             <option value="plain">Plain</option>
             {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={profileId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === profileId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
+          </Select>
         </Field>
         <VerifyCheckbox
           ariaLabel={`Run ${label} verify`}
@@ -232,19 +231,18 @@ export default function RunHeightsSection({
             return (
               <div key={edge} className="space-y-2">
                 <Field label={edge === 'below' ? 'Stacks on' : 'Held under'}>
-                  <select
+                  <Select
                     value={link?.runId ?? ''}
                     onChange={(event) => dispatch(event.target.value
                       ? joinRunStack({ ...actionBase, edge, leaderRunId: event.target.value })
                       : freeRunStack({ ...actionBase, edge }))}
                     aria-label={`Run ${edge} stack`}
-                    className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="">Nothing</option>
                     {candidates.map((candidate) => (
                       <option key={candidate.id} value={candidate.id}>{runShortLabel(candidate)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 {link && (
                   <>
@@ -269,17 +267,17 @@ export default function RunHeightsSection({
           })}
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={() => dispatch(setRunType({
             ...actionBase,
             typeId: run.cabinetTypeId,
             resetToDefaults: true,
           }))}
-          className="mt-3 w-full rounded bg-gray-700 px-3 py-2 text-xs font-medium text-gray-200 transition-colors hover:bg-gray-600"
+          size="sm" className="mt-3 w-full"
         >
           Reset heights to defaults
-        </button>
+        </Button>
       </PanelSection>
   );
 }

@@ -1,3 +1,4 @@
+import Field from './Field.jsx';
 import { pickOptions } from '../../model/doorStyleEdits.js';
 import { Select } from '../../../ui/index.js';
 
@@ -16,13 +17,11 @@ export default function DoorStylePicks({ room, settings, levelsAbove, node, labe
         const missing = value !== '' && !options.some((option) => option.id === value);
 
         return (
-          <label key={key} className="block text-xs text-gray-400">
-            {text}
+          <Field key={key} label={text}>
             <Select
               value={value}
               onChange={(event) => onChange(key, event.target.value || null)}
               aria-label={`${label} ${text.toLowerCase()} style`}
-              className="mt-1"
             >
               <option value="">{inherit.text}</option>
               {options.map((option) => (
@@ -30,7 +29,7 @@ export default function DoorStylePicks({ room, settings, levelsAbove, node, labe
               ))}
               {missing && <option value={value}>Missing ({value})</option>}
             </Select>
-          </label>
+          </Field>
         );
       })}
     </div>

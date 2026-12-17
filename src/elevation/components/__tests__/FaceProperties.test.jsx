@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -100,7 +101,7 @@ function faceLayouts() {
 }
 
 function preset(label) {
-  nodes(render()).find((node) => node.type === 'button' && text(node) === label).props.onClick();
+  nodes(render()).find((node) => (node.type === 'button' || node.type === Button) && text(node) === label).props.onClick();
   state = structuredClone(state);
 }
 

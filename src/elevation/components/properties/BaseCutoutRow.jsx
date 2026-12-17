@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { baseCutoutSpan } from '../../model/baseCutouts.js';
 import { formatInches } from '../../model/units.js';
@@ -5,8 +6,6 @@ import { removeBaseCutout, updateBaseCutout } from '../../store/elevationSlice.j
 import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import Field from './Field.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const WARNING_MESSAGES = {
   'base-cutout-orphaned': 'A selected cabinet is missing or is no longer on the bottom row.',
   'base-cutout-no-base': 'This run has no furniture base.',
@@ -54,15 +53,14 @@ export default function BaseCutoutRow({ wall, run, cutout, index, cabinets, sett
       <div className="grid grid-cols-2 gap-2">
         {['from', 'to'].map((key) => (
           <Field key={key} label={key === 'from' ? 'From' : 'To'}>
-            <select
+            <Select
               aria-label={`Cutout ${index + 1} ${key === 'from' ? 'From' : 'To'}`}
               value={cutout[key]}
               onChange={(event) => update({ [key]: event.target.value })}
-              className={SELECT_CLASS}
             >
               {!cabinets.some((piece) => piece.id === cutout[key]) && <option value={cutout[key]} disabled>Missing cabinet</option>}
               {cabinets.map((piece, position) => <option key={piece.id} value={piece.id}>{numbers?.byKey.get(piece.id) == null ? position + 1 : `#${numbers.byKey.get(piece.id)}`} — {formatInches(piece.width)}</option>)}
-            </select>
+            </Select>
           </Field>
         ))}
       </div>
@@ -82,17 +80,16 @@ export default function BaseCutoutRow({ wall, run, cutout, index, cabinets, sett
       </div>
       <div className="mt-2">
         <Field label="Profile">
-          <select
+          <Select
             aria-label={`Cutout ${index + 1} Profile`}
             value={cutout.profileId === null ? 'square' : cutout.profileId ?? ''}
             onChange={(event) => update({ profileId: event.target.value === 'square' ? null : event.target.value || undefined })}
-            className={SELECT_CLASS}
           >
             <option value="">Inherit</option>
             <option value="square">Square</option>
             {profiles.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={cutout.profileId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === cutout.profileId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
+          </Select>
         </Field>
       </div>
       {warnings.filter((warning) => warning.cutoutId === cutout.id).map(({ code }, warningIndex) => (

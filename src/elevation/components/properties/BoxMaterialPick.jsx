@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useEffect, useState } from 'react';
 import { roomFinish } from '../../model/boxMaterials.js';
 import { findMaterial, isMelamine } from '../../model/materials.js';
@@ -35,11 +36,11 @@ export default function BoxMaterialPick({ label = 'Boxes', value, choices, finis
     <div className="flex items-end gap-2">
       <div className="min-w-0 flex-1">
         <Field label={label}>
-          <select
+          <Select
             aria-label={label}
             value={pick}
             onChange={(event) => onChange(JSON.parse(event.target.value))}
-            className={`${INPUT_CLASS} ${controlBorder(overridden)}`}
+            overridden={overridden}
           >
             {mixed && <option value="__mixed__" disabled>Mixed</option>}
             <option value={JSON.stringify(choices.inherit.value)}>{choices.inherit.text}</option>
@@ -48,7 +49,7 @@ export default function BoxMaterialPick({ label = 'Boxes', value, choices, finis
               const key = JSON.stringify(option.value);
               return <option key={key} value={key}>{option.text}</option>;
             })}
-          </select>
+          </Select>
         </Field>
       </div>
       {showFinish && <div className="min-w-0 flex-1">

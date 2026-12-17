@@ -1,7 +1,7 @@
+import { Select } from '../../../ui/index.js';
 import { FRAME_RETURN_WIDTH } from '../../model/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import OverrideInput from '../OverrideInput.jsx';
-import { controlBorder } from '../overrideHelpers.js';
 import Field from './Field.jsx';
 
 // Keep this renderer hook-free: the wrappers return its markup directly.
@@ -23,19 +23,19 @@ export default function SideEndsSection({
           return (
             <div key={side} className="grid grid-cols-2 gap-2">
               <Field label={label}>
-                <select
+                <Select
                   aria-label={`${label} ${ariaName}`}
                   value={value}
                   onChange={(event) => onCommit(side, event.target.value === (panelDefault ? 'return' : 'panel')
                     ? { type: event.target.value } : event.target.value || null)}
-                  className={`w-full rounded border ${controlBorder(set)} bg-gray-900 px-2.5 py-1.5 text-sm ${set ? 'text-gray-100' : 'text-gray-500'} focus:border-blue-500 focus:outline-none`}
+                  overridden={set} className={`${set ? 'text-gray-100' : 'text-gray-500'}`}
                 >
                   <option value="">{panelDefault ? 'End panel' : 'Return'}</option>
                   {panelDefault
                     ? returnOption && <option value="return">Frame return</option>
                     : <option value="panel">Panel</option>}
                   <option value="none">None</option>
-                </select>
+                </Select>
               </Field>
               {(panelDefault ? value === 'return' : value === '') && (
                 <OverrideInput

@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { blindEntries, endHeightMode, formatInches, frontDepth, runBlind } from '../../model/index.js';
 import { cornerDepthBAuto, cornerEnd, defaultLegA } from '../../model/cornerEnd.js';
@@ -79,7 +80,7 @@ export default function EndFields({
   return (
     <>
       <Field label={`${side[0].toUpperCase()}${side.slice(1)} End`}>
-        <select
+        <Select
           value={isCorner ? `corner:${end.corner?.kind ?? 90}` : endType}
           onChange={(event) => event.target.value.startsWith('corner:')
             ? updateCorner({ kind: Number(event.target.value.split(':')[1]) })
@@ -89,7 +90,6 @@ export default function EndFields({
             end: { type: event.target.value, width: null },
           }))}
           aria-label={`${side} end type`}
-          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
         >
           {END_TYPES.map(([value, label]) => (
             <option key={value} value={value}>
@@ -100,7 +100,7 @@ export default function EndFields({
             <option value="corner:90">Corner 90</option>
             <option value="corner:45">Corner 45</option>
           </>}
-        </select>
+        </Select>
       </Field>
       {owners.map((owner) => (
         <p key={`${owner.wall.id}:${owner.run.id}:${owner.side}`} className="mt-1.5 text-xs text-gray-500">
@@ -112,19 +112,18 @@ export default function EndFields({
       )}
       {legCoversJoint && <>
         <Field label="Joint">
-          <select
+          <Select
             value={end.frame ?? 'auto'}
             onChange={(event) => dispatch(setRunEnd({
               ...actionBase, side,
               end: { ...end, frame: event.target.value === 'auto' ? null : event.target.value },
             }))}
             aria-label={`${side} end panel joint`}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="auto">Auto</option>
             <option value="miter">Miter</option>
             <option value="butt">Butt</option>
-          </select>
+          </Select>
         </Field>
         <p className="mt-1.5 text-xs text-gray-500">
           A leg covers this joint: Auto butts the stile into the end panel.
@@ -158,51 +157,47 @@ export default function EndFields({
           />
         </Field>
         {resolved.kind === 90 && <Field label="Doors">
-          <select
+          <Select
             value={end.corner?.doors ?? 'auto'}
             onChange={(event) => updateCorner({ doors: event.target.value === 'auto' ? null : event.target.value })}
             aria-label={`${side} end corner doors`}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="auto">{`Auto (${CORNER_DOORS.find(([value]) => value === (settings.cornerDoors ?? DEFAULT_SETTINGS.cornerDoors))[1]})`}</option>
             {CORNER_DOORS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </Select>
         </Field>}
         {resolved.kind === 90 && <Field label="Leg B face">
-          <select
+          <Select
             value={end.corner?.legBFace ?? 'same'}
             onChange={(event) => updateCorner({ legBFace: event.target.value === 'same' ? null : event.target.value })}
             aria-label={`${side} end corner leg B face`}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="same">Same as leg A</option>
             <option value="door">Door</option>
             <option value="panel">Panel</option>
-          </select>
+          </Select>
         </Field>}
         {resolved.kind === 90 && <Field label="Bi-fold pulls">
-          <select
+          <Select
             value={end.corner?.pulls ?? 'one'}
             onChange={(event) => updateCorner({ pulls: event.target.value === 'one' ? null : event.target.value })}
             aria-label={`${side} end corner bi-fold pulls`}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="one">One (free door)</option>
             <option value="both">Both doors</option>
-          </select>
+          </Select>
         </Field>}
         <Field label="Return side">
-          <select
+          <Select
             value={end.corner?.returnPiece ?? 'auto'}
             onChange={(event) => updateCorner({ returnPiece: event.target.value })}
             aria-label={`${side} end corner return side`}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="auto">{`Auto (${resolved.returnSide.type === 'none' ? 'none' : 'end panel'})`}</option>
             <option value="end_panel">End panel</option>
             <option value="filler">Filler</option>
             <option value="none">None</option>
-          </select>
+          </Select>
         </Field>
         {resolved.returnSide.type !== 'none' && <Field label="Return width">
           <InchInput
@@ -241,7 +236,7 @@ export default function EndFields({
         )}
         {(endType === 'filler' || endType === 'end_panel') && (
           <Field label="Height">
-            <select
+            <Select
               value={endHeightMode(end)}
               onChange={(event) => dispatch(setRunEnd({
                 ...actionBase,
@@ -253,17 +248,17 @@ export default function EndFields({
                 },
               }))}
               aria-label={`${side} end height`}
-              className={`w-full rounded border bg-gray-900 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none ${end.height == null
-                ? 'border-gray-600 text-gray-500' : 'border-teal-500 text-gray-100'}`}
+              overridden={end.height != null}
+              className={end.height == null ? 'text-gray-500' : ''}
             >
               <option value="full">Full height</option>
               <option value="cabinets">Match cabinets</option>
-            </select>
+            </Select>
           </Field>
         )}
         {endType === 'end_panel' && (
           <Field label="L-shape">
-            <select
+            <Select
               value={run.endFiller?.[side]?.tFiller === true ? 'yes'
                 : run.endFiller?.[side]?.tFiller === false ? 'no' : 'follow'}
               onChange={(event) => dispatch(setRunEndFiller({
@@ -273,12 +268,11 @@ export default function EndFields({
                 value: { follow: null, yes: true, no: false }[event.target.value],
               }))}
               aria-label={`${side} end panel L-shape`}
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               <option value="follow">Follow run</option>
               <option value="yes">L-shape</option>
               <option value="no">Plain panel</option>
-            </select>
+            </Select>
           </Field>
         )}
         {endType !== 'none' && (
@@ -337,7 +331,7 @@ export default function EndFields({
             </Field>
             {lap && (
               <Field label="Corner">
-                <select
+                <Select
                   value={run.endFiller?.[side]?.cornerLap ?? 'auto'}
                   onChange={(event) => dispatch(setRunEndFiller({
                     ...actionBase,
@@ -346,17 +340,16 @@ export default function EndFields({
                     value: event.target.value === 'auto' ? null : event.target.value,
                   }))}
                   aria-label={`${side} end filler corner`}
-                  className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                 >
                   <option value="auto">{lap.laps ? 'Auto (laps over)' : 'Auto (dies in)'}</option>
                   <option value="over">Laps over</option>
                   <option value="into">Dies in</option>
-                </select>
+                </Select>
               </Field>
             )}
             {endType === 'filler' && (
               <Field label="T-filler">
-                <select
+                <Select
                   value={run.endFiller?.[side]?.tFiller === true ? 'yes'
                     : run.endFiller?.[side]?.tFiller === false ? 'no' : 'follow'}
                   onChange={(event) => dispatch(setRunEndFiller({
@@ -366,12 +359,11 @@ export default function EndFields({
                     value: { follow: null, yes: true, no: false }[event.target.value],
                   }))}
                   aria-label={`${side} end filler T-filler`}
-                  className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                 >
                   <option value="follow">Follow run</option>
                   <option value="yes">T-filler</option>
                   <option value="no">Plain filler</option>
-                </select>
+                </Select>
               </Field>
             )}
             {endType === 'filler' && (

@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { CABINET_TYPE_IDS } from '../../model/constants.js';
@@ -7,7 +8,7 @@ import { runLegs } from '../../model/legs.js';
 import { partNumbers } from '../../model/partNumbers.js';
 import { setRunEndLegs } from '../../store/elevationSlice.js';
 import Field from './Field.jsx';
-import LegFields, { LEG_SELECT_CLASS, LegPanelFields, liveLegShapes } from './LegFields.jsx';
+import LegFields, { LegPanelFields, liveLegShapes } from './LegFields.jsx';
 
 export default function EndLegsFields({ room, wall, run, side, settings, actionBase }) {
   const dispatch = useDispatch();
@@ -64,16 +65,16 @@ export default function EndLegsFields({ room, wall, run, side, settings, actionB
   return (
     <div className="mt-3 space-y-2">
       <Field label="Legs">
-        <select aria-label={`${label} Legs`} value={end?.legs ?? ''}
-          className={LEG_SELECT_CLASS} onChange={(event) => changeLegs(event.target.value)}>
+        <Select aria-label={`${label} Legs`} value={end?.legs ?? ''}
+           onChange={(event) => changeLegs(event.target.value)}>
           <option value="">None</option>
           <option value="front">Front</option>
           <option value="back">Back</option>
           <option value="both">Both</option>
-        </select>
+        </Select>
       </Field>
       {fitting && <Field label="Fit">
-        <select aria-label={`${label} Fit`} value={fit ?? ''} className={LEG_SELECT_CLASS}
+        <Select aria-label={`${label} Fit`} value={fit ?? ''}
           onChange={(event) => {
             const next = { ...current };
             if (event.target.value) next.fit = event.target.value;
@@ -83,7 +84,7 @@ export default function EndLegsFields({ room, wall, run, side, settings, actionB
           }}>
           <option value="">Inside the legs</option>
           <option value={fitting}>{fitting === 'between' ? 'Between the legs' : 'Behind the front leg'}</option>
-        </select>
+        </Select>
       </Field>}
       {fit === 'between' && <LegPanelFields panel={end.panel ?? {}} settings={settings} label={label} onChange={updatePanel} />}
       {endLegList(run).filter((leg) => leg.end.side === side).map((leg) => {

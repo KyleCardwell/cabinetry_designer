@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import {
   OPENING_PLACEMENT_MESSAGES,
@@ -75,24 +76,24 @@ export default function LineProperties({ wall, line, settings }) {
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             Layout line
           </h3>
-          <button
+          <Button
             type="button"
             onClick={() => dispatch(deleteLayoutLine(base))}
-            className="rounded bg-red-900/70 px-2.5 py-1.5 text-xs text-red-100 hover:bg-red-800"
+            variant="danger" size="sm"
           >
             Delete
-          </button>
+          </Button>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => {
             dispatch(promoteLayoutLine(base));
             dispatch(setSelection({ roomLineId: line.id }));
           }}
-          className="mb-3 rounded border border-cyan-800 px-2.5 py-1.5 text-xs text-cyan-200 hover:bg-gray-700"
+          size="sm" className="mb-3"
         >
           Make it a room line
-        </button>
+        </Button>
         <Field label="Label">
           <TextInput
             value={line.label}

@@ -1,8 +1,9 @@
+import { Button } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { removeRunLeg, updateRunLeg } from '../../store/elevationSlice.js';
 import LegFields from './LegFields.jsx';
 
-export { LEG_SELECT_CLASS, liveLegShapes, LegShapeSelect, LegHeightFields, LegSitsOnSelect } from './LegFields.jsx';
+export { liveLegShapes, LegShapeSelect, LegHeightFields, LegSitsOnSelect } from './LegFields.jsx';
 
 export default function LegRow({ room, wall, run, leg, index, settings, numbers, warnings, placement }) {
   const dispatch = useDispatch();
@@ -15,9 +16,9 @@ export default function LegRow({ room, wall, run, leg, index, settings, numbers,
     <div aria-label={label} className="rounded border border-gray-700 bg-gray-900/45 p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs text-gray-300">{label}{number != null && ` #${number}`}</span>
-        <button type="button" aria-label={`Remove ${label.toLowerCase()}`}
+        <Button type="button" aria-label={`Remove ${label.toLowerCase()}`}
           onClick={() => dispatch(removeRunLeg(actionBase))}
-          className="px-2 text-sm text-red-300 hover:text-red-200">Remove</button>
+          variant="danger">Remove</Button>
       </div>
       <LegFields room={room} wall={wall} run={run} leg={leg} settings={settings} label={label}
         onChange={update} placement={placement} warnings={warnings}>

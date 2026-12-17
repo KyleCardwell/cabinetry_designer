@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { withBuildCache } from '../../model/buildCache.js';
@@ -117,15 +118,15 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
       {sheet && textField('banding', 'Banding', 40, sheet.banding ?? '')}
       {sheet && kind === 'shelf' && (
         <Field label="Shelf fold">
-          <select
+          <Select
             aria-label="Shelf fold"
             value={entry.shelfFold ?? ''}
             onChange={(event) => commit('shelfFold', event.target.value || null)}
-            className={`w-full rounded border ${controlBorder(entry.shelfFold === 'l')} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+            overridden={entry.shelfFold === 'l'}
           >
             <option value="">Wrapped</option>
             <option value="l">L-shape</option>
-          </select>
+          </Select>
         </Field>
       )}
       {vendorRules.frontRuleText !== null && (

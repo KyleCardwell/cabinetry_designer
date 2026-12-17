@@ -1,3 +1,4 @@
+import { Button, Input, Select } from '../../../ui/index.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -46,11 +47,7 @@ import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
 import BoxMaterialPick, { boxFinishPlaceholder } from './BoxMaterialPick.jsx';
 import SlideSelect from './SlideSelect.jsx';
-
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
-const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-700';
 const NUMBER_CLASS = 'w-16 rounded border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const NOSINGS = [['none', 'None'], ['hardwood', 'Hardwood'], ['folded', 'Folded']];
 const size = (value) => formatInches(value, 1 / 64).replace(/"$/, '');
 const WARNING_MESSAGES = {
@@ -203,7 +200,7 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
         <div className="flex items-center justify-between text-xs text-gray-400">
           <span>{resolved.auto ? 'Auto from faces' : 'Edited'}</span>
           {!resolved.auto && (
-            <button type="button" className={BUTTON_CLASS} onClick={() => commit(null)}>Auto</button>
+            <Button type="button" size="sm" onClick={() => commit(null)}>Auto</Button>
           )}
         </div>
         {interiorPath == null && (
@@ -219,10 +216,10 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
             )}
             <h4 className="text-xs font-medium text-gray-300">Shelves</h4>
             <Field label="Nosing">
-              <select aria-label="Cabinet shelf nosing" className={SELECT_CLASS} value={cabinetNosing}
+              <Select aria-label="Cabinet shelf nosing" value={cabinetNosing}
                 disabled={cabinetGlass} onChange={(event) => patchCabinet({ nosing: event.target.value })}>
                 {NOSINGS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </Select>
             </Field>
             <label className="flex items-center gap-2 text-sm text-gray-300">
               <input type="checkbox" aria-label="Cabinet glass shelves" checked={cabinetGlass}
@@ -279,12 +276,12 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                   onCommit: (bottom) => patchShelves({ bottom }) })} />
             </Field>
             <Field label="Top">
-              <select aria-label={`Shelf top mode ${path}`} className={SELECT_CLASS}
+              <Select aria-label={`Shelf top mode ${path}`}
                 value={selected.shelves?.top === undefined ? 'equal' : 'from-top'}
                 onChange={(event) => patchShelves({ top: event.target.value === 'equal' ? null : 0 })}>
                 <option value="equal">Equal</option>
                 <option value="from-top">From top</option>
-              </select>
+              </Select>
             </Field>
             {selected.shelves?.top !== undefined && (
               <Field label="From top">
@@ -317,23 +314,23 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
               </button>
             </div>
             <Field label="Nosing">
-              <select aria-label={`Shelf nosing ${path}`} className={SELECT_CLASS}
+              <Select aria-label={`Shelf nosing ${path}`}
                 value={selected.shelves?.nosing ?? ''} disabled={shelf.glass}
                 onChange={(event) => patchShelves({ nosing: event.target.value || null })}>
                 <option value="">{`Auto (${NOSINGS.find(([value]) => value === cabinetNosing)[1]})`}</option>
                 {NOSINGS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </Select>
             </Field>
             {[['hinges', 'Hinge plates'], ['lineBore', 'Line bore']].map(([key, label]) => (
               <Field key={key} label={label}>
-                <select aria-label={`${label} ${path}`} className={SELECT_CLASS}
+                <Select aria-label={`${label} ${path}`}
                   value={flagNode[key] === undefined ? '' : String(flagNode[key])}
                   onChange={(event) => commit(setSectionFlag(interior, flagPath, key,
                     event.target.value === '' ? null : event.target.value === 'true'))}>
                   <option value="">{`Auto (${shelfData.autoFlags[key] ? 'Yes' : 'No'})`}</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
-                </select>
+                </Select>
               </Field>
             ))}
             {physical?.members.length > 1 && (
@@ -382,12 +379,12 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                       onCommit: (bottom) => patchRollouts({ bottom }) })} />
                 </Field>
                 <Field label="Top">
-                  <select aria-label={`Roll-out top mode ${path}`} className={SELECT_CLASS} disabled={!rollout}
+                  <Select aria-label={`Roll-out top mode ${path}`} disabled={!rollout}
                     value={selected.rollouts?.top === undefined ? 'equal' : 'from-top'}
                     onChange={(event) => patchRollouts({ top: event.target.value === 'equal' ? null : 0 })}>
                     <option value="equal">Equal</option>
                     <option value="from-top">From top</option>
-                  </select>
+                  </Select>
                 </Field>
                 {selected.rollouts?.top !== undefined && (
                   <Field label="From top">
@@ -453,13 +450,13 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
               const key = `${path}.${index}`;
               return (
                 <div key={key} aria-label={`Accessory ${key}`} className="space-y-2 rounded border border-gray-700 p-2">
-                  <select aria-label={`Accessory pick ${key}`} className={SELECT_CLASS} value={accessoryId}
+                  <Select aria-label={`Accessory pick ${key}`} value={accessoryId}
                     onChange={(event) => commit(setSectionAccessory(interior, path, index, { accessoryId: event.target.value }))}>
                     {accessory?.attachesTo !== 'section' && <option value={accessoryId}>{name}</option>}
                     {accessoryOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
+                  </Select>
                   <Field label="Qty">
-                    <input type="number" aria-label={`Accessory qty ${key}`} className={NUMBER_CLASS}
+                    <Input type="number" aria-label={`Accessory qty ${key}`} className="!w-16"
                       min={1} max={20} step={1} value={qty}
                       onChange={(event) => commit(setSectionAccessory(interior, path, index, { qty: Number(event.target.value) }))} />
                   </Field>
@@ -481,8 +478,8 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                   {orderedLength != null && (
                     <p className="text-xs text-gray-400">Ordered length {formatInches(orderedLength)}</p>
                   )}
-                  <button type="button" aria-label={`Remove ${name}`} className={BUTTON_CLASS}
-                    onClick={() => commit(removeSectionAccessory(interior, path, index))}>Remove</button>
+                  <Button type="button" aria-label={`Remove ${name}`} size="sm"
+                    onClick={() => commit(removeSectionAccessory(interior, path, index))}>Remove</Button>
                   {warnings.map((warning) => (
                     <p key={warning.code} className="text-xs text-amber-400">{accessoryWarning(warning, accessory)}</p>
                   ))}
@@ -495,12 +492,12 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
             {shelfData.accessories?.warnings.map((warning) => (
               <p key={warning.code} className="text-xs text-amber-400">{accessoryWarning(warning)}</p>
             ))}
-            <select aria-label={`Add accessory ${path}`} className={SELECT_CLASS} value=""
+            <Select aria-label={`Add accessory ${path}`} value=""
               disabled={accessoryOptions.length === 0}
               onChange={(event) => commit(addSectionAccessory(interior, path, event.target.value))}>
               <option value="">Add accessory…</option>
               {accessoryOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            </Select>
             {accessoryOptions.length === 0 && (
               <p className="text-xs text-gray-400">Add accessories in Library → Accessories.</p>
             )}
@@ -509,12 +506,12 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
         {selected.children ? (
           <>
             <div className="flex gap-2">
-              <button type="button" className={BUTTON_CLASS} onClick={() => commit(equalizeDividers(interior, path))}>
+              <Button type="button" size="sm" onClick={() => commit(equalizeDividers(interior, path))}>
                 Equal spacing
-              </button>
-              <button type="button" className={BUTTON_CLASS} onClick={() => commit(clearSplit(interior, path))}>
+              </Button>
+              <Button type="button" size="sm" onClick={() => commit(clearSplit(interior, path))}>
                 Clear
-              </button>
+              </Button>
             </div>
             {selected.dividers.map((divider, index) => {
               const actual = resolved.dividers.find((entry) => entry.path === path && entry.index === index);
@@ -527,16 +524,15 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                   path === interiorPath && index === interiorDivider ? 'border-blue-500' : 'border-gray-700'
                 }`}>
                   <Field label="Kind">
-                    <select
+                    <Select
                       aria-label={`Divider kind ${path}.${index}`}
-                      className={SELECT_CLASS}
                       value={divider.kind}
                       onChange={(event) => commit(setDividerKind(interior, path, index, event.target.value))}
                     >
                       {INTERIOR_DIVIDERS[selected.direction].map((kind) => (
                         <option key={kind} value={kind}>{INTERIOR_DIVIDER_LABELS[kind]}</option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                   {divider.kind === 'zone' && (
                     <Field label="Gap">
@@ -552,9 +548,8 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                     {!stacked && (
                       <div className="w-20 shrink-0">
                         <Field label="From">
-                          <select
+                          <Select
                             aria-label={`Divider from ${path}.${index}`}
-                            className={SELECT_CLASS}
                             value={from}
                             onChange={(event) => {
                               const side = event.target.value;
@@ -564,7 +559,7 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                           >
                             <option value="left">Left</option>
                             <option value="right">Right</option>
-                          </select>
+                          </Select>
                         </Field>
                       </div>
                     )}
@@ -608,27 +603,27 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                         Banded
                       </label>
                       {actual.bandingSource === 'manual' && (
-                        <button
+                        <Button
                           type="button"
                           aria-label={`Reset divider banding ${path}.${index}`}
-                          className="text-teal-400 hover:underline"
+                          variant="link" size="sm"
                           onClick={() => commit(setDividerBanding(interior, path, index, null))}
                         >
                           Reset
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
-                  <button
+                  <Button
                     type="button"
                     aria-label={`Remove divider ${path}.${index}`}
-                    className={`${BUTTON_CLASS} ${DISABLED_CLASS}`}
+                    size="sm"
                     disabled={!canRemove}
                     title={canRemove ? undefined : 'Remove the splits beside it first'}
                     onClick={() => commit(removeDivider(interior, path, index))}
                   >
                     Remove
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -655,12 +650,12 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                 onChange={(event) => setSplitAsZones(event.target.checked)} />
               Split as zones
             </label>
-            <button type="button" className={BUTTON_CLASS} onClick={() => commit(splitSection(interior, path, 'vertical', Number(splitCount), splitAsZones ? 'zone' : undefined))}>
+            <Button type="button" size="sm" onClick={() => commit(splitSection(interior, path, 'vertical', Number(splitCount), splitAsZones ? 'zone' : undefined))}>
               Fixed shelves
-            </button>
-            <button type="button" className={BUTTON_CLASS} onClick={() => commit(splitSection(interior, path, 'horizontal', Number(splitCount), splitAsZones ? 'zone' : undefined))}>
+            </Button>
+            <Button type="button" size="sm" onClick={() => commit(splitSection(interior, path, 'horizontal', Number(splitCount), splitAsZones ? 'zone' : undefined))}>
               Partitions
-            </button>
+            </Button>
           </div>
         )}
       </div>

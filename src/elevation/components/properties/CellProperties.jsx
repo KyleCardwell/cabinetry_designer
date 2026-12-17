@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import PanelSection from '../panel/PanelSection.jsx';
 import PanelTabs from '../panel/PanelTabs.jsx';
@@ -37,8 +38,6 @@ import FaceProperties from './FaceProperties.jsx';
 import Field, { ReadOnlyValue } from './Field.jsx';
 import GapField from './GapField.jsx';
 import RunEndGapField from './RunEndGapField.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const NO_INSET = { left: 0, right: 0 };
 
 export default function CellProperties({
@@ -242,17 +241,16 @@ export default function CellProperties({
                 <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
                 {item.kind === 'void' && (
                   <Field label="Purpose">
-                    <select
+                    <Select
                       value={item.purpose ?? ''}
                       onChange={(event) => dispatch(setCabinetPurpose({
                         ...actionBase, itemIds: [item.id], purpose: event.target.value || null,
                       }))}
                       aria-label="Cell purpose"
-                      className={SELECT_CLASS}
                     >
                       <option value="">None</option>
                       <option value="sink">Sink</option>
-                    </select>
+                    </Select>
                   </Field>
                 )}
                 <CellSinkSection room={room} wall={wall} run={run} piece={piece} item={item} settings={settings} />
@@ -295,17 +293,16 @@ export default function CellProperties({
                         />
                       </Field>
                       <Field label="Top">
-                        <select
+                        <Select
                           value={item.shelves?.top === undefined ? 'equal' : 'from-top'}
                           onChange={(event) => dispatch(setCellShelves({
                             ...cellBase, top: event.target.value === 'equal' ? null : 0,
                           }))}
                           aria-label="Shelf top mode"
-                          className={SELECT_CLASS}
                         >
                           <option value="equal">Equal</option>
                           <option value="from-top">From top</option>
-                        </select>
+                        </Select>
                       </Field>
                       {item.shelves?.top !== undefined && (
                         <Field label="From top">

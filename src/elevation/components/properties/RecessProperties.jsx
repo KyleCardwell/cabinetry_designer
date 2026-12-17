@@ -1,3 +1,4 @@
+import { Button, Input, Select } from '../../../ui/index.js';
 import { Fragment, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import {
@@ -9,8 +10,6 @@ import { deleteRecess, resizeRecess, updateRecess } from '../../store/elevationS
 import InchInput from '../InchInput.jsx';
 import Field from './Field.jsx';
 import StretchInput from './StretchInput.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const HEADING_CLASS = 'mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400';
 
 /** A recess or projection (SPEC-38): kind, size, how high, how deep, and where, measured like a window. */
@@ -39,34 +38,32 @@ export default function RecessProperties({ wall, recess, placementMessage }) {
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             {projection ? 'Projection' : 'Recess'}
           </h3>
-          <button
+          <Button
             type="button"
             onClick={() => dispatch(deleteRecess(actionBase))}
-            className="rounded bg-red-900/70 px-2.5 py-1.5 text-xs text-red-100 hover:bg-red-800"
+            variant="danger" size="sm"
           >
             Delete
-          </button>
+          </Button>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <Field label="Label">
-            <input
+            <Input
               type="text"
               value={recess.label}
               onChange={(event) => update({ label: event.target.value })}
               aria-label="Recess label"
-              className={SELECT_CLASS}
             />
           </Field>
           <Field label="Kind">
-            <select
+            <Select
               value={recess.kind}
               onChange={(event) => update({ kind: event.target.value })}
               aria-label="Recess kind"
-              className={SELECT_CLASS}
             >
               <option value="recess">Recess</option>
               <option value="projection">Projection</option>
-            </select>
+            </Select>
           </Field>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-gray-500">
@@ -128,16 +125,15 @@ export default function RecessProperties({ wall, recess, placementMessage }) {
                 />
               </Field>
               <Field label="Under its top">
-                <select
+                <Select
                   value={recess.molding}
                   onChange={(event) => update({ molding: event.target.value })}
                   aria-label="Recess top molding"
-                  className={SELECT_CLASS}
                 >
                   <option value="crown">Crown</option>
                   <option value="topMold">Top mold</option>
                   <option value="none">None</option>
-                </select>
+                </Select>
               </Field>
             </>
           )}

@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { SOFFIT_MOLDINGS, landingsOn } from '../../model/index.js';
 import { wallLabel } from '../../model/topology.js';
@@ -71,19 +72,18 @@ export default function SoffitProperties({ room, wall, soffit, settings }) {
             />
           </Field>
           <Field label="Molding">
-            <select
+            <Select
               value={soffit.molding}
               onChange={(event) => dispatch(updateSoffit({
                 ...actionBase,
                 changes: { molding: event.target.value },
               }))}
               aria-label="Soffit molding"
-              className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
             >
               {SOFFIT_MOLDINGS.map((molding) => (
                 <option key={molding} value={molding}>{moldingLabels[molding]}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function SoffitProperties({ room, wall, soffit, settings }) {
                 className="rounded border border-gray-700 bg-gray-900/45 p-3"
               >
                 <Field label={`${side === 'left' ? 'Left' : 'Right'} end`}>
-                  <select
+                  <Select
                     value={anchorValue}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -126,7 +126,6 @@ export default function SoffitProperties({ room, wall, soffit, settings }) {
                       }));
                     }}
                     aria-label={`${side} soffit anchor`}
-                    className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="free">Free</option>
                     <option value="end">Wall end</option>
@@ -143,7 +142,7 @@ export default function SoffitProperties({ room, wall, soffit, settings }) {
                         </option>
                       ) : null;
                     })}
-                  </select>
+                  </Select>
                 </Field>
                 {anchor && (
                   <div className="mt-2">
@@ -166,13 +165,13 @@ export default function SoffitProperties({ room, wall, soffit, settings }) {
         </div>
       </section>
 
-      <button
+      <Button
         type="button"
         onClick={() => dispatch(deleteSoffit(actionBase))}
-        className="w-full rounded border border-red-700 px-3 py-2 text-sm text-red-300 hover:bg-red-950/40"
+        variant="danger" className="w-full"
       >
         Delete soffit
-      </button>
+      </Button>
     </div>
   );
 }

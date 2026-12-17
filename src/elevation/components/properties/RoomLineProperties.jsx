@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { attachmentsTo } from '../../model/layoutLines.js';
 import { roomLineOnFace } from '../../model/roomLines.js';
@@ -71,10 +72,10 @@ export default function RoomLineProperties({ room, wall, line, settings }) {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-400">Room line</h3>
-          <button type="button" onClick={() => dispatch(deleteRoomLine(base))}
-            className="rounded bg-red-900/70 px-2.5 py-1.5 text-xs text-red-100 hover:bg-red-800">
+          <Button type="button" onClick={() => dispatch(deleteRoomLine(base))}
+            variant="danger" size="sm">
             Delete
-          </button>
+          </Button>
         </div>
         <Field label="Label">
           <TextInput value={line.label} aria-label="Room line label" className={INPUT_CLASS}
@@ -89,8 +90,8 @@ export default function RoomLineProperties({ room, wall, line, settings }) {
 
       <section>
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Measured from</h3>
-        <select value={faceKey(line.wallId, wallSideOf(line))} aria-label="Room line measured from"
-          className={INPUT_CLASS} onChange={(event) => {
+        <Select value={faceKey(line.wallId, wallSideOf(line))} aria-label="Room line measured from"
+           onChange={(event) => {
             const choice = choices.find((candidate) => faceKey(candidate.wallId, candidate.side) === event.target.value);
             if (choice) update({ wallId: choice.wallId, wallSide: choice.side });
           }}>
@@ -99,7 +100,7 @@ export default function RoomLineProperties({ room, wall, line, settings }) {
               {choice.label}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="mt-2.5 grid grid-cols-2 overflow-hidden rounded border border-gray-700">
           {[['left', 'Left end'], ['right', 'Right end']].map(([from, label]) => (
             <button key={from} type="button" aria-pressed={line.from === from} onClick={() => update({ from })}

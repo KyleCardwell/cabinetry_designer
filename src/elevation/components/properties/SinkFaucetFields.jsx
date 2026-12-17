@@ -1,8 +1,7 @@
+import { Select } from '../../../ui/index.js';
 import { formatInchesInput } from '../../model/units.js';
 import InchInput from '../InchInput.jsx';
 import Field from './Field.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 export default function SinkFaucetFields({ settings, value, onChange }) {
   const shapes = (settings.shapes ?? [])
@@ -26,7 +25,7 @@ export default function SinkFaucetFields({ settings, value, onChange }) {
   return (
     <div className="space-y-2.5 border-t border-gray-700 pt-2.5">
       <Field label="Faucet">
-        <select aria-label="Faucet" value={value?.shapeId ?? ''} className={SELECT_CLASS}
+        <Select aria-label="Faucet" value={value?.shapeId ?? ''}
           onChange={(event) => {
             const shapeId = event.target.value;
             if (!shapeId) return onChange(undefined);
@@ -36,15 +35,15 @@ export default function SinkFaucetFields({ settings, value, onChange }) {
           <option value="">None</option>
           {shapes.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           {unavailable && <option value={value.shapeId}>{current?.name ?? 'Missing shape'} (archived)</option>}
-        </select>
+        </Select>
       </Field>
       {value && <>
         <Field label="Mount">
-          <select aria-label="Faucet mount" value={value.mount} className={SELECT_CLASS}
+          <Select aria-label="Faucet mount" value={value.mount}
             onChange={(event) => onChange({ ...value, mount: event.target.value })}>
             <option value="deck">Deck</option>
             <option value="wall">Wall</option>
-          </select>
+          </Select>
         </Field>
         {inchField('offset', 'Offset', 0)}
         {value.mount === 'deck' ? inchField('behind', 'Behind sink', 2) : inchField('height', 'Height above top', 10)}

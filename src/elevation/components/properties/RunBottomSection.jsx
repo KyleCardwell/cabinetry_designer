@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch } from 'react-redux';
 import {
@@ -16,8 +17,6 @@ import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import VerifyCheckbox from '../VerifyCheckbox.jsx';
 import Field from './Field.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const BUTTON_CLASS = 'rounded bg-gray-700 px-2 py-0.5 text-xs text-gray-200 hover:bg-gray-600 disabled:opacity-40';
 const DOORS_LABELS = {
   cover: 'Doors cover it',
@@ -45,42 +44,39 @@ export function LightRailFields({ part, run, profile, settings, frame, onChange 
   return (
     <div className="space-y-2.5">
       <Field label="Front">
-        <select
+        <Select
           aria-label="Light rail front"
           value={resolved.front}
           onChange={(event) => change({ front: event.target.value,
             ...(!frame && event.target.value === 'box' && part.doors === 'flush' ? { doors: 'visible' } : {}) })}
-          className={SELECT_CLASS}
         >
           <option value="box">Box</option>
           <option value="faces">Faces (flush light rail)</option>
-        </select>
+        </Select>
       </Field>
       {resolved.front === 'box' && <Field label="Doors">
-        <select
+        <Select
           aria-label="Light rail doors"
           value={part.doors}
           onChange={(event) => change({ doors: event.target.value })}
-          className={SELECT_CLASS}
         >
           {(frame ? BOTTOM_PART_DOORS : ['cover', 'visible']).map((doors) => (
             <option key={doors} value={doors}>{frame ? FRAME_DOORS_LABELS[doors] : doors === 'cover' ? 'Cover' : 'Visible'}</option>
           ))}
-        </select>
+        </Select>
       </Field>}
       <div>
         <Field label="Profile">
-          <select
+          <Select
             aria-label="Light rail profile"
             value={part.profileId === null ? 'plain' : part.profileId ?? ''}
             onChange={(event) => change({ profileId: event.target.value === 'plain' ? null : event.target.value || undefined })}
-            className={SELECT_CLASS}
           >
             <option value="">{`Inherit (${inheritedName})`}</option>
             <option value="plain">Standard</option>
             {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={part.profileId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === part.profileId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
+          </Select>
         </Field>
         {part.profileId !== undefined && <VerifyCheckbox
           ariaLabel="Light rail profile verify"
@@ -158,11 +154,10 @@ export default function RunBottomSection({ room, run, settings, actionBase }) {
                   />
                 </Field>
                 <Field label="Doors">
-                  <select
+                  <Select
                     value={part.doors}
                     onChange={(event) => change(index, { doors: event.target.value })}
                     aria-label={`${label} doors`}
-                    className={SELECT_CLASS}
                   >
                     {BOTTOM_PART_DOORS
                       .filter((doors) => {
@@ -175,25 +170,24 @@ export default function RunBottomSection({ room, run, settings, actionBase }) {
                           {(frame ? FRAME_DOORS_LABELS : DOORS_LABELS)[doors]}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </Field>
               </div>}
             </div>
           );
         })}
-        <select
+        <Select
           value=""
           onChange={(event) => {
             if (event.target.value) commit([...parts, createBottomPart(event.target.value, settings)]);
           }}
           aria-label="Add a part below the run"
-          className={SELECT_CLASS}
         >
           <option value="">Add a part below…</option>
           {BOTTOM_PART_KINDS.map((kind) => (
             <option key={kind} value={kind}>{BOTTOM_PART_LABELS[kind]}</option>
           ))}
-        </select>
+        </Select>
         <p className="text-xs text-gray-500">
           {frame
             ? 'Face frame: a covered part makes the bottom rail deeper; "hangs below" drops the whole rail under the doors (light trough). Clearance runs to the lowest part.'

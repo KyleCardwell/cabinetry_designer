@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { v4 as uuid } from 'uuid';
 import { runItems } from '../../model/grid.js';
@@ -19,15 +20,15 @@ export default function AddTopSegmentButton({ room, wall, run, piece, settings }
     || coveringTopSegments(run, piece).length) return null;
 
   return (
-    <button
+    <Button
       type="button"
       onClick={() => dispatch(addTopSegment({
         wallId: wall.id, runId: run.id,
         segment: { id: uuid(), from: piece.id, to: piece.id, kind: 'wood', drop: 1, mode: 'box' },
       }))}
-      className="w-full rounded bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 hover:bg-gray-600"
+      className="w-full"
     >
       Add top segment
-    </button>
+    </Button>
   );
 }

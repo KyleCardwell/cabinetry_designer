@@ -1,3 +1,4 @@
+import { Select } from '../../../ui/index.js';
 import { useDispatch } from 'react-redux';
 import { boxPickOptions } from '../../model/boxMaterials.js';
 import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
@@ -63,19 +64,18 @@ export default function CabinetStyleProperties({ room, wall, run, item, itemIds 
     <PanelSection id="piece.style" title="Cabinet style" badge={overrideCount}>
       <div className="space-y-3">
         <Field label="Purpose">
-          <select
+          <Select
             value={item.purpose ?? ''}
             onChange={(event) => dispatch(setCabinetPurpose({
               ...pullTargets, purpose: event.target.value || null,
             }))}
             aria-label="Cabinet purpose"
-            className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
           >
             <option value="">None</option>
             {CABINET_PURPOSES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <StyleFields
           label="Cabinet"

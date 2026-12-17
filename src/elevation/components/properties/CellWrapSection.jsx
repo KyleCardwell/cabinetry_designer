@@ -1,9 +1,8 @@
+import { Button } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { wrapCell } from '../../store/elevationSlice.js';
-
-const BUTTON_CLASS = 'rounded bg-gray-700 px-2.5 py-2 text-xs text-gray-100 hover:bg-gray-600';
 
 export default function CellWrapSection({ wall, run, cellId }) {
   const dispatch = useDispatch();
@@ -30,12 +29,12 @@ export default function CellWrapSection({ wall, run, cellId }) {
           </label>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => wrap('sides')} className={BUTTON_CLASS}>
+          <Button type="button" onClick={() => wrap('sides')} size="sm">
             Sides through
-          </button>
-          <button type="button" onClick={() => wrap('top')} className={BUTTON_CLASS}>
+          </Button>
+          <Button type="button" onClick={() => wrap('top')} size="sm">
             Top through
-          </button>
+          </Button>
         </div>
       </div>
     </PanelSection>

@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -33,7 +34,7 @@ function render(component = 'panel') {
   return tree;
 }
 const buttons = (tree, label) => nodes(tree)
-  .filter(({ type, props }) => type === 'button' && text(props.children) === label);
+  .filter(({ type, props }) => (type === 'button' || type === Button) && text(props.children) === label);
 const input = (label) => nodes(render()).find(({ props }) => props?.['aria-label'] === label)?.props;
 const extendLabels = () => nodes(render())
   .map(({ props }) => props?.['aria-label'])
