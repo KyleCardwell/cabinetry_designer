@@ -5,3 +5,5 @@ export { default as Card } from './Card.jsx';
 export { default as Badge } from './Badge.jsx';
 export { default as Notice } from './Notice.jsx';
 export { default as ConfirmBox } from './ConfirmBox.jsx';
+export { default as Dialog } from './Dialog.jsx';
+export { default as Drawer } from './Drawer.jsx';
