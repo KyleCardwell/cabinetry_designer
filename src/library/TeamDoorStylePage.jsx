@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { Button } from '../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import DoorStyleFields from '../elevation/components/DoorStyleFields.jsx';
 import { DEFAULT_DOOR_STYLE, isDoorStyle } from '../elevation/model/doorStyles.js';
 import { setTeamDoorStyle } from '../elevation/store/elevationSlice.js';
-
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 
 function TeamDoorStyleContent({ settings }) {
   const dispatch = useDispatch();
@@ -24,31 +23,28 @@ function TeamDoorStyleContent({ settings }) {
         <DoorStyleFields draft={draft} setDraft={setDraft} designs={settings.doorDesigns} />
         {reason && <p role="status" className="text-xs text-red-400">{reason}</p>}
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
             disabled={Boolean(reason) || unchanged}
-            className={`${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
             onClick={() => {
               if (reason || unchanged) return;
               dispatch(setTeamDoorStyle({ style: draft }));
             }}
           >
             Save
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={BUTTON_CLASS}
             onClick={() => setDraft(structuredClone(settings.teamDoorStyle))}
           >
             Revert
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={BUTTON_CLASS}
             onClick={() => setDraft(structuredClone(DEFAULT_DOOR_STYLE))}
           >
             Standard
-          </button>
+          </Button>
         </div>
       </div>
     </div>

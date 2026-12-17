@@ -1,8 +1,7 @@
 import { useState } from 'react';
+import { Button, Input, Select } from '../ui/index.js';
 import { PRICING_UNITS } from '../elevation/model/libraryPricing.js';
 
-const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 const PRICING_LABELS = { unit: 'Each', area: 'Square foot', length: 'Foot', perimeter: 'Foot of perimeter', volume: 'Cubic foot' };
 
 function MoneyField({ label, value, onChange, readOnly }) {
@@ -13,8 +12,8 @@ function MoneyField({ label, value, onChange, readOnly }) {
       {label}
       <span className="mt-1 flex items-center gap-2">
         <span aria-hidden="true">$</span>
-        <input type="number" min="0" step="0.01" value={shown} disabled={readOnly}
-          aria-label={label} className={INPUT_CLASS}
+        <Input type="number" min="0" step="0.01" value={shown} disabled={readOnly}
+          aria-label={label}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))} />
       </span>
@@ -42,10 +41,10 @@ export default function PricingFields({ value, onChange, showPricing = false, un
       {showPricing && (
         <label className="block text-xs text-gray-400">
           Priced by
-          <select aria-label="Priced by" value={value.pricing} disabled={readOnly}
-            className={`mt-1 ${INPUT_CLASS}`} onChange={(event) => change('pricing', event.target.value)}>
+          <Select aria-label="Priced by" value={value.pricing} disabled={readOnly}
+            className="mt-1" onChange={(event) => change('pricing', event.target.value)}>
             {PRICING_UNITS.map((unit) => <option key={unit} value={unit}>{PRICING_LABELS[unit]}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -60,21 +59,21 @@ export default function PricingFields({ value, onChange, showPricing = false, un
             <div key={id} className="flex items-center gap-2">
               <label className="flex flex-1 items-center gap-2 text-sm text-gray-300">
                 <span className="flex-1">{name}</span>
-                <input type="number" min="0" step="any" value={minutes} disabled={readOnly}
-                  aria-label={`Minutes for ${name}`} className={`${INPUT_CLASS} max-w-28`}
+                <Input type="number" min="0" step="any" value={minutes} disabled={readOnly}
+                  aria-label={`Minutes for ${name}`} className="max-w-28"
                   onChange={(event) => {
                     if (event.target.value === '') remove(id);
                     else change('labor', { ...labor, [id]: Number(event.target.value) });
                   }} />
               </label>
-              <button type="button" className={BUTTON_CLASS} disabled={readOnly}
-                aria-label={`Remove ${name}`} onClick={() => remove(id)}>Remove</button>
+              <Button type="button" disabled={readOnly}
+                aria-label={`Remove ${name}`} onClick={() => remove(id)}>Remove</Button>
             </div>
           );
         })}
         <label className="block text-xs text-gray-400">
           Add service
-          <select aria-label="Add service" value="" className={`mt-1 ${INPUT_CLASS}`}
+          <Select aria-label="Add service" value="" className="mt-1"
             disabled={readOnly || !available.length || Object.keys(labor).length >= 20}
             onChange={(event) => {
               const id = event.target.value;
@@ -83,7 +82,7 @@ export default function PricingFields({ value, onChange, showPricing = false, un
             }}>
             <option value="">Add service</option>
             {available.map((service) => <option key={service.id} value={String(service.id)}>{service.name}</option>)}
-          </select>
+          </Select>
         </label>
         {!services.length && <p className="text-xs text-gray-400">Services load with the shop&apos;s data.</p>}
       </div>

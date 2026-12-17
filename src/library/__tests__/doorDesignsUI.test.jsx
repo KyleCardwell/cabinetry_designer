@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -29,7 +30,7 @@ function text(tree) {
   return tree?.props ? text(tree.props.children) : '';
 }
 const control = (tree, label) => nodes(tree).find(({ props }) => props['aria-label'] === label);
-const save = (tree) => nodes(tree).find(({ type, props }) => type === 'button' && props.children === 'Save');
+const save = (tree) => nodes(tree).find(({ type, props }) => (type === 'button' || type === Button) && props.children === 'Save');
 const dispatch = vi.fn();
 
 function library(settings, source) {

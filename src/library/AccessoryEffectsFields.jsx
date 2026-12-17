@@ -1,3 +1,4 @@
+import { Button, Input, Select } from '../ui/index.js';
 import InchInput from '../elevation/components/InchInput.jsx';
 import { ACCESSORY_EFFECT_KINDS, effectText } from '../elevation/model/accessoryEffects.js';
 
@@ -7,7 +8,7 @@ const LABELS = {
 };
 const DEFAULT_INCHES = { clear_behind: 2, max_depth: 18, max_height: 4.25, fixed_height: 4.25 };
 
-export default function AccessoryEffectsFields({ effects, slides, onChange, inputClass, buttonClass }) {
+export default function AccessoryEffectsFields({ effects, slides, onChange }) {
   const kinds = new Set(effects.map((effect) => effect.kind));
   const available = ACCESSORY_EFFECT_KINDS.filter((kind) => Object.hasOwn(LABELS, kind) && !kinds.has(kind)
     && !(kind === 'max_height' && kinds.has('fixed_height'))
@@ -26,13 +27,13 @@ export default function AccessoryEffectsFields({ effects, slides, onChange, inpu
               <label className="block min-w-0 flex-1 text-xs text-gray-400">
                 {label}
                 {effect.kind === 'slide' ? (
-                  <select value={effect.slideId} aria-label={label} className={`mt-1 ${inputClass}`}
+                  <Select value={effect.slideId} aria-label={label} className="mt-1"
                     onChange={(event) => change(index, { slideId: event.target.value })}>
                     {!slides.some(({ id }) => id === effect.slideId) && <option value={effect.slideId}>Missing slide</option>}
                     {slides.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
+                  </Select>
                 ) : effect.kind === 'probox_note' ? (
-                  <input value={effect.text} maxLength={120} aria-label={label} className={`mt-1 ${inputClass}`}
+                  <Input value={effect.text} maxLength={120} aria-label={label} className="mt-1"
                     onChange={(event) => change(index, { text: event.target.value })} />
                 ) : (
                   <InchInput value={effect.inches} displayStep={1 / 64} aria-label={label} className="mt-1"
@@ -43,14 +44,14 @@ export default function AccessoryEffectsFields({ effects, slides, onChange, inpu
                     }} />
                 )}
               </label>
-              <button type="button" aria-label={`Remove ${label}`} className={buttonClass}
-                onClick={() => onChange(effects.filter((_, i) => i !== index))}>Remove</button>
+              <Button type="button" aria-label={`Remove ${label}`}
+                onClick={() => onChange(effects.filter((_, i) => i !== index))}>Remove</Button>
             </div>
             {summary && <p className="mt-1 text-xs text-gray-400">{summary}</p>}
           </div>
         );
       })}
-      <select value="" aria-label="Add effect" className={inputClass} disabled={!available.length}
+      <Select value="" aria-label="Add effect" disabled={!available.length}
         onChange={(event) => {
           const kind = event.target.value;
           if (!available.includes(kind) || (kind === 'slide' && !slides.length)) return;
@@ -60,7 +61,7 @@ export default function AccessoryEffectsFields({ effects, slides, onChange, inpu
         }}>
         <option value="">Add effect…</option>
         {available.map((kind) => <option key={kind} value={kind} disabled={kind === 'slide' && !slides.length}>{LABELS[kind]}</option>)}
-      </select>
+      </Select>
       <p className="text-xs text-gray-400">The drawer box sizes from these. A typed size on a box still wins, with a warning.</p>
     </section>
   );
