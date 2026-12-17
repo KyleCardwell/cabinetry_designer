@@ -10,6 +10,7 @@ import { resolveWall } from './room.js';
 import { runEndView } from './runSide.js';
 import { runScene } from './runScene.js';
 import { wallEndPanels, wallEndpointSide } from './wallEndPanels.js';
+import { elevationLetters, indexToLetters } from './topology.js';
 import { wallSideOf } from './wallSides.js';
 
 /** Floor drawn past the outermost part on an open side of an end view (EV1). */
@@ -277,4 +278,40 @@ export function endViews(room, settings) {
   const cache = buildCacheFor(room);
   return cache ? cache.byRoom('endViews', room, settings, () => buildEndViews(room, settings))
     : buildEndViews(room, settings);
+}
+
+/** The letters of the shown end views, as a Map end key → letter, carrying on after the last wall elevation (EV3). */
+export function endViewLetters(room, settings) {
+  let next = elevationLetters(room).size + 1;
+  const letters = new Map();
+  for (const { key, shown } of endViews(room, settings)) {
+    if (!shown) continue;
+    letters.set(key, indexToLetters(next));
+    next += 1;
+  }
+  return letters;
+}
+
+/** One shown end view as a payload elevation (EV3); null when its wall or run is gone. */
+export function endViewPayload(room, view, letter, settings) {
+  const drawing = endViewDrawing(room, view.end, settings);
+  if (!drawing) return null;
+  const wall = room.walls.find(({ id }) => id === view.end.wallId);
+  const subject = view.end.kind === 'run' ? (wall.sideSource ?? wall).runs.find(({ id }) => id === view.end.runId) : null;
+  return {
+    key: view.key,
+    letter,
+    wallId: wall.id,
+    side: subject ? wallSideOf(subject) : 'front',
+    title: `Elevation ${letter}`,
+    wallLabel: view.label,
+    length: drawing.length,
+    height: drawing.height,
+    parts: drawing.parts.map(({ panelOf, ...part }) => part), // eslint-disable-line no-unused-vars
+    dimensions: [],
+    marks: [],
+    doorDetails: drawing.doorDetails,
+    partNumbers: [],
+    endView: drawing.sides,
+  };
 }

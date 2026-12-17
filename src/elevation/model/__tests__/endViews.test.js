@@ -4,6 +4,7 @@ import { room as buildRoom, run, wall as buildWall } from '../../../test/builder
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { endViewDrawing, endViews } from '../endViews.js';
+import { toDrawingPayload } from '../drawingPayload.js';
 import { syncRoom } from '../room.js';
 
 const stored = JSON.parse(readFileSync(new URL('./fixtures/room9b.json', import.meta.url), 'utf8'));
@@ -140,5 +141,22 @@ describe('which ends get a view (EV2)', () => {
     const far = run({ id: 'far', x: 63.75, width: 40 });
     const list = listOf(roomOf([buildWall({ runs: [near, far] })]));
     expect(byLabel(list)['Wall 1 right end']).toMatchObject({ shown: false, reason: 'closed' });
+  });
+});
+
+describe('end view elevations in the payload (EV3)', () => {
+  const wall2 = { ...stored.elevationOptions, [synced.walls.find(({ name }) => name === 'Wall 2').id]: { returns: 'end' } };
+  const second = syncRoom({ ...stored, elevationOptions: wall2 }, settings);
+
+  it.each([
+    { name: 'letters the shown end after the wall elevations', room: synced, count: 4 },
+    { name: 'leaves out an end whose panel an elevation already draws', room: second, count: 3 },
+  ])('$name', ({ room, count }) => {
+    const { elevations } = toDrawingPayload(room, settings);
+    expect(elevations).toHaveLength(count);
+    if (count === 3) return;
+    expect(elevations.at(-1)).toMatchObject({ letter: 'D', title: 'Elevation D', wallLabel: 'Wall 4 end',
+      endView: { left: false, right: false, top: false }, dimensions: [], marks: [], partNumbers: [] });
+    expect(elevations.slice(0, 3).map(({ letter }) => letter)).toEqual(['A', 'B', 'C']);
   });
 });

@@ -881,6 +881,155 @@
       },
       "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
       "wallLabel": "Wall 1"
+    },
+    {
+      "dimensions": [],
+      "doorDetails": [
+        {
+          "openings": [
+            {
+              "height": 80,
+              "width": 18.8125,
+              "x": 3,
+              "z": 7
+            }
+          ],
+          "partId": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel"
+        }
+      ],
+      "endView": {
+        "left": true,
+        "right": false,
+        "top": true
+      },
+      "height": 96,
+      "key": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left",
+      "length": 30.8125,
+      "letter": "B",
+      "marks": [],
+      "partNumbers": [],
+      "parts": [
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 4,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:toe_kick",
+          "kind": "toe_kick",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 21.8125,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 86,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:box",
+          "kind": "profile",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 24,
+          "x": 0,
+          "z": 4
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 85.75,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:faces",
+          "kind": "profile",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 0.8125,
+          "x": 24,
+          "z": 4.125
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 1.5,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              0,
+              90,
+              0
+            ],
+            [
+              25.0625,
+              90,
+              0
+            ],
+            [
+              25.0625,
+              91.5,
+              0
+            ],
+            [
+              0,
+              91.5,
+              0
+            ]
+          ],
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 25.0625,
+          "x": 0,
+          "z": 90
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 4.5,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:crown",
+          "kind": "crown",
+          "outline": [
+            [
+              0,
+              91.5,
+              0
+            ],
+            [
+              27.8125,
+              91.5,
+              0
+            ],
+            [
+              27.8125,
+              96,
+              0
+            ],
+            [
+              0,
+              96,
+              0
+            ]
+          ],
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 27.8125,
+          "x": 0,
+          "z": 91.5
+        },
+        {
+          "back": -14.5625,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 86,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel",
+          "kind": "end_panel",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 24.8125,
+          "x": 0,
+          "z": 4
+        }
+      ],
+      "side": "front",
+      "title": "Elevation B",
+      "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
+      "wallLabel": "Wall 1 left end"
     }
   ],
   "paperSize": "archD",

@@ -17098,6 +17098,372 @@
       "title": "Elevation G",
       "wallId": "e089ce01-8cbf-42bc-83d0-192b506f7c35",
       "wallLabel": "Wall 7"
+    },
+    {
+      "dimensions": [],
+      "doorDetails": [
+        {
+          "openings": [
+            {
+              "height": 80,
+              "width": 18.875,
+              "x": 9.75,
+              "z": 7
+            }
+          ],
+          "partId": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:end_panel"
+        }
+      ],
+      "endView": {
+        "left": false,
+        "right": true,
+        "top": true
+      },
+      "height": 96,
+      "key": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right",
+      "length": 31.625,
+      "letter": "H",
+      "marks": [],
+      "partNumbers": [],
+      "parts": [
+        {
+          "back": 15.875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 4,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:toe_kick",
+          "kind": "toe_kick",
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 21.875,
+          "x": 9.75,
+          "z": 0
+        },
+        {
+          "back": 15.875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 86,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:box",
+          "kind": "profile",
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 24,
+          "x": 7.625,
+          "z": 4
+        },
+        {
+          "back": 15.875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 85.75,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:faces",
+          "kind": "profile",
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 0.8125,
+          "x": 6.75,
+          "z": 4.125
+        },
+        {
+          "back": 15.875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 1.75,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              31.625,
+              90,
+              0
+            ],
+            [
+              6.5,
+              90,
+              0
+            ],
+            [
+              6.5,
+              91.75,
+              0
+            ],
+            [
+              31.625,
+              91.75,
+              0
+            ]
+          ],
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 25.125,
+          "x": 6.5,
+          "z": 90
+        },
+        {
+          "back": 15.875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 4.25,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:crown",
+          "kind": "crown",
+          "lines": [
+            {
+              "x1": 3,
+              "x2": 31.625,
+              "z1": 95.375,
+              "z2": 95.375
+            },
+            {
+              "x1": 5.0625,
+              "x2": 31.625,
+              "z1": 93.25,
+              "z2": 93.25
+            },
+            {
+              "x1": 5.0625,
+              "x2": 31.625,
+              "z1": 92.625,
+              "z2": 92.625
+            }
+          ],
+          "outline": [
+            [
+              31.625,
+              91.75,
+              0
+            ],
+            [
+              5.875,
+              91.75,
+              0.414214
+            ],
+            [
+              5.0625,
+              92.625,
+              0
+            ],
+            [
+              5.0625,
+              93.25,
+              -0.414214
+            ],
+            [
+              4.03125,
+              94.3125,
+              0.414214
+            ],
+            [
+              3,
+              95.375,
+              0
+            ],
+            [
+              3,
+              96,
+              0
+            ],
+            [
+              31.625,
+              96,
+              0
+            ]
+          ],
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 28.625,
+          "x": 3,
+          "z": 91.75
+        },
+        {
+          "back": 35.1875,
+          "coversBoxEdges": false,
+          "front": 36,
+          "height": 86,
+          "id": "run:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right:40e97ee8-713b-4bde-8f4f-e6f1bfe61088:end_panel",
+          "kind": "end_panel",
+          "runId": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088",
+          "width": 24.875,
+          "x": 6.75,
+          "z": 4
+        }
+      ],
+      "side": "front",
+      "title": "Elevation H",
+      "wallId": "89d8d348-9e13-43dd-90aa-3af1eeda8282",
+      "wallLabel": "Wall 5 right end"
+    },
+    {
+      "dimensions": [],
+      "doorDetails": [
+        {
+          "openings": [
+            {
+              "height": 30,
+              "width": 9.8125,
+              "x": 3,
+              "z": 57
+            }
+          ],
+          "partId": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:end_panel"
+        }
+      ],
+      "endView": {
+        "left": true,
+        "right": false,
+        "top": true
+      },
+      "height": 96,
+      "key": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left",
+      "length": 22.5625,
+      "letter": "I",
+      "marks": [],
+      "partNumbers": [],
+      "parts": [
+        {
+          "back": -23.9375,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 35.25,
+          "id": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:box",
+          "kind": "profile",
+          "runId": "af3d4a0c-1843-4949-9056-3b9d40ecb128",
+          "width": 15,
+          "x": 0,
+          "z": 54.75
+        },
+        {
+          "back": -23.9375,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 36,
+          "id": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:faces",
+          "kind": "profile",
+          "runId": "af3d4a0c-1843-4949-9056-3b9d40ecb128",
+          "width": 0.8125,
+          "x": 15,
+          "z": 54
+        },
+        {
+          "back": -23.9375,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 1.75,
+          "id": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              0,
+              90,
+              0
+            ],
+            [
+              16.0625,
+              90,
+              0
+            ],
+            [
+              16.0625,
+              91.75,
+              0
+            ],
+            [
+              0,
+              91.75,
+              0
+            ]
+          ],
+          "runId": "af3d4a0c-1843-4949-9056-3b9d40ecb128",
+          "width": 16.0625,
+          "x": 0,
+          "z": 90
+        },
+        {
+          "back": -23.9375,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 4.25,
+          "id": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:crown",
+          "kind": "crown",
+          "lines": [
+            {
+              "x1": 0,
+              "x2": 19.5625,
+              "z1": 95.375,
+              "z2": 95.375
+            },
+            {
+              "x1": 0,
+              "x2": 17.5,
+              "z1": 93.25,
+              "z2": 93.25
+            },
+            {
+              "x1": 0,
+              "x2": 17.5,
+              "z1": 92.625,
+              "z2": 92.625
+            }
+          ],
+          "outline": [
+            [
+              0,
+              91.75,
+              0
+            ],
+            [
+              16.6875,
+              91.75,
+              -0.414214
+            ],
+            [
+              17.5,
+              92.625,
+              0
+            ],
+            [
+              17.5,
+              93.25,
+              0.414214
+            ],
+            [
+              18.53125,
+              94.3125,
+              -0.414214
+            ],
+            [
+              19.5625,
+              95.375,
+              0
+            ],
+            [
+              19.5625,
+              96,
+              0
+            ],
+            [
+              0,
+              96,
+              0
+            ]
+          ],
+          "runId": "af3d4a0c-1843-4949-9056-3b9d40ecb128",
+          "width": 19.5625,
+          "x": 0,
+          "z": 91.75
+        },
+        {
+          "back": -0.8125,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 36,
+          "id": "run:af3d4a0c-1843-4949-9056-3b9d40ecb128:left:af3d4a0c-1843-4949-9056-3b9d40ecb128:end_panel",
+          "kind": "end_panel",
+          "runId": "af3d4a0c-1843-4949-9056-3b9d40ecb128",
+          "width": 15.8125,
+          "x": 0,
+          "z": 54
+        }
+      ],
+      "side": "front",
+      "title": "Elevation I",
+      "wallId": "495ac112-16d9-41ac-bd83-88e4f5bb346f",
+      "wallLabel": "Wall 6 left end"
     }
   ],
   "paperSize": "archD",

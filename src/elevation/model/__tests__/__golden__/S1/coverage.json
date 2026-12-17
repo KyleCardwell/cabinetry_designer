@@ -50,6 +50,24 @@
       },
       "side": "front",
       "wallId": "fa7ddf23-6713-423c-b145-d6993216f98b"
+    },
+    {
+      "partKinds": {
+        "end_panel": 1,
+        "profile": 2
+      },
+      "side": "front",
+      "wallId": "c8025fb2-4eb9-4af3-a0b2-4d36091f03a8"
+    },
+    {
+      "partKinds": {
+        "countertop": 1,
+        "end_panel": 1,
+        "profile": 2,
+        "toe_kick": 1
+      },
+      "side": "front",
+      "wallId": "fa7ddf23-6713-423c-b145-d6993216f98b"
     }
   ],
   "planPartKinds": {

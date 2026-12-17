@@ -60,6 +60,39 @@
       },
       "side": "back",
       "wallId": "84063fed-ab0d-4a1d-ae05-ffe67decad5e"
+    },
+    {
+      "partKinds": {
+        "countertop": 1,
+        "crown": 2,
+        "end_panel": 2,
+        "profile": 6,
+        "toe_kick": 2,
+        "top_mold": 2,
+        "wing_wall": 1
+      },
+      "side": "front",
+      "wallId": "cb33d774-f31e-41c1-bbe4-198cbf981619"
+    },
+    {
+      "partKinds": {
+        "crown": 1,
+        "end_panel": 1,
+        "profile": 2,
+        "top_mold": 1
+      },
+      "side": "front",
+      "wallId": "cb33d774-f31e-41c1-bbe4-198cbf981619"
+    },
+    {
+      "partKinds": {
+        "countertop": 2,
+        "end_panel": 1,
+        "profile": 4,
+        "toe_kick": 2
+      },
+      "side": "front",
+      "wallId": "84063fed-ab0d-4a1d-ae05-ffe67decad5e"
     }
   ],
   "planPartKinds": {

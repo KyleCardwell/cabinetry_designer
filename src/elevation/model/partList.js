@@ -1,5 +1,6 @@
 import { withBuildCache } from './buildCache.js';
 import { combinedElevationPayload } from './combinedPayload.js';
+import { endViewLetters, endViewPayload, endViews } from './endViews.js';
 import { drawingElevationFaces, facePayload } from './drawingPayload.js';
 import { paperSize, plotScale } from './drawingScale.js';
 import { numberItems } from './partNumbers.js';
@@ -86,12 +87,18 @@ export function roomPartList(room, settings) {
     });
 
     const elevations = drawings.map((drawing) => ({ ...drawing, parts: drawing.parts.map(tag) }));
+    const letters = endViewLetters(room, settings);
+    const endViewList = endViews(room, settings).flatMap((view) => {
+      const drawing = letters.has(view.key) ? endViewPayload(room, view, letters.get(view.key), settings) : null;
+      return drawing ? [{ ...drawing, parts: drawing.parts.map(tag) }] : [];
+    });
     const parts = planParts(room, settings).map(tag);
     const { marks, dimensions } = planMarks(room, settings, planDimensions(room, settings), parts);
     return {
       items,
       numbers,
       elevations,
+      endViews: endViewList,
       plotScale: plotScale(settings),
       paperSize: paperSize(settings),
       plan: {

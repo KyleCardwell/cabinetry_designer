@@ -20,6 +20,17 @@
       },
       "side": "front",
       "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533"
+    },
+    {
+      "partKinds": {
+        "crown": 1,
+        "end_panel": 1,
+        "profile": 2,
+        "toe_kick": 1,
+        "top_mold": 1
+      },
+      "side": "front",
+      "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533"
     }
   ],
   "planPartKinds": {

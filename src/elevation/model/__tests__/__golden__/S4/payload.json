@@ -1446,6 +1446,354 @@
       },
       "wallId": "W1",
       "wallLabel": "Wall 1 · Wall 1"
+    },
+    {
+      "dimensions": [],
+      "doorDetails": [
+        {
+          "openings": [
+            {
+              "height": 24.5,
+              "width": 18.875,
+              "x": 6.75,
+              "z": 7
+            }
+          ],
+          "partId": "run:Base-R:right:Base-R:end_panel"
+        },
+        {
+          "openings": [
+            {
+              "height": 30.125,
+              "width": 6.875,
+              "x": 18.75,
+              "z": 56.875
+            }
+          ],
+          "partId": "run:Base-R:right:Upper-R:end_panel"
+        }
+      ],
+      "endView": {
+        "left": false,
+        "right": true,
+        "top": true
+      },
+      "height": 96,
+      "key": "run:Base-R:right",
+      "length": 28.625,
+      "letter": "B",
+      "marks": [],
+      "partNumbers": [],
+      "parts": [
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 4,
+          "id": "run:Base-R:right:Base-L:toe_kick",
+          "kind": "toe_kick",
+          "runId": "Base-L",
+          "width": 21.875,
+          "x": 6.75,
+          "z": 0
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 30.5,
+          "id": "run:Base-R:right:Base-L:box",
+          "kind": "profile",
+          "runId": "Base-L",
+          "width": 24,
+          "x": 4.625,
+          "z": 4
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 30.125,
+          "id": "run:Base-R:right:Base-L:faces",
+          "kind": "profile",
+          "runId": "Base-L",
+          "width": 0.8125,
+          "x": 3.75,
+          "z": 4.125
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 1.5,
+          "id": "run:Base-R:right:Base-L:countertop",
+          "kind": "countertop",
+          "runId": "Base-L",
+          "width": 25.625,
+          "x": 3,
+          "z": 34.5
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 119.8125,
+          "height": 4,
+          "id": "run:Base-R:right:Base-R:toe_kick",
+          "kind": "toe_kick",
+          "runId": "Base-R",
+          "width": 21.875,
+          "x": 6.75,
+          "z": 0
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 119.8125,
+          "height": 30.5,
+          "id": "run:Base-R:right:Base-R:box",
+          "kind": "profile",
+          "runId": "Base-R",
+          "width": 24,
+          "x": 4.625,
+          "z": 4
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 119.8125,
+          "height": 30.125,
+          "id": "run:Base-R:right:Base-R:faces",
+          "kind": "profile",
+          "runId": "Base-R",
+          "width": 0.8125,
+          "x": 3.75,
+          "z": 4.125
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 119.8125,
+          "height": 1.5,
+          "id": "run:Base-R:right:Base-R:countertop",
+          "kind": "countertop",
+          "runId": "Base-R",
+          "width": 25.625,
+          "x": 3,
+          "z": 34.5
+        },
+        {
+          "back": 119,
+          "coversBoxEdges": false,
+          "front": 119.8125,
+          "height": 30.5,
+          "id": "run:Base-R:right:Base-R:end_panel",
+          "kind": "end_panel",
+          "runId": "Base-R",
+          "width": 24.875,
+          "x": 3.75,
+          "z": 4
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 36,
+          "id": "run:Base-R:right:Upper-L:box",
+          "kind": "profile",
+          "runId": "Upper-L",
+          "width": 12,
+          "x": 16.625,
+          "z": 54
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 36,
+          "id": "run:Base-R:right:Upper-L:faces",
+          "kind": "profile",
+          "runId": "Upper-L",
+          "width": 0.8125,
+          "x": 15.75,
+          "z": 53.875
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 3,
+          "id": "run:Base-R:right:Upper-L:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              16.25,
+              90,
+              0
+            ],
+            [
+              15.5,
+              90,
+              0
+            ],
+            [
+              15.5,
+              93,
+              0
+            ],
+            [
+              16.25,
+              93,
+              0
+            ]
+          ],
+          "runId": "Upper-L",
+          "width": 0.75,
+          "x": 15.5,
+          "z": 90
+        },
+        {
+          "back": 0,
+          "coversBoxEdges": false,
+          "front": 60,
+          "height": 4.5,
+          "id": "run:Base-R:right:Upper-L:crown",
+          "kind": "crown",
+          "outline": [
+            [
+              15.5,
+              91.5,
+              0
+            ],
+            [
+              12.75,
+              91.5,
+              0
+            ],
+            [
+              12.75,
+              96,
+              0
+            ],
+            [
+              15.5,
+              96,
+              0
+            ]
+          ],
+          "runId": "Upper-L",
+          "width": 2.75,
+          "x": 12.75,
+          "z": 91.5
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 95.8125,
+          "height": 36,
+          "id": "run:Base-R:right:Upper-R:box",
+          "kind": "profile",
+          "runId": "Upper-R",
+          "width": 12,
+          "x": 16.625,
+          "z": 54
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 95.8125,
+          "height": 36,
+          "id": "run:Base-R:right:Upper-R:faces",
+          "kind": "profile",
+          "runId": "Upper-R",
+          "width": 0.8125,
+          "x": 15.75,
+          "z": 53.875
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 95.8125,
+          "height": 1.5,
+          "id": "run:Base-R:right:Upper-R:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              28.625,
+              90,
+              0
+            ],
+            [
+              15.5,
+              90,
+              0
+            ],
+            [
+              15.5,
+              91.5,
+              0
+            ],
+            [
+              28.625,
+              91.5,
+              0
+            ]
+          ],
+          "runId": "Upper-R",
+          "width": 13.125,
+          "x": 15.5,
+          "z": 90
+        },
+        {
+          "back": 60,
+          "coversBoxEdges": false,
+          "front": 95.8125,
+          "height": 4.5,
+          "id": "run:Base-R:right:Upper-R:crown",
+          "kind": "crown",
+          "outline": [
+            [
+              28.625,
+              91.5,
+              0
+            ],
+            [
+              12.75,
+              91.5,
+              0
+            ],
+            [
+              12.75,
+              96,
+              0
+            ],
+            [
+              28.625,
+              96,
+              0
+            ]
+          ],
+          "runId": "Upper-R",
+          "width": 15.875,
+          "x": 12.75,
+          "z": 91.5
+        },
+        {
+          "back": 95,
+          "coversBoxEdges": false,
+          "front": 95.8125,
+          "height": 36.125,
+          "id": "run:Base-R:right:Upper-R:end_panel",
+          "kind": "end_panel",
+          "runId": "Upper-R",
+          "width": 12.875,
+          "x": 15.75,
+          "z": 53.875
+        }
+      ],
+      "side": "front",
+      "title": "Elevation B",
+      "wallId": "W1",
+      "wallLabel": "Wall 1 right end, base"
     }
   ],
   "paperSize": "archD",

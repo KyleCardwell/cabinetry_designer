@@ -26,7 +26,7 @@ describe('IE1 step c inside panels drawn and picked', () => {
       { key: insideIds[1], kind: 'end_panel', start: 108.875, end: 109.625, back: 0, front: 24.8125 },
     ]);
     const payload = toDrawingPayload(room, settings);
-    expect({ elevations: payload.elevations.map(({ wallId, side, parts }) => ({ wallId, side, parts })),
+    expect({ elevations: payload.elevations.filter(({ endView }) => !endView).map(({ wallId, side, parts }) => ({ wallId, side, parts })),
       plan: payload.plan.parts }).toMatchSnapshot();
   });
 

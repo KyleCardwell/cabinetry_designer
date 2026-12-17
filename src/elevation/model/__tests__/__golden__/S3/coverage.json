@@ -44,6 +44,16 @@
       },
       "side": "back",
       "wallId": "39d3d505-3350-439c-89ed-fe3dc88d05f0"
+    },
+    {
+      "partKinds": {
+        "countertop": 2,
+        "end_panel": 1,
+        "furniture_base": 2,
+        "profile": 3
+      },
+      "side": "front",
+      "wallId": "39d3d505-3350-439c-89ed-fe3dc88d05f0"
     }
   ],
   "planPartKinds": {

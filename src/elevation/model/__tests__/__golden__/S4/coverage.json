@@ -21,6 +21,18 @@
       },
       "side": "front",
       "wallId": "W1"
+    },
+    {
+      "partKinds": {
+        "countertop": 2,
+        "crown": 2,
+        "end_panel": 2,
+        "profile": 8,
+        "toe_kick": 2,
+        "top_mold": 2
+      },
+      "side": "front",
+      "wallId": "W1"
     }
   ],
   "planPartKinds": {

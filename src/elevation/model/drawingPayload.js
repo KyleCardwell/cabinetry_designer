@@ -375,7 +375,7 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
         name: room.name,
         ...(typeof revision === 'string' && revision.length > 0 ? { revision: revision.slice(0, 80) } : {}),
       },
-      elevations: list.elevations.map((elevation) => ({
+      elevations: [...list.elevations, ...list.endViews].map((elevation) => ({
         ...elevation, parts: withoutTags(elevation.parts),
       })),
       plotScale: list.plotScale,

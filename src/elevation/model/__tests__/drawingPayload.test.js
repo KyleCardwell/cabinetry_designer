@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { drawingZipName, toDrawingPayload } from '../drawingPayload.js';
+import { drawingZipName, toDrawingPayload as payloadWithEndViews } from '../drawingPayload.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { bandParts } from '../bandParts.js';
 import { elevationParts } from '../elevationParts.js';
@@ -31,6 +31,12 @@ import * as showThroughModule from '../showThrough.js';
 import { roomWith } from './helpers/showThroughRoom.js';
 import { notchedFrameRoom, notchedFrameSettings } from './fixtures/notchedFrame.js';
 import { topSegmentRoom, topSegmentSettings } from './fixtures/topSegments.js';
+
+/** Wall elevations only: these tests predate end view elevations, which endViews.test.js covers (EV3). */
+const toDrawingPayload = (...args) => {
+  const payload = payloadWithEndViews(...args);
+  return { ...payload, elevations: payload.elevations.filter(({ endView }) => !endView) };
+};
 
 it.each([{ x: 12, y: 24, width: 144, depth: 96 }])(
   'maps single-face elevation spans into plan coordinates and omits combined spans (SL5.7)',
