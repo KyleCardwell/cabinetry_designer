@@ -44,7 +44,7 @@ it.each([
         ends: { left: { type: 'none' }, right: { type: 'none' } },
         items: [{ ...auto('cab'), face: drawers }],
       })] })] }), effective);
-    const { pages } = doorOrder(design, effective);
+    const { pages } = doorOrder(design, effective, { all: true });
     expect(pages).toHaveLength(1);
     expect(pages[0].header.wood).toBe(wood);
     expect(pages[0].header).not.toHaveProperty('finish');
@@ -97,9 +97,13 @@ it.each([
         items: [{ ...auto('cab'), face: drawers }],
       })] })] }), effective);
     const { pages } = doorOrder(design, effective);
-    expect(pages).toHaveLength(1);
-    expect(pages[0]).toMatchObject({ vendorId, type: 'drawer_fronts', header: { vendor, notes },
-      sections: [{ title: 'Drawer Fronts' }] });
+    if (vendorId === 'alpha') {
+      expect(pages).toEqual([]);
+    } else {
+      expect(pages).toHaveLength(1);
+      expect(pages[0]).toMatchObject({ vendorId, type: 'drawer_fronts', header: { vendor, notes },
+        sections: [{ title: 'Drawer Fronts' }] });
+    }
     const items = doorLines(design, effective).items;
     expect(items).toHaveLength(3);
     for (const item of items) {
@@ -132,7 +136,8 @@ it.each(['five-piece-square', 'slab-mdf'])('splits %s pages by vendor with no ve
   ] })] })], reportParts: { cab: { frontVendorId: 'stillwater' }, other: { frontVendorId: 'alpha' } } }), settings);
   for (const vendors of [settings.vendors, [...settings.vendors].reverse()]) {
     const { pages } = doorOrder(design, { ...settings, vendors });
-    const expected = vendors.filter(({ id }) => ['alpha', 'stillwater'].includes(id));
+    const expected = vendors.filter(({ id }) => id === 'stillwater'
+      || (doorStyleId === 'five-piece-square' && id === 'alpha'));
     expect(pages.map(({ header }) => header.vendor)).toEqual([
       ...expected.map(({ name }) => name.toUpperCase()), ...(doorStyleId === 'slab-mdf' ? [null] : []),
     ]);
@@ -151,7 +156,7 @@ it('omits an MDF panel with nosing from the door order (MT5)', () => {
     ] })] })],
   }), settings);
   expect(doorLines(design, settings).items.map(({ key }) => key)).toEqual(['cab', 'cab', 'cab']);
-  expect(doorOrder(design, settings).pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines)))
+  expect(doorOrder(design, settings, { all: true }).pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines)))
     .toHaveLength(2);
 });
 

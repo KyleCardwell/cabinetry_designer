@@ -64,7 +64,7 @@ export function sheetSpec(room, settings) {
     faceStyles.set(style.id, usage);
   }
   const styles = new Map();
-  for (const page of doorOrder(room, settings).pages) {
+  for (const page of doorOrder(room, settings, { all: true }).pages) {
     if (!faceStyles.has(page.styleId)) continue;
     const first = styles.get(page.styleId);
     if (!first || (first.type === 'slab' && page.type !== 'slab')) styles.set(page.styleId, page);

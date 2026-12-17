@@ -74,7 +74,7 @@ function pageWood(design, resolved, settings) {
 }
 
 /** Installed door order pages, preserving vendor grouping and line merging. */
-export function doorOrder(room, settings) {
+export function doorOrder(room, settings, { all = false } = {}) {
   return withBuildCache(() => {
     const { byKey } = partNumbers(room, settings);
     const { items, warnings: itemWarnings } = doorLines(room, settings);
@@ -117,7 +117,7 @@ export function doorOrder(room, settings) {
     }
 
     for (const item of items) {
-      if (item.kind !== 'face' && item.sizes.construction !== 'five_piece'
+      if (!all && item.sizes.construction !== 'five_piece'
         && onCabinetOrder(item, settings.vendors)) continue;
       add(item);
     }

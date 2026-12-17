@@ -12,6 +12,7 @@ import { syncRoom } from '../../elevation/model/room.js';
 import { room8Upper, settings as insideSettings } from '../../elevation/model/__tests__/helpers/room8Upper.js';
 import { doorOrder, mergeLines } from '../doorOrder.js';
 import { doorLines, stileRailNotes } from '../../elevation/model/items/doorLines.js';
+import { sheetSpec } from '../../elevation/model/drawingPayload.js';
 
 const style = DEFAULT_DOOR_STYLE;
 
@@ -543,10 +544,16 @@ describe('layout order notes and paired doors (MR2c)', () => {
 
 
 it.each([
-  ['slab-mdf', null, 'ALPHA', false],
-  ['slab-mdf', 'stillwater', 'STILLWATER', true],
-  ['five-piece-square', 'alpha', 'ALPHA', true],
-])('orders %s panels picked to %s on %s when required (AO6)', (designId, vendorId, vendorName, panelIncluded) => {
+  { behavior: 'omits cabinet vendor slab fronts and panels while including their drawing spec',
+    designId: 'slab-mdf', reportParts: {}, expected: [] },
+  { behavior: 'orders slab panels picked to Stillwater', designId: 'slab-mdf',
+    reportParts: { 'run-1:right': { vendorId: 'stillwater' } }, expected: [['STILLWATER', [3]]] },
+  { behavior: 'orders only the slab doors picked to Stillwater', designId: 'slab-mdf',
+    reportParts: { cab: { frontVendorId: 'stillwater' } }, expected: [['STILLWATER', [2]]] },
+  { behavior: 'orders five-piece fronts and panels picked to Alpha', designId: 'five-piece-square',
+    reportParts: { cab: { frontVendorId: 'alpha' }, 'run-1:right': { vendorId: 'alpha' } },
+    expected: [['ALPHA', [2, 3]]] },
+])('$behavior (DC1)', ({ designId, reportParts, expected }) => {
   const stock = { ...settings, runFlex: 0, layerFinishGroups: [{ level: 'project', node: {
     finishGroups: [{ ...newFinishGroup([], null, 'walnut'), materialId: 'mat-walnut', grain: 'vertical' }],
   } }] };
@@ -555,18 +562,23 @@ it.each([
   const document = room({ doorStyles: styles, doorStyleId: designId, finishGroupId: 'walnut',
     walls: [wall({ runs: [run({ width: 120, autoCount: false, items: [auto('cab')],
       ends: { left: { type: 'filler', width: 3 }, right: { type: 'end_panel' } } })] })],
-    reportParts: vendorId ? { 'run-1:right': { vendorId } } : {} });
+    reportParts });
   const order = doorOrder(document, stock);
+  expect(order.pages.map(({ header, sections }) => [header.vendor,
+    sections.flatMap(({ lines }) => lines.map(({ number }) => number))])).toEqual(expected);
+  if (reportParts.cab) {
+    expect(lines(order)).toContainEqual(expect.objectContaining({
+      number: 2, qty: 2, size: '57 31/32 x 30 1/8',
+    }));
+  }
   const panelPage = order.pages.find((page) => page.sections.some(({ lines }) => lines.some(({ number }) => number === 3)));
-  expect(Boolean(panelPage)).toBe(panelIncluded);
-  if (panelIncluded) {
-    expect(panelPage.header.vendor).toBe(vendorName);
+  if (panelPage) {
     expect(panelPage.sections.flatMap(({ lines }) => lines)).toContainEqual(expect.objectContaining({
       number: 3, size: '25 3/8 x 30 1/2',
     }));
-  } else {
-    expect(order.pages.flatMap(({ sections }) => sections.flatMap(({ lines }) => lines))).toEqual([
-      expect.objectContaining({ number: 2, size: '57 31/32 x 30 1/8' }),
-    ]);
+  }
+  if (!expected.length) {
+    expect(sheetSpec(document, stock).doorDetail).toEqual(['Std: Slab - MDF Core - SQUARE EDGE']);
+    expect(lines(doorOrder(document, stock, { all: true })).map(({ number }) => number).sort()).toEqual([2, 3]);
   }
 });

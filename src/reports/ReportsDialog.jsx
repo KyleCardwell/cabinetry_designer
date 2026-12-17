@@ -133,7 +133,7 @@ export default function ReportsDialog({ onClose }) {
       if (doorPackets.length) {
         const order = doorOrder(room, settings);
         reportWarnings.push(...order.warnings);
-        if (!order.pages.length) messages.push('No doors, drawer fronts or panels in this room.');
+        if (!order.pages.length) messages.push('No doors, drawer fronts or panels on the door order for this room.');
         else built.set('door_order', { document: (packet) => doorOrderDocument(order, header, [packet]),
           fileName: doorOrderFileName(header, room.name) });
       }
