@@ -29,7 +29,7 @@ export default function LayerDoorStylesSection({ level }) {
   const selectedBase = options.some((option) => option.id === baseId) ? baseId : 'default';
 
   return (
-    <section className="space-y-3 border-t border-gray-700 pt-4" aria-label={`${title} door styles`}>
+    <section className="space-y-3" aria-label={`${title} door styles`}>
       <h3 className="text-sm font-semibold text-gray-300">Door styles</h3>
       {styles.map((style) => {
         const label = `${LAYER_STYLE_PREFIX[level]} ${style.label}`;

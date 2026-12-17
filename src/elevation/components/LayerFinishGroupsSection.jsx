@@ -117,7 +117,7 @@ export default function LayerFinishGroupsSection({ level }) {
   const missing = pick !== '' && !options.some((option) => option.id === pick);
   const title = level === 'project' ? 'Project' : 'Phase';
 
-  return <section className="space-y-3 border-t border-gray-700 pt-4" aria-label={`${title} finish groups`}>
+  return <section className="space-y-3" aria-label={`${title} finish groups`}>
     <h3 className="text-sm font-semibold text-gray-300">Finish groups</h3>
     <p className="text-xs text-gray-500">
       Material, finish and grain for a set of rooms. Rooms, runs, cabinets and parts pick a group; editing it here changes every room that uses it.
