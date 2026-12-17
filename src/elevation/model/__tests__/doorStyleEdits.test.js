@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS, isDoorStyle } from '../doorStyles.js';
-import { addAppliedMolding, applyDesignDefaults, doorStyleUses, layerPickOptions, newDoorStyle, nextDoorStyleLabel, pickOptions, reassignDoorStyle, removeAppliedMolding, updateAppliedMolding } from '../doorStyleEdits.js';
+import { addAppliedMolding, applyDesignDefaults, doorStyleUses, layerPickOptions, layerStyleUses, newDoorStyle, nextDoorStyleLabel, pickOptions, reassignDoorStyle, removeAppliedMolding, updateAppliedMolding } from '../doorStyleEdits.js';
 import { gridLeaves } from '../grid.js';
 import { effectiveSettings } from '../effectiveSettings.js';
 import { room as buildRoom, run, wall } from '../../../test/builders.js';
@@ -9,6 +9,25 @@ const A = { ...DEFAULT_DOOR_STYLE, id: 'ds-a', label: 'A' };
 const B = { ...DEFAULT_DOOR_STYLE, id: 'ds-b', label: 'B', thickness: 1 };
 const { name, ...UNNAMED } = DEFAULT_DOOR_STYLE;
 void name;
+
+it.each(['project', 'phase'])('groups own and inherited part picks by style at %s level (UI13)', (level) => {
+  const project = {
+    doorStyles: [
+      { ...DEFAULT_DOOR_STYLE, id: 'a', label: 'A' },
+      { ...DEFAULT_DOOR_STYLE, id: 'b', label: 'B', designId: 'slab' },
+    ],
+    doorStyleId: 'a',
+    drawerFrontStyleId: 'b',
+  };
+  const phase = {};
+  const settings = effectiveSettings({
+    settings: { doorDesigns: [{ ...DOOR_DESIGNS[0], code: '110' }, DOOR_DESIGNS[1]] },
+    layers: { project: { values: project }, phase: { values: phase } },
+  }, buildRoom());
+
+  expect(layerStyleUses(settings, level, level === 'project' ? project : phase))
+    .toEqual({ a: ['door', 'panel'], b: ['drawer_front'] });
+});
 
 it('names inherited layer defaults and lists styles visible to each level (PS1)', () => {
   const project = { ...A, id: 'P1' };

@@ -213,6 +213,20 @@ export function layerPickOptions(settings, level, partType) {
   };
 }
 
+/** Group this level's explicit or inherited part picks by style. */
+export function layerStyleUses(settings, level, node) {
+  const uses = {};
+  for (const [partType, key] of [
+    ['door', 'doorStyleId'],
+    ['drawer_front', 'drawerFrontStyleId'],
+    ['panel', 'panelStyleId'],
+  ]) {
+    const id = node?.[key] ?? layerPickOptions(settings, level, partType).inherit.id;
+    (uses[id] ??= []).push(partType);
+  }
+  return uses;
+}
+
 /** Display typed and resolved sizes, or explain why this part is a slab. */
 export function partSizeRows(style, design, part, edgeOut = 0, moldings = [], offsets) {
   const core = inset({ x: 0, z: 0, ...part }, edgeOut);

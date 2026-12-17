@@ -16,7 +16,7 @@ export default function Card({ title, detail, badges, actions, open, onToggle, c
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      {expanded && <div className="border-t border-gray-700 p-3">{children}</div>}
+      {expanded && children && <div className="border-t border-gray-700 p-3">{children}</div>}
     </div>
   );
 }
