@@ -7,6 +7,8 @@ import { PACKETS, packetsFor } from './copies.js';
 import { reportHeader } from './header.js';
 import { doorOrder } from './doorOrder.js';
 import { doorOrderDocument, doorOrderFileName } from './doorOrderPdf.js';
+import { doorCheckIn } from './doorCheckIn.js';
+import { doorCheckInDocument, doorCheckInFileName } from './doorCheckInPdf.js';
 import { shippingList } from './shippingList.js';
 import { shippingListDocument, shippingListFileName } from './shippingListPdf.js';
 import { proBoxOrder } from './proBoxOrder.js';
@@ -25,6 +27,7 @@ const drawerDrawingsKey = 'ff.drawerOrderDrawings';
 const visiblePackets = PACKETS.filter(({ name }) => name !== null);
 const REPORTS = [
   { id: 'shipping_list', label: 'Main Shipping List' },
+  { id: 'door_check_in', label: 'Door Check-In' },
   { id: 'cabinet_order', form: 'cabinetOrder', order: true },
   { id: 'door_order', label: 'Door Order Form', order: true },
   { id: 'door_spec', label: 'Door Spec Page', order: true },
@@ -117,6 +120,14 @@ export default function ReportsDialog({ onClose }) {
         if (!order.lines.length) messages.push('No cabinets to order in this room.');
         else built.set('cabinet_order', { document: (packet) => alphaOrderDocument(order, header, [packet]),
           fileName: alphaOrderFileName(header, room.name, settings.vendors) });
+      }
+      const checkInPackets = reportPackets('door_check_in');
+      if (checkInPackets.length) {
+        const checkIn = doorCheckIn(room, settings);
+        reportWarnings.push(...checkIn.warnings);
+        if (!checkIn.pages.length) messages.push('No doors or panels to check in for this room.');
+        else built.set('door_check_in', { document: (packet) => doorCheckInDocument(checkIn, header, [packet]),
+          fileName: doorCheckInFileName(header, room.name) });
       }
       const doorPackets = reportPackets('door_order');
       if (doorPackets.length) {
