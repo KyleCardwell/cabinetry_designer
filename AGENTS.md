@@ -21,6 +21,7 @@ Specs live in the `specs` repo, cloned beside this one as `../specs/` (see its R
 - Finish with at most 3 lines: what changed, anything surprising, anything left undone. Commit with the message the prompt gives.
 
 ## This repo (cabinetry_designer)
+- Buttons, selects, inputs, cards, dialogs and drawers come from src/ui/. Don't declare class-string constants for them or build a new overlay.
 - One test file: `npx vitest run <path> --reporter=dot`. Full gate: `npm test -- --reporter=dot && npm run lint`; add `npm run build` when the step touches `components/` or other UI.
 - The golden payload snapshot must not change unless the step says so.
 - New tests build walls, runs, openings and rooms with `src/test/builders.js` (`wall`, `run`, `opening`, `room`, `auto`, `fixed`, `pin`); don't declare local builders. Add a missing default there, not in the test. Existing local builders stay until a step touches that file anyway.
