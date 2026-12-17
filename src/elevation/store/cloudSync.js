@@ -32,52 +32,80 @@ function roomJson(room) {
   return json;
 }
 
+const snapCache = new WeakMap();
+
+/** A library item's (or layer's) snapshot, cached per object: the store replaces the object when it changes. */
+function cachedSnap(source, build) {
+  let snap = snapCache.get(source);
+  if (!snap) {
+    snap = build();
+    snapCache.set(source, snap);
+  }
+  return snap;
+}
+
 function snapshotsOf(elevation) {
   const map = new Map();
   if (elevation.source !== 'cloud' || !elevation.cloud) return map;
   const { settings, layers } = elevation;
-  map.set('team', { kind: 'team', json: JSON.stringify(teamSettingsToRow(settings)) });
+  map.set('team', cachedSnap(settings, () => ({ kind: 'team', json: JSON.stringify(teamSettingsToRow(settings)) })));
   for (const profile of settings.sectionProfiles ?? []) {
-    const row = profileToRow(profile);
-    map.set(`profile:${profile.id}`, {
-      kind: 'profile', id: profile.id, label: `Profile "${profile.name}"`,
-      row, archived: Boolean(profile.archived), json: JSON.stringify([row, Boolean(profile.archived)]),
-    });
+    map.set(`profile:${profile.id}`, cachedSnap(profile, () => {
+      const row = profileToRow(profile);
+      return {
+        kind: 'profile', id: profile.id, label: `Profile "${profile.name}"`,
+        row, archived: Boolean(profile.archived), json: JSON.stringify([row, Boolean(profile.archived)]),
+      };
+    }));
   }
   for (const shape of settings.shapes ?? []) {
-    const row = shapeToRow(shape);
-    map.set(`shape:${shape.id}`, {
-      kind: 'shape', id: shape.id, label: `Shape "${shape.name}"`,
-      row, archived: Boolean(shape.archived), json: JSON.stringify([row, Boolean(shape.archived)]),
-    });
+    map.set(`shape:${shape.id}`, cachedSnap(shape, () => {
+      const row = shapeToRow(shape);
+      return {
+        kind: 'shape', id: shape.id, label: `Shape "${shape.name}"`,
+        row, archived: Boolean(shape.archived), json: JSON.stringify([row, Boolean(shape.archived)]),
+      };
+    }));
   }
   for (const design of settings.doorDesigns ?? []) {
-    const row = doorDesignToRow(design);
-    map.set(`doorDesign:${design.id}`, {
-      kind: 'doorDesign', id: design.id, label: `Door design "${design.code}"`, row, json: JSON.stringify(row),
-    });
+    map.set(`doorDesign:${design.id}`, cachedSnap(design, () => {
+      const row = doorDesignToRow(design);
+      return {
+        kind: 'doorDesign', id: design.id, label: `Door design "${design.code}"`, row, json: JSON.stringify(row),
+      };
+    }));
   }
   for (const pull of settings.pulls ?? []) {
-    const row = pullToRow(pull);
-    map.set(`pull:${pull.id}`, {
-      kind: 'pull', id: pull.id, label: `Pull "${pull.name}"`, row, json: JSON.stringify(row),
-    });
+    map.set(`pull:${pull.id}`, cachedSnap(pull, () => {
+      const row = pullToRow(pull);
+      return {
+        kind: 'pull', id: pull.id, label: `Pull "${pull.name}"`, row, json: JSON.stringify(row),
+      };
+    }));
   }
   for (const slide of settings.slides ?? []) {
-    const row = slideToRow(slide);
-    map.set(`slide:${slide.id}`, {
-      kind: 'slide', id: slide.id, label: `Slide "${slide.name}"`, row, json: JSON.stringify(row),
-    });
+    map.set(`slide:${slide.id}`, cachedSnap(slide, () => {
+      const row = slideToRow(slide);
+      return {
+        kind: 'slide', id: slide.id, label: `Slide "${slide.name}"`, row, json: JSON.stringify(row),
+      };
+    }));
   }
   for (const accessory of settings.accessories ?? []) {
-    const row = accessoryToRow(accessory);
-    map.set(`accessory:${accessory.id}`, {
-      kind: 'accessory', id: accessory.id, label: `Accessory "${accessory.name}"`, row, json: JSON.stringify(row),
-    });
+    map.set(`accessory:${accessory.id}`, cachedSnap(accessory, () => {
+      const row = accessoryToRow(accessory);
+      return {
+        kind: 'accessory', id: accessory.id, label: `Accessory "${accessory.name}"`, row, json: JSON.stringify(row),
+      };
+    }));
   }
   for (const level of ['project', 'phase']) {
     const layer = layers?.[level];
-    if (layer) map.set(level, { kind: level, id: layer.id, values: layer.values, json: JSON.stringify(layer.values) });
+    if (layer) {
+      map.set(level, cachedSnap(layer, () => ({
+        kind: level, id: layer.id, values: layer.values, json: JSON.stringify(layer.values),
+      })));
+    }
   }
   const info = elevation.cloud.room;
   const room = info ? elevation.rooms.find((entry) => entry.id === info.id) : null;

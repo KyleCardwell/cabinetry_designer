@@ -33,6 +33,20 @@ async function run(query) {
   }
 }
 
+const PAGE_SIZE = 1000; // Supabase returns at most 1,000 rows a request by default, without an error.
+
+/** Every row of a list, a page at a time. `query` builds it fresh, in an order that never ties. → { ok, rows } */
+async function listAll(query) {
+  const rows = [];
+  for (;;) {
+    const from = rows.length;
+    const reply = await run(() => query().range(from, from + PAGE_SIZE - 1));
+    if (!reply.ok) return reply;
+    rows.push(...(reply.data ?? []));
+    if ((reply.data?.length ?? 0) < PAGE_SIZE) return { ok: true, rows };
+  }
+}
+
 async function rpc(client, name, args) {
   const reply = await run(() => client.rpc(name, args));
   if (!reply.ok) return reply;
@@ -74,48 +88,41 @@ export function createDesignApi(client) {
     },
     /** Every profile, archived too (archived profiles still draw old rooms, DB8). → { ok, rows } */
     async listProfiles(teamId) {
-      const reply = await run(() => client.from('design_profiles').select(PROFILE_COLUMNS)
-        .eq('team_id', teamId).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_profiles').select(PROFILE_COLUMNS)
+        .eq('team_id', teamId).order('sort').order('created_at').order('profile_id'));
     },
     /** Live door designs only (an archived one shows as missing → reassign). → { ok, rows } */
     async listDoorDesigns(teamId) {
-      const reply = await run(() => client.from('design_door_designs').select(DESIGN_COLUMNS)
-        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_door_designs').select(DESIGN_COLUMNS)
+        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at').order('design_id'));
     },
     /** Live pulls only, in library order. → { ok, rows } */
     async listPulls(teamId) {
-      const reply = await run(() => client.from('design_pulls').select(PULL_COLUMNS)
-        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_pulls').select(PULL_COLUMNS)
+        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at').order('pull_id'));
     },
     /** Live slides only, in library order. → { ok, rows } */
     async listSlides(teamId) {
-      const reply = await run(() => client.from('design_slides').select(SLIDE_COLUMNS)
-        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_slides').select(SLIDE_COLUMNS)
+        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at').order('slide_id'));
     },
     /** Live accessories only, in library order. → { ok, rows } */
     async listAccessories(teamId) {
-      const reply = await run(() => client.from('design_accessories').select(ACCESSORY_COLUMNS)
-        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_accessories').select(ACCESSORY_COLUMNS)
+        .eq('team_id', teamId).is('archived_at', null).order('sort').order('created_at').order('accessory_id'));
     },
     /** Every shape, archived too (an accessory that points at an archived shape still draws it, SH1). → { ok, rows } */
     async listShapes(teamId) {
-      const reply = await run(() => client.from('design_shapes').select(SHAPE_COLUMNS)
-        .eq('team_id', teamId).order('sort').order('created_at'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('design_shapes').select(SHAPE_COLUMNS)
+        .eq('team_id', teamId).order('sort').order('created_at').order('shape_id'));
     },
     /**
      * The shop's materials (the estimator's wood_catalog, read only — SPEC-MT1), in name order.
      * → { ok, rows } (raw rows; `materialFromRow` reads them)
      */
     async listMaterials(teamId) {
-      const reply = await run(() => client.from('wood_catalog').select(MATERIAL_COLUMNS)
-        .eq('team_id', teamId).order('name'));
-      return reply.ok ? { ok: true, rows: reply.data ?? [] } : reply;
+      return listAll(() => client.from('wood_catalog').select(MATERIAL_COLUMNS)
+        .eq('team_id', teamId).order('name').order('id'));
     },
     /**
      * The shop's services (the estimator's team_services_view), for library labour minutes.

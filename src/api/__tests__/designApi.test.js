@@ -11,11 +11,12 @@ function fakeClient({ rpc = {}, tables = {}, downloads = {} } = {}) {
       eq: (col, val) => { chain.push(['eq', col, val]); return node; },
       is: (col, val) => { chain.push(['is', col, val]); return node; },
       order: (col) => { chain.push(['order', col]); return node; },
+      range: (from, to) => { chain.push(['range', from, to]); return node; },
       maybeSingle: () => { chain.push(['maybeSingle']); return node; },
       then: (resolve, reject) => {
         calls.push({ table, chain });
         const result = tables[table];
-        return Promise.resolve(typeof result === 'function' ? result() : result).then(resolve, reject);
+        return Promise.resolve(typeof result === 'function' ? result(chain) : result).then(resolve, reject);
       },
     };
     return node;
@@ -66,6 +67,7 @@ describe('designApi', () => {
     expect(client.calls[0]).toEqual({ table: 'design_pulls', chain: [
       ['select', 'pull_id, name, data, hardware_pull_id, version, sort, archived_at'],
       ['eq', 'team_id', 'team'], ['is', 'archived_at', null], ['order', 'sort'], ['order', 'created_at'],
+      ['order', 'pull_id'], ['range', 0, 999],
     ] });
     const args = { teamId: 'team', pullId: 'p', name: 'Bar', data: { kind: 'pull' }, hardwarePullId: 3, sort: 4, expectedVersion: 2 };
     expect(await api.savePull(args)).toEqual(saved.data);
@@ -91,6 +93,7 @@ describe('designApi', () => {
     expect(client.calls[0]).toEqual({ table: 'design_slides', chain: [
       ['select', 'slide_id, name, data, hardware_slide_id, version, sort, archived_at'],
       ['eq', 'team_id', 'team'], ['is', 'archived_at', null], ['order', 'sort'], ['order', 'created_at'],
+      ['order', 'slide_id'], ['range', 0, 999],
     ] });
     const args = { teamId: 'team', slideId: 'p', name: 'Hettich', data: { mount: 'side' }, hardwareSlideId: 3, sort: 4, expectedVersion: 2 };
     expect(await api.saveSlide(args)).toEqual(saved.data);
@@ -116,6 +119,7 @@ describe('designApi', () => {
     expect(client.calls[0]).toEqual({ table: 'design_accessories', chain: [
       ['select', 'accessory_id, name, data, version, sort, archived_at'],
       ['eq', 'team_id', 'team'], ['is', 'archived_at', null], ['order', 'sort'], ['order', 'created_at'],
+      ['order', 'accessory_id'], ['range', 0, 999],
     ] });
     const args = { teamId: 'team', accessoryId: 'a', name: 'Lazy susan', data: { attachesTo: 'section' }, sort: 4, expectedVersion: 2 };
     expect(await api.saveAccessory(args)).toEqual(saved.data);
@@ -144,6 +148,7 @@ describe('designApi', () => {
     expect(client.calls[0]).toEqual({ table: 'design_shapes', chain: [
       ['select', 'shape_id, name, data, version, sort, archived_at'],
       ['eq', 'team_id', 'team'], ['order', 'sort'], ['order', 'created_at'],
+      ['order', 'shape_id'], ['range', 0, 999],
     ] });
     const args = { teamId: 'team', shapeId: 's', name: 'Closet rod', data: { kind: 'accessory' }, sort: 3, expectedVersion: 1 };
     expect(await api.saveShape(args)).toEqual(saved.data);
@@ -170,7 +175,7 @@ describe('designApi', () => {
     expect(await api.listMaterials('team')).toEqual({ ok: true, rows: [{ id: 'm1', name: 'Walnut Veneer' }] });
     expect(client.calls[0]).toEqual({ table: 'wood_catalog', chain: [
       ['select', 'id, name, thickness, bd_ft_price, box_mat, face_mat, five_piece, slab_door, needs_finish, sheet_kind, edgeband, hardwood_in_stock'],
-      ['eq', 'team_id', 'team'], ['order', 'name'],
+      ['eq', 'team_id', 'team'], ['order', 'name'], ['order', 'id'], ['range', 0, 999],
     ] });
     listed = { error: { code: '42703', message: 'column wood_catalog.sheet_kind does not exist' } };
     expect(await api.listMaterials('team')).toEqual({ ok: false, reason: 'error', message: 'column wood_catalog.sheet_kind does not exist' });
@@ -231,6 +236,16 @@ describe('designApi', () => {
     expect(await api.listDoorDesigns('t')).toEqual({ ok: true, rows: [] });
     const designs = client.calls.find((call) => call.table === 'design_door_designs');
     expect(designs.chain).toContainEqual(['is', 'archived_at', null]);
+  });
+
+  it('lists a library of more than 1,000 rows a page at a time (LB1)', async () => {
+    const all = Array.from({ length: 1001 }, (_, index) => ({ profile_id: `p${index}` }));
+    const client = fakeClient({ tables: { design_profiles: (chain) => {
+      const [, from, to] = chain.at(-1);
+      return { data: all.slice(from, to + 1), error: null };
+    } } });
+    expect(await createDesignApi(client).listProfiles('t')).toEqual({ ok: true, rows: all });
+    expect(client.calls).toHaveLength(2);
   });
 
   it('wraps get_design_project', async () => {
