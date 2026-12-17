@@ -1,3 +1,4 @@
+import { Button } from '../ui/index.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { formatInches } from '../elevation/model/units.js';
 import { addShape, deleteShape, setShapeArchived } from '../elevation/store/elevationSlice.js';
 import ProfileThumbnail from './ProfileThumbnail.jsx';
 import { useShopReadOnly } from './WorkspaceSourceBar.jsx';
-import LibraryTransfer from './LibraryTransfer.jsx';
+import LibraryPage from './LibraryPage.jsx';
 import { LibrarySelectAll, LibrarySelectRow, useLibrarySelection } from './LibrarySelection.jsx';
 
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50';
@@ -34,33 +35,38 @@ export default function ShapesPage() {
   const liveNames = new Set(shapes.filter((shape) => !shape.archived).map((shape) => shape.name.toLowerCase()));
   const missingStarters = starterFixtureShapes().filter((shape) => !liveNames.has(shape.name.toLowerCase()));
 
+  const createShape = (type) => {
+    if (readOnly) return;
+    const shape = newShape(shapes, undefined, type);
+    dispatch(addShape({ shape }));
+    navigate(`/library/shapes/${shape.id}`);
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-100">Shapes</h1>
-          <p className="mt-1 text-sm text-gray-400">Drawings for accessories, appliances, plumbing fixtures, legs and other shapes.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {[['drawn', 'New shape'], ['extrude', 'New extrusion'], ['stack', 'New leg / column']].map(([type, label]) => (
-            <button key={type} type="button" className={BUTTON_CLASS} disabled={readOnly} onClick={() => {
-              if (readOnly) return;
-              const shape = newShape(shapes, undefined, type);
-              dispatch(addShape({ shape }));
-              navigate(`/library/shapes/${shape.id}`);
-            }}>{label}</button>
+    <LibraryPage
+      title="Shapes"
+      text="Drawings for accessories, appliances, plumbing fixtures, legs and other shapes."
+      newLabel="New shape"
+      onNew={() => createShape('drawn')}
+      newDisabled={readOnly}
+      listKey="shapes"
+      selection={selection}
+      actions={(
+        <>
+          {[['extrude', 'New extrusion'], ['stack', 'New leg / column']].map(([type, label]) => (
+            <Button key={type} type="button" disabled={readOnly} onClick={() => createShape(type)}>{label}</Button>
           ))}
-          <button type="button" className={BUTTON_CLASS} disabled={readOnly || missingStarters.length === 0}
+          <Button type="button" disabled={readOnly || missingStarters.length === 0}
             title={missingStarters.length === 0 ? 'The starter fixtures are already in the library.' : undefined}
             onClick={() => {
               if (readOnly || missingStarters.length === 0) return;
               setConfirmingId(null);
               missingStarters.forEach((shape) => dispatch(addShape({ shape })));
               setKind('fixture');
-            }}>Add starter fixtures</button>
-          <LibraryTransfer listKey="shapes" selectedIds={selection.selectedIds} />
-        </div>
-      </div>
+            }}>Add starter fixtures</Button>
+        </>
+      )}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <input type="search" aria-label="Search shapes" placeholder="Search names" className={`${INPUT_CLASS} w-full max-w-xs`}
           value={search} onChange={(event) => { setSearch(event.target.value); setConfirmingId(null); }} />
@@ -122,6 +128,6 @@ export default function ShapesPage() {
           ))}
         </div>
       ) : <p className="text-sm text-gray-400">{shapes.length === 0 ? 'No shapes yet. New shape starts a 12 × 12 × 12 size box; New extrusion and New leg / column build the views for you.' : 'No shapes match.'}</p>}
-    </div>
+    </LibraryPage>
   );
 }

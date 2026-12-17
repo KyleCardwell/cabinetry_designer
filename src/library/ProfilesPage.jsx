@@ -10,7 +10,7 @@ import {
 } from '../elevation/store/elevationSlice.js';
 import ProfileDetailsDialog from './ProfileDetailsDialog.jsx';
 import ProfileThumbnail from './ProfileThumbnail.jsx';
-import LibraryTransfer from './LibraryTransfer.jsx';
+import LibraryPage from './LibraryPage.jsx';
 import { LibrarySelectAll, LibrarySelectRow, useLibrarySelection } from './LibrarySelection.jsx';
 
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
@@ -34,28 +34,19 @@ export default function ProfilesPage() {
   const selection = useLibrarySelection(filteredProfiles, JSON.stringify([search, kind, showArchived]));
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-100">Profiles</h1>
-          <p className="mt-1 text-sm text-gray-400">Section shapes for door edges, panels and moldings. Door styles and runs will pick them once profile slots are added.</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <button
-            type="button"
-            className={BUTTON_CLASS}
-            onClick={() => {
-              setConfirmingId(null);
-              const action = addSectionProfile();
-              dispatch(action);
-              setEditingId(action.payload.id);
-            }}
-          >
-            New profile
-          </button>
-          <LibraryTransfer listKey="sectionProfiles" selectedIds={selection.selectedIds} />
-        </div>
-      </div>
+    <LibraryPage
+      title="Profiles"
+      text="Section shapes for door edges, panels and moldings. Door styles and runs will pick them once profile slots are added."
+      newLabel="New profile"
+      onNew={() => {
+        setConfirmingId(null);
+        const action = addSectionProfile();
+        dispatch(action);
+        setEditingId(action.payload.id);
+      }}
+      listKey="sectionProfiles"
+      selection={selection}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -176,6 +167,6 @@ export default function ProfilesPage() {
       )}
       <p className="text-xs text-gray-500">Edit shape opens the profile editor. Export saves selected profiles, or every profile when none are selected. Import previews items before adding new ones or replacing matching ids in the current library.</p>
       {editingProfile && <ProfileDetailsDialog key={editingProfile.id} profile={editingProfile} onClose={closeDialog} />}
-    </div>
+    </LibraryPage>
   );
 }

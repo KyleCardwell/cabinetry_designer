@@ -1,3 +1,5 @@
+import LibraryPage from '../LibraryPage.jsx';
+import LibraryTable from '../LibraryTable.jsx';
 import { Button } from '../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useRef, useState } from 'react';
@@ -21,7 +23,7 @@ vi.mock('react-redux', () => ({ useDispatch: vi.fn(), useSelector: vi.fn() }));
 
 function nodes(tree) {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
-  return tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
+  return tree && typeof tree === 'object' ? [tree, ...nodes([LibraryPage, LibraryTable].includes(tree.type) ? tree.type(tree.props) : tree.props?.children)] : [];
 }
 function text(tree) {
   if (Array.isArray(tree)) return tree.map(text).join('');

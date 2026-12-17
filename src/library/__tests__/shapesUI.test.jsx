@@ -1,3 +1,5 @@
+import { Button } from '../../ui/index.js';
+import LibraryPage from '../LibraryPage.jsx';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -63,11 +65,11 @@ const ROD = {
 };
 
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
-  : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
+  : tree && typeof tree === 'object' ? [tree, ...nodes(tree.type === LibraryPage ? LibraryPage(tree.props) : tree.props?.children)] : [];
 const text = (tree) => Array.isArray(tree) ? tree.map(text).join(' ')
   : tree && typeof tree === 'object' ? text(tree.props?.children)
     : typeof tree === 'string' || typeof tree === 'number' ? String(tree) : '';
-const button = (tree, label) => nodes(tree).find((node) => node.type === 'button' && text(node) === label);
+const button = (tree, label) => nodes(tree).find((node) => (node.type === 'button' || node.type === Button) && text(node) === label);
 const component = (tree, type) => nodes(tree).find((node) => node.type === type);
 const field = (tree, label) => nodes(tree).find((node) => node.props?.['aria-label'] === label);
 let elevation;
