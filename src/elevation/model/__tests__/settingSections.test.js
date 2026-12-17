@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BAND_SETTING_KEYS } from '../heightBands.js';
 import { SETTING_GROUPS, groupsFor } from '../settingGroups.js';
-import { settingSections, sectionCounts } from '../settingSections.js';
+import { matchingSections, settingSections, sectionCounts } from '../settingSections.js';
 
 it.each([
   {
@@ -43,4 +43,59 @@ it('assigns each setting group to exactly one section with keys allowed at the l
     }
     for (const section of sections) expect(section.blocks.length).toBeGreaterThan(0);
   }
+});
+
+it.each([
+  {
+    query: 'elephant', onlySet: false,
+    expected: [{ id: 'finishes', blocks: [{ type: 'finishGroups' }] }],
+  },
+  {
+    query: 'crown', onlySet: false,
+    expected: [{ id: 'heights', blocks: [{ type: 'heights', fields: [{ id: 'crown', keys: [
+      'crownTop', 'crownStackHeight', 'crownHeight', 'crownProfileId', 'topMoldHeight',
+      'topMoldProfileId', 'topMoldOverhang', 'bandDepths.crownProjection',
+    ] }] }] }],
+  },
+  {
+    query: 'overhang', onlySet: false,
+    expected: [
+      { id: 'heights', blocks: [
+        { type: 'heights', fields: [
+          { id: 'crown', keys: ['topMoldOverhang'] },
+          { id: 'countertop', keys: ['bandDepths.countertopOverhang'] },
+        ] },
+        { type: 'group', groupId: 'bases-tops-bands', keys: ['belowRunOverhang'] },
+      ] },
+      { id: 'cabinets', blocks: [{ type: 'group', groupId: 'runs-ends', keys: ['maxRunOverhang'] }] },
+    ],
+  },
+  {
+    query: 'pulls', onlySet: false,
+    expected: [{ id: 'pulls', blocks: [{ type: 'group', groupId: 'pulls', keys: [
+      'doorPullId', 'doorPullAt', 'doorPullOrientation', 'pullHeight',
+      'drawerPullId', 'drawerPullAt', 'drawerPullOrientation',
+    ] }] }],
+  },
+  {
+    query: '', onlySet: true, defaultProfile: { crownTop: 100 },
+    expected: [
+      { id: 'finishes', blocks: [{ type: 'finishGroups' }] },
+      { id: 'heights', blocks: [{ type: 'heights', fields: [{ id: 'crown', keys: ['crownTop'] }] }] },
+    ],
+  },
+  {
+    query: 'crown', onlySet: true, defaultProfile: { crownTop: 100 },
+    expected: [{ id: 'heights', blocks: [{ type: 'heights', fields: [{ id: 'crown', keys: ['crownTop'] }] }] }],
+  },
+])('matches project sections for "$query" with only changed $onlySet (UI12)', ({ query, onlySet, defaultProfile, expected }) => {
+  const values = { defaultProfile, finishGroups: [{ id: 'project:finish1', label: 'A', materialId: 'walnut', finish: 'ELEPHANT' }] };
+  const settings = { defaultProfile: { baseKind: 'toe_kick' }, materials: [{ id: 'walnut', name: 'Walnut' }] };
+  const sections = matchingSections('project', { query, onlySet, values, settings });
+  expect(sections.map(({ id, blocks }) => ({
+    id,
+    blocks: blocks.map((block) => block.type === 'heights'
+      ? { type: block.type, fields: block.fields.map(({ id, rows }) => ({ id, keys: rows.flat().map(({ key }) => key) })) }
+      : block),
+  }))).toEqual(expected);
 });

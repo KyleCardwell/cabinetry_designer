@@ -1,21 +1,7 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { groupsFor } from '../model/settingGroups.js';
-import { registryEntry } from '../model/settingsRegistry.js';
-import { countOverrides } from '../model/settingSections.js';
+import { countOverrides, matchingSettingGroups } from '../model/settingSections.js';
 import SettingField from './SettingField.jsx';
-
-export function matchingSettingGroups(scope, exclude = [], query = '') {
-  const search = query.trim().toLowerCase();
-  return groupsFor(scope)
-    .map((group) => {
-      const keys = group.keys.filter((key) => !exclude.includes(key));
-      const matchingKeys = group.label.toLowerCase().includes(search)
-        ? keys : keys.filter((key) => registryEntry(key).label.toLowerCase().includes(search));
-      return { ...group, keys, matchingKeys };
-    })
-    .filter(({ matchingKeys }) => matchingKeys.length > 0);
-}
 
 export default function SettingGroups({ scope, exclude = [], query = '', groupIds, collapsible = true, className = 'space-y-3' }) {
   const [openGroups, setOpenGroups] = useState({});

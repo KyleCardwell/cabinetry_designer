@@ -1,7 +1,23 @@
 import { groupsFor } from './settingGroups.js';
-import { BAND_SETTING_KEYS, bandFieldsFor } from './heightBands.js';
-import { allowedAt } from './settingsRegistry.js';
+import { BAND_SETTING_KEYS, bandFieldsFor, matchingBandFields } from './heightBands.js';
+import { allowedAt, registryEntry } from './settingsRegistry.js';
 import { NULL_PROFILE_PICKS, VERIFY_KEYS } from './profile.js';
+import { DOOR_STYLE_KEYS, findDoorDesign } from './doorStyles.js';
+import { allFinishGroups, finishGroupText } from './finishGroups.js';
+import { findMaterial } from './materials.js';
+import { formatInches } from './units.js';
+
+export function matchingSettingGroups(scope, exclude = [], query = '') {
+  const search = query.trim().toLowerCase();
+  return groupsFor(scope)
+    .map((group) => {
+      const keys = group.keys.filter((key) => !exclude.includes(key));
+      const matchingKeys = group.label.toLowerCase().includes(search)
+        ? keys : keys.filter((key) => registryEntry(key).label.toLowerCase().includes(search));
+      return { ...group, keys, matchingKeys };
+    })
+    .filter(({ matchingKeys }) => matchingKeys.length > 0);
+}
 
 export function countOverrides(keys, overrides) {
   return keys.filter((key) => {
@@ -73,4 +89,63 @@ export function sectionCounts(level, values) {
     const keys = [...new Set(blocks.flatMap((block) => block.keys ?? []))];
     return [id, countOverrides(keys, values) + (id === 'heights' ? layerProfileCount(values) : 0)];
   }));
+}
+
+function blockSearchText(type, values, settings) {
+  if (type === 'doorStyles') {
+    return ['Door styles', 'Doors', 'Drawer fronts', 'Panels', 'Verify',
+      ...(values.doorStyles ?? []).flatMap((style) => [style.name,
+        `${style.label} · ${findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId} · ${formatInches(style.thickness)}`])];
+  }
+  if (type === 'finishGroups') {
+    return ['Finish groups', 'Default finish group', 'Material', 'Sheet parts from', 'Finish',
+      'Wire brushed', 'Grain', 'Edgeband', ...(values.finishGroups ?? []).map((group) =>
+        finishGroupText({ ...group, displayLabel: group.label }, settings.materials))];
+  }
+  const pick = values.boxMaterial;
+  const group = [...(values.finishGroups ?? []), ...allFinishGroups(settings)]
+    .find(({ id }) => id === pick?.finishGroupId);
+  const materialId = pick?.materialId ?? group?.sheetMaterialId ?? group?.materialId;
+  return ['Boxes', 'Box material', 'Box finish', findMaterial(settings.materials, materialId)?.name];
+}
+
+function blockCount(type, values) {
+  if (type === 'doorStyles') return (values.doorStyles?.length ?? 0) + countOverrides(DOOR_STYLE_KEYS, values);
+  if (type === 'finishGroups') return (values.finishGroups?.length ?? 0) + countOverrides(['finishGroupId'], values);
+  return countOverrides(['boxMaterial'], values);
+}
+
+export function matchingSections(level, { query = '', onlySet = false, values = {}, settings = {} } = {}) {
+  const search = query.trim().toLowerCase();
+  const furnitureBase = (values.defaultProfile?.baseKind ?? settings.defaultProfile?.baseKind) === 'furniture_base';
+  return settingSections(level).map((section) => {
+    const blockQuery = section.label.toLowerCase().includes(search) ? '' : search;
+    const groups = new Map(matchingSettingGroups(level, BAND_SETTING_KEYS, blockQuery)
+      .map(({ id, matchingKeys }) => [id, matchingKeys]));
+    return {
+      ...section,
+      blocks: section.blocks.flatMap((block) => {
+        if (block.type === 'group') {
+          const keys = (groups.get(block.groupId) ?? [])
+            .filter((key) => !onlySet || countOverrides([key], values) > 0);
+          return keys.length ? [{ ...block, keys }] : [];
+        }
+        if (block.type === 'heights') {
+          const fields = matchingBandFields(bandFieldsFor(level, { furnitureBase }), blockQuery)
+            .map((band) => ({
+              ...band,
+              rows: band.rows.map((row) => row.filter(({ key, type }) => !onlySet || (type === 'setting'
+                ? countOverrides([key], values) > 0 : values.defaultProfile?.[key] !== undefined)))
+                .filter((row) => row.length > 0),
+            })).filter(({ rows }) => rows.length > 0);
+          const keys = fields.flatMap(({ rows }) => rows.flat()).filter(({ type }) => type === 'setting')
+            .map(({ key }) => key);
+          return fields.length ? [{ ...block, keys, fields }] : [];
+        }
+        const matches = blockSearchText(block.type, values, settings)
+          .some((text) => text?.toLowerCase().includes(blockQuery));
+        return matches && (!onlySet || blockCount(block.type, values) > 0) ? [block] : [];
+      }),
+    };
+  }).filter(({ blocks }) => blocks.length > 0);
 }
