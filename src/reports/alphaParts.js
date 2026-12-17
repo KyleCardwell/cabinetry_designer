@@ -15,7 +15,7 @@ const setupKey = (resolved) => JSON.stringify([
 ]);
 const sizeText = (value) => formatInch(value).replace(/"$/, '');
 
-function partName(part, facts) {
+export function partName(part, facts) {
   if (facts.blindPanel) return 'Blind Panel';
   switch (part.kind) {
     case 'filler': return facts.scene?.tees.some((tee) => tee.id === part.key || tee.pieceId === part.key)
