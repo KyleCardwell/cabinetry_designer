@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { findDoorDesign, LAYER_STYLE_PREFIX } from '../model/doorStyles.js';
 import { layerPickOptions, layerStyleUses } from '../model/doorStyleEdits.js';
+import { doorStyleProfileLines } from '../model/sectionProfiles.js';
 import { formatInches } from '../model/units.js';
 import { Badge, Button, Card, ConfirmBox } from '../../ui/index.js';
 import {
@@ -21,18 +22,26 @@ function DoorStyleCard({ style, level, settings, uses = [], actions, children })
   const design = findDoorDesign(style.designId, settings.doorDesigns);
   return (
     <Card
-      title={(
-        <span className="inline-flex items-center gap-3">
+      media={(
+        <div className="flex items-center gap-2 text-xs text-gray-400">
           <DoorStyleThumbnail style={style} design={design} />
-          <span>{`${LAYER_STYLE_PREFIX[level]} ${style.label} · ${design?.code ?? style.designId}`}</span>
-        </span>
+          <span className="w-10 whitespace-nowrap">{formatInches(style.thickness)}</span>
+        </div>
       )}
-      detail={[formatInches(style.thickness), style.name].filter(Boolean).join(' · ')}
-      badges={(
-        <>
-          {uses.map((partType) => <Badge key={partType} tone="set">{USE_LABELS[partType]}</Badge>)}
-          {style.verify === true && <Badge tone="danger">Verify</Badge>}
-        </>
+      title={`${LAYER_STYLE_PREFIX[level]} ${style.label} · ${design?.code ?? style.designId}`}
+      badges={style.verify === true && <Badge tone="danger">Verify</Badge>}
+      detail={(
+        <div className="space-y-1">
+          {style.name && <p>{style.name}</p>}
+          {doorStyleProfileLines(style, design, settings.sectionProfiles).map(({ key, label, name, problem }) => (
+            <p key={key}>{label}: <span className={problem ? 'text-amber-300' : 'text-gray-200'}>{name}</span></p>
+          ))}
+          {uses.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {uses.map((partType) => <Badge key={partType} tone="set">{USE_LABELS[partType]}</Badge>)}
+            </div>
+          )}
+        </div>
       )}
       actions={actions}
     >

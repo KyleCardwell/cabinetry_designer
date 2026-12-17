@@ -159,6 +159,29 @@ export function doorProfileChoices(profiles, slot, pickedId, design) {
   return choices;
 }
 
+const PROFILE_LINE_LABELS = { outside: 'Outside edge', inside: 'Inside profile', panel: 'Panel', applied: 'Applied molding' };
+
+/** One line per slot the design uses, naming the picked profile or the design's default; problem = the pick no longer fits. */
+export function doorStyleProfileLines(style, design, profiles) {
+  return Object.keys(PROFILE_LINE_LABELS).filter((slot) => design?.slots.includes(slot)).flatMap((slot) => {
+    const picks = slot === 'applied' ? (style.appliedMoldings ?? []).map(({ profileId }) => profileId)
+      : [style.profiles?.[slot] ?? null];
+    return picks.map((pickedId, index) => {
+      const choice = doorProfileChoices(profiles, slot, pickedId, design).find(({ id }) => id === pickedId);
+      let name = choice.name;
+      if (pickedId === null && slot === 'applied') name = 'Plain line';
+      if (pickedId === null && slot === 'panel' && style.panel.type === 'raised') name = 'Raised';
+      const problem = ['missing', 'wrong kind'].includes(choice.note);
+      return {
+        key: `${slot}${index}`,
+        label: PROFILE_LINE_LABELS[slot],
+        name: choice.note === 'wrong kind' ? `${name} (wrong kind)` : name,
+        problem,
+      };
+    });
+  });
+}
+
 const FULL_TURN = 2 * Math.PI;
 
 function positiveAngle(angle) {
