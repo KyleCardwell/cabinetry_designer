@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from './constants.js';
 import { cornerEnd } from './cornerEnd.js';
 import { cornerLegBandParts, sweepBand } from './bandSweep.js';
 import { anchoredToCorner, cornerAt, cornerReturnPoint, crossingRuns, spanCorner } from './corners.js';
-import { placePanelDetail, runEndPanelDetail, wallEndPanelDetail } from './doorDetails.js';
+import { endPanelDetail, endPiecePart } from './endPieceParts.js';
 import { dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js';
 import { landingsOn } from './landings.js';
 import { resolveProfile } from './profile.js';
@@ -199,18 +199,6 @@ function buildCornerShapes(room, wall, side, settings,
     }
   }
 
-  /** An end-view end panel's door detail, mapped through the part's own depth → x and cut to its drawn range (DM8). */
-  const endPanelDetail = (wallView, run, end, piece, xOf, x, width) => {
-    const detail = piece.wallEndpoint
-      ? wallEndPanelDetail(room, wallView, piece.wallEndpoint,
-        { width: piece.front - piece.back, z: piece.z, height: piece.height }, settings)
-      : runEndPanelDetail(room, wallView, run, end, settings);
-    if (!detail) return {};
-    const placed = placePanelDetail(detail,
-      (u) => xOf(end === 'left' ? piece.back + u : piece.front - u), [x, x + width]);
-    return placed ? { doorDetail: placed } : {};
-  };
-
   /** A neighbour return: `xOf(offset)` maps its wall depth to x here; end is away from the corner. */
   const cut = (key, neighbor, neighborView, neighborFrame, run, end, endXOf,
     { section = false, bandXOf = () => null } = {}) => {
@@ -228,27 +216,13 @@ function buildCornerShapes(room, wall, side, settings,
       const x = Math.min(...xs);
       const width = Math.max(...xs) - x;
       if (width <= EPSILON) return [];
-      return [{
+      return [endPiecePart({
+        room, settings, wallView: neighborView, run, end, piece, xOf, min: 0, max: length, x, width, asEnd,
         id: `${key}:${piece.piece}${piece.idSuffix ?? ''}`,
         kind: BODY.has(piece.piece) ? (asEnd ? 'profile' : 'section') : piece.piece,
-        runId: run.id,
-        x, z: piece.z, width, height: piece.height,
         back: Math.min(...depths), front: Math.max(...depths),
-        coversBoxEdges: false,
-        ...(piece.outline ? { outline: transformOutline(piece.outline, ([depth, z]) => [
-          Math.min(length, Math.max(0, xOf(depth))), z,
-        ], xOf(1) < xOf(0)) } : {}),
-        // Bands in a section are outlines; seen end-on they are solid and hide this face's parts behind them (D9.1).
-        ...(piece.behind || !(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd)
-          ? { opaque: false } : {}),
-        ...(asEnd && piece.piece === 'end_panel'
-          ? endPanelDetail(neighborView, run, end, piece, xOf, x, width) : {}),
-        // FX5.1 / D9: a returned band's profile lines run across the end.
-        ...(piece.lines?.length ? { lines: piece.lines.map(({ back, front, z }) => {
-          const [x1, x2] = [xOf(back), xOf(front)].map((value) => Math.min(length, Math.max(0, value)));
-          return { x1: Math.min(x1, x2), z1: z, x2: Math.max(x1, x2), z2: z };
-        }) } : {}),
-      }];
+        translucent: piece.behind || !(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd),
+      })];
     });
     if (parts.length > 0) shapes.push({ key, kind: 'return', wallId: neighbor.id, runId: run.id, parts });
   };
@@ -343,7 +317,7 @@ function buildCornerShapes(room, wall, side, settings,
                 Math.min(finish, Math.max(start, xOf(depth))), z,
               ], xOf(1) < xOf(0)) } : {}),
               ...(piece.piece === 'end_panel'
-                ? endPanelDetail(neighborView, run, end, piece, xOf, start, finish - start) : {}),
+                ? endPanelDetail(room, settings, neighborView, run, end, piece, xOf, start, finish - start) : {}),
               ...(piece.lines?.length ? { lines: piece.lines.map(({ back, front, z }) => {
                 const [x1, x2] = [xOf(back), xOf(front)].map((value) => Math.min(finish, Math.max(start, value)));
                 return { x1: Math.min(x1, x2), z1: z, x2: Math.max(x1, x2), z2: z };
