@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { defaultVersionLabel } from '../elevation/model/roomVersions.js';
 import { issueRoomVersion, issueSnapshotOf, reloadRoomAfterConflict } from '../elevation/store/cloudThunks.js';
+import { Button, Dialog, Input } from '../ui/index.js';
 
 export default function IssueDialog({ onClose }) {
   const dispatch = useDispatch();
@@ -42,16 +43,14 @@ export default function IssueDialog({ onClose }) {
     } finally { setReloading(false); }
   }
 
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    onKeyDown={(event) => event.stopPropagation()}>
-    <section role="dialog" aria-modal="true" aria-labelledby="issue-room-version-title" className="w-full max-w-lg space-y-4 rounded border border-gray-700 bg-gray-800 p-6 text-gray-100">
-      <h2 id="issue-room-version-title" className="text-lg font-semibold">Issue a version</h2>
+  return <Dialog closeOnBackdrop={false} title="Issue a version" onClose={onClose} busy={busy} closeOnEscape={false} onKeyDown={(event) => { if (event.key !== 'Tab') event.stopPropagation(); }}>
+    <div className="space-y-4">
       <p>Freezes the room as it is now, with the shop settings and library it draws with. The drawing keeps changing; the version never does.</p>
       <form onSubmit={issue} className="space-y-4">
         <div>
           <label htmlFor="issue-room-version-label" className="mb-1 block text-sm">Label</label>
-          <input autoFocus id="issue-room-version-label" value={label} disabled={busy} onChange={(event) => setLabel(event.target.value)}
-            className="w-full rounded border border-gray-600 bg-gray-900 px-3 py-2" />
+          <Input autoFocus id="issue-room-version-label" value={label} disabled={busy} onChange={(event) => setLabel(event.target.value)}
+            className="w-full" />
         </div>
         <div>
           <label htmlFor="issue-room-version-note" className="mb-1 block text-sm">Note</label>
@@ -65,11 +64,11 @@ export default function IssueDialog({ onClose }) {
         {missingProfiles > 0 && <p className="text-sm text-gray-300">{missingProfiles} profile(s) the room names aren't in the Library. The version will show them as missing.</p>}
         {error && <p role="alert" className="text-sm text-red-300">{error.message}</p>}
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={!canIssue} className="rounded bg-blue-600 px-3 py-2 disabled:opacity-50">{issuing ? 'Issuing…' : 'Issue'}</button>
-          <button type="button" disabled={busy} onClick={onClose} className="rounded border border-gray-600 px-3 py-2 disabled:opacity-50">Cancel</button>
-          {error?.reason === 'conflict' && <button type="button" disabled={busy} onClick={useTheirs} className="rounded border border-gray-600 px-3 py-2 disabled:opacity-50">Use theirs</button>}
+          <Button type="submit" disabled={!canIssue} variant="primary">{issuing ? 'Issuing…' : 'Issue'}</Button>
+          <Button disabled={busy} onClick={onClose}>Cancel</Button>
+          {error?.reason === 'conflict' && <Button disabled={busy} onClick={useTheirs}>Use theirs</Button>}
         </div>
       </form>
-    </section>
-  </div>;
+    </div>
+  </Dialog>;
 }

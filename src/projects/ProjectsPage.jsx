@@ -1,3 +1,4 @@
+import { Button } from '../ui/index.js';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
@@ -49,12 +50,12 @@ export default function ProjectsPage() {
       {error && (
         <div role="alert" className="rounded border border-red-700 bg-red-950 p-3 text-red-200">
           {error}
-          <button type="button" className="ml-4 underline" onClick={() => setReload((value) => value + 1)}>Retry</button>
+          <Button variant="link" className="ml-4" onClick={() => setReload((value) => value + 1)}>Retry</Button>
         </div>
       )}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-xl font-semibold">Projects</h1>
-        {edit && <button type="button" className="rounded bg-blue-600 px-4 py-2 hover:bg-blue-500" onClick={() => setCreating(true)}>New project</button>}
+        {edit && <Button variant="primary" onClick={() => setCreating(true)}>New project</Button>}
       </div>
       <div className="flex flex-wrap items-center gap-4">
         <input aria-label="Search projects" type="search" placeholder="Search projects" value={search} onChange={(event) => setSearch(event.target.value)} className="rounded border border-gray-600 bg-gray-900 px-3 py-2" />

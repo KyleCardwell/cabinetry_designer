@@ -1,3 +1,4 @@
+import { Button } from '../ui/index.js';
 import { useId, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PaperSizeSelect from '../elevation/components/PaperSizeSelect.jsx';
@@ -141,12 +142,12 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
           </label>)}
         </fieldset>
       </>}
-      <button type="button" className="rounded border border-gray-600 px-3 py-1 hover:bg-gray-700"
+      <Button
         disabled={disabled || (saved && !repack && ((mode === 'picked' && !selected.length) || (mode === 'changed' && noChanges)))} onClick={print}>
         {action === 'print' ? 'Printing…' : 'Print draft'}
-      </button>
-      {edit && !phase.archived_at && <button type="button" className="ml-3 rounded border border-gray-600 px-3 py-1 hover:bg-gray-700"
-        disabled={issueDisabled} onClick={openIssue}>Issue sheets…</button>}
+      </Button>
+      {edit && !phase.archived_at && <Button className="ml-3"
+        disabled={issueDisabled} onClick={openIssue}>Issue sheets…</Button>}
       {issueOpen && edit && !phase.archived_at && <form aria-label="Issue sheets" onSubmit={issue} className="space-y-3 rounded border border-gray-600 p-3">
         <label className="block">Label
           <input autoFocus value={label} disabled={disabled} onChange={(event) => setLabel(event.target.value)}
@@ -158,8 +159,8 @@ export default function SheetPrintPanel({ phase, estProjectId, pages, loading, b
         </label>
         <p>Prints {issuePages} and issues the changed rooms on them.</p>
         <div className="flex gap-3">
-          <button type="submit" disabled={issueDisabled} className="rounded bg-blue-600 px-3 py-1 disabled:opacity-50">{action === 'issue' ? 'Issuing…' : 'Issue'}</button>
-          <button type="button" disabled={disabled} className="rounded border border-gray-600 px-3 py-1" onClick={() => setIssueOpen(false)}>Cancel</button>
+          <Button type="submit" disabled={issueDisabled} variant="primary">{action === 'issue' ? 'Issuing…' : 'Issue'}</Button>
+          <Button disabled={disabled} onClick={() => setIssueOpen(false)}>Cancel</Button>
         </div>
       </form>}
       {action === 'move' && <p role="status">Moving room…</p>}

@@ -1,3 +1,4 @@
+import { Button } from '../ui/index.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -72,7 +73,7 @@ export default function RoomHeader({ projectId, roomId }) {
       <span className="text-gray-300">{info.lastVersion
         ? `Last issued: ${info.lastVersion.label} (v${info.lastVersion.seq})`
         : 'Not issued yet'}</span>
-      {canEdit && <button type="button" className="rounded border border-gray-600 px-2 py-1" onClick={() => setIssuing(true)}>Issue…</button>}
+      {canEdit && <Button size="sm" onClick={() => setIssuing(true)}>Issue…</Button>}
     </div>
     <div className={`flex flex-wrap items-center gap-2 text-xs ${saveColor}`}>
       <span role="status">{saveText}</span>

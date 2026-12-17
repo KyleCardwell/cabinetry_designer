@@ -7,6 +7,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { withDesignApi } from '../elevation/store/cloudThunks.js';
 import { selectDesignPermissions } from '../store/permissions.js';
 import { reorderedRoomIds } from './roomText.js';
+import { Button, Dialog } from '../ui/index.js';
 
 function SortableRoom({ room, saving, autoFocus }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id: room.room_id, disabled: saving });
@@ -48,11 +49,8 @@ export default function ReorderRoomsDialog({ phase, onClose, onSaved }) {
     else setError(reply.message);
   }
 
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onKeyDown={(event) => {
-    if (event.key === 'Escape') { event.stopPropagation(); if (!saving) onClose(); }
-  }}>
-    <section role="dialog" aria-modal="true" aria-labelledby="reorder-rooms-title" className="w-full max-w-md max-h-[calc(100vh-2rem)] flex flex-col rounded border border-gray-700 bg-gray-800 p-6 space-y-4">
-      <h2 id="reorder-rooms-title" className="text-lg font-semibold shrink-0">Reorder rooms — {phase.name}</h2>
+  return <Dialog closeOnBackdrop={false} title={<>Reorder rooms — {phase.name}</>} onClose={onClose} size="sm" busy={saving}>
+    <div className="space-y-4">
       {error && <div role="alert" className="shrink-0 rounded border border-red-700 bg-red-950 p-3 text-red-200">{error}</div>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd} modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -62,9 +60,9 @@ export default function ReorderRoomsDialog({ phase, onClose, onSaved }) {
         </SortableContext>
       </DndContext>
       <div className="flex shrink-0 justify-end gap-2">
-        <button type="button" disabled={saving} className="rounded border border-gray-600 px-4 py-2 hover:bg-gray-700 disabled:opacity-50" onClick={onClose}>Cancel</button>
-        <button type="button" disabled={!changed || saving} className="rounded bg-blue-600 px-4 py-2 hover:bg-blue-500 disabled:opacity-50" onClick={save}>Save order</button>
+        <Button disabled={saving} onClick={onClose}>Cancel</Button>
+        <Button disabled={!changed || saving} variant="primary" onClick={save}>Save order</Button>
       </div>
-    </section>
-  </div>;
+    </div>
+  </Dialog>;
 }

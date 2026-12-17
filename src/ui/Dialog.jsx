@@ -4,14 +4,14 @@ import useOverlay from './useOverlay.js';
 
 const SIZES = { sm: 'w-[28rem]', md: 'w-[36rem]', lg: 'w-[42rem]', xl: 'w-[64rem]' };
 
-export default function Dialog({ title, onClose, size = 'md', busy = false, closeOnEscape = true, footer, children, className = '', ...props }) {
+export default function Dialog({ title, onClose, size = 'md', busy = false, closeOnEscape = true, closeOnBackdrop = true, footer, children, className = '', ...props }) {
   const titleId = useId();
   const panelRef = useRef(null);
   useOverlay(panelRef, { onClose, busy, closeOnEscape });
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose?.(); }}
+      onClick={(event) => { if (closeOnBackdrop && event.target === event.currentTarget && !busy) onClose?.(); }}
     >
       <div
         {...props}
@@ -25,7 +25,7 @@ export default function Dialog({ title, onClose, size = 'md', busy = false, clos
       >
         <div className="flex shrink-0 items-center justify-between gap-3 p-5">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <Button onClick={onClose} disabled={busy} aria-label="Close dialog">×</Button>
+          {onClose && <Button onClick={onClose} disabled={busy} aria-label="Close dialog">×</Button>}
         </div>
         <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
         {footer && <div className="shrink-0 border-t border-gray-700 p-5">{footer}</div>}

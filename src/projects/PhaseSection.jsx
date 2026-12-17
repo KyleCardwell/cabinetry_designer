@@ -23,7 +23,7 @@ export function InlineName({ name, label, editable, busy, onRename, children }) 
   return <div className="flex items-center gap-3">
     {draft === null ? <>
       {children}
-      {editable && <button type="button" disabled={busy} className="text-sm text-gray-400 hover:underline" onClick={() => { finished.current = false; setDraft(name); }}>Rename</button>}
+      {editable && <Button disabled={busy} variant="link" onClick={() => { finished.current = false; setDraft(name); }}>Rename</Button>}
     </> : <input autoFocus aria-label={label} value={draft} className="rounded border border-gray-600 bg-gray-900 px-2 py-1 text-gray-100" onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => {
       if (event.key === 'Enter') { event.preventDefault(); commit(); }
       if (event.key === 'Escape') { event.preventDefault(); finished.current = true; setDraft(null); }
@@ -95,8 +95,8 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
             </button> : '—'}</td>
             <td className="px-2 py-3">{room.updated_at ? new Date(room.updated_at).toLocaleDateString() : '—'}{room.updated_by_name && ` · ${room.updated_by_name}`}</td>
             <td className="px-2 py-3"><div className="flex justify-end gap-3">
-              {edit && !greyed && <button type="button" disabled={busy} onClick={() => onCopy(room)}>Copy</button>}
-              {edit && (!archived || roomArchived) && <button type="button" disabled={busy} onClick={() => onWrite((api) => api.updateRoomInfo(room.room_id, { archived: !roomArchived }))}>{roomArchived ? 'Restore' : 'Archive'}</button>}
+              {edit && !greyed && <Button disabled={busy} onClick={() => onCopy(room)}>Copy</Button>}
+              {edit && (!archived || roomArchived) && <Button disabled={busy} onClick={() => onWrite((api) => api.updateRoomInfo(room.room_id, { archived: !roomArchived }))}>{roomArchived ? 'Restore' : 'Archive'}</Button>}
             </div></td>
           </tr>
           {room.last_version && versionRooms[room.room_id] && <tr className="border-t border-gray-700">
@@ -106,10 +106,10 @@ export default function PhaseSection({ phase, projectId, estProjectId, printRead
         })}</tbody>
       </table>
     </div>
-    {edit && !archived && <button type="button" disabled={busy} className="rounded border border-gray-600 px-3 py-1 hover:bg-gray-700" onClick={() => {
+    {edit && !archived && <Button disabled={busy} onClick={() => {
       const name = nextName('Room', rooms.map((room) => room.name));
       const { document, schemaVersion } = newRoomDocument(name);
       return onWrite((api) => api.createRoom(phase.phase_id, name, document, schemaVersion));
-    }}>+ Room</button>}
+    }}>+ Room</Button>}
   </section>;
 }

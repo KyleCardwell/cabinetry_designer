@@ -7,7 +7,7 @@ import ProjectPage from '../ProjectPage.jsx';
 import PhaseSection, { InlineName } from '../PhaseSection.jsx';
 import ProjectInfoDialog from '../ProjectInfoDialog.jsx';
 import ProjectSettingsDrawer from '../ProjectSettingsDrawer.jsx';
-import { Button } from '../../ui/index.js';
+import { Button, Input } from '../../ui/index.js';
 import { cloudWorkspaceLoaded, layersLoaded } from '../../elevation/store/elevationSlice.js';
 import { cloudSync } from '../../elevation/store/cloudSync.js';
 import { loadRoomVersions } from '../../elevation/store/cloudThunks.js';
@@ -31,7 +31,7 @@ const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
 const text = (tree) => nodes(tree).flatMap(({ props }) => [props?.children].flat())
   .filter((child) => typeof child === 'string' || typeof child === 'number').join(' ');
 const button = (tree, label) => nodes(tree).find(({ type, props }) => (type === 'button' || type === Button) && text({ props }).trim() === label);
-const input = (tree, label) => nodes(tree).find(({ type, props }) => type === 'input' && props['aria-label'] === label);
+const input = (tree, label) => nodes(tree).find(({ type, props }) => (type === 'input' || type === Input) && props['aria-label'] === label);
 const change = (node, value) => node.props.onChange({ target: { value } });
 const submit = (tree) => nodes(tree).find(({ type }) => type === 'form').props.onSubmit({ preventDefault: vi.fn() });
 const settle = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };

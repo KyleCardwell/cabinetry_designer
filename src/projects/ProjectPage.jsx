@@ -151,7 +151,7 @@ export default function ProjectPage() {
 
   return <div className="h-full overflow-auto p-6 space-y-5">
     {error && <div role="alert" className="rounded border border-red-700 bg-red-950 p-3 text-red-200">
-      {error}{loadFailed && <button type="button" className="ml-4 underline" onClick={refresh}>Retry</button>}
+      {error}{loadFailed && <Button variant="link" className="ml-4" onClick={refresh}>Retry</Button>}
     </div>}
     <Link to="/projects" className="text-blue-400 hover:underline">← Projects</Link>
     {loading ? <p role="status">Loading project…</p> : !data ? !loadFailed && <p>That project is not in the designer.</p> : <>
@@ -171,12 +171,12 @@ export default function ProjectPage() {
       </header>
       <WorkspaceSourceBar allowSwitch={false} manageNote={false} />
       {settingsError && <div role="alert" className="rounded border border-red-700 bg-red-950 p-3 text-red-200">
-        {settingsError}<button type="button" className="ml-4 underline" onClick={() => setSettingsRetry((value) => value + 1)}>Retry</button>
+        {settingsError}<Button variant="link" className="ml-4" onClick={() => setSettingsRetry((value) => value + 1)}>Retry</Button>
       </div>}
-      {workspace.error && <button type="button" onClick={async () => {
+      {workspace.error && <Button onClick={async () => {
         await cloudSync.flush();
         await dispatch(openCloudWorkspace());
-      }}>Retry</button>}
+      }}>Retry</Button>}
       <div className="flex justify-end">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} />Show archived</label>
       </div>
@@ -188,7 +188,7 @@ export default function ProjectPage() {
         settingsOpen={settingsOpen && selectedPhaseId === phase.phase_id}
         settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => openSettings(phase.phase_id)}
       />)}
-      {edit && <button type="button" disabled={saving} className="rounded bg-blue-600 px-4 py-2 hover:bg-blue-500 disabled:opacity-50" onClick={() => write((api) => api.createPhase(estProjectId, nextName('Phase', phases.map((phase) => phase.name))))}>+ Phase</button>}
+      {edit && <Button disabled={saving} variant="primary" onClick={() => write((api) => api.createPhase(estProjectId, nextName('Phase', phases.map((phase) => phase.name))))}>+ Phase</Button>}
       {settingsOpen && <ProjectSettingsDrawer phases={phases} phaseId={selectedPhaseId}
         loading={switchingPhase || loadingLayers || !settingsReady} onLevelChange={openSettings} onClose={closeSettings}
         error={settingsError} onRetry={() => setSettingsRetry((value) => value + 1)} />}

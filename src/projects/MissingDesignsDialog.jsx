@@ -8,6 +8,7 @@ import { MissingSlideRow } from '../elevation/components/MissingSlidesNotice.jsx
 import { missingSlides } from '../elevation/model/slides.js';
 import { MissingAccessoryRow } from '../elevation/components/MissingAccessoriesNotice.jsx';
 import { missingAccessories } from '../elevation/model/accessories.js';
+import { Button, Dialog } from '../ui/index.js';
 
 // RoomPage keys this by cloud room id and readOnly, so Edit anyway asks again.
 export default function MissingDesignsDialog() {
@@ -28,17 +29,15 @@ export default function MissingDesignsDialog() {
   const names = [missing.length && 'door designs', pulls.length && 'pulls', slides.length && 'slides', accessories.length && 'accessories'].filter(Boolean);
   const kinds = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
 
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-    onKeyDown={(event) => event.stopPropagation()}>
-    <section role="dialog" aria-modal="true" aria-labelledby="missing-door-designs-title" className="max-h-full w-full max-w-2xl space-y-4 overflow-y-auto rounded border border-gray-700 bg-gray-800 p-6 text-gray-100">
-      <h2 id="missing-door-designs-title" className="text-lg font-semibold">This room uses {kinds} that aren&apos;t in the Library</h2>
+  return <Dialog closeOnBackdrop={false} title={<>This room uses {kinds} that aren&apos;t in the Library</>} onClose={() => setDismissed(true)} size="lg" closeOnEscape={false} onKeyDown={(event) => { if (event.key !== 'Tab') event.stopPropagation(); }}>
+    <div className="space-y-4">
       {missing.map(({ designId, styles }) => (
         <MissingDoorDesignRow key={designId} room={room} designId={designId} styles={styles} readOnly={false} />
       ))}
       {pulls.map((row) => <MissingPullRow key={row.pullId} room={room} {...row} readOnly={false} />)}
       {slides.map((row) => <MissingSlideRow key={row.slideId} room={room} {...row} readOnly={false} />)}
       {accessories.map((row) => <MissingAccessoryRow key={`${row.accessoryId}:${row.place}`} room={room} {...row} readOnly={false} />)}
-      <button autoFocus type="button" className="rounded border border-gray-600 px-3 py-2" onClick={() => setDismissed(true)}>Not now</button>
-    </section>
-  </div>;
+      <Button autoFocus onClick={() => setDismissed(true)}>Not now</Button>
+    </div>
+  </Dialog>;
 }
