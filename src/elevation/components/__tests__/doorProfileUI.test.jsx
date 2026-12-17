@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useReducer, useState } from 'react';
@@ -100,7 +101,7 @@ describe('mid width fields (MR1c)', () => {
 
 describe('Step 484 applied moldings editor', () => {
   const control = (tree, label) => find(tree, ({ props }) => props['aria-label'] === label);
-  const add = (tree) => find(tree, ({ type, props }) => type === 'button' && props.children === 'Add molding');
+  const add = (tree) => find(tree, ({ type, props }) => (type === 'button' || type === Button) && props.children === 'Add molding');
   const offsetInput = (tree, index) => {
     const field = control(tree, `Applied molding ${index + 1} offset`);
     return field.type(field.props);

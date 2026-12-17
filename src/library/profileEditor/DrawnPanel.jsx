@@ -1,9 +1,9 @@
+import { Button } from '../../ui/index.js';
 import {
   profileDrawnIn, profileVertexIds, setProfileDrawnPoint, setProfileDrawnPoints,
   setProfilePlanSameAsElevation,
 } from '../../elevation/model/profileEditing.js';
 
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 const CHANGE_FAILURE = 'That change would make the shape invalid.';
 
 export default function DrawnPanel({
@@ -29,20 +29,18 @@ export default function DrawnPanel({
       {['elevation', 'plan'].filter((view) => view === 'elevation' || !planSameAsElevation).map((view) => (
         <div key={view} className="flex items-center gap-2">
           <span className="text-xs text-gray-200">{view === 'elevation' ? 'Elevation:' : 'Plan:'}</span>
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
             onClick={() => onApply(setProfileDrawnPoints(profile, view, profileVertexIds(profile)), CHANGE_FAILURE)}
           >
             All shape points
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={BUTTON_CLASS}
             onClick={() => onApply(setProfileDrawnPoints(profile, view, []), CHANGE_FAILURE)}
           >
             None
-          </button>
+          </Button>
         </div>
       ))}
       <table className="w-full table-fixed text-left text-xs text-gray-400">

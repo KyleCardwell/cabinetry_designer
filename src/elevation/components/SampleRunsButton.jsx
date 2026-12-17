@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
 import { createRun } from '../model/runDefaults.js';
@@ -70,13 +71,13 @@ export default function SampleRunsButton() {
   };
 
   return (
-    <button
+    <Button
       type="button"
       onClick={addSamples}
       disabled={!wall}
-      className="w-full rounded border border-dashed border-cyan-700/70 bg-cyan-950/30 px-3 py-2 text-xs font-medium text-cyan-300 transition-colors hover:bg-cyan-900/40 disabled:cursor-not-allowed disabled:opacity-40"
+      size="sm" className="w-full"
     >
       Add sample runs
-    </button>
+    </Button>
   );
 }

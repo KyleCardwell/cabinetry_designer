@@ -1,4 +1,4 @@
-import { Button } from '../../ui/index.js';
+import { Button, Select } from '../../ui/index.js';
 import LibraryPage from '../LibraryPage.jsx';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useEffect, useReducer, useRef, useState } from 'react';
@@ -87,7 +87,7 @@ const save = () => button(editor(), 'Save').props.onClick();
 const create = (label) => button(render(ShapesPage), label).props.onClick();
 const pick = (tree, profileId) => {
   const select = render(ProfileSelect, component(tree, ProfileSelect).props);
-  nodes(select).find((node) => node.type === 'select').props.onChange({ target: { value: profileId } });
+  nodes(select).find((node) => (node.type === 'select' || node.type === Select)).props.onChange({ target: { value: profileId } });
   button(render(ProfileSelect, component(tree, ProfileSelect).props), 'Copy').props.onClick();
 };
 

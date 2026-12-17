@@ -2,14 +2,14 @@ import { useId, useRef } from 'react';
 import Button from './Button.jsx';
 import useOverlay from './useOverlay.js';
 
-export default function Drawer({ title, header, actions, onClose, busy = false, children, className = '', ...props }) {
+export default function Drawer({ title, header, actions, onClose, busy = false, closeOnBackdrop = true, closeLabel = 'Close drawer', children, className = '', ...props }) {
   const titleId = useId();
   const panelRef = useRef(null);
   useOverlay(panelRef, { onClose, busy, drawer: true });
   return (
     <div
       className="fixed inset-0 z-40 flex justify-end bg-black/40"
-      onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose?.(); }}
+      onClick={(event) => { if (closeOnBackdrop && event.target === event.currentTarget && !busy) onClose?.(); }}
     >
       <div
         {...props}
@@ -25,7 +25,7 @@ export default function Drawer({ title, header, actions, onClose, busy = false, 
           <div className="flex items-center gap-3">
             <h2 id={titleId} className="flex-1 text-lg font-semibold">{title}</h2>
             {actions}
-            <Button onClick={onClose} disabled={busy} aria-label="Close drawer">×</Button>
+            <Button onClick={onClose} disabled={busy} aria-label={closeLabel}>×</Button>
           </div>
           {header && <div className="mt-3">{header}</div>}
         </div>

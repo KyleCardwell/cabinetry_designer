@@ -1,3 +1,4 @@
+import { Select, Button } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectRoomInheritedChain, selectSettings } from '../store/selectors.js';
 import { counterTop, crownOverlap, moldingStack, NULL_PROFILE_PICKS, resolveProfile, VERIFY_KEYS } from '../model/profile.js';
@@ -88,20 +89,21 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
             />
           )}
         >
-          {(borderClass) => <select
+          {(borderClass) => <Select
             aria-label={`Room ${label}`}
             value={molding ? pickedId ?? '' : pickedId === null ? 'plain' : pickedId ?? ''}
             onChange={(event) => {
               const value = event.target.value === 'plain' ? null : event.target.value || undefined;
               dispatch(updateRoomProfile({ roomId: room.id, key, value }));
             }}
-            className={`mt-1 w-full rounded border ${borderClass} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+            overridden={borderClass.includes('border-teal-500')}
+            className="mt-1"
           >
             <option value="">{`Inherit (${inheritedText})`}</option>
             {molding ? <option value="none">None</option> : <option value="plain">{plainLabel}</option>}
             {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>}
+          </Select>}
         </OverrideField>
       );
     }
@@ -164,20 +166,20 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
                       />
                     </Field>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     aria-label={`Delete ${line.label}`}
                     onClick={() => dispatch(deleteCrownLine({ roomId: room.id, lineId: line.id }))}
-                    className="rounded bg-gray-700 px-2.5 py-1.5 text-xs text-gray-200 hover:bg-gray-600"
-                  >Delete</button>
+                    size="sm"
+                  >Delete</Button>
                 </div>
               ))}
             </>}
-            <button
+            <Button
               type="button"
               onClick={() => dispatch(addCrownLine({ roomId: room.id }))}
-              className="w-full rounded bg-gray-700 px-3 py-2 text-xs font-medium text-gray-100 hover:bg-gray-600"
-            >Add crown line</button>
+              size="sm" className="w-full"
+            >Add crown line</Button>
           </div>
         ) }}
       />
@@ -194,13 +196,13 @@ export default function RoomHeightsPanel({ query = '' } = {}) {
           </div>
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={() => dispatch(autoHeightsForRoom({ roomId: room.id }))}
-          className="w-full rounded bg-gray-700 px-3 py-2 text-xs font-medium text-gray-100 transition-colors hover:bg-gray-600"
+          size="sm" className="w-full"
         >
           Use auto heights for all runs
-        </button>
+        </Button>
       </>}
     </div>
   );

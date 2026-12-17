@@ -1,3 +1,4 @@
+import { Select, Button } from '../../ui/index.js';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { PANEL_TYPES, findDoorDesign } from '../model/doorStyles.js';
@@ -10,7 +11,6 @@ import DoorSectionView from './DoorSectionView.jsx';
 import DoorMidSectionView from './DoorMidSectionView.jsx';
 import InchInput from './InchInput.jsx';
 
-const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const HEADING_CLASS = 'text-sm font-semibold text-gray-300';
 
 function SizeField({ label, value, onChange, allowZero = false, allowBlank = false, placeholder, disabled = false }) {
@@ -64,7 +64,8 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
       <div className="space-y-4">
         <label className="block text-xs text-gray-400">
           Design
-          <select
+          <Select
+            className="mt-1"
             value={draft.designId}
             onChange={(event) => {
               const nextDesign = findDoorDesign(event.target.value, designs);
@@ -73,12 +74,11 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
               ));
             }}
             aria-label="Design"
-            className={`mt-1 ${INPUT_CLASS}`}
           >
             {designs.map(({ id, code, description }) => (
               <option key={id} value={id}>{code} — {description}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <SizeField label="Thickness" value={draft.thickness} onChange={(value) => change('thickness', value)} />
         <section className="space-y-2">
@@ -92,14 +92,14 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
                 disabled={frameUnused}
                 onChange={setAll}
               />
-              <button
+              <Button
                 type="button"
-                className="text-xs text-blue-400 hover:underline disabled:opacity-50"
+                variant="link" size="sm"
                 disabled={frameUnused}
                 onClick={() => setSides(true)}
               >
                 Different sizes…
-              </button>
+              </Button>
             </>
           ) : (
             <>
@@ -119,9 +119,9 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
                   />
                 ))}
               </div>
-              <button
+              <Button
                 type="button"
-                className="text-xs text-blue-400 hover:underline disabled:opacity-50"
+                variant="link" size="sm"
                 disabled={frameUnused}
                 onClick={() => {
                   setAll(draft.stiles.left);
@@ -129,7 +129,7 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
                 }}
               >
                 Use one width
-              </button>
+              </Button>
             </>
           )}
           {fivePiece && <p className="text-xs text-gray-500">Short doors and drawer fronts still shrink their rails by the short-face rule.</p>}
@@ -139,17 +139,17 @@ export default function DoorStyleFields({ draft, setDraft, designs }) {
           <div className="grid grid-cols-2 gap-3">
             <label className={`block text-xs text-gray-400 ${fivePiece ? '' : 'opacity-50'}`}>
               Panel type
-              <select
+              <Select
+                className="mt-1"
                 value={draft.panel.type}
                 disabled={!fivePiece}
                 onChange={(event) => changeSize('panel', 'type', event.target.value)}
                 aria-label="Panel type"
-                className={`mt-1 ${INPUT_CLASS}`}
               >
                 {PANEL_TYPES.map((type) => (
                   <option key={type} value={type}>{type === 'flat' ? 'Flat' : 'Raised'}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <SizeField
               label="Panel thickness"

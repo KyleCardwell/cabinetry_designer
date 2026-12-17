@@ -1,3 +1,4 @@
+import { Button, Input, Drawer } from '../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { BAND_SETTING_KEYS, bandFieldsFor, matchingBandFields } from '../model/heightBands.js';
@@ -25,9 +26,9 @@ function LeftPanelMatch({ match, query, onClose }) {
     });
   };
   return (
-    <button type="button" onClick={navigate} className="block w-full rounded px-2 py-1.5 text-left text-sm text-gray-300 hover:bg-gray-700">
+    <Button type="button" onClick={navigate} className="block w-full text-left">
       {match.title}{!titleMatch && ` — ${match.labels.join(', ')}`}
-    </button>
+    </Button>
   );
 }
 
@@ -69,25 +70,22 @@ export default function SettingsDrawer({ shopStandards = true, readOnly = false 
   if (!open) return null;
 
   return (
-    <aside
-      role="dialog"
+    <Drawer
+      title="Settings"
       aria-label="Settings"
-      className="absolute inset-y-0 left-0 z-20 w-[640px] max-w-full overflow-y-auto bg-gray-800 text-gray-100 shadow-xl"
-      style={{ containerType: 'inline-size' }}
+      closeLabel="Close settings"
+      onClose={() => setOpen(false)}
+      closeOnBackdrop={false}
+      style={{ width: 640, containerType: 'inline-size' }}
     >
-      <div className="flex items-center justify-between p-4">
-        <h2 className="text-sm font-semibold">Settings</h2>
-        <button type="button" aria-label="Close settings" onClick={() => setOpen(false)} className="px-2 text-xl text-gray-400">×</button>
-      </div>
       <div className="space-y-4 px-4 pb-4">
-        <input
-          ref={searchRef}
+        <Input
+          inputRef={searchRef}
           type="search"
           aria-label="Search settings"
           placeholder="Search settings"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
         />
         {room && (
           <fieldset disabled={readOnly} className="contents">
@@ -130,6 +128,6 @@ export default function SettingsDrawer({ shopStandards = true, readOnly = false 
         )}
         {!roomMatch && !roomHeightMatch && !shopMatch && !viewMatch && leftPanelMatches.length === 0 && <p className="text-sm text-gray-400">No settings match "{query}".</p>}
       </div>
-    </aside>
+    </Drawer>
   );
 }

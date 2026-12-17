@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { makeWallCorner, setMessage } from '../store/elevationSlice.js';
@@ -42,16 +43,16 @@ export default function MessageToast() {
       >
         <span>{MESSAGE_TEXT[message] ?? message}</span>
         {action && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               dispatch(makeWallCorner(action.payload));
               dispatch(setMessage(null));
             }}
-            className="shrink-0 rounded border border-amber-400/70 px-2 py-0.5 text-xs font-medium text-amber-100 hover:bg-amber-500/20"
+            size="sm" className="shrink-0"
           >
             {action.label}
-          </button>
+          </Button>
         )}
         <button
           type="button"

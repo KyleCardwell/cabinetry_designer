@@ -1,3 +1,4 @@
+import { Select } from '../../ui/index.js';
 import { formatInches, formatInchesInput } from '../model/units.js';
 import InchInput from './InchInput.jsx';
 import TextInput from './TextInput.jsx';
@@ -56,17 +57,17 @@ export default function OverrideInput({
           readOnly={readOnly}
         />
       ) : (
-        <select
+        <Select
           aria-label={ariaLabel}
           value={overridden ? String(value) : ''}
           disabled={readOnly}
           onChange={(event) => onChange(event.target.value === ''
             ? null : options.find((choice) => String(choice.value) === event.target.value).value)}
-          className={`w-full px-2.5 py-1.5 bg-gray-900 border ${borderClass} rounded text-sm text-gray-100 focus:outline-none focus:border-blue-500`}
+          overridden={borderClass.includes('border-teal-500')}
         >
           <option value="">{`Inherit (${inheritedText})`}</option>
           {options.map((choice) => <option key={String(choice.value)} value={String(choice.value)}>{choice.label}</option>)}
-        </select>
+        </Select>
       )}
     </OverrideField>
   );

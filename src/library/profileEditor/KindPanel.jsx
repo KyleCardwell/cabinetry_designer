@@ -1,11 +1,10 @@
+import { Select } from '../../ui/index.js';
 import { useSelector } from 'react-redux';
 import { cutoutProfile } from '../../elevation/model/baseCutouts.js';
 import { DEFAULT_PROFILE } from '../../elevation/model/constants.js';
 import { PROFILE_KINDS, PROFILE_SLOTS, defaultStretchY, stretchLineProblem } from '../../elevation/model/sectionProfiles.js';
 import { setProfileKind, setProfileStretch } from '../../elevation/model/profileEditing.js';
 import InchInput from '../../elevation/components/InchInput.jsx';
-
-const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 const SLOT_LABELS = {
   door_outside: 'door outside edge',
@@ -45,9 +44,8 @@ export default function KindPanel({ profile, onApply }) {
   return (
     <section className="space-y-3">
       <h2 className="text-sm font-medium text-gray-200">Kind</h2>
-      <select
+      <Select
         aria-label="Kind"
-        className={INPUT_CLASS}
         value={profile.kind}
         onChange={(event) => {
           const next = { ...profile };
@@ -56,7 +54,7 @@ export default function KindPanel({ profile, onApply }) {
         }}
       >
         {Object.entries(PROFILE_KINDS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      </Select>
       <p className="text-xs text-gray-500">
         {kind.axes === 'door' && 'Door profile: the front face is the top line (y = 0); x runs in toward the middle of the door; y goes down into the door.'}
         {kind.axes === 'run' && 'Run molding: x runs out from the box toward the room; y runs up.'}

@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -41,16 +42,16 @@ export default function WallList() {
   return (
     <section>
       <div className="mb-3 flex justify-end">
-        <button
+        <Button
           type="button"
           onClick={() => {
             if (view === 'plan') dispatch(setTool('wall'));
             else dispatch(addWall());
           }}
-          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs font-medium transition-colors"
+          variant="primary" size="sm"
         >
           Add wall
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-2">
@@ -99,13 +100,13 @@ export default function WallList() {
                   {(wall.openings ?? []).length}{' '}
                   {(wall.openings ?? []).length === 1 ? 'opening' : 'openings'}
                 </span>
-                <button
+                <Button
                   type="button"
                   onClick={() => setConfirmDeleteId(wall.id)}
-                  className="text-xs text-gray-500 hover:text-red-400 transition-colors"
+                  size="sm"
                 >
                   Delete
-                </button>
+                </Button>
               </div>
 
               {expanded && (
@@ -124,23 +125,22 @@ export default function WallList() {
                 <div className="mt-3 rounded bg-red-950/40 border border-red-900/70 p-2 text-xs">
                   <p className="text-red-200 mb-2">Delete this wall and its runs?</p>
                   <div className="flex gap-2">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         dispatch(deleteWall(wall.id));
                         setConfirmDeleteId(null);
                       }}
-                      className="px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white"
+                      variant="danger"
                     >
                       Confirm
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-2 py-1 rounded bg-gray-700 hover:bg-gray-600"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

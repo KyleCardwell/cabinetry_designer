@@ -1,3 +1,4 @@
+import { Button, Input } from '../../ui/index.js';
 import { useState } from 'react';
 import {
   addProfilePoint, deleteProfilePoint, moveProfileOrigin, moveProfilePoint,
@@ -6,7 +7,7 @@ import {
 import { parseInches } from '../../elevation/model/units.js';
 import CoordInput from './CoordInput.jsx';
 
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
+// Point renaming keeps its blur/Enter commit logic (UI16).
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 const COORD_CLASS = INPUT_CLASS.replace('py-1.5 text-sm', 'py-1 font-mono text-xs');
 const NAME_FAILURE = 'Point names start with a letter, use letters, numbers or _, up to 24 characters, and must be unique.';
@@ -83,13 +84,13 @@ export default function PointsPanel({ profile, selectedPointId, onSelectPoint, o
                 </td>
                 <td className="py-1">
                   <div className="flex gap-2">
-                    {showOrigin && <button type="button" className="text-xs text-gray-400 hover:text-white"
+                    {showOrigin && <Button type="button" size="sm"
                       onClick={() => onOrigin ? onOrigin(id) : onApply(moveProfileOrigin(profile, id))}>
                       {onOrigin ? 'Set as 0,0' : 'Origin'}
-                    </button>}
-                    <button
+                    </Button>}
+                    <Button
                       type="button"
-                      className="text-xs text-gray-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      size="sm"
                       disabled={joints.length === 0}
                       title="Remove this corner: join its two segments into one line"
                       onClick={(event) => {
@@ -99,10 +100,10 @@ export default function PointsPanel({ profile, selectedPointId, onSelectPoint, o
                       }}
                     >
                       Join
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="text-xs text-gray-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      size="sm"
                       title={usedPoints.has(id) ? 'Delete this point: the points either side join with a straight line' : undefined}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -110,7 +111,7 @@ export default function PointsPanel({ profile, selectedPointId, onSelectPoint, o
                       }}
                     >
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 </td>
               </tr>
@@ -121,9 +122,9 @@ export default function PointsPanel({ profile, selectedPointId, onSelectPoint, o
       <div className="space-y-2">
         <h3 className="text-xs text-gray-400">Add point</h3>
         <div className="flex items-center gap-2">
-          <input type="text" inputMode="decimal" aria-label="New point x" placeholder="x" className={COORD_CLASS} value={newX} onChange={(event) => setNewX(event.target.value)} />
-          <input type="text" inputMode="decimal" aria-label="New point y" placeholder="y" className={COORD_CLASS} value={newY} onChange={(event) => setNewY(event.target.value)} />
-          <button type="button" className={BUTTON_CLASS} onClick={addPoint}>Add</button>
+          <Input type="text" inputMode="decimal" aria-label="New point x" placeholder="x" className="font-mono text-xs" value={newX} onChange={(event) => setNewX(event.target.value)} />
+          <Input type="text" inputMode="decimal" aria-label="New point y" placeholder="y" className="font-mono text-xs" value={newY} onChange={(event) => setNewY(event.target.value)} />
+          <Button type="button" onClick={addPoint}>Add</Button>
         </div>
       </div>
     </section>

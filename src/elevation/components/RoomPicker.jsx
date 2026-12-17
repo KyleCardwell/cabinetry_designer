@@ -1,3 +1,4 @@
+import { Button, Input } from '../../ui/index.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -16,13 +17,13 @@ export default function RoomPicker() {
     <section>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-300">Rooms</h2>
-        <button
+        <Button
           type="button"
           onClick={() => dispatch(addRoom({ name: `Room ${rooms.length + 1}` }))}
-          className="rounded bg-blue-600 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-blue-500"
+          variant="primary" size="sm"
         >
           Add room
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-2">
@@ -45,7 +46,7 @@ export default function RoomPicker() {
                   }`}
                   aria-label={`Select ${room.name}`}
                 />
-                <input
+                <Input
                   value={room.name}
                   onChange={(event) => dispatch(renameRoom({
                     roomId: room.id,
@@ -53,38 +54,37 @@ export default function RoomPicker() {
                   }))}
                   onFocus={() => dispatch(setActiveRoom(room.id))}
                   aria-label="Room name"
-                  className="min-w-0 flex-1 rounded bg-transparent px-1 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="min-w-0 flex-1"
                 />
-                <button
+                <Button
                   type="button"
                   onClick={() => setConfirmDeleteId(room.id)}
-                  className="text-xs text-gray-500 transition-colors hover:text-red-400"
+                  size="sm"
                 >
                   Delete
-                </button>
+                </Button>
               </div>
 
               {confirming && (
                 <div className="mt-2 rounded border border-red-900/70 bg-red-950/40 p-2 text-xs">
                   <p className="mb-2 text-red-200">Delete this room and all its walls?</p>
                   <div className="flex gap-2">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         dispatch(deleteRoom(room.id));
                         setConfirmDeleteId(null);
                       }}
-                      className="rounded bg-red-700 px-2 py-1 text-white hover:bg-red-600"
+                      variant="danger"
                     >
                       Confirm
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="rounded bg-gray-700 px-2 py-1 hover:bg-gray-600"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

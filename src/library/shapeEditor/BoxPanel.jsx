@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import CoordInput from '../profileEditor/CoordInput.jsx';
 
 const FIELDS = { w: 'W', h: 'H', d: 'D', x: 'Left x', y: 'Front y', z: 'Bottom z' };
@@ -15,10 +16,10 @@ export default function BoxPanel({ box, onChange, onFit, readOnly, readOnlyField
           </label>
         ))}
       </div>
-      {onFit && <button type="button" disabled={readOnly} onClick={onFit}
-        className="rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50">
+      {onFit && <Button type="button" disabled={readOnly} onClick={onFit}
+      >
         Fit to drawing
-      </button>}
+      </Button>}
     </section>
   );
 }

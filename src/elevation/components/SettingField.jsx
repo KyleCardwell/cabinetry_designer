@@ -1,3 +1,4 @@
+import { Select } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { allowedAt, registryEntry } from '../model/settingsRegistry.js';
 import { BUILT_IN_PULLS } from '../model/pulls.js';
@@ -83,14 +84,14 @@ export default function SettingField({ settingKey, scope }) {
           className="ml-2"
         />
       ) : (
-        <select
+        <Select
           aria-label={entry.label}
           value={value}
           onChange={(event) => onChange(choices.find((choice) => String(choice.value) === event.target.value).value)}
-          className="mt-1 w-full px-2.5 py-1.5 bg-gray-900 border border-gray-600 rounded text-sm text-gray-100 focus:outline-none focus:border-blue-500"
+          className="mt-1"
         >
           {choices.map((choice) => <option key={String(choice.value)} value={String(choice.value)}>{choice.label}</option>)}
-        </select>
+        </Select>
       )}
     </label>
   );

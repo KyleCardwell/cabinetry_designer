@@ -1,3 +1,4 @@
+import { Select, Button } from '../../ui/index.js';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { DOOR_PROFILE_SLOTS } from '../model/doorStyles.js';
@@ -10,6 +11,7 @@ const SLOT_LABELS = {
   inside: 'Inside profile',
   panel: 'Raised panel',
 };
+// Molding offsets keep their draft and blur logic (UI16).
 const INPUT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
 
 function displayOffset(value) {
@@ -69,8 +71,8 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
         return (
           <label key={slot} className={`block text-xs text-gray-400 ${usable ? '' : 'opacity-50'}`}>
             {SLOT_LABELS[slot]}
-            <select
-              className={`mt-1 ${INPUT_CLASS}`}
+            <Select
+              className="mt-1"
               aria-label={SLOT_LABELS[slot]}
               disabled={!usable}
               value={profileId ?? ''}
@@ -79,7 +81,7 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
               {choices.map(({ id, name, note, disabled }) => (
                 <option key={id ?? ''} value={id ?? ''} disabled={disabled}>{note ? `${name} (${note})` : name}</option>
               ))}
-            </select>
+            </Select>
             {mdfOutside && <span className="mt-1 block">MDF core: square or applied edge only — no routed edges</span>}
           </label>
         );
@@ -90,8 +92,8 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
           <div key={index} className="flex items-end gap-2">
             <label className="min-w-0 flex-1 text-xs text-gray-400">
               Profile
-              <select
-                className={`mt-1 ${INPUT_CLASS}`}
+              <Select
+                className="mt-1"
                 aria-label={`Applied molding ${index + 1} profile`}
                 value={molding.profileId ?? ''}
                 onChange={(event) => editMolding(index, { profileId: event.target.value === '' ? null : event.target.value })}
@@ -101,7 +103,7 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
                     {id === null ? 'Plain line' : note ? `${name} (${note})` : name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="w-24 text-xs text-gray-400">
               Offset (in)
@@ -120,12 +122,12 @@ export default function DoorProfilePickers({ draft, setDraft, design }) {
             >✕</button>
           </div>
         ))}
-        <button
+        <Button
           type="button"
-          className="text-xs text-blue-400 hover:underline disabled:opacity-50"
+          variant="link" size="sm"
           disabled={!appliedUsable || moldings.length >= 6}
           onClick={() => setDraft(addAppliedMolding)}
-        >Add molding</button>
+        >Add molding</Button>
         <p className="text-xs text-gray-400">
           {design?.construction === 'slab'
             ? "Offset from the door edge to the molding's outer edge."

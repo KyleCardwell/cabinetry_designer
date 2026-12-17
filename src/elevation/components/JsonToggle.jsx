@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { wallLabel } from '../model/topology.js';
@@ -51,14 +52,14 @@ export default function JsonToggle() {
           Show JSON
         </label>
         {activeRoom && (
-          <button
+          <Button
             type="button"
             onClick={copyJson}
-            className="rounded border border-gray-600 px-2 py-0.5 text-gray-300 hover:bg-gray-700"
+            size="sm"
             title="Copy this room's JSON to the clipboard"
           >
             {copied ?? 'Copy JSON'}
-          </button>
+          </Button>
         )}
         {activeRoom && (
           <span className="ml-auto text-gray-500" title="Saved size of this room: compact JSON, UTF-8 bytes">

@@ -1,9 +1,9 @@
+import { Button } from '../../ui/index.js';
 import { formatInches } from '../../elevation/model/units.js';
 import { stretchProblemText } from '../../elevation/model/libraryShapes.js';
 import CoordInput from '../profileEditor/CoordInput.jsx';
 import { SHAPE_VIEWS } from './ViewTabs.jsx';
 
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50';
 const snap = (value) => Math.round(value * 16) / 16;
 
 export default function StretchPanel({ box, stretch, view, problems, onChange, readOnly, readOnlyAxes = [] }) {
@@ -36,17 +36,17 @@ export default function StretchPanel({ box, stretch, view, problems, onChange, r
                           ? zone.map((current, j) => j === end ? value : current) : zone))} />
                     </label>
                   ))}
-                  <button type="button" className={BUTTON_CLASS} disabled={locked} aria-label={`Remove ${axis} zone ${index + 1}`}
-                    onClick={() => updateZones(axis, zones.filter((_, i) => i !== index))}>Remove</button>
+                  <Button type="button" disabled={locked} aria-label={`Remove ${axis} zone ${index + 1}`}
+                    onClick={() => updateZones(axis, zones.filter((_, i) => i !== index))}>Remove</Button>
                 </div>
               </div>
             ))}
-            <button type="button" className={BUTTON_CLASS} disabled={locked || zones.length >= 4} aria-label={`Add ${axis} zone`}
+            <Button type="button" disabled={locked || zones.length >= 4} aria-label={`Add ${axis} zone`}
               onClick={() => {
                 if (zones.length >= 4) return;
                 const size = box[keys[coord + 2]];
                 updateZones(axis, [...zones, [snap(box[axis] + size / 3), snap(box[axis] + 2 * size / 3)]]);
-              }}>Add zone ({axis})</button>
+              }}>Add zone ({axis})</Button>
           </div>
         );
       })}

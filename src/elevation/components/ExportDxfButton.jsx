@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
@@ -60,13 +61,12 @@ export default function ExportDxfButton() {
   };
 
   return (
-    <button
+    <Button
       type="button"
       disabled={busy || !room}
       onClick={exportDxf}
-      className="rounded bg-gray-700 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {busy ? 'Exporting…' : 'Export DXF'}
-    </button>
+    </Button>
   );
 }

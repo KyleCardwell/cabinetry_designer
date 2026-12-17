@@ -1,3 +1,4 @@
+import { Button, Select } from '../../ui/index.js';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectSettings } from '../store/selectors.js';
@@ -10,9 +11,6 @@ import DoorStyleEditor from './DoorStyleEditor.jsx';
 import DoorStyleThumbnail from './DoorStyleThumbnail.jsx';
 import PanelSection from './panel/PanelSection.jsx';
 import DoorStylePicks from './properties/DoorStylePicks.jsx';
-
-const SELECT_CLASS = 'w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-xs text-gray-200 hover:bg-gray-700';
 
 function RoomDoorStylesContent({ room, settings }) {
   const dispatch = useDispatch();
@@ -108,12 +106,12 @@ function RoomDoorStylesContent({ room, settings }) {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" className={BUTTON_CLASS} onClick={() => setEditingId(style.id)}>
+                  <Button type="button" size="sm" onClick={() => setEditingId(style.id)}>
                     Edit
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className={BUTTON_CLASS}
+                    size="sm"
                     onClick={() => {
                       if (uses === 0) {
                         dispatch(deleteDoorStyle({ roomId: room.id, styleId: style.id }));
@@ -123,30 +121,30 @@ function RoomDoorStylesContent({ room, settings }) {
                     }}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </div>
               {deleting?.styleId === style.id && (
                 <div className="space-y-2 rounded border border-gray-700 p-2">
                   <label className="block text-xs text-gray-400">
                     Used {uses} times. Move them to:
-                    <select
+                    <Select
+                      className="mt-1"
                       value={deleting.reassignTo}
                       onChange={(event) => setDeleting({ ...deleting, reassignTo: event.target.value })}
                       aria-label={`Move uses of door style ${style.label} to`}
-                      className={`mt-1 ${SELECT_CLASS}`}
                     >
                       <option value="">Inherit</option>
                       <option value="default">Team default</option>
                       {options.filter((option) => option.id !== 'default' && option.id !== style.id).map((option) => (
                         <option key={option.id} value={option.id}>{option.text}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <div className="flex gap-2">
-                    <button
+                    <Button
                       type="button"
-                      className={BUTTON_CLASS}
+                      size="sm"
                       onClick={() => {
                         dispatch(deleteDoorStyle({
                           roomId: room.id,
@@ -157,10 +155,10 @@ function RoomDoorStylesContent({ room, settings }) {
                       }}
                     >
                       Delete
-                    </button>
-                    <button type="button" className={BUTTON_CLASS} onClick={() => setDeleting(null)}>
+                    </Button>
+                    <Button type="button" size="sm" onClick={() => setDeleting(null)}>
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -170,20 +168,20 @@ function RoomDoorStylesContent({ room, settings }) {
         <div className="flex items-end gap-2">
           <label className="block min-w-0 flex-1 text-xs text-gray-400">
             New from
-            <select
+            <Select
+              className="mt-1"
               value={selectedBase}
               onChange={(event) => setBaseId(event.target.value)}
               aria-label="New from door style"
-              className={`mt-1 ${SELECT_CLASS}`}
             >
               {options.map((option) => (
                 <option key={option.id} value={option.id}>{option.text}</option>
               ))}
-            </select>
+            </Select>
           </label>
-          <button
+          <Button
             type="button"
-            className={BUTTON_CLASS}
+            size="sm"
             onClick={() => {
               const action = addDoorStyle({
                 roomId: room.id,
@@ -194,7 +192,7 @@ function RoomDoorStylesContent({ room, settings }) {
             }}
           >
             New
-          </button>
+          </Button>
         </div>
         <DoorStylePicks
           room={room}

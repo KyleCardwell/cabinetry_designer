@@ -1,3 +1,4 @@
+import { Select } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { PAPER_SIZES, PLOT_SCALES, paperSize } from '../model/drawingScale.js';
 import { setPref } from '../store/elevationSlice.js';
@@ -31,32 +32,32 @@ export default function ViewPrefsFields({ query = '' }) {
       {matches('Drawing scale') && (
         <label className="block text-xs text-gray-400">
           Drawing scale
-          <select
+          <Select
             value={prefs.plotScale}
             onChange={(event) => updatePref('plotScale', Number(event.target.value))}
             aria-label="Drawing scale"
-            className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+            className="mt-1"
           >
             {PLOT_SCALES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 
       {matches('PDF paper') && (
         <label className="block text-xs text-gray-400">
           PDF paper
-          <select
+          <Select
             value={paperSize(prefs)}
             onChange={(event) => updatePref('paperSize', event.target.value)}
             aria-label="PDF paper"
-            className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+            className="mt-1"
           >
             {PAPER_SIZES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 

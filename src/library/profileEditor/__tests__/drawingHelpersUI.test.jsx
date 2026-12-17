@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -21,7 +22,7 @@ const size = { width: 800, height: 600 };
 const view = { cx: 1.5, cy: 1.5, scale: 100 };
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
-const button = (tree, label) => nodes(tree).find((node) => node.type === 'button' && node.props.children === label);
+const button = (tree, label) => nodes(tree).find((node) => (node.type === 'button' || node.type === Button) && node.props.children === label);
 const svg = (tree) => nodes(tree).find((node) => node.type === 'svg').props;
 let states;
 let refs;

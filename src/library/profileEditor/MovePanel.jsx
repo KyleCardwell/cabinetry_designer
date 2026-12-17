@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useState } from 'react';
 import { moveProfilePoints } from '../../elevation/model/profileEditing.js';
 import CoordInput from './CoordInput.jsx';
@@ -19,11 +20,11 @@ export default function MovePanel({ profile, selection, axes = ['x', 'y'], onApp
               onCommit={(value) => setDelta((current) => current.map((entry, i) => i === index ? value : entry))} />
           </label>
         ))}
-        <button type="button" disabled={readOnly} className="rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50"
+        <Button type="button" disabled={readOnly}
           onClick={() => {
             if (readOnly || delta.every((value) => value === 0)) return;
             onApply(moveProfilePoints(profile, ids, delta), 'That move would make an arc impossible.');
-          }}>Move</button>
+          }}>Move</Button>
       </div>
     </section>
   );

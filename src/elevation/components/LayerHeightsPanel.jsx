@@ -1,3 +1,4 @@
+import { Select } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { inheritedChain } from '../store/selectors.js';
 import { crownOverlap, resolveProfile, VERIFY_KEYS } from '../model/profile.js';
@@ -80,20 +81,21 @@ export default function LayerHeightsPanel({ level, fields, filtering = false }) 
             />
           )}
         >
-          {(borderClass) => <select
+          {(borderClass) => <Select
             aria-label={`${title} ${label}`}
             value={molding ? pickedId ?? '' : pickedId === null ? 'plain' : pickedId ?? ''}
             onChange={(event) => {
               const value = event.target.value === 'plain' ? null : event.target.value || undefined;
               setProfileValue(key, value);
             }}
-            className={`mt-1 w-full rounded border ${borderClass} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+            overridden={borderClass.includes('border-teal-500')}
+            className="mt-1"
           >
             <option value="">{`Inherit (${inheritedText})`}</option>
             {molding ? <option value="none">None</option> : <option value="plain">{plainLabel}</option>}
             {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>}
+          </Select>}
         </OverrideField>
       );
     }

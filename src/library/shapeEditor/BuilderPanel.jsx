@@ -1,3 +1,4 @@
+import { Select, Button } from '../../ui/index.js';
 import { useState } from 'react';
 import { builderProblemText, MAX_STACK_SECTIONS, newStackDetail, newStackSection } from '../../elevation/model/shapeBuilders.js';
 import { convertShapeToDrawn, withShapeBuilder } from '../../elevation/model/libraryShapes.js';
@@ -5,9 +6,8 @@ import { formatInches } from '../../elevation/model/units.js';
 import { sectionProfileBounds } from '../../elevation/model/sectionProfiles.js';
 import CoordInput from '../profileEditor/CoordInput.jsx';
 
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50';
+// Move-up/down icon buttons stay native (UI16).
 const SMALL_BUTTON = 'rounded border border-gray-600 px-2 py-0.5 text-xs text-gray-200 hover:bg-gray-700 disabled:opacity-50';
-const SELECT_CLASS = 'min-w-0 flex-1 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100';
 const FAIL = 'That change would make the shape invalid.';
 
 export function ProfileSelect({ profiles, label, disabled, onPick }) {
@@ -15,13 +15,13 @@ export function ProfileSelect({ profiles, label, disabled, onPick }) {
   const chosen = profiles.find((profile) => profile.id === pick);
   return (
     <div className="flex items-center gap-2">
-      <select aria-label={label} className={SELECT_CLASS} value={pick} disabled={disabled}
+      <Select aria-label={label} className="min-w-0 flex-1" value={pick} disabled={disabled}
         onChange={(event) => setPick(event.target.value)}>
         <option value="">{label}</option>
         {profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-      </select>
-      <button type="button" className={SMALL_BUTTON} disabled={disabled || !chosen}
-        onClick={() => { if (chosen && onPick(chosen) !== false) setPick(''); }}>Copy</button>
+      </Select>
+      <Button type="button" size="sm" disabled={disabled || !chosen}
+        onClick={() => { if (chosen && onPick(chosen) !== false) setPick(''); }}>Copy</Button>
     </div>
   );
 }
@@ -89,18 +89,18 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
               disabled={readOnly || index === 0} onClick={() => move(index, -1)}>↑</button>
             <button type="button" className={SMALL_BUTTON} aria-label={`Move section ${index + 1} down`}
               disabled={readOnly || index === sections.length - 1} onClick={() => move(index, 1)}>↓</button>
-            <button type="button" className={SMALL_BUTTON} aria-label={`Remove section ${index + 1}`}
-              disabled={readOnly} onClick={() => remove(index)}>Remove</button>
+            <Button type="button" size="sm" aria-label={`Remove section ${index + 1}`}
+              disabled={readOnly} onClick={() => remove(index)}>Remove</Button>
           </div>
           {entry.type !== 'turned' ? (
             <div className="grid grid-cols-2 gap-2">
               {entry.type === 'tapered' && <label className="col-span-2 space-y-1 text-xs text-gray-400">
                 <span>Shape</span>
-                <select aria-label={`Section ${index + 1} shape`} className={SELECT_CLASS} value={entry.shape} disabled={readOnly}
+                <Select aria-label={`Section ${index + 1} shape`} className="min-w-0 flex-1" value={entry.shape} disabled={readOnly}
                   onChange={(event) => update(index, { ...entry, shape: event.target.value,
                     taper: event.target.value === 'round' ? 'all' : entry.taper })}>
                   <option value="square">Square</option><option value="round">Round</option>
-                </select>
+                </Select>
               </label>}
               {(entry.type === 'square' ? [['width', 'Width'], ['height', 'Height']]
                 : [['top', 'Top width'], ['bottom', 'Bottom width'], ['height', 'Height']]).map(([key, label]) => (
@@ -113,10 +113,10 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
               {entry.type === 'tapered' && entry.shape === 'square' && <>
                 <label className="col-span-2 space-y-1 text-xs text-gray-400">
                   <span>Taper</span>
-                  <select aria-label={`Section ${index + 1} taper`} className={SELECT_CLASS} value={entry.taper} disabled={readOnly}
+                  <Select aria-label={`Section ${index + 1} taper`} className="min-w-0 flex-1" value={entry.taper} disabled={readOnly}
                     onChange={(event) => update(index, { ...entry, taper: event.target.value })}>
                     <option value="all">All sides</option><option value="inside">Inside faces</option>
-                  </select>
+                  </Select>
                 </label>
                 {entry.taper === 'inside' && <p className="col-span-2 text-xs text-gray-500">
                   Draw the right-front leg: the right and front faces stay plumb.</p>}
@@ -125,8 +125,8 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
           ) : (
             <div className="space-y-2">
               <p className="text-xs text-gray-400">Height {formatInches(turnedHeight(entry))} (from its profile)</p>
-              <button type="button" className={SMALL_BUTTON} disabled={section === index && detail == null}
-                onClick={() => onEditSection(index)}>{section === index && detail == null ? 'Editing profile' : 'Edit profile'}</button>
+              <Button type="button" size="sm" disabled={section === index && detail == null}
+                onClick={() => onEditSection(index)}>{section === index && detail == null ? 'Editing profile' : 'Edit profile'}</Button>
               <ProfileSelect profiles={profiles} label="Copy from profile" disabled={readOnly}
                 onPick={(profile) => update(index, { ...entry, profile: structuredClone(profile.geometry),
                   drawnPoints: { elevation: [...profile.drawnPoints.elevation] } })} />
@@ -153,10 +153,10 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
                 <p className="text-xs text-gray-300">Detail {k + 1} · Height {formatInches(turnedHeight(item))}</p>
                 <div className="flex gap-2">
                   <label className="text-xs text-gray-400">From
-                    <select aria-label={`${label} from`} className={SELECT_CLASS} value={item.from} disabled={readOnly}
+                    <Select aria-label={`${label} from`} className="min-w-0 flex-1" value={item.from} disabled={readOnly}
                       onChange={(event) => change({ ...item, from: event.target.value })}>
                       <option value="bottom">Bottom</option><option value="top">Top</option>
-                    </select>
+                    </Select>
                   </label>
                   <label className="min-w-0 flex-1 text-xs text-gray-400">At
                     <CoordInput aria-label={`${label} at`} value={item.at} disabled={readOnly}
@@ -164,24 +164,24 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
                   </label>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  <button type="button" className={SMALL_BUTTON} disabled={section === index && detail === k}
-                    onClick={() => onEditSection(index, k)}>Edit detail</button>
+                  <Button type="button" size="sm" disabled={section === index && detail === k}
+                    onClick={() => onEditSection(index, k)}>Edit detail</Button>
                   <button type="button" className={SMALL_BUTTON} aria-label={`Move ${label.toLowerCase()} up`}
                     disabled={readOnly || k === 0} onClick={() => moveDetail(-1)}>↑</button>
                   <button type="button" className={SMALL_BUTTON} aria-label={`Move ${label.toLowerCase()} down`}
                     disabled={readOnly || k === details.length - 1} onClick={() => moveDetail(1)}>↓</button>
-                  <button type="button" className={SMALL_BUTTON} aria-label={`Remove ${label.toLowerCase()}`} disabled={readOnly}
+                  <Button type="button" size="sm" aria-label={`Remove ${label.toLowerCase()}`} disabled={readOnly}
                     onClick={() => set(sections.map((s, i) => i === index
-                      ? { ...entry, details: details.filter((_, j) => j !== k) } : s), stretch)}>Remove</button>
+                      ? { ...entry, details: details.filter((_, j) => j !== k) } : s), stretch)}>Remove</Button>
                 </div>
               </div>;
             })}
-            <button type="button" className={SMALL_BUTTON} aria-label={`Add detail to section ${index + 1}`}
+            <Button type="button" size="sm" aria-label={`Add detail to section ${index + 1}`}
               disabled={readOnly || (entry.details?.length ?? 0) >= 8} onClick={() => {
                 const height = entry.type === 'turned' ? turnedHeight(entry) : entry.height;
                 update(index, { ...entry, details: [...(entry.details ?? []),
                   { ...newStackDetail(), at: Math.round((height - 0.5) / 2 * 16) / 16 }] });
-              }}>Add detail</button>
+              }}>Add detail</Button>
           </div>
         </div>
       ))}
@@ -192,11 +192,11 @@ export function StackFields({ shape, profiles, readOnly, onApply, section, detai
       </label>
       <div className="flex flex-wrap gap-2">
         {['square', 'tapered', 'turned'].map((type) => (
-          <button key={type} type="button" className={BUTTON_CLASS}
+          <Button key={type} type="button"
             disabled={readOnly || sections.length >= MAX_STACK_SECTIONS}
             onClick={() => set([...sections, newStackSection(type)], stretch, true)}>
             {`Add ${type}`}
-          </button>
+          </Button>
         ))}
       </div>
       <p className="text-sm text-gray-300">{`Total height ${formatInches(total)}`}</p>
@@ -220,13 +220,13 @@ export default function BuilderPanel({ shape, profiles, problems, readOnly, onAp
         <p key={index} role="alert" className="text-sm text-amber-300">{builderProblemText(problem)}</p>
       ))}
       <div className="space-y-1">
-        <button type="button" className={BUTTON_CLASS} disabled={readOnly} onClick={() => {
+        <Button type="button" disabled={readOnly} onClick={() => {
           if (!converting) { setConverting(true); return; }
           if (onApply(convertShapeToDrawn(shape), FAIL) !== false) {
             setConverting(false);
             onEditSection(null);
           }
-        }}>{converting ? 'Confirm convert to drawn' : 'Convert to drawn'}</button>
+        }}>{converting ? 'Confirm convert to drawn' : 'Convert to drawn'}</Button>
         {converting && <p role="alert" className="text-xs text-amber-300">
           Turn this into a drawn shape? The builder settings are dropped and can&apos;t come back.</p>}
       </div>

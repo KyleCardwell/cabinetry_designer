@@ -1,7 +1,8 @@
+import { Select } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectRoomInheritedChain, selectSettings } from '../store/selectors.js';
 import { resolveSetting } from '../model/settingsResolve.js';
-import { controlBorder, sourceLabel } from './overrideHelpers.js';
+import { sourceLabel } from './overrideHelpers.js';
 import { resolveStyle } from '../model/index.js';
 import { setRoomStyle, setRoomTFiller } from '../store/elevationSlice.js';
 import StyleFields from './properties/StyleFields.jsx';
@@ -26,20 +27,20 @@ export default function RoomStylePanel() {
         onChange={(style) => dispatch(setRoomStyle({ roomId: room.id, style }))}
       />
       <Field label="T-fillers (Euro)">
-        <select
+        <Select
           value={room.tFiller ?? ''}
           onChange={(event) => dispatch(setRoomTFiller({
             roomId: room.id,
             value: event.target.value || null,
           }))}
           aria-label="Room T-fillers"
-          className={`w-full rounded border ${controlBorder(room.tFiller != null)} bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none`}
+          overridden={room.tFiller != null}
         >
           <option value="">Default (None)</option>
           <option value="none">None</option>
           <option value="seams">Between cabinets</option>
           <option value="all">Every edge</option>
-        </select>
+        </Select>
       </Field>
     </div>
   );

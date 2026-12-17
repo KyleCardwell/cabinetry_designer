@@ -1,8 +1,10 @@
+import { Button } from '../../ui/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { SHOP_VENDOR, VENDOR_FORMS, VENDOR_FORM_LABELS, vendorForForm } from '../model/vendors.js';
 import { addVendor, deleteVendor, moveVendor, updateVendor } from '../store/elevationSlice.js';
 
+// Move-up/down icon buttons stay native (UI16).
 const BUTTON = 'rounded border border-gray-600 px-2 py-1 text-xs text-gray-300 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50';
 
 function VendorRow({ vendor, vendors, index, focusName }) {
@@ -77,12 +79,12 @@ function VendorRow({ vendor, vendors, index, focusName }) {
             onClick={() => dispatch(moveVendor({ vendorId: vendor.id, by: -1 }))}>↑</button>
           <button type="button" className={BUTTON} aria-label={`Move ${vendor.name} down`} disabled={index === vendors.length - 1}
             onClick={() => dispatch(moveVendor({ vendorId: vendor.id, by: 1 }))}>↓</button>
-          <button type="button" className={BUTTON} aria-label={`Remove ${vendor.name}`}
+          <Button type="button" size="sm" aria-label={`Remove ${vendor.name}`}
             onClick={() => {
               if (window.confirm(`Parts picked to come from ${vendor.name} go back to the shop's rules. Remove ${vendor.name}?`)) {
                 dispatch(deleteVendor({ vendorId: vendor.id }));
               }
-            }}>Remove</button>
+            }}>Remove</Button>
         </div>
       </td>
     </tr>
@@ -117,11 +119,11 @@ export default function VendorsSection() {
           </tbody>
         </table>
       </div>
-      <button type="button" className={BUTTON} onClick={() => {
+      <Button type="button" size="sm" onClick={() => {
         const action = addVendor();
         setFocusVendorId(action.payload.id);
         dispatch(action);
-      }}>Add vendor</button>
+      }}>Add vendor</Button>
       {VENDOR_FORMS.map((form) => {
         const count = vendors.filter((vendor) => vendor.forms.includes(form)).length;
         const label = VENDOR_FORM_LABELS[form].toLowerCase();

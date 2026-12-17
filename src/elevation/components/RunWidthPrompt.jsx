@@ -1,3 +1,4 @@
+import { Button, Dialog } from '../../ui/index.js';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { runWidthChoices } from '../model/runWidthChoices.js';
@@ -27,53 +28,45 @@ export function pickResult(prompt, choices, option) {
 export function RunWidthPromptView({ choices, picked = 0, onPick, onApply, onCancel }) {
   const empty = choices.options.length === 0;
   return (
-    <div className="absolute inset-0 z-30 flex items-start justify-center bg-black/40 px-4 pt-20">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Typed width"
-        className="w-[420px] max-w-full rounded-lg border border-gray-600 bg-gray-800 p-4 text-sm text-gray-100 shadow-xl"
-      >
-        <p className="font-medium">{choices.header}</p>
-        {choices.without && <p className="mt-1 text-xs text-gray-400">{choices.without}</p>}
-        {empty ? (
-          <p className="mt-3 text-gray-300">Nothing can change to fit; cancel.</p>
-        ) : (
-          <div className="mt-3 space-y-1.5" role="radiogroup" aria-label="Which typed width changes">
-            {choices.options.map((option, index) => (
-              <label key={`${option.type}-${option.itemId ?? option.side}`} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="run-width-choice"
-                  checked={index === picked}
-                  onChange={() => onPick(index)}
-                  aria-label={option.label}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))}
-          </div>
-        )}
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded border border-gray-600 px-3 py-1 text-gray-200 hover:bg-gray-700"
-          >
-            Cancel
-          </button>
-          {!empty && (
-            <button
-              type="button"
-              onClick={onApply}
-              className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-500"
-            >
-              Apply
-            </button>
-          )}
+    <Dialog title={choices.header} aria-label="Typed width" onClose={onCancel} closeOnBackdrop={false} size="sm">
+      {choices.without && <p className="mt-1 text-xs text-gray-400">{choices.without}</p>}
+      {empty ? (
+        <p className="mt-3 text-gray-300">Nothing can change to fit; cancel.</p>
+      ) : (
+        <div className="mt-3 space-y-1.5" role="radiogroup" aria-label="Which typed width changes">
+          {choices.options.map((option, index) => (
+            <label key={`${option.type}-${option.itemId ?? option.side}`} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="run-width-choice"
+                checked={index === picked}
+                onChange={() => onPick(index)}
+                aria-label={option.label}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
         </div>
+      )}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button
+          type="button"
+          onClick={onCancel}
+          size="sm"
+        >
+          Cancel
+        </Button>
+        {!empty && (
+          <Button
+            type="button"
+            onClick={onApply}
+            variant="primary" size="sm"
+          >
+            Apply
+          </Button>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -92,18 +85,6 @@ export default function RunWidthPrompt() {
     setRemoved([]);
     setPicked(0);
   }, [prompt]);
-
-  useEffect(() => {
-    const target = globalThis.window;
-    if (!prompt || !target) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      dispatch(closeRunWidthPrompt());
-    };
-    target.addEventListener('keydown', onKeyDown);
-    return () => target.removeEventListener('keydown', onKeyDown);
-  }, [dispatch, prompt]);
 
   if (!prompt || !room) return null;
   const choices = runWidthChoices(

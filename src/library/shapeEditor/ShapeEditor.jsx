@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -29,6 +30,7 @@ import ViewTabs, { SHAPE_VIEWS } from './ViewTabs.jsx';
 import { isMirroredView, shapeViewProfileAsSeen, withShapeViewAsSeen, withoutShapeView } from './shapeEditorViews.js';
 import { pointSelection, pointSelectionKey } from '../profileEditor/profileSelection.js';
 
+// The save bar and canvas toolbar stay native (UI16).
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 const HISTORY_BUTTON_CLASS = `${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
 const INPUT_CLASS = 'rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none';
@@ -221,7 +223,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
     return (
       <div className="space-y-3 p-4">
         <p className="text-gray-100">Shape not found.</p>
-        <button type="button" className={BUTTON_CLASS} onClick={close}>{backLabel}</button>
+        <Button type="button" onClick={close}>{backLabel}</Button>
       </div>
     );
   }
@@ -366,9 +368,9 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
             </label>
             {replacingSide && <div className="space-y-2">
               <p>Replace the Side view with the mirrored Front?</p>
-              <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly}
-                onClick={() => setMirrorSide(true)}>Replace Side view</button>{' '}
-              <button type="button" className={BUTTON_CLASS} onClick={() => setReplacingSide(false)}>Cancel</button>
+              <Button type="button" disabled={readOnly}
+                onClick={() => setMirrorSide(true)}>Replace Side view</Button>{' '}
+              <Button type="button" onClick={() => setReplacingSide(false)}>Cancel</Button>
             </div>}
           </section>}
           {builder && !mirrorSide && <BuilderPanel shape={editable} profiles={profiles} problems={builderProblems} readOnly={readOnly}
@@ -385,17 +387,17 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
             onChange={(stretch) => applyShape(rebuild({ ...editable, stretch }), 'A stretch zone needs From less than To.')} />}
           {!sectionMode && !(mirroredView && madeView) && flipAxes.length > 0 && <div className="flex flex-wrap gap-2">
             {[['x', '⇆ Flip left–right'], ['z', '⇅ Flip up–down'], ['y', 'Flip front–back']].filter(([axis]) => flipAxes.includes(axis)).map(([axis, label]) => (
-              <button key={axis} type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly}
-                onClick={() => applyShape(flipShape(editable, axis))}>{label}</button>
+              <Button key={axis} type="button" disabled={readOnly}
+                onClick={() => applyShape(flipShape(editable, axis))}>{label}</Button>
             ))}
           </div>}
           {!sectionMode && mirroredView && !madeView && (draft.views[view] ? (
-            <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly} onClick={() => {
+            <Button type="button" disabled={readOnly} onClick={() => {
               if (applyShape(withoutShapeView(editable, view))) {
                 setSelection(null);
                 setTool('select');
               }
-            }}>Use mirrored {view === 'back' ? 'Front' : 'Right side'}</button>
+            }}>Use mirrored {view === 'back' ? 'Front' : 'Right side'}</Button>
           ) : (
             <p className="text-sm text-gray-300">{view === 'back'
               ? 'Mirrored from Front. Edits here save a Back view of its own.'
@@ -404,13 +406,13 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
           {drawnShape && !madeView && !mirroredView && view !== 'front' && (!drawnView ? (
             <section className="space-y-2 text-sm text-gray-300">
               <p>No {view} view yet: drawn as the {view === 'plan' ? 'W × D' : 'D × H'} size-box rectangle.</p>
-              <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly}
+              <Button type="button" disabled={readOnly}
                 onClick={() => applyShape({ ...editable, views: { ...draft.views, [view]: shapeView(editable, view) } })}>
                 Draw this view
-              </button>
+              </Button>
             </section>
           ) : (
-            <button type="button" className={HISTORY_BUTTON_CLASS} disabled={readOnly} onClick={() => {
+            <Button type="button" disabled={readOnly} onClick={() => {
               if (readOnly) return;
               if (!removingView) { setRemovingView(true); return; }
               const views = { ...draft.views };
@@ -420,7 +422,7 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
                 setSelection(null);
                 setTool('select');
               }
-            }}>{removingView ? 'Confirm remove view' : 'Remove view'}</button>
+            }}>{removingView ? 'Confirm remove view' : 'Remove view'}</Button>
           ))}
           {drawnView && <>
             <MovePanel key={`${shapeId}:${view}`} profile={profile} selection={selection}
@@ -450,14 +452,13 @@ export default function ShapeEditor({ shapeId, backLabel = '← Shapes', onClose
               {profile.geometry.loops.map((loop) => (
                 <div key={loop.id} className="flex items-center justify-between gap-2 text-xs text-gray-400">
                   <span>{loop.id} · {loop.closed ? 'closed' : 'open'} · {loop.segs.length} segments</span>
-                  <button
+                  <Button
                     type="button"
-                    className="rounded border border-gray-600 px-2 py-0.5 text-gray-200 hover:bg-gray-700"
                     aria-label={`${loop.closed ? 'Open' : 'Close'} loop ${loop.id}`}
                     onClick={() => apply(setLoopClosed(profile, loop.id, !loop.closed), 'A closed shape needs at least 3 points.')}
                   >
                     {loop.closed ? 'Open' : 'Close'}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </section>

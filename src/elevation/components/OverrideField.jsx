@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { controlBorder, overrideTitle, shortSourceLabel } from './overrideHelpers.js';
 
 export default function OverrideField({
@@ -15,9 +16,9 @@ export default function OverrideField({
       <div className="flex items-center justify-between gap-2 mb-1 text-xs">
         <span className="text-gray-400">{label}</span>
         {overridden && onReset && (
-          <button type="button" aria-label={`Reset ${label}`} onClick={onReset} className="text-teal-400 hover:underline">
+          <Button type="button" aria-label={`Reset ${label}`} onClick={onReset} variant="link">
             Reset
-          </button>
+          </Button>
         )}
         {!overridden && <span className="text-[10px] text-gray-500">{shortSourceLabel(inheritedSource)}</span>}
       </div>

@@ -1,3 +1,4 @@
+import { Button, Select } from '../../../ui/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import InchInput from '../InchInput.jsx';
@@ -8,7 +9,8 @@ vi.mock('react', async (original) => ({ ...await original(), useState: vi.fn(), 
 
 const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
-const find = (tree, type) => nodes(tree).find((node) => node.type === type);
+const find = (tree, type) => nodes(tree).find((node) => node.type === type
+  || (type === 'button' && node.type === Button) || (type === 'select' && node.type === Select));
 const render = (props) => OverrideField(OverrideInput({ kind: 'number', label: 'Reveal', inherited: 0.25, ...props }).props);
 const input = (tree) => InchInput(find(tree, InchInput).props);
 const reset = (tree) => find(tree, 'button');

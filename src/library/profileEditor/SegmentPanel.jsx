@@ -1,3 +1,4 @@
+import { Button, Select } from '../../ui/index.js';
 import { useEffect, useState } from 'react';
 import {
   deleteProfileLoop, deleteProfileSegment, mirrorCopyLoop, formatProfileCoord, nextPointId, profileArcInfo, setArcRadius,
@@ -6,7 +7,6 @@ import {
 import CoordInput from './CoordInput.jsx';
 import { pointSelection } from './profileSelection.js';
 
-const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 const SWEEP_FAILURE = 'Sweep must be more than 0 and less than 360.';
 
 export default function SegmentPanel({ profile, loopId, index, onApply, onSelect }) {
@@ -29,7 +29,6 @@ export default function SegmentPanel({ profile, loopId, index, onApply, onSelect
 
   if (!segment) return null;
 
-  const toggleClass = (active) => `${BUTTON_CLASS}${active ? ' bg-blue-600 text-white' : ''}`;
   const commitSweep = () => {
     if (sweepText === shownSweep) return;
     const next = setSegmentArc(profile, loopId, index, { sweep: Number(sweepText), ccw: info.ccw });
@@ -41,8 +40,8 @@ export default function SegmentPanel({ profile, loopId, index, onApply, onSelect
     <section className="space-y-3">
       <h2 className="text-sm text-gray-200">Segment {index + 1} of {loop.segs.length} · {loopId} · {segment.from} → {segment.to}</h2>
       <div className="flex gap-2">
-        <button type="button" className={toggleClass(segment.type === 'line')} aria-pressed={segment.type === 'line'} onClick={() => onApply(setSegmentLine(profile, loopId, index))}>Line</button>
-        <button type="button" className={toggleClass(segment.type === 'arc')} aria-pressed={segment.type === 'arc'} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: 90, ccw: false }))}>Arc</button>
+        <Button type="button" variant={segment.type === 'line' ? 'primary' : 'secondary'} aria-pressed={segment.type === 'line'} onClick={() => onApply(setSegmentLine(profile, loopId, index))}>Line</Button>
+        <Button type="button" variant={segment.type === 'arc' ? 'primary' : 'secondary'} aria-pressed={segment.type === 'arc'} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: 90, ccw: false }))}>Arc</Button>
       </div>
       {info && (
         <>
@@ -67,33 +66,31 @@ export default function SegmentPanel({ profile, loopId, index, onApply, onSelect
           <div className="space-y-1">
             <p className="text-xs text-gray-400">Direction</p>
             <div className="flex gap-2">
-              <button type="button" className={toggleClass(!info.ccw)} aria-pressed={!info.ccw} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: info.sweep, ccw: false }))}>Clockwise</button>
-              <button type="button" className={toggleClass(info.ccw)} aria-pressed={info.ccw} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: info.sweep, ccw: true }))}>Counter-clockwise</button>
+              <Button type="button" variant={!info.ccw ? 'primary' : 'secondary'} aria-pressed={!info.ccw} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: info.sweep, ccw: false }))}>Clockwise</Button>
+              <Button type="button" variant={info.ccw ? 'primary' : 'secondary'} aria-pressed={info.ccw} onClick={() => onApply(setSegmentArc(profile, loopId, index, { sweep: info.sweep, ccw: true }))}>Counter-clockwise</Button>
             </div>
           </div>
           <p className="text-xs text-gray-400">Center {formatProfileCoord(info.center[0])}, {formatProfileCoord(info.center[1])}</p>
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON_CLASS} onClick={() => onSelect(pointSelection(
+        <Button type="button" onClick={() => onSelect(pointSelection(
           loop.segs.flatMap((seg) => [seg.from, seg.to]),
-        ))}>Select loop</button>
-        <button type="button" className={BUTTON_CLASS} onClick={() => {
+        ))}>Select loop</Button>
+        <Button type="button" onClick={() => {
           if (onApply(deleteProfileSegment(profile, loopId, index), "That line can't be deleted.")) onSelect(null);
-        }}>Delete segment</button>
-        <button
+        }}>Delete segment</Button>
+        <Button
           type="button"
-          className={BUTTON_CLASS}
           onClick={() => {
             const id = nextPointId(profile);
             if (onApply(splitProfileSegment(profile, loopId, index))) onSelect({ kind: 'point', id });
           }}
         >
           Split
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={BUTTON_CLASS}
           onClick={() => {
             if (!deleting) {
               setDeleting(true);
@@ -104,18 +101,18 @@ export default function SegmentPanel({ profile, loopId, index, onApply, onSelect
           }}
         >
           {deleting ? 'Confirm delete loop' : 'Delete loop'}
-        </button>
+        </Button>
       </div>
       <div className="space-y-2">
         <label className="block space-y-1 text-xs text-gray-400">
           <span>Mirror copy across</span>
-          <select aria-label="Mirror line" value={mirrorAxis} onChange={(event) => setMirrorAxis(event.target.value)} className="w-full rounded border border-gray-600 bg-gray-900 px-2 py-1">
+          <Select aria-label="Mirror line" value={mirrorAxis} onChange={(event) => setMirrorAxis(event.target.value)}>
             <option value="x">a vertical line x =</option>
             <option value="y">a horizontal line y =</option>
-          </select>
+          </Select>
         </label>
         <CoordInput aria-label="Mirror line coordinate" value={mirrorValue} onCommit={setMirrorValue} />
-        <button type="button" className={BUTTON_CLASS} onClick={() => onApply(mirrorCopyLoop(profile, loopId, mirrorAxis, mirrorValue))}>Mirror copy</button>
+        <Button type="button" onClick={() => onApply(mirrorCopyLoop(profile, loopId, mirrorAxis, mirrorValue))}>Mirror copy</Button>
       </div>
     </section>
   );

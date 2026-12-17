@@ -1,3 +1,4 @@
+import { Select } from '../../ui/index.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { crownOverlap, resolveProfile } from '../model/profile.js';
 import { updateSettings } from '../store/elevationSlice.js';
@@ -25,18 +26,18 @@ export default function ShopHeightsPanel({ query = '' }) {
     if (type === 'baseKind') return (
       <label className="block text-xs text-gray-400">
         Base
-        <select
+        <Select
           aria-label="Default Base"
           value={settings.defaultProfile.baseKind ?? resolvedProfile.baseKind}
           onChange={(event) => {
             const value = event.target.value || undefined;
             update({ defaultProfile: { baseKind: value } });
           }}
-          className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+          className="mt-1"
         >
           <option value="toe_kick">Toe kick</option>
           <option value="furniture_base">Furniture base</option>
-        </select>
+        </Select>
       </label>
     );
     if (type === 'pick') {
@@ -47,7 +48,7 @@ export default function ShopHeightsPanel({ query = '' }) {
       return (
         <label key={key} className="block text-xs text-gray-400">
           {label}
-          <select
+          <Select
             aria-label={`Default ${label}`}
             value={molding ? pickedId ?? '' : pickedId ?? 'plain'}
             onChange={(event) => {
@@ -55,7 +56,7 @@ export default function ShopHeightsPanel({ query = '' }) {
                 ? null : event.target.value || undefined;
               update({ defaultProfile: { [key]: value } });
             }}
-            className="mt-1 w-full rounded border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-sm text-gray-100 focus:border-blue-500 focus:outline-none"
+            className="mt-1"
           >
             {molding ? <>
               <option value="">Pick a profile</option>
@@ -63,7 +64,7 @@ export default function ShopHeightsPanel({ query = '' }) {
             </> : <option value="plain">{kind === 'light_rail' ? 'Standard' : kind === 'nosing' ? 'None' : kind === 'base_cutout' ? 'Square' : 'Plain'}</option>}
             {choices.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             {unavailable && <option value={pickedId} disabled>{settings.sectionProfiles?.find((entry) => entry.id === pickedId)?.name ?? 'Missing profile'} (unavailable)</option>}
-          </select>
+          </Select>
         </label>
       );
     }

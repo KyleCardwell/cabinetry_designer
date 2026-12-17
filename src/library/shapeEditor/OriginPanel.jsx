@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useState } from 'react';
 import { moveShapeOriginTo, shapeOriginSpots } from '../../elevation/model/libraryShapes.js';
 import CoordInput from '../profileEditor/CoordInput.jsx';
@@ -40,9 +41,9 @@ export default function OriginPanel({ shape, view, onApply, readOnly = false, re
                 onCommit={(value) => setAt((current) => current.map((entry, i) => i === index ? value : entry))} />
             </label>
           ))}
-          <button type="button" disabled={readOnly} className="rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700 disabled:opacity-50"
+          <Button type="button" disabled={readOnly}
             onClick={() => moveOrigin(Object.fromEntries(axes.flatMap((axis, i) => readOnlyAxes.includes(axis)
-              ? [] : [[axis, mirrored && i === 0 ? -at[i] : at[i]]])))}>Set</button>
+              ? [] : [[axis, mirrored && i === 0 ? -at[i] : at[i]]])))}>Set</Button>
         </div>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { Drawer } from '../../../ui/index.js';
 import RoomHeightsPanel from '../RoomHeightsPanel.jsx';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEffect, useState } from 'react';
@@ -44,7 +45,7 @@ function render(Component = SettingsDrawer, props = { shopStandards: false }) {
         if (!hooks.has(id)) hooks.set(id, []);
         currentHooks = hooks.get(id);
         hookIndex = 0;
-        return walk(element.type(element.props), id);
+        return walk(element.type === Drawer ? element.props.children : element.type(element.props), id);
       }
       return { ...element, props: { ...element.props, children: walk(element.props.children, `${path}/children`) } };
     };

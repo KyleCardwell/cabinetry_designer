@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/index.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useReducer, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -57,7 +58,7 @@ const text = (tree) => Array.isArray(tree) ? tree.map(text).join('')
   : tree && typeof tree === 'object' ? text(tree.props?.children)
     : typeof tree === 'string' || typeof tree === 'number' ? String(tree) : '';
 const component = (tree, type) => nodes(tree).find((node) => node.type === type);
-const button = (tree, label) => nodes(tree).find((node) => node.type === 'button' && text(node) === label);
+const button = (tree, label) => nodes(tree).find((node) => (node.type === 'button' || node.type === Button) && text(node) === label);
 let elevation;
 let slots;
 let histories;

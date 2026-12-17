@@ -1,3 +1,4 @@
+import { Button } from '../../ui/index.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { findDoorDesign, teamDoorStyle } from '../../elevation/model/doorStyles.js';
@@ -17,6 +18,7 @@ import SegmentPanel from './SegmentPanel.jsx';
 import useProfileDraft from './useProfileDraft.js';
 import { pointSelection, pointSelectionKey } from './profileSelection.js';
 
+// The save bar and canvas toolbar stay native (UI16).
 const BUTTON_CLASS = 'rounded border border-gray-600 px-2.5 py-1.5 text-sm text-gray-200 hover:bg-gray-700';
 const HISTORY_BUTTON_CLASS = `${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
 const TURN_FAILURE = 'That turn would make the shape invalid.';
@@ -131,7 +133,7 @@ export default function ProfileEditor({ profileId, backLabel, onClose }) {
     return (
       <div className="space-y-3 p-4">
         <p className="text-gray-100">Profile not found.</p>
-        <button type="button" className={BUTTON_CLASS} onClick={close}>{backLabel}</button>
+        <Button type="button" onClick={close}>{backLabel}</Button>
       </div>
     );
   }
@@ -234,14 +236,13 @@ export default function ProfileEditor({ profileId, backLabel, onClose }) {
             {draft.geometry.loops.map((loop) => (
               <div key={loop.id} className="flex items-center justify-between gap-2 text-xs text-gray-400">
                 <span>{loop.id} · {loop.closed ? 'closed' : 'open'} · {loop.segs.length} segments</span>
-                <button
+                <Button
                   type="button"
-                  className="rounded border border-gray-600 px-2 py-0.5 text-gray-200 hover:bg-gray-700"
                   aria-label={`${loop.closed ? 'Open' : 'Close'} loop ${loop.id}`}
                   onClick={() => apply(setLoopClosed(draft, loop.id, !loop.closed), 'A closed shape needs at least 3 points.')}
                 >
                   {loop.closed ? 'Open' : 'Close'}
-                </button>
+                </Button>
               </div>
             ))}
           </section>
