@@ -204,3 +204,54 @@ describe('end view drawing fixes (EV3.1)', () => {
       .map((part) => part.front)));
   });
 });
+
+describe('closed ends, unique labels and one view per look (EV3.1)', () => {
+  const filler = { type: 'filler', width: null };
+  const rightPanel = { left: filler, right: panelEnd };
+  const projection = (offset) => ({ id: 'proj', kind: 'projection', wallSide: 'front', offset, width: 18,
+    bottom: 0, height: null, depth: 12 });
+  const base = (id, extra = {}) => run({ id, x: 0, width: 60, ends: rightPanel, ...extra });
+  const upperOf = (id, extra = {}) => run({ id, cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 0, width: 60, z: 54,
+    height: 30, depth: 12, ends: rightPanel, ...extra });
+  const wallOf = (id, runs, extra = {}) => buildWall({ id, y1: id === 'wall-1' ? 0 : 200, y2: id === 'wall-1' ? 0 : 200,
+    runs, ...extra });
+
+  it.each([
+    { name: 'a recess side', wall: { recesses: [{ id: 'rec', kind: 'recess', wallSide: 'front', offset: 20, width: 40,
+      bottom: 0, height: null, depth: 6 }] }, run: { x: 20, width: 40, recessId: 'rec' }, reason: 'closed' },
+    { name: 'a projection side', wall: { recesses: [projection(60)] }, run: {}, reason: 'closed' },
+    { name: 'a projection 12" away', wall: { recesses: [projection(72)] }, run: {}, reason: null },
+  ])('treats an end panel by $name as closed unless it is 12" off (EV3.1)', ({ wall, run: extra, reason }) => {
+    const room = roomOf([wallOf('wall-1', [base('a', extra)], wall)]);
+    expect(listOf(room)[0].reason).toBe(reason);
+  });
+
+  it('numbers two same-type ends on one wall (EV3.1)', () => {
+    const left = (id, x) => run({ id, x, width: 60, ends: { left: panelEnd, right: filler } });
+    const list = listOf(roomOf([wallOf('wall-1', [left('a', 0), left('b', 100)])]));
+    expect(list.map(({ label }) => label)).toEqual(['Wall 1 left end, base 1', 'Wall 1 left end, base 2']);
+  });
+
+  it.each([
+    { name: 'matches open base ends of different height', second: { height: 22 }, shown: 1 },
+    { name: 'separates an end with a mid rail', second: {}, shown: 2,
+      right: { type: 'end_panel', width: null, sizes: { layout: { split: 'rows', children: [{}, {}] } } } },
+  ])('$name (EV3.1)', ({ second, right, shown }) => {
+    const two = base('b', { ...second, ...(right ? { ends: { left: filler, right } } : {}) });
+    const room = roomOf([wallOf('wall-1', [base('a')]), wallOf('wall-2', [two])]);
+    expect(shownKeys(listOf(room))).toHaveLength(shown);
+  });
+
+  it('shows the upper over a base once and matches a lone upper to it (EV3.1)', () => {
+    const room = roomOf([wallOf('wall-1', [upperOf('lone')]), wallOf('wall-2', [base('b'), upperOf('u')])]);
+    const list = listOf(room);
+    expect(list.filter(({ shown }) => shown).map(({ end }) => end.wallId)).toEqual(['wall-2']);
+    expect(list.find(({ end }) => end.wallId === 'wall-1')).toMatchObject({ shown: false, reason: 'match' });
+  });
+
+  it('gives an upper whose end panel runs to the floor its own view (EV3.1)', () => {
+    const long = upperOf('long', { z: 0, height: 84 });
+    const room = roomOf([wallOf('wall-1', [upperOf('plain')]), wallOf('wall-2', [long])]);
+    expect(shownKeys(listOf(room))).toHaveLength(2);
+  });
+});

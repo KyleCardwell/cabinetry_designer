@@ -93,27 +93,6 @@
     },
     {
       "partKinds": {
-        "crown": 1,
-        "end_panel": 1,
-        "profile": 2,
-        "top_mold": 1
-      },
-      "side": "front",
-      "wallId": "f5f5ee12-9909-471b-b2f6-c9a7112a76cc"
-    },
-    {
-      "partKinds": {
-        "crown": 1,
-        "end_panel": 1,
-        "light_rail": 1,
-        "profile": 2,
-        "top_mold": 1
-      },
-      "side": "front",
-      "wallId": "f5f5ee12-9909-471b-b2f6-c9a7112a76cc"
-    },
-    {
-      "partKinds": {
         "countertop": 1,
         "crown": 1,
         "end_panel": 2,

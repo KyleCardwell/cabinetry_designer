@@ -277,7 +277,20 @@ function buildEndViews(room, settings) {
     show(candidate);
     finish(candidate, 'on', true, null);
   }
-  for (const candidate of candidates) {
+  // Auto free wall ends first, then Auto run ends by how many different looks their view shows whole (EV3.1).
+  const byKey = new Map(candidates.map((candidate) => [candidate.key, candidate]));
+  const looksShown = (candidate) => {
+    const parts = drawings.get(candidate.key)?.parts ?? [];
+    return new Set(wholePanels(parts, parts, sizes).map((key) => byKey.get(key))
+      .filter((other) => other?.end.kind === 'run' && !other.auto && choiceOf(other.key) !== 'off')
+      .map((other) => signature(other)[0])).size;
+  };
+  const ranked = candidates.map((candidate, index) => {
+    const wanted = candidate.end.kind === 'run' && !candidate.auto && choiceOf(candidate.key) === 'auto';
+    return { candidate, index, group: wanted ? 1 : 0, looks: wanted ? looksShown(candidate) : 0 };
+  });
+  const order = ranked.sort((a, b) => a.group - b.group || b.looks - a.looks || a.index - b.index);
+  for (const { candidate } of order) {
     const choice = choiceOf(candidate.key);
     if (choice === 'on') continue;
     if (choice === 'off') {

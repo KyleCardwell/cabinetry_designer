@@ -3,9 +3,11 @@ import { cornerAt } from './corners.js';
 import { runEndPanelDetail, wallEndPanelDetail } from './doorDetails.js';
 import { panelLevels, resolveDoorStyle } from './doorStyleResolve.js';
 import { endViewKey } from './endPieceParts.js';
+import { faceFeatures } from './endViewExtras.js';
 import { wallFrame } from './geometry.js';
 import { landingsOn } from './landings.js';
 import { endPanelSheet } from './panelThickness.js';
+import { recessGeometry, recessesOn } from './recesses.js';
 import { resolveWall } from './room.js';
 import { endColumnSection } from './returnColumn.js';
 import { runEndView } from './runSide.js';
@@ -39,6 +41,23 @@ function clearBeyond(room, view, run, side, settings) {
   const z = drawn?.z ?? run.z;
   const top = z + (drawn?.height ?? run.height);
   const gaps = [];
+  // The side of the run's own recess, and of a projection overlapping the panel in height (EV3.1).
+  const sides = [];
+  const recess = run.recessId ? recessesOn(view).find(({ id, kind }) => id === run.recessId && kind !== 'projection') : null;
+  if (recess) {
+    const { x, width } = recessGeometry(recess, view.length, view.height);
+    sides.push(side === 'left' ? x : x + width);
+  }
+  for (const feature of faceFeatures(view)) {
+    if (feature.kind === 'projection' && feature.id !== run.recessId
+      && feature.z < top - EPSILON && z < feature.z + feature.height - EPSILON) {
+      sides.push(side === 'left' ? feature.s1 : feature.s0);
+    }
+  }
+  for (const at of sides) {
+    const gap = side === 'left' ? edge - at : at - edge;
+    if (gap >= -EPSILON) gaps.push(gap);
+  }
   for (const other of view.runs) {
     if (other === run || !(other.z < top - EPSILON && z < other.z + other.height - EPSILON)) continue;
     if (side === 'left' && other.x + other.width <= edge + EPSILON) gaps.push(edge - (other.x + other.width));
@@ -55,11 +74,21 @@ function clearBeyond(room, view, run, side, settings) {
 function labelled(room, entries) {
   const counts = new Map();
   for (const { label } of entries) counts.set(label, (counts.get(label) ?? 0) + 1);
-  return entries.map(({ label, ...entry }) => ({
+  const typed = entries.map(({ label, ...entry }) => ({
     ...entry,
     label: counts.get(label) > 1 && entry.run
       ? `${label}, ${TYPE_NAMES[entry.run.cabinetTypeId] ?? `type ${entry.run.cabinetTypeId}`}` : label,
   }));
+  // Labels that still match get a number in list order (EV3.1).
+  const again = new Map();
+  for (const { label } of typed) again.set(label, (again.get(label) ?? 0) + 1);
+  const seen = new Map();
+  return typed.map((entry) => {
+    if (again.get(entry.label) <= 1) return entry;
+    const number = (seen.get(entry.label) ?? 0) + 1;
+    seen.set(entry.label, number);
+    return { ...entry, label: `${entry.label} ${number}` };
+  });
 }
 
 /**
@@ -131,11 +160,11 @@ function detailSig(detail, flip) {
 }
 
 /** One run's end pieces seen from `side`, by depth from its own face (so a left end matches a right end). */
-function runSig(room, view, run, side, settings) {
+function runSig(room, view, run, side, settings, { countertop = true } = {}) {
   const column = endColumnSection(room, view, run, side, settings);
   const detail = runEndPanelDetail(room, view, run, side, settings);
   return runEndView(room, view, run, side, settings, { returnEnd: true, column })
-    .filter((piece) => !piece.wallEndpoint)
+    .filter((piece) => !piece.wallEndpoint && (countertop || piece.piece !== 'countertop'))
     .map((piece) => JSON.stringify({
       piece: `${piece.piece}${piece.idSuffix ?? ''}`, z: round(piece.z), height: round(piece.height),
       back: round(piece.back), front: round(piece.front), behind: Boolean(piece.behind),
@@ -145,8 +174,24 @@ function runSig(room, view, run, side, settings) {
 }
 
 /**
- * What a candidate end is made of, for matching (EV2): its run end pieces by depth, and for a free wall end the wall
- * end panel, with the two faces swapped as a second form. `{ forms: [string, ...] }`; two ends match when any form
+ * What a run end looks like, for matching (EV3.1): `tall` when the run is a tall or its end panel is at least 60"
+ * high and starts 12" or less off the floor, else the run's own type; the panel's door style; and how many openings
+ * its detail has. Heights, depths, tops, bases and where the run sits don't count.
+ */
+function runLook(room, view, run, side, settings) {
+  const panel = runScene(room, view, run, settings).drawnPieces
+    .find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
+  const tall = run.cabinetTypeId === CABINET_TYPE_IDS.TALL
+    || Boolean(panel && panel.height >= 60 - EPSILON && panel.z <= 12 + EPSILON);
+  const { style } = resolveDoorStyle(room, settings, 'panel',
+    panelLevels(room, wallViewForRun(view, run), run, run.ends[side], { sheet: endPanelSheet(room, view, run, side, settings) }));
+  const openings = runEndPanelDetail(room, view, run, side, settings)?.openings.length ?? 0;
+  return JSON.stringify({ type: tall ? CABINET_TYPE_IDS.TALL : run.cabinetTypeId, style: style.id, openings });
+}
+
+/**
+ * What a candidate end is made of, for matching: a run end's look (EV3.1), and for a free wall end its run end
+ * pieces by depth, left out countertops, and the wall end panel (EV2), with the two faces swapped as a second form. `{ forms: [string, ...] }`; two ends match when any form
  * of one equals the first form of the other.
  */
 export function endSignature(room, candidate, settings) {
@@ -154,13 +199,13 @@ export function endSignature(room, candidate, settings) {
   const source = room.walls.find(({ id }) => id === end.wallId);
   if (end.kind === 'run') {
     const view = resolveWall(room, source, wallSideOf(candidate.run));
-    return [JSON.stringify(runSig(room, view, candidate.run, end.side, settings))];
+    return [runLook(room, view, candidate.run, end.side, settings)];
   }
   const faces = Object.fromEntries(FACES.map((face) => {
     const view = resolveWall(room, source, face);
     const side = wallEndpointSide(room, source, end.endpoint, face);
     return [face, view.runs.filter((run) => run.height > 0 && run.anchors?.[side] === true)
-      .flatMap((run) => runSig(room, view, run, side, settings)).sort()];
+      .flatMap((run) => runSig(room, view, run, side, settings, { countertop: false })).sort()];
   }));
   const panel = wallEndPanels(room, source, settings).find(({ endpoint }) => endpoint === end.endpoint);
   const form = (swap) => {

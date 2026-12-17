@@ -64,28 +64,6 @@
       },
       "side": "front",
       "wallId": "dab7622f-8e0d-473c-893a-e6d01fb780d5"
-    },
-    {
-      "partKinds": {
-        "countertop": 1,
-        "crown": 1,
-        "end_panel": 1,
-        "furniture_base": 1,
-        "profile": 4,
-        "top_mold": 1
-      },
-      "side": "front",
-      "wallId": "dab7622f-8e0d-473c-893a-e6d01fb780d5"
-    },
-    {
-      "partKinds": {
-        "countertop": 1,
-        "end_panel": 1,
-        "furniture_base": 1,
-        "profile": 2
-      },
-      "side": "front",
-      "wallId": "a389cfce-0715-41e4-b12d-e10b6d5f5617"
     }
   ],
   "planPartKinds": {
