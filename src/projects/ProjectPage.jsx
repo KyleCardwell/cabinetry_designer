@@ -11,7 +11,8 @@ import PhaseSection from './PhaseSection.jsx';
 import ProjectInfoDialog from './ProjectInfoDialog.jsx';
 import CopyRoomDialog from './CopyRoomDialog.jsx';
 import ReorderRoomsDialog from './ReorderRoomsDialog.jsx';
-import ProjectSettingsPanel from './ProjectSettingsPanel.jsx';
+import ProjectSettingsDrawer from './ProjectSettingsDrawer.jsx';
+import { Button } from '../ui/index.js';
 import WorkspaceSourceBar from '../library/WorkspaceSourceBar.jsx';
 
 export default function ProjectPage() {
@@ -27,6 +28,8 @@ export default function ProjectPage() {
   const [phaseSelection, setPhaseSelection] = useState(null);
   const selectedPhaseId = phaseSelection?.estProjectId === estProjectId && phaseSelection?.teamId === teamId
     ? phaseSelection.phaseId : null;
+  const [settingsDrawer, setSettingsDrawer] = useState(null);
+  const settingsOpen = settingsDrawer?.estProjectId === estProjectId && settingsDrawer?.teamId === teamId;
   const [switchingPhase, setSwitchingPhase] = useState(false);
   const [loadingLayers, setLoadingLayers] = useState(false);
   const [settingsError, setSettingsError] = useState(null);
@@ -81,15 +84,21 @@ export default function ProjectPage() {
   const settingsReady = printReady
     && projectLayerId === estProjectId && phaseLayerId === selectedPhaseId;
 
-  async function togglePhaseSettings(phaseId) {
+  async function openSettings(phaseId = null) {
     if (switchingPhase || loadingLayers || !settingsReady) return;
+    setSettingsDrawer({ estProjectId, teamId });
     setSwitchingPhase(true);
     try {
       const reply = await cloudSync.flush();
-      if (reply.ok) setPhaseSelection({ estProjectId, teamId, phaseId: selectedPhaseId === phaseId ? null : phaseId });
+      if (reply.ok) setPhaseSelection({ estProjectId, teamId, phaseId });
     } finally {
       setSwitchingPhase(false);
     }
+  }
+
+  function closeSettings() {
+    setSettingsDrawer(null);
+    void cloudSync.flush();
   }
 
   useEffect(() => {
@@ -152,10 +161,13 @@ export default function ProjectPage() {
           <p className="text-gray-400">{project.est_client_name}</p>
           <p className="text-gray-400">{projectAddress(project)}</p>
         </div>
-        {edit && <div className="flex gap-3">
-          <button type="button" disabled={saving} onClick={() => setEditingInfo(true)}>Edit info</button>
-          <button type="button" disabled={saving} onClick={() => write((api) => api.archiveProject(estProjectId, !archived))}>{archived ? 'Restore project' : 'Archive project'}</button>
-        </div>}
+        <div className="flex items-center gap-3">
+          <Button disabled={switchingPhase || loadingLayers || !settingsReady} onClick={() => openSettings()}>Project settings</Button>
+          {edit && <>
+            <Button disabled={saving} onClick={() => setEditingInfo(true)}>Edit info</Button>
+            <Button disabled={saving} onClick={() => write((api) => api.archiveProject(estProjectId, !archived))}>{archived ? 'Restore project' : 'Archive project'}</Button>
+          </>}
+        </div>
       </header>
       <WorkspaceSourceBar allowSwitch={false} manageNote={false} />
       {settingsError && <div role="alert" className="rounded border border-red-700 bg-red-950 p-3 text-red-200">
@@ -165,7 +177,6 @@ export default function ProjectPage() {
         await cloudSync.flush();
         await dispatch(openCloudWorkspace());
       }}>Retry</button>}
-      {settingsReady ? <ProjectSettingsPanel key={`${teamId}:${estProjectId}`} level="project" /> : !settingsError && <p role="status">Loading project settings…</p>}
       <div className="flex justify-end">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeArchived} onChange={(event) => setIncludeArchived(event.target.checked)} />Show archived</label>
       </div>
@@ -174,10 +185,13 @@ export default function ProjectPage() {
         estProjectId={estProjectId} printReady={printReady} onIssued={refreshQuietly}
         includeArchived={includeArchived} onWrite={write} onCopy={(room) => setCopying({ room, phaseId: phase.phase_id })}
         onReorder={setReordering}
-        settingsOpen={selectedPhaseId === phase.phase_id} settingsReady={settingsReady}
-        settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => togglePhaseSettings(phase.phase_id)}
+        settingsOpen={settingsOpen && selectedPhaseId === phase.phase_id}
+        settingsBusy={switchingPhase || loadingLayers || !settingsReady} onSettings={() => openSettings(phase.phase_id)}
       />)}
       {edit && <button type="button" disabled={saving} className="rounded bg-blue-600 px-4 py-2 hover:bg-blue-500 disabled:opacity-50" onClick={() => write((api) => api.createPhase(estProjectId, nextName('Phase', phases.map((phase) => phase.name))))}>+ Phase</button>}
+      {settingsOpen && <ProjectSettingsDrawer phases={phases} phaseId={selectedPhaseId}
+        loading={switchingPhase || loadingLayers || !settingsReady} onLevelChange={openSettings} onClose={closeSettings}
+        error={settingsError} onRetry={() => setSettingsRetry((value) => value + 1)} />}
       {editingInfo && edit && <ProjectInfoDialog key={`${teamId}:${estProjectId}`} project={project} onClose={() => setEditingInfo(false)} onSaved={() => { setEditingInfo(false); refresh(); }} />}
       {copying && edit && <CopyRoomDialog key={`${teamId}:${estProjectId}:${copying.room.room_id}`} room={copying.room} phaseId={copying.phaseId} phases={phases} onClose={() => setCopying(null)} onCopied={() => { setCopying(null); refresh(); }} />}
       {reordering && edit && <ReorderRoomsDialog key={`${teamId}:${estProjectId}:${reordering.phase_id}`} phase={reordering} onClose={() => setReordering(null)} onSaved={() => { setReordering(null); refresh(); }} />}

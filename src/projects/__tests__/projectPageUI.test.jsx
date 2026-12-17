@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import { cloudStore, fakeDesignApi } from '../../elevation/store/__tests__/helpers/fakeDesignApi.js';
 import ProjectPage from '../ProjectPage.jsx';
-import { InlineName } from '../PhaseSection.jsx';
+import PhaseSection, { InlineName } from '../PhaseSection.jsx';
 import ProjectInfoDialog from '../ProjectInfoDialog.jsx';
+import ProjectSettingsDrawer from '../ProjectSettingsDrawer.jsx';
+import { Button } from '../../ui/index.js';
 import { cloudWorkspaceLoaded, layersLoaded } from '../../elevation/store/elevationSlice.js';
 import { cloudSync } from '../../elevation/store/cloudSync.js';
 import { loadRoomVersions } from '../../elevation/store/cloudThunks.js';
@@ -28,7 +30,7 @@ const nodes = (tree) => Array.isArray(tree) ? tree.flatMap(nodes)
   : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
 const text = (tree) => nodes(tree).flatMap(({ props }) => [props?.children].flat())
   .filter((child) => typeof child === 'string' || typeof child === 'number').join(' ');
-const button = (tree, label) => nodes(tree).find(({ type, props }) => type === 'button' && text({ props }).trim() === label);
+const button = (tree, label) => nodes(tree).find(({ type, props }) => (type === 'button' || type === Button) && text({ props }).trim() === label);
 const input = (tree, label) => nodes(tree).find(({ type, props }) => type === 'input' && props['aria-label'] === label);
 const change = (node, value) => node.props.onChange({ target: { value } });
 const submit = (tree) => nodes(tree).find(({ type }) => type === 'form').props.onSubmit({ preventDefault: vi.fn() });
@@ -161,4 +163,38 @@ describe('project page (DB5)', () => {
     expect(api.calls.at(-1)).toEqual(['updateProjectInfo', 42, { city: '' }]);
   });
 
+});
+
+it('flushes before loading phase settings and keeps the current level when saving fails (UI11)', async () => {
+  const page = renderComponent(ProjectPage);
+  await page.flush();
+  await button(page.tree, 'Project settings').props.onClick();
+  page.render();
+  expect(component(page.tree, ProjectSettingsDrawer).props.phaseId).toBeNull();
+
+  let finishFlush;
+  cloudSync.flush.mockImplementationOnce(() => new Promise((resolve) => { finishFlush = resolve; }));
+  api.calls.length = 0;
+  const opening = component(page.tree, PhaseSection).props.onSettings();
+  page.render();
+  expect(cloudSync.flush).toHaveBeenCalledTimes(2);
+  expect(component(page.tree, ProjectSettingsDrawer).props).toMatchObject({ phaseId: null, loading: true });
+  expect(api.calls).toEqual([]);
+  expect(store.getState().elevation.layers.phase).toBeNull();
+
+  finishFlush({ ok: true });
+  await opening;
+  page.render();
+  await page.flush();
+  expect(api.calls).toEqual([['getProject', 42]]);
+  expect(store.getState().elevation.layers.phase.id).toBe('p1');
+  expect(component(page.tree, ProjectSettingsDrawer).props).toMatchObject({ phaseId: 'p1', loading: false });
+
+  api.calls.length = 0;
+  cloudSync.flush.mockResolvedValueOnce({ ok: false });
+  await component(page.tree, ProjectSettingsDrawer).props.onLevelChange('p2');
+  await page.flush();
+  expect(api.calls).toEqual([]);
+  expect(store.getState().elevation.layers.phase.id).toBe('p1');
+  expect(component(page.tree, ProjectSettingsDrawer).props).toMatchObject({ phaseId: 'p1', loading: false });
 });
