@@ -59,6 +59,7 @@
         "end_panel": 2,
         "furniture_base": 2,
         "profile": 7,
+        "projection": 1,
         "top_mold": 1
       },
       "side": "front",

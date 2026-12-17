@@ -4135,7 +4135,7 @@
         {
           "back": -30,
           "coversBoxEdges": false,
-          "front": 0.0625,
+          "front": -0.75,
           "height": 86,
           "id": "wall:cb33d774-f31e-41c1-bbe4-198cbf981619:start:b38f2f11-5318-42f2-9d95-8b9b3d1b9087:box",
           "kind": "profile",
@@ -4147,7 +4147,7 @@
         {
           "back": -30,
           "coversBoxEdges": false,
-          "front": 0.0625,
+          "front": -0.75,
           "height": 85.75,
           "id": "wall:cb33d774-f31e-41c1-bbe4-198cbf981619:start:b38f2f11-5318-42f2-9d95-8b9b3d1b9087:faces",
           "kind": "profile",
@@ -4287,7 +4287,7 @@
         {
           "back": -155.9375,
           "coversBoxEdges": false,
-          "front": -108.5,
+          "front": -109.3125,
           "height": 36,
           "id": "wall:cb33d774-f31e-41c1-bbe4-198cbf981619:start:434f1164-3b6b-4a97-89e7-1c6438c4d95a:box",
           "kind": "profile",
@@ -4299,7 +4299,7 @@
         {
           "back": -155.9375,
           "coversBoxEdges": false,
-          "front": -108.5,
+          "front": -109.3125,
           "height": 36,
           "id": "wall:cb33d774-f31e-41c1-bbe4-198cbf981619:start:434f1164-3b6b-4a97-89e7-1c6438c4d95a:faces",
           "kind": "profile",
@@ -4435,7 +4435,7 @@
         {
           "back": -155.9375,
           "coversBoxEdges": false,
-          "front": -108.5,
+          "front": -109.3125,
           "height": 36,
           "id": "run:434f1164-3b6b-4a97-89e7-1c6438c4d95a:left:434f1164-3b6b-4a97-89e7-1c6438c4d95a:box",
           "kind": "profile",
@@ -4447,7 +4447,7 @@
         {
           "back": -155.9375,
           "coversBoxEdges": false,
-          "front": -108.5,
+          "front": -109.3125,
           "height": 36,
           "id": "run:434f1164-3b6b-4a97-89e7-1c6438c4d95a:left:434f1164-3b6b-4a97-89e7-1c6438c4d95a:faces",
           "kind": "profile",
@@ -4608,12 +4608,12 @@
         {
           "back": 0.75,
           "coversBoxEdges": false,
-          "front": 90.75,
+          "front": 91.5625,
           "height": 1.5,
           "id": "wall:84063fed-ab0d-4a1d-ae05-ffe67decad5e:start:19d681d0-c6a0-45e3-9c56-640aa9eae1af:countertop",
           "kind": "countertop",
           "runId": "19d681d0-c6a0-45e3-9c56-640aa9eae1af",
-          "width": 25.625,
+          "width": 39.25,
           "x": 3,
           "z": 34.5
         },
@@ -4664,18 +4664,6 @@
           "width": 0.8125,
           "x": 40.6875,
           "z": 4.125
-        },
-        {
-          "back": 0.75,
-          "coversBoxEdges": false,
-          "front": 90.75,
-          "height": 1.5,
-          "id": "wall:84063fed-ab0d-4a1d-ae05-ffe67decad5e:start:ea6e45b1-6c75-4f5a-940d-4e257fedcb86:countertop",
-          "kind": "countertop",
-          "runId": "ea6e45b1-6c75-4f5a-940d-4e257fedcb86",
-          "width": 13.625,
-          "x": 28.625,
-          "z": 34.5
         }
       ],
       "side": "front",

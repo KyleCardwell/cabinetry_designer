@@ -3201,7 +3201,7 @@
         {
           "back": -72.3125,
           "coversBoxEdges": false,
-          "front": -12.6875,
+          "front": -13.5,
           "height": 28.5,
           "id": "run:18987cbe-0019-4d91-a3c2-b027e2bebfb0:left:43e9e27f-b268-4466-83c5-b8889c54f6c3:box",
           "kind": "profile",
@@ -3213,7 +3213,7 @@
         {
           "back": -72.3125,
           "coversBoxEdges": false,
-          "front": -12.6875,
+          "front": -13.5,
           "height": 28.5,
           "id": "run:18987cbe-0019-4d91-a3c2-b027e2bebfb0:left:43e9e27f-b268-4466-83c5-b8889c54f6c3:faces",
           "kind": "profile",
@@ -3293,7 +3293,7 @@
         {
           "back": -72.5625,
           "coversBoxEdges": false,
-          "front": -12.4375,
+          "front": -13.25,
           "height": 30.5,
           "id": "run:18987cbe-0019-4d91-a3c2-b027e2bebfb0:left:18987cbe-0019-4d91-a3c2-b027e2bebfb0:box",
           "kind": "profile",
@@ -3305,7 +3305,7 @@
         {
           "back": -72.5625,
           "coversBoxEdges": false,
-          "front": -12.4375,
+          "front": -13.25,
           "height": 30.125,
           "id": "run:18987cbe-0019-4d91-a3c2-b027e2bebfb0:left:18987cbe-0019-4d91-a3c2-b027e2bebfb0:faces",
           "kind": "profile",
@@ -3337,6 +3337,17 @@
           "width": 24.875,
           "x": 0,
           "z": 4
+        },
+        {
+          "back": -122.5,
+          "coversBoxEdges": false,
+          "front": 0,
+          "height": 12,
+          "id": "run:18987cbe-0019-4d91-a3c2-b027e2bebfb0:left:front:9c653c50-9b53-4e98-9b1d-c629f4944920",
+          "kind": "soffit",
+          "width": 14,
+          "x": 0,
+          "z": 84
         }
       ],
       "side": "front",
@@ -3386,7 +3397,7 @@
         {
           "back": -117.5,
           "coversBoxEdges": false,
-          "front": -56.5,
+          "front": -57.3125,
           "height": 21.75,
           "id": "run:1ef964a5-fda0-4930-a5ad-7d228434674a:left:1ef964a5-fda0-4930-a5ad-7d228434674a:box",
           "kind": "profile",
@@ -3398,7 +3409,7 @@
         {
           "back": -117.5,
           "coversBoxEdges": false,
-          "front": -56.5,
+          "front": -57.3125,
           "height": 22.375,
           "id": "run:1ef964a5-fda0-4930-a5ad-7d228434674a:left:1ef964a5-fda0-4930-a5ad-7d228434674a:faces",
           "kind": "profile",
@@ -3410,7 +3421,7 @@
         {
           "back": -117.5,
           "coversBoxEdges": false,
-          "front": -56.5,
+          "front": -57.3125,
           "height": 0.75,
           "id": "run:1ef964a5-fda0-4930-a5ad-7d228434674a:left:1ef964a5-fda0-4930-a5ad-7d228434674a:panel",
           "kind": "panel",

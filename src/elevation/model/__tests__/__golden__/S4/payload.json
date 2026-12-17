@@ -1548,7 +1548,7 @@
         {
           "back": 60,
           "coversBoxEdges": false,
-          "front": 119.8125,
+          "front": 119,
           "height": 30.5,
           "id": "run:Base-R:right:Base-R:box",
           "kind": "profile",
@@ -1560,7 +1560,7 @@
         {
           "back": 60,
           "coversBoxEdges": false,
-          "front": 119.8125,
+          "front": 119,
           "height": 30.125,
           "id": "run:Base-R:right:Base-R:faces",
           "kind": "profile",
@@ -1688,7 +1688,7 @@
         {
           "back": 60,
           "coversBoxEdges": false,
-          "front": 95.8125,
+          "front": 95,
           "height": 36,
           "id": "run:Base-R:right:Upper-R:box",
           "kind": "profile",
@@ -1700,7 +1700,7 @@
         {
           "back": 60,
           "coversBoxEdges": false,
-          "front": 95.8125,
+          "front": 95,
           "height": 36,
           "id": "run:Base-R:right:Upper-R:faces",
           "kind": "profile",

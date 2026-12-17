@@ -35,9 +35,14 @@ describe('end view of the Room 9b peninsula (EV1)', () => {
     expect(openings[0]).toMatchObject({ x: 6.8125, z: 7, height: 18.5 });
   });
 
-  it('puts the furniture base faces either side of the wall plane', () => {
-    const bases = view.parts.filter(({ kind }) => kind === 'furniture_base').map(span).sort((a, b) => a[0] - b[0]);
-    expect(bases).toEqual([[3, 28.6875], [28.6875, 30.3125]]);
+  it('joins the two faces\' countertop and furniture base into one each, in front of the end panel (EV3.1)', () => {
+    const [top, base] = ['countertop', 'furniture_base'].map((kind) => view.parts.filter((part) => part.kind === kind));
+    expect(top.map(span)).toEqual([[3.0625, 30.25]]);
+    expect(base.map(span)).toEqual([[3, 30.3125]]);
+    const [panel] = view.parts.filter(({ kind }) => kind === 'end_panel');
+    expect(top[0].front).toBeGreaterThanOrEqual(panel.front);
+    expect(base[0].front).toBeGreaterThanOrEqual(panel.front);
+    expect(view.length).toBeCloseTo(33.3125);
   });
 });
 
@@ -158,5 +163,44 @@ describe('end view elevations in the payload (EV3)', () => {
     expect(elevations.at(-1)).toMatchObject({ letter: 'D', title: 'Elevation D', wallLabel: 'Wall 4 end',
       endView: { left: false, right: false, top: false }, dimensions: [], marks: [], partNumbers: [] });
     expect(elevations.slice(0, 3).map(({ letter }) => letter)).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('end view drawing fixes (EV3.1)', () => {
+  const end = (room, key) => endViewDrawing(room, key, DEFAULT_SETTINGS);
+
+  it('starts a run\'s box and faces at its end panel\'s inner face', () => {
+    const room = stack();
+    const view = end(room, { kind: 'run', wallId: 'wall-1', runId: 'base', side: 'left' });
+    const panel = view.parts.find(({ kind }) => kind === 'end_panel');
+    expect(panel.front - panel.back).toBeCloseTo(13 / 16);
+    for (const part of view.parts.filter((part) => part.kind === 'profile' && part.runId === panel.runId)) {
+      expect(part.front).toBeCloseTo(panel.front - 13 / 16);
+    }
+  });
+
+  it('puts one island countertop in front of a 4 1/2" wing wall', () => {
+    const front = run({ id: 'front', x: 0, width: 60, anchors: { left: true, right: true } });
+    const back = run({ id: 'back', x: 0, width: 60, wallSide: 'back', anchors: { left: true, right: true } });
+    const room = roomOf([buildWall({ thickness: 4.5, runs: [front, back] })]);
+    const view = end(room, { kind: 'wall', wallId: 'wall-1', endpoint: 'end' });
+    const tops = view.parts.filter(({ kind }) => kind === 'countertop');
+    expect(tops).toHaveLength(1);
+    expect(tops[0].front).toBeGreaterThanOrEqual(view.parts.find(({ kind }) => kind === 'wing_wall').front);
+  });
+
+  it('draws a projection between the subject run and the run past it', () => {
+    const base = run({ id: 'base', x: 0, width: 30, ends: { left: panelEnd, right: { type: 'filler', width: null } } });
+    const upper = run({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 48, width: 40, z: 54, height: 30,
+      depth: 12 });
+    const wall = buildWall({ runs: [base, upper], recesses: [{ id: 'proj', kind: 'projection', wallSide: 'front',
+      offset: 30, width: 18, bottom: 0, height: null, depth: 18 }] });
+    const view = end(roomOf([wall]), { kind: 'run', wallId: 'wall-1', runId: 'base', side: 'left' });
+    const projection = view.parts.find(({ kind }) => kind === 'projection');
+    const front = (runId) => Math.max(...view.parts.filter((part) => part.runId === runId).map((part) => part.front));
+    expect(span(projection)).toEqual([0, 18]);
+    expect(projection.front).toBeLessThan(front('base'));
+    expect(projection.front).toBeGreaterThan(Math.min(...view.parts.filter((part) => part.runId === 'upper')
+      .map((part) => part.front)));
   });
 });

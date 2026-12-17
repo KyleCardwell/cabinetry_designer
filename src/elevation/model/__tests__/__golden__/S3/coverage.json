@@ -47,9 +47,9 @@
     },
     {
       "partKinds": {
-        "countertop": 2,
+        "countertop": 1,
         "end_panel": 1,
-        "furniture_base": 2,
+        "furniture_base": 1,
         "profile": 3
       },
       "side": "front",

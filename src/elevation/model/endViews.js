@@ -3,6 +3,7 @@ import { combinedCornerShapes, cornerShapes } from './cornerParts.js';
 import { doorDrawing } from './doorDetails.js';
 import { drawingElevationFaces, faceParts } from './drawingPayload.js';
 import { endCandidates, endSignature } from './endViewCandidates.js';
+import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { endPiecePart, endViewKey } from './endPieceParts.js';
 import { wallFrame } from './geometry.js';
 import { endColumnSection } from './returnColumn.js';
@@ -68,9 +69,18 @@ export function endViewDrawing(room, end, settings) {
         pieces: runEndView(room, view, run, side, settings, { returnEnd: true, column }) };
     }));
 
+  // Projections and soffits on the faces shown; a run end skips those wholly nearer than the subject's outer edge.
+  const features = faces.flatMap((face) => faceFeatures(views.get(face)).filter((feature) => {
+    if (free) return true;
+    const [near, far] = [sOf(face, feature.s0), sOf(face, feature.s1)];
+    const outer = fromLeft ? subject.x : subject.x + subject.width;
+    return fromLeft ? Math.max(near, far) > outer + EPSILON : Math.min(near, far) < outer - EPSILON;
+  }).map((feature) => ({ ...feature, face })));
+
   // Depth extents (from the reference face) fix the shift that puts the view's start at x 0.
   const depths = runs.flatMap(({ face, pieces }) => pieces.flatMap((piece) => [piece.back, piece.front]
     .map(depthOf(face))));
+  depths.push(...features.flatMap(({ face, depth }) => [0, depth].map(depthOf(face))));
   if (free && thickness > 0) depths.push(-thickness, 0);
   const [low, high] = depths.length ? [Math.min(...depths), Math.max(...depths)] : [0, 0];
   let shift;
@@ -93,6 +103,9 @@ export function endViewDrawing(room, end, settings) {
     const xOf = (depth) => toX(depthOf(face)(depth));
     const scene = pieces.some((piece) => piece.piece === 'end_panel' && !piece.wallEndpoint)
       ? runScene(room, view, run, settings) : null;
+    // A run's end panel hides its own box: the box, faces and panel pieces start at the panel's inner face (EV3.1).
+    const own = scene?.drawnPieces.find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
+    const inner = own ? (side === 'left' ? own.x + own.width : own.x) : null;
     for (const piece of pieces) {
       const xs = [xOf(piece.back), xOf(piece.front)].map((x) => Math.min(max, Math.max(min, x)));
       const x = Math.min(...xs);
@@ -108,7 +121,12 @@ export function endViewDrawing(room, end, settings) {
         if (panel) edges = [panel.front.x, panel.front.x + panel.width].map((s) => sOf('front', s));
         else if (drawn) edges = [drawn.x, drawn.x + drawn.width].map((s) => sOf(face, s));
         else edges = edges.map((s) => sOf(face, s));
-      } else edges = edges.map((s) => sOf(face, s));
+      } else {
+        if (inner !== null && ['box', 'faces', 'panel'].includes(piece.piece)) {
+          edges = side === 'left' ? [inner, run.x + run.width] : [run.x, inner];
+        }
+        edges = edges.map((s) => sOf(face, s));
+      }
       const [nearS, farS] = fromLeft ? [Math.min(...edges), Math.max(...edges)]
         : [Math.max(...edges), Math.min(...edges)];
       const part = endPiecePart({
@@ -118,11 +136,21 @@ export function endViewDrawing(room, end, settings) {
         back: fromLeft ? -farS : farS, front: fromLeft ? -nearS : nearS,
         translucent: piece.behind,
       });
+      part.face = face;
       if (piece.piece === 'end_panel') {
         part.panelOf = piece.wallEndpoint ? wallKey(piece.wallEndpoint) : endViewKey({ kind: 'run', runId: run.id, side });
       }
       parts.push(part);
     }
+  }
+
+  for (const { id, kind, face, s0, s1, depth, z, height } of features) {
+    const xs = [0, depth].map((d) => toX(depthOf(face)(d))).map((x) => Math.min(max, Math.max(min, x)));
+    const x = Math.min(...xs);
+    const [nearS, farS] = [sOf(face, s0), sOf(face, s1)].sort((a, b) => fromLeft ? a - b : b - a);
+    if (Math.max(...xs) - x <= EPSILON) continue;
+    parts.push({ id: `${key}:${face}:${id}`, kind, x, z, width: Math.max(...xs) - x, height,
+      back: fromLeft ? -farS : farS, front: fromLeft ? -nearS : nearS, coversBoxEdges: false });
   }
 
   // A wall with thickness at a free wall end is one wing wall part, its own end nearest.
@@ -135,6 +163,11 @@ export function endViewDrawing(room, end, settings) {
       coversBoxEdges: false,
     });
   }
+
+  const joinedParts = free ? joinIslandBands(parts, { nearest: Math.max(fromLeft ? 0 : length,
+    ...parts.filter(({ panelOf }) => panelOf?.startsWith('wall:')).map(({ front }) => front)) }) : parts;
+  parts.splice(0, parts.length, ...joinedParts);
+  for (const part of parts) delete part.face;
 
   const doorDetails = [];
   for (const part of parts) {
