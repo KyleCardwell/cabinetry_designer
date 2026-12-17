@@ -62,6 +62,7 @@ function cloneRoom(room) {
     ...(room.combinedElevations
       ? { combinedElevations: room.combinedElevations.map((group) => ({ ...group, faces: [...group.faces] })) }
       : {}),
+    ...(room.endViews ? { endViews: { ...room.endViews } } : {}),
     walls: room.walls.map((wall) => ({
       ...wall,
       name: wall.name ?? '',

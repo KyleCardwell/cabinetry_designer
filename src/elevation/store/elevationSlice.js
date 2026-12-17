@@ -171,6 +171,7 @@ export const {
   setCombinedElevation,
   setCombinedFace,
   setElevationOption,
+  setEndView,
   flipWall,
   addRun,
   addSoffit,

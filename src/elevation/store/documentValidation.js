@@ -861,7 +861,9 @@ export function isRoom(room, profileKeys = PROFILE_KEYS) {
     && (room.combinedElevations === undefined || isCombinedElevations(room.combinedElevations))
     && (room.elevationOptions === undefined || (isPlainObject(room.elevationOptions)
       && Object.values(room.elevationOptions).every((option) => isPlainObject(option)
-        && ['section', 'end'].includes(option.returns))));
+        && ['section', 'end'].includes(option.returns))))
+    && (room.endViews === undefined || (isPlainObject(room.endViews)
+      && Object.values(room.endViews).every((choice) => choice === 'on' || choice === 'off')));
 }
 
 /** Combined elevations (Kyle 2026-10-16): `{ id, on, faces }` with faces as elevation keys. */

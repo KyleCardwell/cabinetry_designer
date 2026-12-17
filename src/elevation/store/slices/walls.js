@@ -548,6 +548,25 @@ export const wallReducers = {
       room.elevationOptions ??= {};
       room.elevationOptions[leadKey] = { ...room.elevationOptions[leadKey], returns: view };
     },
+    /** Store an end's view choice (EV2): `on` / `off` are kept, `auto` removes the key and an empty object goes. */
+    setEndView(state, action) {
+      const { key, choice } = action.payload;
+      const room = roomFor(state, action.payload.roomId);
+      if (!room || typeof key !== 'string' || !['auto', 'on', 'off'].includes(choice)) return;
+      const [kind, id, edge] = key.split(':');
+      const exists = kind === 'wall'
+        ? ['start', 'end'].includes(edge) && room.walls.some((wall) => wall.id === id)
+        : kind === 'run' && ['left', 'right'].includes(edge)
+          && room.walls.some((wall) => (wall.runs ?? []).some((run) => run.id === id));
+      if (!exists) return;
+      if (choice === 'auto') {
+        if (!room.endViews) return;
+        delete room.endViews[key];
+        if (Object.keys(room.endViews).length === 0) delete room.endViews;
+        return;
+      }
+      room.endViews = { ...room.endViews, [key]: choice };
+    },
     /** Turn a face's combined elevation on or off (Kyle 2026-10-16); the first time on, it takes the auto group. */
     setCombinedElevation(state, action) {
       const { wallId, side = 'front', on } = action.payload;
