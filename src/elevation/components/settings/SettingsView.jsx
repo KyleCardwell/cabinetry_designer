@@ -1,4 +1,5 @@
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../ui/index.js';
 import { BAND_SETTING_KEYS } from '../../model/heightBands.js';
 import { matchingSections, sectionCounts, settingSections } from '../../model/settingSections.js';
@@ -8,16 +9,21 @@ import LayerDoorStylesSection from '../LayerDoorStylesSection.jsx';
 import LayerFinishGroupsSection from '../LayerFinishGroupsSection.jsx';
 import LayerHeightsPanel from '../LayerHeightsPanel.jsx';
 import SettingGroups from '../SettingGroups.jsx';
+import ShopHeightsPanel from '../ShopHeightsPanel.jsx';
+import VendorsSection from '../VendorsSection.jsx';
+import VendorRulesTable from '../VendorRulesTable.jsx';
+import ViewPrefsFields from '../ViewPrefsFields.jsx';
 import usePanelState from '../panel/usePanelState.js';
 
 export default function SettingsView({ level, disabled = false, query = '', onlySet = false, onClearFilters }) {
-  const values = useSelector((state) => state.elevation.layers[level]?.values);
-  const settings = useSelector(selectSettings);
+  const shop = level === 'team';
+  const values = useSelector((state) => shop ? state.elevation.settings : state.elevation.layers[level]?.values);
+  const settings = useSelector((state) => shop ? state.elevation.settings : selectSettings(state));
   const [remembered, setSection] = usePanelState('settings.section', 'finishes');
-  const filtering = query.trim().length > 0 || onlySet;
+  const filtering = query.trim().length > 0 || (!shop && onlySet);
   const sections = filtering ? matchingSections(level, { query, onlySet, values, settings }) : settingSections(level);
   const active = sections.find(({ id }) => id === remembered) ?? sections[0];
-  const counts = sectionCounts(level, values);
+  const counts = shop ? {} : sectionCounts(level, values);
   const visible = filtering ? sections : active ? [active] : [];
 
   return (
@@ -46,7 +52,17 @@ export default function SettingsView({ level, disabled = false, query = '', only
               if (block.type === 'doorStyles') return <LayerDoorStylesSection key={block.type} level={level} />;
               if (block.type === 'finishGroups') return <LayerFinishGroupsSection key={block.type} level={level} />;
               if (block.type === 'boxes') return <LayerBoxMaterialField key={block.type} level={level} />;
-              if (block.type === 'heights') return <LayerHeightsPanel key={block.type} level={level} fields={block.fields} filtering={filtering} />;
+              if (block.type === 'heights') return shop
+                ? <ShopHeightsPanel key={block.type} query={block.query} />
+                : <LayerHeightsPanel key={block.type} level={level} fields={block.fields} filtering={filtering} />;
+              if (block.type === 'vendors') return <div key={block.type} className="space-y-6"><VendorsSection /><VendorRulesTable /></div>;
+              if (block.type === 'view') return <ViewPrefsFields key={block.type} query={block.query} />;
+              if (block.type === 'doorStyleLink') return (
+                <p key={block.type} className="text-xs text-gray-500">
+                  Door thickness is on the team door style —{' '}
+                  <Link to="/library/door-style" className="text-blue-400 hover:underline">Library</Link>
+                </p>
+              );
               return (
                 <SettingGroups
                   key={block.groupId}

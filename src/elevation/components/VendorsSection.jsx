@@ -96,7 +96,7 @@ export default function VendorsSection() {
 
   return (
     <section className="mt-6 space-y-3" aria-labelledby="vendors-heading">
-      <h2 id="vendors-heading" className="text-sm font-semibold text-gray-300">Vendors</h2>
+      <h3 id="vendors-heading" className="text-sm font-semibold text-gray-300">Vendors</h3>
       <p className="text-xs text-gray-500">Who the shop orders from. Each vendor gets the order forms ticked here.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs text-gray-400">

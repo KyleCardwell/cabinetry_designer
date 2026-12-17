@@ -7,7 +7,6 @@ import { toElevationDocument } from '../../store/persistence.js';
 import elevationReducer from '../../store/elevationSlice.js';
 import { fixed, run as fixtureRun, stateWithRun } from '../../store/__tests__/helpers/sliceFixtures.js';
 import InchInput from '../InchInput.jsx';
-import SettingsPanel from '../SettingsPanel.jsx';
 import ShopHeightsPanel from '../ShopHeightsPanel.jsx';
 import SettingGroups from '../SettingGroups.jsx';
 import SettingField from '../SettingField.jsx';
@@ -54,7 +53,7 @@ const add = (id = 'c1') => {
   AddBaseCutoutButton({ ...props(), piece }).props.onClick();
 };
 const panels = [
-  ['Default', () => SettingsPanel(), () => state.settings.defaultProfile],
+  ['Default', () => ShopHeightsPanel(), () => state.settings.defaultProfile],
   ['Room', () => RoomHeightsPanel(), () => room().profile],
   ['Wall', () => WallHeightProperties({ room: room(), wall: wall(), plan: false }), () => wall().profile],
 ];

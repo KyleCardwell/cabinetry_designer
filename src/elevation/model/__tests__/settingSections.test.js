@@ -3,6 +3,13 @@ import { BAND_SETTING_KEYS } from '../heightBands.js';
 import { SETTING_GROUPS, groupsFor } from '../settingGroups.js';
 import { matchingSections, settingSections, sectionCounts } from '../settingSections.js';
 
+it('finds the whole vendors block by vendor name at the team level (UI15)', () => {
+  const settings = { vendors: [{ id: 'custom', name: 'Mountain Woodworks', forms: ['doorOrder'] }] };
+  expect(matchingSections('team', { query: '  MOUNTAIN  ', settings })).toEqual([
+    { id: 'vendors', label: 'Vendors', blocks: [{ type: 'vendors' }] },
+  ]);
+});
+
 it.each([
   {
     values: {

@@ -21,7 +21,7 @@ export default function VendorRulesTable() {
 
   return (
     <section className="mt-6 space-y-3" aria-labelledby="vendor-rules-heading">
-      <h2 id="vendor-rules-heading" className="text-sm font-semibold text-gray-300">Where to order</h2>
+      <h3 id="vendor-rules-heading" className="text-sm font-semibold text-gray-300">Where to order</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs text-gray-400">
           <thead>

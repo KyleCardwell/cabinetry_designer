@@ -6,6 +6,8 @@ import { DOOR_STYLE_KEYS, findDoorDesign } from './doorStyles.js';
 import { allFinishGroups, finishGroupText } from './finishGroups.js';
 import { findMaterial } from './materials.js';
 import { formatInches } from './units.js';
+import { VENDOR_FORM_LABELS } from './vendors.js';
+import { hasMatchingViewPrefs } from '../components/ViewPrefsFields.jsx';
 
 export function matchingSettingGroups(scope, exclude = [], query = '') {
   const search = query.trim().toLowerCase();
@@ -64,7 +66,13 @@ const SECTIONS = [
 export function settingSections(level) {
   const groups = new Map(groupsFor(level).map(({ id, keys }) =>
     [id, keys.filter((key) => !BAND_SETTING_KEYS.includes(key))]));
-  return SECTIONS.map((section) => ({
+  const sections = level === 'team' ? [
+    ...SECTIONS.map((section) => section.id === 'finishes'
+      ? { ...section, blocks: [{ type: 'doorStyleLink' }] } : section),
+    { id: 'vendors', label: 'Vendors', blocks: [{ type: 'vendors' }] },
+    { id: 'view', label: 'View (not saved)', blocks: [{ type: 'view' }] },
+  ] : SECTIONS;
+  return sections.map((section) => ({
     ...section,
     blocks: section.blocks.flatMap((block) => {
       if (block.type === 'group') {
@@ -72,10 +80,10 @@ export function settingSections(level) {
         return keys.length ? [{ ...block, keys }] : [];
       }
       if (block.type === 'heights') {
-        return bandFieldsFor(level).length
+        return bandFieldsFor(level === 'team' ? 'shop' : level).length
           ? [{ ...block, keys: BAND_SETTING_KEYS.filter((key) => allowedAt(key, level)) }] : [];
       }
-      return ['project', 'phase'].includes(level) ? [{ ...block }] : [];
+      return ['team', 'project', 'phase'].includes(level) ? [{ ...block }] : [];
     }),
   })).filter(({ blocks }) => blocks.length > 0);
 }
@@ -92,6 +100,11 @@ export function sectionCounts(level, values) {
 }
 
 function blockSearchText(type, values, settings) {
+  if (type === 'doorStyleLink') return ['Door styles', 'Door thickness'];
+  if (type === 'vendors') {
+    return ['Vendors', 'Where to order', ...Object.values(VENDOR_FORM_LABELS),
+      ...(settings.vendors ?? []).map(({ name }) => name)];
+  }
   if (type === 'doorStyles') {
     return ['Door styles', 'Doors', 'Drawer fronts', 'Panels', 'Verify',
       ...(values.doorStyles ?? []).flatMap((style) => [style.name,
@@ -116,6 +129,7 @@ function blockCount(type, values) {
 }
 
 export function matchingSections(level, { query = '', onlySet = false, values = {}, settings = {} } = {}) {
+  if (level === 'team') onlySet = false;
   const search = query.trim().toLowerCase();
   const furnitureBase = (values.defaultProfile?.baseKind ?? settings.defaultProfile?.baseKind) === 'furniture_base';
   return settingSections(level).map((section) => {
@@ -131,7 +145,7 @@ export function matchingSections(level, { query = '', onlySet = false, values = 
           return keys.length ? [{ ...block, keys }] : [];
         }
         if (block.type === 'heights') {
-          const fields = matchingBandFields(bandFieldsFor(level, { furnitureBase }), blockQuery)
+          const fields = matchingBandFields(bandFieldsFor(level === 'team' ? 'shop' : level, { furnitureBase }), blockQuery)
             .map((band) => ({
               ...band,
               rows: band.rows.map((row) => row.filter(({ key, type }) => !onlySet || (type === 'setting'
@@ -140,8 +154,9 @@ export function matchingSections(level, { query = '', onlySet = false, values = 
             })).filter(({ rows }) => rows.length > 0);
           const keys = fields.flatMap(({ rows }) => rows.flat()).filter(({ type }) => type === 'setting')
             .map(({ key }) => key);
-          return fields.length ? [{ ...block, keys, fields }] : [];
+          return fields.length ? [{ ...block, keys, fields, ...(level === 'team' ? { query: blockQuery } : {}) }] : [];
         }
+        if (block.type === 'view') return hasMatchingViewPrefs(blockQuery) ? [{ ...block, query: blockQuery }] : [];
         const matches = blockSearchText(block.type, values, settings)
           .some((text) => text?.toLowerCase().includes(blockQuery));
         return matches && (!onlySet || blockCount(block.type, values) > 0) ? [block] : [];

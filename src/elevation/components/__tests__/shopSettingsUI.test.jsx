@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import elevationReducer, { createInitialElevationState } from '../../store/elevationSlice.js';
 import { cloneRoom } from '../../model/roomClone.js';
-import SettingsPanel from '../SettingsPanel.jsx';
+import SettingsPage from '../../../library/SettingsPage.jsx';
 
 vi.mock('react', async (original) => ({ ...await original(), useState: vi.fn(), useEffect: vi.fn(), useRef: () => ({ current: null }) }));
 vi.mock('../panel/usePanelState.js', () => ({ default: function usePanelStateMock(key, initial) { return useState(key === 'settingsDrawer' ? true : initial); } }));
@@ -19,7 +19,7 @@ const text = (tree) => Array.isArray(tree) ? tree.map(text).join('')
 const header = (tree, label) => nodes(tree).find(({ type, props }) => type === 'button'
   && ([props.children].flat().includes(label) || nodes(props.children).some(({ props }) => props.children === label)));
 const section = (tree, label) => nodes(tree).find(({ type, props }) => type === 'section'
-  && header([props.children].flat()[0], label));
+  && text([props.children].flat()[0]) === label);
 const controls = (tree) => nodes(tree).filter(({ type }) => type === 'input' || type === 'select');
 let state;
 let dispatch;
@@ -32,7 +32,7 @@ let dirty;
 // Keep hook state per component while walking the JSX, including InchInput's
 // draft text and effects. This exercises blur/reset and room switches together
 // with the real Redux reducer without requiring a browser DOM.
-function render(Component = SettingsPanel, props = {}) {
+function render(Component = SettingsPage, props = {}) {
   let result;
   do {
     dirty = false;
@@ -58,14 +58,7 @@ function render(Component = SettingsPanel, props = {}) {
   return result;
 }
 
-function openGroup(label, Component = SettingsPanel, sectionLabel = 'Settings') {
-  const root = sectionLabel === 'Room settings' ? section(render(Component), sectionLabel) : render(Component);
-  const button = header(root, label);
-  if (!button.props['aria-expanded']) button.props.onClick();
-  return render(Component);
-}
-
-function commit(label, value, Component = SettingsPanel) {
+function commit(label, value, Component = SettingsPage) {
   field(render(Component), label).props.onChange({ target: { value } });
   field(render(Component), label).props.onBlur();
   return render(Component);
@@ -109,7 +102,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('shop report settings (RP1)', () => {
   it('shows thirteen shop fields, trims text without interrupting typing, rejects overlong values and clears blanks (MT4)', () => {
-    const group = section(openGroup('Reports'), 'Reports');
+    header(render(), 'Reports & shipping').props.onClick();
+    const group = section(render(), 'Reports');
     expect(controls(group)).toHaveLength(13);
     expect(field(group, 'Job #')).toBeUndefined();
     const input = field(group, 'Company name');
