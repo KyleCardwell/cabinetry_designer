@@ -2,7 +2,7 @@ import { matchingBandFields, MOLDING_NOTES, warningBandId } from '../model/heigh
 import { formatInches } from '../model/units.js';
 import PanelSection from './panel/PanelSection.jsx';
 
-export default function HeightBands({ level, fields, renderField, isSet, warnings = [], overlap, extras = {}, query = '' }) {
+export default function HeightBands({ level, fields, renderField, isSet, warnings = [], overlap, extras = {}, query = '', forceOpen = false }) {
   const searching = query.trim().length > 0;
   const bands = searching ? matchingBandFields(fields, query) : fields;
   return (
@@ -17,7 +17,7 @@ export default function HeightBands({ level, fields, renderField, isSet, warning
             id={`band.${band.id}`}
             title={band.label}
             level={2}
-            forceOpen={searching}
+            forceOpen={forceOpen || searching}
             data-height-band={band.id}
             badge={isSet ? band.rows.flat().filter(({ key }) => isSet(key)).length : undefined}
           >

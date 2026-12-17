@@ -3,14 +3,16 @@ import { useSelector } from 'react-redux';
 import { countOverrides, matchingSettingGroups } from '../model/settingSections.js';
 import SettingField from './SettingField.jsx';
 
-export default function SettingGroups({ scope, exclude = [], query = '', groupIds, collapsible = true, className = 'space-y-3' }) {
+export default function SettingGroups({ scope, exclude = [], query = '', groupIds, keys, collapsible = true, className = 'space-y-3' }) {
   const [openGroups, setOpenGroups] = useState({});
   const { rooms, activeRoomId, layers } = useSelector((state) => state.elevation);
   const room = rooms.find(({ id }) => id === activeRoomId);
   const overrides = scope === 'room' ? room?.settingsOverrides : layers?.[scope]?.values;
 
   const groups = matchingSettingGroups(scope, exclude, query)
-    .filter((group) => !groupIds || groupIds.includes(group.id));
+    .filter((group) => !groupIds || groupIds.includes(group.id))
+    .map((group) => ({ ...group, matchingKeys: group.matchingKeys.filter((key) => !keys || keys.includes(key)) }))
+    .filter(({ matchingKeys }) => matchingKeys.length > 0);
   const searching = query.trim().length > 0;
 
   return (

@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 import { Button } from '../../../ui/index.js';
 import { BAND_SETTING_KEYS } from '../../model/heightBands.js';
-import { sectionCounts, settingSections } from '../../model/settingSections.js';
+import { matchingSections, sectionCounts, settingSections } from '../../model/settingSections.js';
+import { selectSettings } from '../../store/selectors.js';
 import LayerBoxMaterialField from '../LayerBoxMaterialField.jsx';
 import LayerDoorStylesSection from '../LayerDoorStylesSection.jsx';
 import LayerFinishGroupsSection from '../LayerFinishGroupsSection.jsx';
@@ -9,12 +10,15 @@ import LayerHeightsPanel from '../LayerHeightsPanel.jsx';
 import SettingGroups from '../SettingGroups.jsx';
 import usePanelState from '../panel/usePanelState.js';
 
-export default function SettingsView({ level, disabled = false }) {
+export default function SettingsView({ level, disabled = false, query = '', onlySet = false, onClearFilters }) {
   const values = useSelector((state) => state.elevation.layers[level]?.values);
+  const settings = useSelector(selectSettings);
   const [remembered, setSection] = usePanelState('settings.section', 'finishes');
-  const sections = settingSections(level);
+  const filtering = query.trim().length > 0 || onlySet;
+  const sections = filtering ? matchingSections(level, { query, onlySet, values, settings }) : settingSections(level);
   const active = sections.find(({ id }) => id === remembered) ?? sections[0];
   const counts = sectionCounts(level, values);
+  const visible = filtering ? sections : active ? [active] : [];
 
   return (
     <div className="flex h-full min-h-0 flex-1 overflow-hidden">
@@ -22,35 +26,43 @@ export default function SettingsView({ level, disabled = false }) {
         {sections.map(({ id, label }) => (
           <Button
             key={id}
-            aria-current={active?.id === id ? 'true' : undefined}
-            onClick={() => setSection(id)}
-            className={`flex w-full items-center justify-between gap-2 text-left ${active?.id === id ? 'border-teal-500 bg-gray-700' : ''}`}
+            aria-current={!filtering && active?.id === id ? 'true' : undefined}
+            onClick={() => {
+              onClearFilters?.();
+              setSection(id);
+            }}
+            className={`flex w-full items-center justify-between gap-2 text-left ${!filtering && active?.id === id ? 'border-teal-500 bg-gray-700' : ''}`}
           >
             <span>{label}</span>
             {counts[id] > 0 && <span className="text-teal-400">{counts[id]}</span>}
           </Button>
         ))}
       </nav>
-      <div className="min-w-0 flex-1 overflow-y-auto p-4">
-        {active && (
-          <fieldset key={`${level}.${active.id}`} disabled={disabled} aria-label={active.label} className="min-w-0 max-w-[640px] space-y-6">
-            {active.blocks.map((block) => {
+      <div className="min-w-0 flex-1 space-y-8 overflow-y-auto p-4">
+        {visible.map((section) => (
+          <fieldset key={`${level}.${section.id}`} disabled={disabled} aria-label={section.label} className="min-w-0 max-w-[640px] space-y-6">
+            {filtering && <legend className="mb-4 text-base font-semibold">{section.label}</legend>}
+            {section.blocks.map((block) => {
               if (block.type === 'doorStyles') return <LayerDoorStylesSection key={block.type} level={level} />;
               if (block.type === 'finishGroups') return <LayerFinishGroupsSection key={block.type} level={level} />;
               if (block.type === 'boxes') return <LayerBoxMaterialField key={block.type} level={level} />;
-              if (block.type === 'heights') return <LayerHeightsPanel key={block.type} level={level} />;
+              if (block.type === 'heights') return <LayerHeightsPanel key={block.type} level={level} fields={block.fields} filtering={filtering} />;
               return (
                 <SettingGroups
                   key={block.groupId}
                   scope={level}
                   groupIds={[block.groupId]}
+                  keys={block.keys}
                   exclude={BAND_SETTING_KEYS}
                   collapsible={false}
                 />
               );
             })}
           </fieldset>
-        )}
+        ))}
+        {filtering && !sections.length && <p role="status" className="text-sm text-gray-400">
+          {query.trim() ? `No settings match "${query}".` : `Nothing is set on this ${level}.`}
+        </p>}
       </div>
     </div>
   );

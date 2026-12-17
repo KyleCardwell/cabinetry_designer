@@ -15,7 +15,7 @@ import SettingField, { ownSettingValue } from './SettingField.jsx';
 import HeightBands from './HeightBands.jsx';
 import { BAND_SETTING_KEYS, bandFieldsFor } from '../model/heightBands.js';
 
-export default function LayerHeightsPanel({ level }) {
+export default function LayerHeightsPanel({ level, fields, filtering = false }) {
   const dispatch = useDispatch();
   const elevation = useSelector((state) => state.elevation);
   const values = elevation.layers[level]?.values ?? {};
@@ -130,7 +130,8 @@ export default function LayerHeightsPanel({ level }) {
   return (
     <HeightBands
       level={level}
-      fields={bandFieldsFor(level, { furnitureBase: resolvedProfile.baseKind === 'furniture_base' })}
+      fields={fields ?? bandFieldsFor(level, { furnitureBase: resolvedProfile.baseKind === 'furniture_base' })}
+      forceOpen={filtering}
       renderField={renderField}
       isSet={(key) => BAND_SETTING_KEYS.includes(key)
         ? ownSettingValue(values, key) !== null
