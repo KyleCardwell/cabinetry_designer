@@ -12,6 +12,7 @@ import {
   updateLayerDoorStyle,
 } from '../store/elevationSlice.js';
 import DoorStyleEditor from './DoorStyleEditor.jsx';
+import DoorStyleThumbnail from './DoorStyleThumbnail.jsx';
 import DoorStylePicks from './properties/DoorStylePicks.jsx';
 
 const USE_LABELS = { door: 'Doors', drawer_front: 'Drawer fronts', panel: 'Panels' };
@@ -20,7 +21,12 @@ function DoorStyleCard({ style, level, settings, uses = [], actions, children })
   const design = findDoorDesign(style.designId, settings.doorDesigns);
   return (
     <Card
-      title={`${LAYER_STYLE_PREFIX[level]} ${style.label} · ${design?.code ?? style.designId}`}
+      title={(
+        <span className="inline-flex items-center gap-3">
+          <DoorStyleThumbnail style={style} design={design} />
+          <span>{`${LAYER_STYLE_PREFIX[level]} ${style.label} · ${design?.code ?? style.designId}`}</span>
+        </span>
+      )}
       detail={[formatInches(style.thickness), style.name].filter(Boolean).join(' · ')}
       badges={(
         <>

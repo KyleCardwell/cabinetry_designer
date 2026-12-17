@@ -7,6 +7,7 @@ import { doorStyleUses, pickOptions } from '../model/doorStyleEdits.js';
 import { formatInches } from '../model/units.js';
 import { addDoorStyle, deleteDoorStyle, setDoorStylePick, setRoomDoorDrawing, updateDoorStyle } from '../store/elevationSlice.js';
 import DoorStyleEditor from './DoorStyleEditor.jsx';
+import DoorStyleThumbnail from './DoorStyleThumbnail.jsx';
 import PanelSection from './panel/PanelSection.jsx';
 import DoorStylePicks from './properties/DoorStylePicks.jsx';
 
@@ -69,12 +70,15 @@ function RoomDoorStylesContent({ room, settings }) {
             <div key={level} className="space-y-2 rounded border border-gray-700 p-2">
               <h3 className="text-xs font-semibold text-gray-300">From {level}</h3>
               {inheritedStyles.map((style) => (
-                <p key={style.id} className="text-xs">
-                  <strong className="font-bold">{style.label}</strong>
-                  {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
-                  {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
-                  {' · '}{formatInches(style.thickness)}
-                </p>
+                <div key={style.id} className="flex items-center gap-2 text-xs">
+                  <DoorStyleThumbnail style={style} design={findDoorDesign(style.designId, settings.doorDesigns)} />
+                  <p>
+                    <strong className="font-bold">{style.label}</strong>
+                    {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
+                    {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
+                    {' · '}{formatInches(style.thickness)}
+                  </p>
+                </div>
               ))}
               <p className="text-xs text-gray-400">Edit in {title} settings</p>
             </div>
@@ -90,15 +94,18 @@ function RoomDoorStylesContent({ room, settings }) {
           return (
             <div key={style.id} className="space-y-2">
               <div className="flex items-start justify-between gap-2 text-xs">
-                <div className="min-w-0 space-y-1">
-                  <p>
-                    <strong className="font-bold">{style.label}</strong>
-                    {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
-                    {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
-                    {' · '}{formatInches(style.thickness)}
-                  </p>
-                  {style.name && <p className="break-words text-gray-300">{style.name}</p>}
-                  <p className="text-gray-400">{uses ? `${uses} uses` : 'unused'}</p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <DoorStyleThumbnail style={style} design={findDoorDesign(style.designId, settings.doorDesigns)} />
+                  <div className="min-w-0 space-y-1">
+                    <p>
+                      <strong className="font-bold">{style.label}</strong>
+                      {style.verify === true && <span className="ml-1 text-[10px] text-red-400">Verify</span>}
+                      {' · '}{findDoorDesign(style.designId, settings.doorDesigns)?.code ?? style.designId}
+                      {' · '}{formatInches(style.thickness)}
+                    </p>
+                    {style.name && <p className="break-words text-gray-300">{style.name}</p>}
+                    <p className="text-gray-400">{uses ? `${uses} uses` : 'unused'}</p>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" className={BUTTON_CLASS} onClick={() => setEditingId(style.id)}>
