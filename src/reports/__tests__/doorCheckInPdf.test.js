@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { doorCheckInDocument, doorCheckInFileName } from '../doorCheckInPdf.js';
 import { PAGE_MARGINS, reportFooter } from '../pdfParts.js';
 
-it('prints finish-group pages with repeating headings and packet copy labels (DC1)', () => {
+it('prints finish-group pages with repeating headings and packet copy labels (DC1.1)', () => {
   const header = {
     job: 'Cardwell', jobNumber: '608', room: 'KITCHEN - FACE FRAME',
     vendorNames: { cabinetOrder: 'Alpha' }, company: { name: 'Forever Furniture' },
@@ -14,7 +14,7 @@ it('prints finish-group pages with repeating headings and packet copy labels (DC
       { number: 1, size: '14 1/2 x 30', notes: ['hr'], type: 'Door' },
     ] },
     { wood: 'WALNUT', finish: '', lines: [
-      { number: 2, size: '7 x 30 1/2', notes: ['band 2w, 1h', 'Match sample'], type: 'Filler' },
+      { number: 2, qty: 4, size: '7 x 30 1/2', notes: ['band 2w, 1h', 'Match sample'], type: 'Filler' },
     ] },
   ] };
   const doc = doorCheckInDocument(checkIn, header, ['master', 'cabinet_order', 'single']);
@@ -39,7 +39,7 @@ it('prints finish-group pages with repeating headings and packet copy labels (DC
     })));
     expect(node.table.body.slice(2)).toEqual(page.lines.map((line) => [
       { text: String(line.number), alignment: 'center', border: [true, true, true, true] },
-      { stack: [{ text: line.size }, ...line.notes.map((text) => ({ text, fontSize: 9 }))],
+      { stack: [{ text: line.size }, ...[...(line.qty ? ['4 ea'] : []), ...line.notes].map((text) => ({ text, fontSize: 9 }))],
         border: [true, true, true, true] },
       { text: line.type, border: [true, true, true, true] },
     ]));

@@ -32,7 +32,8 @@ function checkInTable(page, header, copy) {
     })),
     ...page.lines.map((line) => [
       bordered({ text: String(line.number), alignment: 'center' }),
-      bordered({ stack: [{ text: line.size }, ...line.notes.map((text) => ({ text, fontSize: 9 }))] }),
+      bordered({ stack: [{ text: line.size },
+        ...[...(line.qty > 1 ? [`${line.qty} ea`] : []), ...line.notes].map((text) => ({ text, fontSize: 9 }))] }),
       bordered({ text: line.type }),
     ]),
   ];
