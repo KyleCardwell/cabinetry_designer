@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
-import { endViewDrawing } from '../endViews.js';
+import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
+import { endViewDrawing, endViews } from '../endViews.js';
 import { syncRoom } from '../room.js';
 
 const stored = JSON.parse(readFileSync(new URL('./fixtures/room9b.json', import.meta.url), 'utf8'));
@@ -66,5 +67,78 @@ describe('end view of one run on a wall with a base and a tall run (EV1)', () =>
     expect(left.sides).toEqual({ left: true, right: false, top: true });
     expect(right.wallPlane).toBeCloseTo(right.length);
     expect(right.sides).toEqual({ left: false, right: true, top: true });
+  });
+});
+
+const panelEnd = { type: 'end_panel', width: null };
+const roomOf = (walls) => syncRoom(buildRoom({ walls }), DEFAULT_SETTINGS);
+const listOf = (room) => endViews(room, DEFAULT_SETTINGS);
+const byLabel = (list) => Object.fromEntries(list.map((entry) => [entry.label, entry]));
+const shownKeys = (list) => list.filter(({ shown }) => shown).map(({ key }) => key);
+
+/** An upper over a base on one wall, same x, door-style panels on the open ends in `ends`. */
+function stack({ left = true, right = false, rightBase = panelEnd } = {}) {
+  const ends = (end) => ({ left: left ? end : { type: 'filler', width: null },
+    right: right ? end : { type: 'filler', width: null } });
+  const base = run({ id: 'base', x: 0, width: 60, ends: ends(panelEnd) });
+  const upper = run({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, x: 0, width: 60, z: 54, height: 30,
+    depth: 12, ends: ends(panelEnd) });
+  if (right) base.ends.right = { width: null, ...rightBase };
+  const room = roomOf([buildWall({ runs: [base, upper] })]);
+  return { ...room, doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'wide', stiles: { left: 5, right: 5 } }] };
+}
+
+describe('which ends get a view (EV2)', () => {
+  const second = syncRoom({ ...stored, elevationOptions: {
+    ...stored.elevationOptions, [synced.walls.find(({ name }) => name === 'Wall 2').id]: { returns: 'end' },
+  } }, settings);
+  const keyOf = `wall:${peninsula.id}:end`;
+  const wall2Id = synced.walls.find(({ name }) => name === 'Wall 2').id;
+
+  it('shows a free wall end unless its panel is drawn whole in an elevation, unless turned on', () => {
+    const entry = (room) => endViews(room, settings).find(({ key }) => key === keyOf);
+    expect(entry(synced)).toMatchObject({ shown: true, reason: null, choice: 'auto', label: 'Wall 4 end' });
+    expect(entry(second)).toMatchObject({ shown: false, reason: 'drawn', in: wall2Id });
+    const forced = syncRoom({ ...second, endViews: { [keyOf]: 'on' } }, settings);
+    expect(entry(forced)).toMatchObject({ shown: true, choice: 'on', reason: null });
+  });
+
+  it('shows one view for an upper over a base, the other end panel drawn in it', () => {
+    const list = listOf(stack());
+    expect(shownKeys(list)).toHaveLength(1);
+    expect(list.filter(({ reason }) => reason === 'drawn')).toHaveLength(1);
+    expect(list.find(({ reason }) => reason === 'drawn').in).toBe(shownKeys(list)[0]);
+  });
+
+  it('matches the right ends to the left ends unless one of them differs', () => {
+    const same = listOf(stack({ right: true }));
+    expect(shownKeys(same)).toHaveLength(1);
+    expect(same.filter(({ reason }) => reason === 'match')).toHaveLength(2);
+    const changed = listOf(stack({ right: true, rightBase: { type: 'end_panel', styleId: 'wide' } }));
+    expect(shownKeys(changed)).toHaveLength(2);
+  });
+
+  it('gives a separate tall run on another wall its own view', () => {
+    const tall = run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL, x: 0, width: 30, z: 0, height: 84, depth: 24,
+      ends: { left: panelEnd, right: { type: 'filler', width: null } } });
+    const base = stack().walls[0];
+    const room = roomOf([base, buildWall({ id: 'wall-2', y1: 200, y2: 200, runs: [tall] })]);
+    expect(shownKeys(listOf(room))).toHaveLength(2);
+  });
+
+  it('matches the two ends of an island with equal depths and the same panels', () => {
+    const both = run({ id: 'island', x: 0, width: 60, anchors: { left: true, right: true },
+      ends: { left: panelEnd, right: panelEnd } });
+    const list = listOf(roomOf([buildWall({ runs: [both] })]));
+    expect(list.map(({ key }) => key)).toEqual(['wall:wall-1:start', 'wall:wall-1:end']);
+    expect(list.map(({ reason }) => reason)).toEqual([null, 'match']);
+    expect(list[1].in).toBe(list[0].key);
+  });
+
+  it('leaves a run end panel 3" from the next run closed', () => {
+    const near = run({ id: 'near', x: 0, width: 60, ends: { left: { type: 'filler', width: null }, right: panelEnd } });
+    const far = run({ id: 'far', x: 63.75, width: 40 });
+    const list = listOf(roomOf([buildWall({ runs: [near, far] })]));
+    expect(byLabel(list)['Wall 1 right end']).toMatchObject({ shown: false, reason: 'closed' });
   });
 });

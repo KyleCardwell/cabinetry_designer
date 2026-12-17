@@ -208,7 +208,7 @@ export function faceDrawing(room, wall, side, settings, options) {
     .map(({ item, elevation }) => ({ id: item.id, elevation })));
   const sourceParts = faceParts(room, wall, side, settings, options);
   // Geometry accepts details in doorDetails only, never on the parts themselves.
-  const parts = sourceParts.map(({ doorDetail, ...part }) => part); // eslint-disable-line no-unused-vars
+  const parts = sourceParts.map(({ doorDetail, panelOf, ...part }) => part); // eslint-disable-line no-unused-vars
   parts.push(...legs.map(({ leg, runId, bounds, front, back }) => ({
     id: leg.id, kind: 'leg', runId, ...bounds, front, back,
     coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],

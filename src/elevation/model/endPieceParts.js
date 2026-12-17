@@ -1,6 +1,18 @@
 import { placePanelDetail, runEndPanelDetail, wallEndPanelDetail } from './doorDetails.js';
 import { transformOutline } from './sectionProfileOutline.js';
 
+/** `wall:<wallId>:<endpoint>` for a free wall end, `run:<runId>:<side>` for a run end. */
+export function endViewKey(end) {
+  return end.kind === 'wall' ? `wall:${end.wallId}:${end.endpoint}` : `run:${end.runId}:${end.side}`;
+}
+
+/** The end an end-panel piece belongs to (EV2): its wall end, else the run's end seen on `side`. */
+export function panelOfPiece(piece, wallId, runId, side) {
+  return piece.wallEndpoint
+    ? endViewKey({ kind: 'wall', wallId, endpoint: piece.wallEndpoint })
+    : endViewKey({ kind: 'run', runId, side });
+}
+
 /** An end-view end panel's door detail, mapped through the part's own depth → x and cut to its drawn range (DM8). */
 export function endPanelDetail(room, settings, wallView, run, end, piece, xOf, x, width) {
   const detail = piece.wallEndpoint

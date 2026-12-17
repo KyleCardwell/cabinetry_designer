@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from './constants.js';
 import { cornerEnd } from './cornerEnd.js';
 import { cornerLegBandParts, sweepBand } from './bandSweep.js';
 import { anchoredToCorner, cornerAt, cornerReturnPoint, crossingRuns, spanCorner } from './corners.js';
-import { endPanelDetail, endPiecePart } from './endPieceParts.js';
+import { endPanelDetail, endPiecePart, panelOfPiece } from './endPieceParts.js';
 import { dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js';
 import { landingsOn } from './landings.js';
 import { resolveProfile } from './profile.js';
@@ -216,13 +216,16 @@ function buildCornerShapes(room, wall, side, settings,
       const x = Math.min(...xs);
       const width = Math.max(...xs) - x;
       if (width <= EPSILON) return [];
-      return [endPiecePart({
-        room, settings, wallView: neighborView, run, end, piece, xOf, min: 0, max: length, x, width, asEnd,
-        id: `${key}:${piece.piece}${piece.idSuffix ?? ''}`,
-        kind: BODY.has(piece.piece) ? (asEnd ? 'profile' : 'section') : piece.piece,
-        back: Math.min(...depths), front: Math.max(...depths),
-        translucent: piece.behind || !(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd),
-      })];
+      return [{
+        ...endPiecePart({
+          room, settings, wallView: neighborView, run, end, piece, xOf, min: 0, max: length, x, width, asEnd,
+          id: `${key}:${piece.piece}${piece.idSuffix ?? ''}`,
+          kind: BODY.has(piece.piece) ? (asEnd ? 'profile' : 'section') : piece.piece,
+          back: Math.min(...depths), front: Math.max(...depths),
+          translucent: piece.behind || !(BODY.has(piece.piece) || piece.piece === 'end_panel' || asEnd),
+        }),
+        ...(asEnd && piece.piece === 'end_panel' ? { panelOf: panelOfPiece(piece, neighbor.id, run.id, end) } : {}),
+      }];
     });
     if (parts.length > 0) shapes.push({ key, kind: 'return', wallId: neighbor.id, runId: run.id, parts });
   };
@@ -316,6 +319,7 @@ function buildCornerShapes(room, wall, side, settings,
               ...(piece.outline ? { outline: transformOutline(piece.outline, ([depth, z]) => [
                 Math.min(finish, Math.max(start, xOf(depth))), z,
               ], xOf(1) < xOf(0)) } : {}),
+              ...(piece.piece === 'end_panel' ? { panelOf: panelOfPiece(piece, neighbor.id, run.id, end) } : {}),
               ...(piece.piece === 'end_panel'
                 ? endPanelDetail(room, settings, neighborView, run, end, piece, xOf, start, finish - start) : {}),
               ...(piece.lines?.length ? { lines: piece.lines.map(({ back, front, z }) => {

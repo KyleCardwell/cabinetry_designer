@@ -66,6 +66,7 @@ describe('combined jog walls (DM6)', () => {
       expect(tall).toEqual(shape.parts.map((part) => {
         const payloadPart = { ...part };
         delete payloadPart.doorDetail;
+        delete payloadPart.panelOf;
         return payloadPart;
       }));
       const canvas = resolveCombinedFaces(room, combined, settings);

@@ -247,7 +247,7 @@ export {
   wallViewForRun,
 } from './wallSides.js';
 export { isWallEndLegs, wallLegRun, wallEndLegList } from './wallEndLegs.js';
-export { END_VIEW_PAD, endViewDrawing, endViewKey } from './endViews.js';
+export { END_VIEW_PAD, endViewDrawing, endViewKey, endViews } from './endViews.js';
 export { wallEndPanelFramed, wallEndPanels, wallEndpointSide } from './wallEndPanels.js';
 export { CUT_END_CLEAR, cutEnds, faceCutEnds } from './cutEnds.js';
 export {

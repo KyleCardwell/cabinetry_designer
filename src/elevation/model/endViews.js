@@ -1,5 +1,9 @@
+import { buildCacheFor } from './buildCache.js';
+import { combinedCornerShapes, cornerShapes } from './cornerParts.js';
 import { doorDrawing } from './doorDetails.js';
-import { endPiecePart } from './endPieceParts.js';
+import { drawingElevationFaces, faceParts } from './drawingPayload.js';
+import { endCandidates, endSignature } from './endViewCandidates.js';
+import { endPiecePart, endViewKey } from './endPieceParts.js';
 import { wallFrame } from './geometry.js';
 import { endColumnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
@@ -15,10 +19,7 @@ const EPSILON = 1e-6;
 const BODY = new Set(['box', 'faces']);
 const FACES = ['front', 'back'];
 
-/** `wall:<wallId>:<endpoint>` for a free wall end, `run:<runId>:<side>` for a run end. */
-export function endViewKey(end) {
-  return end.kind === 'wall' ? `wall:${end.wallId}:${end.endpoint}` : `run:${end.runId}:${end.side}`;
-}
+export { endViewKey };
 
 /**
  * One wall or run seen from one end (EV1): the viewer stands just outside the end and looks along the wall, level.
@@ -154,4 +155,126 @@ export function endViewDrawing(room, end, settings) {
     sides: free ? { left: false, right: false, top: false }
       : { left: fromLeft, right: !fromLeft, top: true },
   };
+}
+
+const WHOLE_TOLERANCE = 1 / 16;
+const COVER_OVERLAP = 1 / 2;
+
+const overlap = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+
+/** Whether a nearer opaque part hides `part` by more than 1/2" across and up (EV2). */
+function covered(part, parts) {
+  return parts.some((other) => other !== part && other.opaque !== false && other.front > part.front + EPSILON
+    && overlap(part.x, part.x + part.width, other.x, other.x + other.width) > COVER_OVERLAP
+    && overlap(part.z, part.z + part.height, other.z, other.z + other.height) > COVER_OVERLAP);
+}
+
+/** The ends whose panel `shapeParts` draw whole, given each end's full panel size; `all` is what could cover them. */
+function wholePanels(shapeParts, all, sizes) {
+  return shapeParts.filter((part) => {
+    const size = part.kind === 'end_panel' && part.panelOf ? sizes.get(part.panelOf) : null;
+    return size && Math.abs(part.width - size.width) <= WHOLE_TOLERANCE
+      && Math.abs(part.height - size.height) <= WHOLE_TOLERANCE && !covered(part, all);
+  }).map(({ panelOf }) => panelOf);
+}
+
+/** Which end panels each lettered elevation draws whole, as a Map end key → elevation key (first one wins). */
+function elevationPanels(room, settings, sizes) {
+  const drawn = new Map();
+  for (const { key, wall, side, combined } of drawingElevationFaces(room)) {
+    const faces = combined ? combined.faces : [{ key, wallId: wall.id, side }];
+    const shapes = combined ? combinedCornerShapes(room, combined, settings) : null;
+    for (const face of faces) {
+      const faceWall = room.walls.find(({ id }) => id === face.wallId);
+      const own = shapes ? shapes.get(face.key) : cornerShapes(room, faceWall, face.side, settings);
+      if (!own.some(({ parts }) => parts.some(({ panelOf }) => panelOf))) continue;
+      const all = faceParts(room, faceWall, face.side, settings, { cornerShapes: own });
+      for (const panelOf of wholePanels(own.flatMap(({ parts }) => parts), all, sizes)) {
+        if (!drawn.has(panelOf)) drawn.set(panelOf, key);
+      }
+    }
+  }
+  return drawn;
+}
+
+/** An end's full panel size, from its own end view (null when it has no panel). */
+function panelSize(drawing) {
+  const panels = (drawing?.parts ?? []).filter(({ kind, panelOf }) => kind === 'end_panel' && panelOf === drawing.key);
+  if (!panels.length) return null;
+  const { width, height } = panels.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
+  return { width, height };
+}
+
+function buildEndViews(room, settings) {
+  const candidates = endCandidates(room, settings);
+  const known = new Set(candidates.map(({ key }) => key));
+  const drawings = new Map(candidates.map(({ key, end }) => [key, endViewDrawing(room, end, settings)]));
+  const sizes = new Map(candidates.flatMap(({ key }) => {
+    const size = panelSize(drawings.get(key));
+    return size ? [[key, size]] : [];
+  }));
+  const choiceOf = (key) => {
+    const stored = room.endViews?.[key];
+    return stored === 'on' || stored === 'off' ? stored : 'auto';
+  };
+  const signatures = new Map();
+  const signature = (candidate) => {
+    if (!signatures.has(candidate.key)) signatures.set(candidate.key, endSignature(room, candidate, settings));
+    return signatures.get(candidate.key);
+  };
+
+  // Where each end's panel is already drawn whole: elevations first, then each end view shown.
+  const drawnIn = elevationPanels(room, settings, sizes);
+  const shownKeys = new Set();
+  const show = (candidate) => {
+    shownKeys.add(candidate.key);
+    const parts = drawings.get(candidate.key)?.parts ?? [];
+    for (const panelOf of wholePanels(parts, parts, sizes)) {
+      if (known.has(panelOf) && !drawnIn.has(panelOf)) drawnIn.set(panelOf, candidate.key);
+    }
+  };
+  const results = new Map();
+  const finish = (candidate, choice, shown, reason, extra = {}) => results.set(candidate.key, {
+    key: candidate.key, end: candidate.end, choice, shown, reason, ...extra, label: candidate.label,
+  });
+
+  for (const candidate of candidates) {
+    if (choiceOf(candidate.key) !== 'on') continue;
+    show(candidate);
+    finish(candidate, 'on', true, null);
+  }
+  for (const candidate of candidates) {
+    const choice = choiceOf(candidate.key);
+    if (choice === 'on') continue;
+    if (choice === 'off') {
+      finish(candidate, 'off', false, 'off');
+    } else if (candidate.auto) {
+      finish(candidate, 'auto', false, candidate.auto);
+    } else if (drawnIn.has(candidate.key)) {
+      finish(candidate, 'auto', false, 'drawn', { in: drawnIn.get(candidate.key) });
+    } else {
+      const mine = signature(candidate);
+      const twin = candidates.find((other) => other.key !== candidate.key
+        && (shownKeys.has(other.key) || drawnIn.has(other.key))
+        && other.end.kind === candidate.end.kind && signature(other).includes(mine[0]));
+      if (twin) {
+        finish(candidate, 'auto', false, 'match', { in: twin.key });
+      } else {
+        show(candidate);
+        finish(candidate, 'auto', true, null);
+      }
+    }
+  }
+  return candidates.map(({ key }) => results.get(key));
+}
+
+/**
+ * Every end that could have a view, in order, with whether it is shown and why not (EV2): `{ key, end, choice:
+ * 'auto' | 'on' | 'off', shown, reason, in?, label }`. `reason` is null when shown, else 'off', 'sheet', 'closed',
+ * 'plain', 'drawn' (`in` is the elevation or end view key showing the panel) or 'match' (`in` is the matching end).
+ */
+export function endViews(room, settings) {
+  const cache = buildCacheFor(room);
+  return cache ? cache.byRoom('endViews', room, settings, () => buildEndViews(room, settings))
+    : buildEndViews(room, settings);
 }
