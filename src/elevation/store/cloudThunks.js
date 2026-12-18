@@ -37,9 +37,10 @@ import {
   cloudWorkspaceLoading,
   layersLoaded,
   localWorkspaceLoaded,
+  setMessage,
 } from './elevationSlice.js';
 import { cloudSync } from './cloudSync.js';
-import { loadElevationDocument, roomFromDocument, toRoomDocument } from './persistence.js';
+import { readElevationDocument, roomFromDocument, toRoomDocument } from './persistence.js';
 import { readDraft } from './roomDrafts.js';
 import { selectRoomEditors } from './presenceSlice.js';
 import { joinProjectPresence, setPresenceRoom } from './presenceThunks.js';
@@ -309,7 +310,9 @@ export function loadProjectLayers({ estProjectId, phaseId = null }) {
 /** Back to this browser's sandbox (the localStorage document, untouched while on shop data). */
 export function openLocalWorkspace() {
   return (dispatch) => {
-    dispatch(localWorkspaceLoaded(loadElevationDocument()));
+    const { document, message } = readElevationDocument();
+    dispatch(localWorkspaceLoaded(document));
+    if (message) dispatch(setMessage(message));
     return { ok: true };
   };
 }

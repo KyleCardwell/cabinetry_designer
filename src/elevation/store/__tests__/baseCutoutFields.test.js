@@ -44,7 +44,7 @@ describe('SPEC-50.6.1 step 494.1 base cutout clearance data', () => {
       const saved = savedDocument();
       currentRun(saved).baseCutouts = [{ ...cutout, ...dimensions }];
       expect(isElevationDocument(saved)).toBe(false);
-      expect(load(saved)).toBeNull();
+      expect(load(saved).rooms.map(({ id }) => id)).toEqual(saved.rooms.slice(1).map(({ id }) => id));
     }
   });
 
@@ -107,7 +107,7 @@ describe('SPEC-50.6 step 492 base cutout data', () => {
     for (const baseCutouts of [[cutout, cutout], [{ ...cutout, width: 0 }]]) {
       const saved = savedDocument();
       currentRun(saved).baseCutouts = baseCutouts;
-      expect(load(saved)).toBeNull();
+      expect(load(saved).rooms.map(({ id }) => id)).toEqual(saved.rooms.slice(1).map(({ id }) => id));
     }
     const saved = savedDocument();
     currentRun(saved).baseCutouts = [cutout];

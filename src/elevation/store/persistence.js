@@ -135,14 +135,17 @@ function normalizeRunWaterfall(run) {
   return entries.length ? { ...rest, waterfall: Object.fromEntries(entries) } : rest;
 }
 
-/** Rooms saved before MT5 ticked `shopBuilt`; it's now the Shop-built vendor pick. */
+/** Rooms saved before MT5 ticked `shopBuilt`, now the Shop-built vendor pick; MT4 retired the typed `boxes` text. */
 function normalizeReportParts(parts) {
   if (!isPlainObject(parts)) return parts;
-  return Object.fromEntries(Object.entries(parts).map(([key, entry]) => {
-    if (!isPlainObject(entry) || entry.shopBuilt !== true) return [key, entry];
+  return Object.fromEntries(Object.entries(parts).flatMap(([key, stored]) => {
+    if (!isPlainObject(stored)) return [[key, stored]];
+    const { boxes, ...entry } = stored;
+    if (boxes !== undefined && Object.keys(entry).length === 0) return [];
+    if (entry.shopBuilt !== true) return [[key, entry]];
     const { shopBuilt: _shopBuilt, ...rest } = entry;
     void _shopBuilt;
-    return [key, { vendorId: 'shop', ...rest }];
+    return [[key, { vendorId: 'shop', ...rest }]];
   }));
 }
 
@@ -267,24 +270,68 @@ export function normalizeElevationDocument(document) {
   };
 }
 
-function readStored(key) {
+/** What this tab last saved, so the next save needn't check it again; cleared when it turns out not to open whole. */
+let lastSaved = null;
+
+const LOAD_FAILED = { document: null, whole: false, message: "Your saved rooms couldn't be opened. The original is kept in this browser." };
+
+/**
+ * A serialized document → what can be opened: `{ document, whole, message }`. Each room is checked on its own, so one
+ * unreadable room is left out (and named in `message`) instead of hiding the rest. `whole` is false when anything
+ * was left out; `document` is null when nothing can be opened.
+ */
+function parseElevationDocument(serialized) {
   try {
-    const serialized = window.localStorage.getItem(key);
-    return serialized ? JSON.parse(serialized) : null;
+    const stored = migrateDocument(JSON.parse(serialized));
+    if (!Array.isArray(stored?.rooms)) return LOAD_FAILED;
+    const base = normalizeElevationDocument({ ...stored, rooms: [] });
+    const plan = { activeRoomId: null, activeWallId: null, view: 'plan' };
+    if (!isElevationDocument({ ...base, ...plan })) return LOAD_FAILED;
+
+    const rooms = [];
+    const unreadable = [];
+    for (const room of stored.rooms) {
+      let normalized = null;
+      try {
+        [normalized] = normalizeElevationDocument({ ...base, rooms: [room] }).rooms;
+      } catch {
+        // Left out below, like any room that fails validation.
+      }
+      if (isRoom(normalized)) rooms.push(normalized);
+      else unreadable.push(typeof room?.name === 'string' && room.name ? room.name : 'Unnamed room');
+    }
+    if (unreadable.length > 0 && rooms.length === 0) return LOAD_FAILED;
+
+    const document = { ...base, rooms };
+    const opened = isElevationDocument(document) ? document
+      : { ...document, ...plan, activeRoomId: rooms[0]?.id ?? null };
+    return {
+      document: opened,
+      whole: unreadable.length === 0,
+      message: unreadable.length === 0 ? null
+        : `Couldn't open ${unreadable.join(', ')}. The original is kept in this browser.`,
+    };
   } catch {
-    return null;
+    return LOAD_FAILED;
+  }
+}
+
+/** The stored document with what to tell the user: `{ document, message }`; both null when nothing is stored. */
+export function readElevationDocument() {
+  try {
+    const serialized = typeof window === 'undefined' ? null : window.localStorage?.getItem(ELEVATION_STORAGE_KEY);
+    if (!serialized) return { document: null, message: null };
+    const { document, whole, message } = parseElevationDocument(serialized);
+    if (!whole) lastSaved = null;
+    return { document, message };
+  } catch {
+    return { document: null, message: null };
   }
 }
 
 /** Load and validate the persisted elevation document. */
 export function loadElevationDocument() {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
-    const current = normalizeElevationDocument(migrateDocument(readStored(ELEVATION_STORAGE_KEY)));
-    return isElevationDocument(current) ? current : null;
-  } catch {
-    return null;
-  }
+  return readElevationDocument().document;
 }
 
 /** One room as it is stored (localStorage and the shop's `design_rooms.document`): derived fields left out. */
@@ -368,16 +415,26 @@ export function toElevationDocument(elevationState) {
   };
 }
 
-/** Persist a current elevation document without allowing storage failures to escape. */
+/** Copy a stored document that can't be opened whole to its own key. Throws when there's no room for the copy. */
+function keepUnreadable() {
+  const stored = window.localStorage.getItem(ELEVATION_STORAGE_KEY);
+  if (!stored || stored === lastSaved || parseElevationDocument(stored).whole) return;
+  window.localStorage.setItem(`${ELEVATION_STORAGE_KEY}.backup.${new Date().toISOString()}`, stored);
+}
+
+/**
+ * Persist a current elevation document without allowing storage failures to escape. A stored document with rooms that
+ * couldn't be opened is copied aside first; if the copy fails, nothing is saved over it.
+ */
 export function persistElevationDocument(elevationState) {
   // Shop (Supabase) data and issued versions never overwrite this browser's sandbox document (SPEC-DB4, DB8a).
   if (elevationState?.source === 'cloud' || elevationState?.source === 'version') return;
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(
-      ELEVATION_STORAGE_KEY,
-      JSON.stringify(toElevationDocument(elevationState)),
-    );
+    keepUnreadable();
+    const serialized = JSON.stringify(toElevationDocument(elevationState));
+    window.localStorage.setItem(ELEVATION_STORAGE_KEY, serialized);
+    lastSaved = serialized;
   } catch {
     // Storage may be unavailable, full, or disabled. The in-memory editor still works.
   }

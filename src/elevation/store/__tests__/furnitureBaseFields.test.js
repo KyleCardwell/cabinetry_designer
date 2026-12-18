@@ -62,7 +62,7 @@ describe('SPEC-50.5 saved furniture base fields', () => {
     globalThis.window = { localStorage: {
       getItem: (key) => key === ELEVATION_STORAGE_KEY ? JSON.stringify(saved) : null,
     } };
-    expect(loadElevationDocument()).toBeNull();
+    expect(loadElevationDocument().rooms.map(({ id }) => id)).toEqual(saved.rooms.slice(1).map(({ id }) => id));
     saved.rooms[0].walls[0].runs[0].overrides = { unknown: 1 };
     expect(isElevationDocument(saved)).toBe(false);
   });

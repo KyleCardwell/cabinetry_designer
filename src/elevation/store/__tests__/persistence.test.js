@@ -13,6 +13,8 @@ import {
   isWallItemList,
   loadElevationDocument,
   normalizeElevationDocument,
+  persistElevationDocument,
+  readElevationDocument,
   toElevationDocument
 } from '../persistence.js';
 import elevationReducer, { addWallItem, createInitialElevationState, removeWallItem, updateWallItem } from '../elevationSlice.js';
@@ -1549,3 +1551,70 @@ describe('shelf and flag persistence (IN8)', () => {
   });
 });
 
+
+describe('a stored room that cannot be opened (LS1)', () => {
+  const twoRooms = () => {
+    const document = currentDocument();
+    document.rooms.push(makeRoom({ id: 'bad', name: 'Pantry', wallOrder: [], walls: [] }));
+    document.rooms[1].style = 'broken';
+    return document;
+  };
+  const backups = (storage) => [...storage.values].filter(([key]) => key.startsWith(`${ELEVATION_STORAGE_KEY}.backup.`));
+  const stored = (serialized, setItem) => {
+    const values = new Map([[ELEVATION_STORAGE_KEY, serialized]]);
+    const storage = {
+      values,
+      getItem: (key) => values.get(key) ?? null,
+      setItem: setItem ?? ((key, value) => values.set(key, value)),
+    };
+    globalThis.window = { localStorage: storage };
+    return storage;
+  };
+
+  it('opens the other rooms, names the one left out, and keeps the original once before saving', () => {
+    const serialized = JSON.stringify({ ...twoRooms(), activeRoomId: 'bad', activeWallId: null });
+    const storage = stored(serialized);
+    const { document, message } = readElevationDocument();
+    expect(document.rooms.map(({ id }) => id)).toEqual(['room-1']);
+    expect(document.activeRoomId).toBe('room-1');
+    expect(message).toContain('Pantry');
+    const state = createInitialElevationState(document);
+    persistElevationDocument(state);
+    persistElevationDocument({ ...state, view: 'elevation' });
+    expect(backups(storage).map(([, value]) => value)).toEqual([serialized]);
+    expect(readElevationDocument().message).toBeNull();
+  });
+
+  it('keeps a document that cannot be opened at all, and saves nothing over it when the copy fails', () => {
+    const blank = createInitialElevationState(null);
+    for (const serialized of ['{not json', JSON.stringify({ ...currentDocument(), settings: null })]) {
+      const storage = stored(serialized);
+      expect(readElevationDocument()).toMatchObject({ document: null, message: expect.any(String) });
+      persistElevationDocument(blank);
+      expect(backups(storage).map(([, value]) => value)).toEqual([serialized]);
+
+      const full = stored(serialized, (key, value) => {
+        if (key !== ELEVATION_STORAGE_KEY) throw new Error('full');
+        full.values.set(key, value);
+      });
+      persistElevationDocument(blank);
+      expect(full.getItem(ELEVATION_STORAGE_KEY)).toBe(serialized);
+    }
+  });
+
+  it('keeps a document this tab saved itself when it later fails to open', () => {
+    const storage = stored(JSON.stringify(currentDocument()));
+    const state = createInitialElevationState(readElevationDocument().document);
+    persistElevationDocument({ ...state, rooms: [{ ...state.rooms[0], style: 'broken' }] });
+    const serialized = storage.getItem(ELEVATION_STORAGE_KEY);
+    expect(readElevationDocument().document).toBeNull();
+    persistElevationDocument(createInitialElevationState(null));
+    expect(backups(storage).map(([, value]) => value)).toEqual([serialized]);
+  });
+
+  it('drops the retired Boxes text from report parts', () => {
+    const document = currentDocument();
+    document.rooms[0].reportParts = { a: { boxes: 'RAW MDF' }, b: { boxes: 'RAW MDF', note: 'Left' } };
+    expect(normalizeElevationDocument(document).rooms[0].reportParts).toEqual({ b: { note: 'Left' } });
+  });
+});

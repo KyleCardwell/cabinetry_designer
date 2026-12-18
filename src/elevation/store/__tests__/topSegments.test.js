@@ -55,7 +55,7 @@ describe('top segment data (ST4)', () => {
       currentRun(saved).topSegments = topSegments;
       expect(isTopSegmentList(topSegments)).toBe(false);
       expect(isElevationDocument(saved)).toBe(false);
-      expect(load(saved)).toBeNull();
+      expect(load(saved).rooms.map(({ id }) => id)).toEqual(saved.rooms.slice(1).map(({ id }) => id));
     }
   });
 

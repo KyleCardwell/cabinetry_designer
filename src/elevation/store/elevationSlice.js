@@ -6,6 +6,7 @@ import { defaultElevationFace } from '../model/topology.js';
 import {
   ELEVATION_SCHEMA_VERSION,
   loadElevationDocument,
+  readElevationDocument,
 } from './persistence.js';
 import {
   copySettings,
@@ -96,9 +97,11 @@ export function createInitialElevationState(document = loadElevationDocument()) 
 
 registerInitialStateBuilder(createInitialElevationState);
 
+const stored = readElevationDocument();
+
 const elevationSlice = createSlice({
   name: 'elevation',
-  initialState: createInitialElevationState(),
+  initialState: { ...createInitialElevationState(stored.document), message: stored.message },
   reducers: {
     ...roomReducers,
     ...wallReducers,
