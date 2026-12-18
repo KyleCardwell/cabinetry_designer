@@ -86,6 +86,14 @@ describe('bands meeting neighbour end views (DM6)', () => {
     expect(outlineBounds(crown.outline)).toMatchObject({ minX: -29.625, maxX: 4.75 });
   });
 
+  it.each([false, true])('keeps a coped top mold under the crown when it is cut there, mirrored = %s (EV5.1.1)', (mirror) => {
+    const { shapes } = setup({ depth: 23.9375, mirror });
+    const mold = shapes.find(({ runId }) => runId === 'tall').parts.find(({ kind }) => kind === 'top_mold');
+    const { minX, maxX, minY, maxY } = outlineBounds(mold.outline);
+    expect(mold.height).toBeLessThan(3);
+    expect([minX, maxX - minX, minY, maxY - minY]).toEqual([mold.x, mold.width, mold.z, mold.height]);
+  });
+
   it('returns a 30 inch deep tall freely at x -4 3/4 and keeps the neighbour crown', () => {
     const { bands, shapes } = setup({ depth: 30 });
     expect(bands.crown.ends[0]).toEqual({ type: 'return', x: -4.75, side: 0, facing: -1 });

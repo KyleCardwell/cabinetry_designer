@@ -1,6 +1,6 @@
 import { bandPaths } from './bandPaths.js';
 import { buildCacheFor } from './buildCache.js';
-import { bandOutline, frontContour } from './bandEnds.js';
+import { bandOutline, clipEdgeBelow, frontContour } from './bandEnds.js';
 import { jogWalls } from './combinedElevations.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { cornerEnd } from './cornerEnd.js';
@@ -50,10 +50,12 @@ function joinedProfileBands(room, wall, settings, shapes) {
         else {
           const x = Math.min(part.x, end.x);
           const right = Math.max(part.x + part.width, end.x);
-          const outline = part.outline && bandOutline(
-            frontContour(side === 'left' ? part.outline : end.outline, -1),
-            frontContour(side === 'left' ? end.outline : part.outline, 1), part.z, part.height,
-          );
+          // The cope follows the neighbor's full profile; a top mold cut under its crown keeps the cut (EV5.1.1).
+          const cope = part.outline
+            && clipEdgeBelow(frontContour(end.outline, side === 'left' ? 1 : -1), part.z + part.height);
+          const outline = part.outline && (side === 'left'
+            ? bandOutline(frontContour(part.outline, -1), cope, part.z, part.height)
+            : bandOutline(cope, frontContour(part.outline, 1), part.z, part.height));
           replacements.set(part.id, { ...part, x, width: right - x, ...(outline ? { outline } : {}) });
         }
       }
