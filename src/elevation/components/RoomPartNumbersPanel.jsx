@@ -69,6 +69,7 @@ export default function RoomPartNumbersPanel() {
               <VendorPick
                 value={room.reportParts?.[part.key]?.vendorId}
                 vendors={settings.vendors}
+                forms={vendors.part(part.key)?.forms}
                 ruleText={vendors.part(part.key)?.byRule?.name}
                 onChange={(value) => dispatch(setReportPartField({
                   roomId: room.id, key: part.key, field: 'vendorId', value,

@@ -49,8 +49,10 @@ export function reportTitle(form, vendors) {
   return vendor ? `${vendor.name} ${title}` : title;
 }
 
-export function vendorChoices(vendors) {
-  return [...vendors, SHOP_VENDOR];
+/** Vendors that get one of a part's order forms, plus shop-built. A vendor with no forms can take any part. */
+export function vendorChoices(vendors, forms = VENDOR_FORMS) {
+  return [...vendors.filter((vendor) => !vendor.forms.length
+    || vendor.forms.some((form) => forms.includes(form))), SHOP_VENDOR];
 }
 
 export function nextVendorName(vendors) {

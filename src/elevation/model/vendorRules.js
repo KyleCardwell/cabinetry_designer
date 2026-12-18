@@ -18,6 +18,8 @@ export const VENDOR_RULES = {
 };
 
 const JOB_FORMS = { doors: 'doorOrder', slab: 'cabinetOrder', box: 'cabinetOrder', drawers: 'drawerBoxOrder' };
+/** Who can make a front or panel: the door vendor or the slab vendor. */
+export const FRONT_FORMS = ['doorOrder', 'cabinetOrder'];
 const LENGTH_COLUMNS = ['fillers', 'toeKick', 'topMold'];
 const RIP_COLUMNS = ['toeKick', 'topMold'];
 
@@ -53,6 +55,12 @@ export function ruleVendor(vendors, { column, design, finishGroup, nosing = fals
 export function onCabinetOrder(resolved, vendors) {
   const vendor = vendorForForm(vendors, 'cabinetOrder');
   return vendor != null && resolved?.vendor?.id === vendor.id;
+}
+
+/** The order forms whose vendors can make a column's parts. */
+function columnForms(column) {
+  if (['fronts', 'panels'].includes(column)) return FRONT_FORMS;
+  return [column === 'drawers' ? 'drawerBoxOrder' : 'cabinetOrder'];
 }
 
 function partColumn(part, facts) {
@@ -111,9 +119,9 @@ export function roomVendors(room, settings) {
               : endPieceDrawnThickness(part, facts, { room, settings });
           nosing = style != null && drawn > style.thickness + EPSILON;
         }
-        const result = resolve(key, room.reportParts?.[key]?.vendorId, {
+        const result = { forms: columnForms(column), ...resolve(key, room.reportParts?.[key]?.vendorId, {
           column, design, nosing, finishGroup: itemFinishGroup(room, settings, part),
-        });
+        }) };
         resolvedParts.set(key, result);
         return result;
       },

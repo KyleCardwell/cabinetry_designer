@@ -8,7 +8,7 @@ import { finishGroupOptions, finishGroupText, itemFinishGroup } from '../../mode
 import { itemFacts } from '../../model/items/itemFacts.js';
 import { cabinetOrderSheetPart } from '../../model/items/itemReport.js';
 import { roomParts } from '../../model/parts.js';
-import { roomVendors } from '../../model/vendorRules.js';
+import { FRONT_FORMS, roomVendors } from '../../model/vendorRules.js';
 import { setPartFinishGroup, setReportPartField } from '../../store/elevationSlice.js';
 import { controlBorder } from '../overrideHelpers.js';
 import Field from './Field.jsx';
@@ -61,10 +61,12 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
   const entry = room.reportParts?.[partKey] ?? {};
   const vendorRules = useMemo(() => withBuildCache(() => {
     const vendors = roomVendors(room, settings);
-    const ruleText = vendors.part(partKey)?.byRule?.name ?? 'none';
-    if (kind !== 'cabinet') return { ruleText, frontRuleText: null };
+    const resolved = vendors.part(partKey);
+    const ruleText = resolved?.byRule?.name ?? 'none';
+    const forms = resolved?.forms;
+    if (kind !== 'cabinet') return { ruleText, forms, frontRuleText: null };
     const part = roomParts(room, settings).find(({ key }) => key === partKey);
-    if (!part) return { ruleText, frontRuleText: null };
+    if (!part) return { ruleText, forms, frontRuleText: null };
     const { wall, run, scene } = itemFacts(room, settings)(part);
     const details = runDoorDetails(room, wall, run, settings, scene).parts;
     const layout = scene.faceLayouts.get(partKey);
@@ -73,7 +75,7 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
     const fronts = [...details, ...returnDetails]
       .filter(({ kind, pieceId }) => kind === 'face' && pieceId === partKey);
     const names = [...new Set(fronts.map((front) => vendors.front(partKey, front).byRule?.name ?? 'none'))];
-    return { ruleText, frontRuleText: names.length ? names.join(', ') : null };
+    return { ruleText, forms, frontRuleText: names.length ? names.join(', ') : null };
   }, room), [room, partKey, kind, settings]);
   const finishOptions = useMemo(() => partFinishOptions(room, settings, partKey, kind),
     [room, settings, partKey, kind]);
@@ -112,6 +114,7 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
         label={kind === 'cabinet' ? 'Box from' : 'Order from'}
         value={entry.vendorId}
         vendors={settings.vendors}
+        forms={vendorRules.forms}
         ruleText={vendorRules.ruleText}
         onChange={(value) => commit('vendorId', value)}
       />
@@ -134,6 +137,7 @@ export default function PartReportFields({ room, partKey, kind, settings, autoNa
           label="Doors from"
           value={entry.frontVendorId}
           vendors={settings.vendors}
+          forms={FRONT_FORMS}
           ruleText={vendorRules.frontRuleText}
           onChange={(value) => commit('frontVendorId', value)}
         />

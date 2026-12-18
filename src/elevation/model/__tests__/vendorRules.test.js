@@ -7,8 +7,8 @@ import { DEFAULT_DOOR_STYLE, DOOR_DESIGNS } from '../doorStyles.js';
 import { newFinishGroup, resolveFinishGroup } from '../finishGroups.js';
 import { BUILT_IN_MATERIALS } from '../materials.js';
 import { roomParts } from '../parts.js';
-import { onCabinetOrder, roomVendors, ruleVendor } from '../vendorRules.js';
-import { DEFAULT_VENDORS } from '../vendors.js';
+import { FRONT_FORMS, onCabinetOrder, roomVendors, ruleVendor } from '../vendorRules.js';
+import { DEFAULT_VENDORS, vendorChoices } from '../vendors.js';
 
 const styles = DOOR_DESIGNS.map((design) => ({ ...DEFAULT_DOOR_STYLE, id: design.id,
   designId: design.id, thickness: design.defaults.thickness }));
@@ -111,6 +111,11 @@ it('resolves fronts separately from box picks and routes cabinets, ROTs and crow
   expect(vendors.part('cab')).toMatchObject({ vendor: { id: 'shop' }, byRule: { id: 'alpha' } });
   expect(vendors.part('cab:rot:r.1')).toMatchObject({ vendor: { id: 'probox' } });
   expect(vendors.part('molding:crown')).toMatchObject({ vendor: { id: 'shop' } });
+  for (const [key, expected] of [['cab', ['alpha', 'shop']], ['cab:rot:r.1', ['probox', 'shop']],
+    ['run-1:left', ['alpha', 'shop']], ['molding:crown', ['alpha', 'shop']]]) {
+    expect(vendorChoices(DEFAULT_VENDORS, vendors.part(key).forms).map(({ id }) => id)).toEqual(expected);
+  }
+  expect(vendorChoices(DEFAULT_VENDORS, FRONT_FORMS).map(({ id }) => id)).toEqual(['alpha', 'stillwater', 'shop']);
   for (const { key } of roomParts(document, settings)) expect(vendors.part(key)).not.toBeNull();
   const picked = { ...document, reportParts: { cab: { frontVendorId: 'shop' } } };
   expect(roomVendors(picked, settings).part('cab')).toMatchObject({ vendor: { id: 'alpha' } });
