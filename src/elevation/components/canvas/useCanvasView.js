@@ -13,6 +13,8 @@ export default function useCanvasView({
   combined,
   activeKey,
   dimensionChains,
+  fitBounds,
+  fitPadding,
 }) {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [view, setView] = useState(DEFAULT_VIEW);
@@ -47,6 +49,16 @@ export default function useCanvasView({
 
   const baseTransform = useMemo(() => {
     if (!wall || viewport.width <= 0 || viewport.height <= 0) return null;
+    if (fitBounds) {
+      const fitted = fitWallToViewport({
+        length: fitBounds.right - fitBounds.left,
+        height: fitBounds.top - fitBounds.bottom,
+      }, viewport, fitPadding);
+      fitted.offsetX -= fitBounds.left * fitted.scale;
+      fitted.offsetY += (fitBounds.top - wall.height) * fitted.scale;
+      fitted.wallHeight = wall.height;
+      return fitted;
+    }
     // A group's padding stays fixed when the opened face (and its dimension rows) changes.
     const fitted = fitWallToViewport(combined ?? wall, viewport, combined
       ? { top: 96, right: 74, bottom: 152, left: 136 }
@@ -66,6 +78,8 @@ export default function useCanvasView({
     dimensionChains?.upper.inner.length,
     dimensionChains?.vertical.left.middle.length,
     dimensionChains?.vertical.right.middle.length,
+    fitBounds,
+    fitPadding,
     viewport,
     wall,
   ]);

@@ -1,10 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Layer, Line, Rect, Stage } from 'react-konva';
 import { elevationBaseCursor } from '../canvas/cursor.js';
+import { dimensionRowOffsets, layoutDimensionRow } from '../canvas/dimensionLayout.js';
 import { wallLineToScreen } from '../canvas/transform.js';
 import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
+import { endViewChains } from '../model/endViewDimensions.js';
 import { endViewDrawing } from '../model/endViews.js';
 import { paintEntries } from '../model/screenPaint.js';
+import DimensionRow from './DimensionRow.jsx';
 import FacePainter from './FacePainter.jsx';
 import useCanvasPan from './canvas/useCanvasPan.js';
 import useCanvasView from './canvas/useCanvasView.js';
@@ -15,6 +18,43 @@ const ignoreSelection = () => {};
 function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }, ref) {
   const drawing = useMemo(() => endViewDrawing(room, endView.end, settings), [room, endView, settings]);
   const entries = useMemo(() => drawing ? paintEntries(drawing) : [], [drawing]);
+  const chains = useMemo(() => drawing ? endViewChains(room, endView.end, drawing, settings) : null,
+    [room, endView, drawing, settings]);
+  const fitBounds = useMemo(() => {
+    if (!drawing) return null;
+    const bounds = { left: 0, right: drawing.length, bottom: 0, top: drawing.sides.top ? drawing.height : 0 };
+    for (const { x, z, width, height } of drawing.parts) {
+      bounds.left = Math.min(bounds.left, x);
+      bounds.right = Math.max(bounds.right, x + width);
+      bounds.bottom = Math.min(bounds.bottom, z);
+      bounds.top = Math.max(bounds.top, z + height);
+    }
+    return bounds;
+  }, [drawing]);
+  const dimensionGroups = useMemo(() => {
+    if (!chains) return [];
+    return [
+      { side: 'below', orientation: 'horizontal', chains: chains.below, clearance: -fitBounds.bottom },
+      { side: 'above', orientation: 'horizontal', chains: chains.above, clearance: fitBounds.top - drawing.height },
+      {
+        side: chains.heights.side,
+        orientation: 'vertical',
+        chains: ['inner', 'middle', 'outer'].map((column) => chains.heights.columns[column]),
+        clearance: chains.heights.side === 'left' ? -fitBounds.left : fitBounds.right - drawing.length,
+      },
+    ].map((group) => ({ ...group, chains: group.chains.filter((chain) => chain.length > 0) }));
+  }, [chains, drawing, fitBounds]);
+  const fitPadding = useMemo(() => {
+    const padding = { top: 40, right: 40, bottom: 40, left: 40 };
+    for (const { side, orientation, chains } of dimensionGroups) {
+      if (!chains.length) continue;
+      // Budget both pop-out levels at fit, including those on the outermost row.
+      const { inner, outer } = dimensionRowOffsets(orientation, 2);
+      const edge = side === 'below' ? 'bottom' : side === 'above' ? 'top' : side;
+      padding[edge] += inner + (chains.length - 1) * (outer - inner) + 24;
+    }
+    return padding;
+  }, [dimensionGroups]);
   const containerRef = useRef(null);
   const stageRef = useRef(null);
   const panRef = useRef(null);
@@ -24,8 +64,23 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   const dragRef = useRef(null);
   const [pointerMode, setPointerMode] = useState('idle');
   const { viewport, view, setView, resetView, transform, zoomIn, zoomOut, handleWheel } = useCanvasView({
-    containerRef, stageRef, wall: drawing,
+    containerRef, stageRef, wall: drawing, fitBounds, fitPadding,
   });
+  const dimensionRows = useMemo(() => {
+    if (!transform) return [];
+    const factor = transform.text.dimension;
+    return dimensionGroups.flatMap(({ side, orientation, chains, clearance }) => {
+      const edgeGapPx = clearance * transform.scale;
+      let offsetPx = edgeGapPx + dimensionRowOffsets(orientation, 0, false, factor).inner;
+      return chains.map((segments, index) => {
+        const row = { key: `${side}:${index}`, segments, side, orientation, edgeGapPx, offsetPx };
+        const { levels } = layoutDimensionRow(segments, { scale: transform.scale, fontSize: 11 * factor });
+        const { inner, outer } = dimensionRowOffsets(orientation, levels, false, factor);
+        offsetPx += outer - inner;
+        return row;
+      });
+    });
+  }, [dimensionGroups, transform]);
   const { stopPanning, handlePanPointerDown } = useCanvasPan({
     dispatch: ignoreSelection, setView, setPointerMode, panRef, spacePressedRef,
     suppressClickRef, clickSuppressionTimeoutRef, stageRef, tool: 'select', dragRef,
@@ -58,6 +113,9 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
               <Line key={index} points={wallLineToScreen(line, transform)} stroke={ELEVATION_LINE} strokeWidth={1} />
             ))}
             <FacePainter entries={entries} transform={transform} />
+            {dimensionRows.map(({ key, ...row }) => (
+              <DimensionRow key={key} {...row} transform={transform} wallLength={drawing.length} />
+            ))}
           </Layer>
         </Stage>
       )}
