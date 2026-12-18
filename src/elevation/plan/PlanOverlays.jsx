@@ -1,4 +1,6 @@
 import { Circle, Group, Line, Rect, Text } from 'react-konva';
+import { useDispatch } from 'react-redux';
+import { setActiveEndView } from '../store/elevationSlice.js';
 import WallDrawPreview from '../../canvas/components/WallDrawPreview.jsx';
 import WallEndpoints from '../../canvas/components/WallEndpoints.jsx';
 import { CURSORS } from '../canvas/cursor.js';
@@ -35,6 +37,7 @@ export default function PlanOverlays({
   liveWallDrawEnd,
   mouseWorldPos,
 }) {
+  const dispatch = useDispatch();
   const factor = text?.label ?? 1;
   return (
     <>
@@ -45,6 +48,8 @@ export default function PlanOverlays({
           direction={marker.direction}
           scale={scale}
           letter={marker.letter}
+          onOpen={!marker.side && tool === 'select' && !entry
+            ? () => dispatch(setActiveEndView(marker.key)) : undefined}
         />
       ))}
       <PlanNearMisses

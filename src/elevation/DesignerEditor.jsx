@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { setTool } from './store/elevationSlice.js';
+import { setActiveEndView, setTool } from './store/elevationSlice.js';
 import { selectSettings } from './store/selectors.js';
 import ElevationCanvas from './components/ElevationCanvas.jsx';
+import EndViewCanvas from './components/EndViewCanvas.jsx';
+import EndViewsPanel from './components/EndViewsPanel.jsx';
+import { endViewLetters, endViews } from './model/endViews.js';
 import MessageToast from './components/MessageToast.jsx';
 import ElevationToolbar from './components/ElevationToolbar.jsx';
 import ExportDxfButton from './components/ExportDxfButton.jsx';
@@ -41,10 +44,16 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
     activeRoomId,
     activeWallId,
     activeWallSide,
+    activeEndView,
     view,
   } = useSelector((state) => state.elevation);
   const settings = useSelector(selectSettings);
   const activeRoom = rooms.find((room) => room.id === activeRoomId) ?? null;
+  const shownEndView = useMemo(() => activeRoom && activeEndView
+    ? endViews(activeRoom, settings).find((candidate) => candidate.key === activeEndView && candidate.shown) ?? null
+    : null, [activeRoom, activeEndView, settings]);
+  const endLetter = useMemo(() => shownEndView
+    ? endViewLetters(activeRoom, settings).get(shownEndView.key) : null, [activeRoom, shownEndView, settings]);
   const activeWall = useMemo(() => resolveWall(
     activeRoom,
     activeRoom?.walls.find((wall) => wall.id === activeWallId) ?? null,
@@ -55,11 +64,16 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
     if (readOnly) dispatch(setTool('select'));
   }, [dispatch, readOnly]);
 
+  useEffect(() => {
+    if (activeEndView && !shownEndView) dispatch(setActiveEndView(null));
+  }, [activeEndView, shownEndView, dispatch]);
+
   const roomPanels = (
     <>
       <PanelSection id="left.walls" title="Walls">
         <WallList />
       </PanelSection>
+      <EndViewsPanel room={activeRoom} settings={settings} readOnly={readOnly} />
       {activeRoom && <>
         <PanelSection
           id="left.heights"
@@ -130,6 +144,8 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
           onZoomOut={() => elevationCanvasRef.current?.zoomOut()}
           zoom={elevationZoom}
           readOnly={readOnly}
+          endView={shownEndView}
+          endViewLetter={endLetter}
         />
         {roomMode && banners}
         <MissingDoorDesignsNotice />
@@ -142,6 +158,16 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
           <RunWidthPrompt />
           {view === 'plan' ? (
             <PlanCanvas fitRequest={fitRequest} />
+          ) : shownEndView ? (
+            <EndViewCanvas
+              ref={elevationCanvasRef}
+              key={`${activeRoomId}:${shownEndView.key}`}
+              room={activeRoom}
+              endView={shownEndView}
+              settings={settings}
+              fitRequest={fitRequest}
+              onZoomChange={setElevationZoom}
+            />
           ) : (
             <ElevationCanvas
               ref={elevationCanvasRef}
@@ -155,11 +181,11 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
         </div>
       </section>
 
-      {roomMode ? (
+      {!shownEndView && (roomMode ? (
         <fieldset disabled={readOnly} className="contents">
           <PropertiesPanel />
         </fieldset>
-      ) : <PropertiesPanel />}
+      ) : <PropertiesPanel />)}
     </div>
   );
 }

@@ -535,6 +535,7 @@ export const wallReducers = {
       const room = roomFor(state, action.payload.roomId);
       if (!room?.walls.some((wall) => wall.id === wallId)) return;
       state.activeWallId = wallId;
+      state.activeEndView = null;
       state.activeWallSide = 'front';
       clearTransientSelection(state);
       state.selection.wallId = wallId;
@@ -605,6 +606,7 @@ export const wallReducers = {
       const side = action.payload.side ?? action.payload;
       if (side !== 'front' && side !== 'back') return;
       state.activeWallSide = side;
+      state.activeEndView = null;
       clearTransientSelection(state);
     },
     flipWall(state, action) {

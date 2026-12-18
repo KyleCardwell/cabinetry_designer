@@ -317,6 +317,7 @@ export function clearTransientSelection(state) {
 }
 
 export function activateRoom(state, room) {
+  state.activeEndView = null;
   state.activeRoomId = room?.id ?? null;
   state.activeWallId = room?.walls[0]?.id ?? null;
   state.activeWallSide = 'front';

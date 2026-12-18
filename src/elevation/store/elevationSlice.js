@@ -65,6 +65,7 @@ export function createInitialElevationState(document = loadElevationDocument()) 
     rooms,
     activeRoomId,
     activeWallId,
+    activeEndView: null,
     activeWallSide: openFace?.side ?? 'front',
     view: emptyActiveRoom ? 'plan' : document?.view ?? 'plan',
     selection: {
@@ -359,6 +360,7 @@ export const {
   startCenterPick,
   endCenterPick,
   setView,
+  setActiveEndView,
   setPref,
   setSetting,
   updateSettings,

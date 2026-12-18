@@ -1,4 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
+import { Button } from '../../ui/index.js';
 import { selectSettings } from '../store/selectors.js';
 import { resolveSetting } from '../model/settingsResolve.js';
 import { overrideTitle } from './overrideHelpers.js';
@@ -25,6 +26,8 @@ export default function ElevationToolbar({
   onZoomOut,
   zoom = 1,
   readOnly = false,
+  endView = null,
+  endViewLetter = null,
 }) {
   const dispatch = useDispatch();
   const {
@@ -44,12 +47,12 @@ export default function ElevationToolbar({
     room.walls.some((wall) => wall.id === wallId)
   ));
   const activeWall = room?.walls.find((wall) => wall.id === activeWallId) ?? null;
-  const wallNavigationDisabled = orderedWallIds.length < 2;
+  const wallNavigationDisabled = endView ? orderedWallIds.length === 0 : orderedWallIds.length < 2;
   const navigateWall = (direction) => {
     const wallId = nextWallId(room, activeWallId, direction);
     if (wallId) dispatch(setActiveWall(wallId));
   };
-  const toolNames = readOnly ? ['select', 'measure']
+  const toolNames = endView ? [] : readOnly ? ['select', 'measure']
     : view === 'plan' ? ['select', 'wall', 'measure'] : ['select', 'draw', 'measure'];
   const addTools = view === 'plan'
     ? [['door', 'Door'], ['window', 'Window'], ['roomLine', 'Room line']]
@@ -63,7 +66,7 @@ export default function ElevationToolbar({
       <div className="flex items-center gap-1" aria-label="Canvas tools">
         <div className="flex rounded bg-gray-950 p-0.5" aria-label="Canvas view">
           {['plan', 'elevation'].map((viewName) => (
-            <button
+            <Button
               key={viewName}
               type="button"
               onClick={() => dispatch(setView(viewName))}
@@ -72,12 +75,12 @@ export default function ElevationToolbar({
               }`}
             >
               {viewName}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="mx-1 h-5 w-px bg-gray-700" />
         {toolNames.map((toolName) => (
-          <button
+          <Button
             key={toolName}
             type="button"
             title={toolName === 'measure' ? 'Measure (D)' : undefined}
@@ -93,9 +96,9 @@ export default function ElevationToolbar({
               : toolName === 'wall'
                 ? 'Draw wall'
                 : toolName === 'measure' ? 'Measure' : toolName}
-          </button>
+          </Button>
         ))}
-        {!readOnly && (
+        {!endView && !readOnly && (
           <AddToolMenu
             tools={addTools}
             tool={tool}
@@ -104,7 +107,7 @@ export default function ElevationToolbar({
             onPick={(name) => dispatch(setTool(name))}
           />
         )}
-        {!readOnly && view === 'elevation' && (
+        {!endView && !readOnly && view === 'elevation' && (
           <ItemsMenu
             shapes={settings.shapes ?? []}
             tool={tool}
@@ -113,7 +116,7 @@ export default function ElevationToolbar({
             onCancel={() => dispatch(setTool('select'))}
           />
         )}
-        {!readOnly && view === 'elevation' && tool === 'soffit' && (
+        {!endView && !readOnly && view === 'elevation' && tool === 'soffit' && (
           <>
             <div
               className="flex rounded bg-gray-950 p-0.5"
@@ -125,7 +128,7 @@ export default function ElevationToolbar({
               })}
             >
               {soffitChoices.map(([value, label]) => (
-                <button
+                <Button
                   key={value}
                   type="button"
                   aria-pressed={settings.defaultSoffitMolding === value}
@@ -137,23 +140,23 @@ export default function ElevationToolbar({
                   }`}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
             {soffitOverridden && (
-              <button
+              <Button
                 type="button"
                 aria-label="Reset soffit molding"
                 onClick={() => dispatch(setRoomSetting({ roomId: activeRoomId, key: 'defaultSoffitMolding', value: null }))}
                 className="text-xs text-teal-400 hover:underline"
               >
                 Reset
-              </button>
+              </Button>
             )}
           </>
         )}
         {view === 'plan' && (
-          <button
+          <Button
             type="button"
             aria-pressed={settings.orthoWalls}
             onClick={() => dispatch(setPref({ key: 'orthoWalls', value: !settings.orthoWalls }))}
@@ -164,10 +167,10 @@ export default function ElevationToolbar({
             }`}
           >
             Ortho
-          </button>
+          </Button>
         )}
         {view === 'plan' && (
-          <button
+          <Button
             type="button"
             disabled={(room?.walls.length ?? 0) === 0}
             onClick={() => {
@@ -177,14 +180,14 @@ export default function ElevationToolbar({
             className="rounded bg-gray-700 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Center room
-          </button>
+          </Button>
         )}
       </div>
-      {view === 'elevation' && (
+      {view === 'elevation' && !endView && (
         <div className="flex items-center gap-1" aria-label="Elevation view">
           <CombinedElevationControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />
           <ReturnsViewControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />
-          <button
+          <Button
             type="button"
             aria-pressed={settings.showPartNumbers}
             onClick={() => dispatch(setPref({ key: 'showPartNumbers', value: !settings.showPartNumbers }))}
@@ -195,8 +198,8 @@ export default function ElevationToolbar({
             }`}
           >
             Part #
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             aria-pressed={doorsOff}
             onClick={() => dispatch(setDoorsOff(!doorsOff))}
@@ -207,7 +210,7 @@ export default function ElevationToolbar({
             }`}
           >
             Doors off
-          </button>
+          </Button>
         </div>
       )}
       <div className="ml-auto flex items-center gap-1" aria-label="Zoom">
@@ -216,7 +219,7 @@ export default function ElevationToolbar({
             {/* FX5: which wall and which face sit with the zoom, to its left (Kyle 2026-10-28). */}
             <div className="mr-2 flex items-center gap-1" aria-label="Which wall">
               <div className="flex items-center gap-1" aria-label="Wall navigation">
-                <button
+                <Button
                   type="button"
                   aria-label="Previous wall"
                   disabled={wallNavigationDisabled}
@@ -224,13 +227,15 @@ export default function ElevationToolbar({
                   className="rounded bg-gray-700 px-2 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ‹
-                </button>
+                </Button>
                 <span className="min-w-24 max-w-44 truncate text-center text-xs text-gray-300">
-                  {activeWall
+                  {endView
+                    ? `Elevation ${endViewLetter} · ${endView.label}`
+                    : activeWall
                     ? `${wallLabel(room, activeWall)} / ${orderedWallIds.length}${activeWallSide === 'back' ? ' · Back' : ''}`
                     : 'No wall'}
                 </span>
-                <button
+                <Button
                   type="button"
                   aria-label="Next wall"
                   disabled={wallNavigationDisabled}
@@ -238,11 +243,11 @@ export default function ElevationToolbar({
                   className="rounded bg-gray-700 px-2 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ›
-                </button>
+                </Button>
               </div>
-              <div className="flex rounded bg-gray-950 p-0.5" aria-label="Wall side">
+              {!endView && <div className="flex rounded bg-gray-950 p-0.5" aria-label="Wall side">
                 {['front', 'back'].map((side) => (
-                  <button
+                  <Button
                     key={side}
                     type="button"
                     onClick={() => dispatch(setActiveWallSide(side))}
@@ -251,38 +256,38 @@ export default function ElevationToolbar({
                     }`}
                   >
                     {side === 'front' ? 'Front' : 'Back'}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </div>}
             </div>
-            <button
+            <Button
               type="button"
               aria-label="Zoom out"
               onClick={onZoomOut}
               className="rounded bg-gray-700 px-2.5 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600"
             >
               −
-            </button>
+            </Button>
             <span className="w-12 text-center text-xs tabular-nums text-gray-300">
               {Math.round(zoom * 100)}%
             </span>
-            <button
+            <Button
               type="button"
               aria-label="Zoom in"
               onClick={onZoomIn}
               className="rounded bg-gray-700 px-2.5 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600"
             >
               +
-            </button>
+            </Button>
           </>
         )}
-        <button
+        <Button
           type="button"
           onClick={onZoomToFit}
           className="rounded bg-gray-700 px-3 py-1.5 text-sm text-gray-300 transition-colors hover:bg-gray-600"
         >
           Zoom to fit
-        </button>
+        </Button>
       </div>
     </div>
   );

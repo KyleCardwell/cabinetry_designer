@@ -1,4 +1,5 @@
 import { DEFAULT_PREFS } from '../../model/constants.js';
+import { endViews } from '../../model/endViews.js';
 import { PAPER_SIZES, PLOT_SCALES } from '../../model/drawingScale.js';
 import { wallSideOf } from '../../model/wallSides.js';
 import { linesOn } from '../../model/layoutLines.js';
@@ -9,9 +10,23 @@ import {
   roomFor,
   syncRoomAt,
   clearTransientSelection,
+  settingsFor,
 } from './helpers.js';
 
 export const uiReducers = {
+    setActiveEndView(state, action) {
+      const key = action.payload;
+      if (key !== null) {
+        const room = roomFor(state);
+        if (!room || !endViews(room, settingsFor(state, room)).some((view) => view.key === key && view.shown)) return;
+        state.view = 'elevation';
+        state.tool = 'select';
+        state.itemShapeId = null;
+      }
+      state.activeEndView = key;
+      clearTransientSelection(state);
+      if (key !== null) state.selection.wallId = null;
+    },
     setDoorsOff(state, action) {
       if (typeof action.payload !== 'boolean') return;
       state.doorsOff = action.payload;
@@ -153,6 +168,7 @@ export const uiReducers = {
       const view = action.payload.view ?? action.payload;
       if (view !== 'plan' && view !== 'elevation') return;
       state.view = view;
+      state.activeEndView = null;
       state.tool = 'select';
       state.itemShapeId = null;
       const room = roomFor(state);
