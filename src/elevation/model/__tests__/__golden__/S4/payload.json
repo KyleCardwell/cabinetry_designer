@@ -1448,7 +1448,117 @@
       "wallLabel": "Wall 1 · Wall 1"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -3,
+          "base": 0,
+          "end": 28.625,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 3.75,
+          "text": "24 7/8"
+        },
+        {
+          "at": -6,
+          "base": 0,
+          "end": 28.625,
+          "kind": "countertop",
+          "row": "lower.outer",
+          "start": 3,
+          "text": "25 5/8"
+        },
+        {
+          "at": 99,
+          "base": 96,
+          "end": 28.625,
+          "kind": "depth",
+          "row": "upper.inner",
+          "start": 15.75,
+          "text": "12 7/8"
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 0,
+          "text": "4"
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 34.5,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 4,
+          "text": "30 1/2"
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 36,
+          "kind": "countertop",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 34.5,
+          "text": "1 1/2",
+          "textX": -4.875,
+          "textZ": 35.25
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 54,
+          "kind": "clearance",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 36,
+          "text": "18"
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 54,
+          "text": "36"
+        },
+        {
+          "at": -3,
+          "base": 0,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 90,
+          "text": "6"
+        },
+        {
+          "at": -7.875,
+          "base": 0,
+          "end": 36,
+          "kind": "counter-height",
+          "orientation": "vertical",
+          "row": "left.middle",
+          "start": 0,
+          "text": "36"
+        },
+        {
+          "at": -10.875,
+          "base": 0,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "left.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [

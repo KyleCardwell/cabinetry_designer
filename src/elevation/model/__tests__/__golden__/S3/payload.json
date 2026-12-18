@@ -2678,7 +2678,70 @@
       "wallLabel": "Wall 4 · Wall 4"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 29.5,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 3.8125,
+          "text": "25 11/16"
+        },
+        {
+          "at": -12,
+          "base": 0,
+          "end": 30.25,
+          "kind": "countertop",
+          "row": "lower.outer",
+          "start": 3.0625,
+          "text": "27 3/16"
+        },
+        {
+          "at": 39.3125,
+          "base": 33.3125,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "4",
+          "textX": 43.0625,
+          "textZ": 2
+        },
+        {
+          "at": 39.3125,
+          "base": 33.3125,
+          "end": 28.5,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 4,
+          "text": "24 1/2"
+        },
+        {
+          "at": 39.3125,
+          "base": 33.3125,
+          "end": 30,
+          "kind": "countertop",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 28.5,
+          "text": "1 1/2",
+          "textX": 43.0625,
+          "textZ": 29.25
+        },
+        {
+          "at": 49.0625,
+          "base": 33.3125,
+          "end": 30,
+          "kind": "counter-height",
+          "orientation": "vertical",
+          "row": "right.middle",
+          "start": 0,
+          "text": "30"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [

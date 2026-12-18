@@ -883,7 +883,61 @@
       "wallLabel": "Wall 1"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 24.8125,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 0,
+          "text": "24 13/16"
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "4",
+          "textX": 40.5625,
+          "textZ": 2
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 4,
+          "text": "86"
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 90,
+          "text": "6",
+          "textX": 40.5625,
+          "textZ": 93
+        },
+        {
+          "at": 46.5625,
+          "base": 30.8125,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "right.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [

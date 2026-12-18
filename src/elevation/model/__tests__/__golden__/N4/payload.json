@@ -17100,7 +17100,61 @@
       "wallLabel": "Wall 7"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 31.625,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 6.75,
+          "text": "24 7/8"
+        },
+        {
+          "at": -6,
+          "base": 0,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 0,
+          "text": "4",
+          "textX": -9.75,
+          "textZ": 2
+        },
+        {
+          "at": -6,
+          "base": 0,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 4,
+          "text": "86"
+        },
+        {
+          "at": -6,
+          "base": 0,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "left.inner",
+          "start": 90,
+          "text": "6",
+          "textX": -9.75,
+          "textZ": 93
+        },
+        {
+          "at": -15.75,
+          "base": 0,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "left.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [
@@ -17289,7 +17343,61 @@
       "wallLabel": "Wall 5 right end"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 15.8125,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 0,
+          "text": "15 13/16",
+          "textX": 7.90625,
+          "textZ": -9.75
+        },
+        {
+          "at": 28.5625,
+          "base": 22.5625,
+          "end": 54,
+          "kind": "open",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "54"
+        },
+        {
+          "at": 28.5625,
+          "base": 22.5625,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 54,
+          "text": "36"
+        },
+        {
+          "at": 28.5625,
+          "base": 22.5625,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 90,
+          "text": "6",
+          "textX": 32.3125,
+          "textZ": 93
+        },
+        {
+          "at": 38.3125,
+          "base": 22.5625,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "right.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [

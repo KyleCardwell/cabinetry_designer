@@ -99,7 +99,7 @@ export function placeLabels(segments, at, outward, scale) {
 }
 
 /** Map labels along/across a dimension line to drawing coordinates in either orientation. */
-function labelRecords(placed, row, base, at, vertical) {
+export function labelRecords(placed, row, base, at, vertical) {
   return placed.map(({ segment, text, along, across }) => ({
     row,
     ...(vertical ? { orientation: 'vertical' } : {}),

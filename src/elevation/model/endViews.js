@@ -4,6 +4,7 @@ import { doorDrawing } from './doorDetails.js';
 import { drawingElevationFaces, faceParts } from './drawingPayload.js';
 import { endCandidates, endSignature } from './endViewCandidates.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
+import { endViewDimensions } from './endViewDimensions.js';
 import { endPiecePart, endViewKey } from './endPieceParts.js';
 import { wallFrame } from './geometry.js';
 import { endColumnSection } from './returnColumn.js';
@@ -354,7 +355,7 @@ export function endViewPayload(room, view, letter, settings) {
     length: drawing.length,
     height: drawing.height,
     parts: drawing.parts.map(({ panelOf, ...part }) => part), // eslint-disable-line no-unused-vars
-    dimensions: [],
+    dimensions: endViewDimensions(room, view.end, drawing, settings),
     marks: [],
     doorDetails: drawing.doorDetails,
     partNumbers: [],

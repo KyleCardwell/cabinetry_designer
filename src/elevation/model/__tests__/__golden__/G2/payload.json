@@ -2722,7 +2722,61 @@
       "wallLabel": "Wall 2"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 25.8125,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 0,
+          "text": "25 13/16"
+        },
+        {
+          "at": 37.8125,
+          "base": 31.8125,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "4",
+          "textX": 41.5625,
+          "textZ": 2
+        },
+        {
+          "at": 37.8125,
+          "base": 31.8125,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 4,
+          "text": "86"
+        },
+        {
+          "at": 37.8125,
+          "base": 31.8125,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 90,
+          "text": "6",
+          "textX": 41.5625,
+          "textZ": 93
+        },
+        {
+          "at": 47.5625,
+          "base": 31.8125,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "right.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [
@@ -3023,7 +3077,70 @@
       "wallLabel": "Wall 1 left end, tall"
     },
     {
-      "dimensions": [],
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
+          "end": 29.3125,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 3.75,
+          "text": "25 9/16"
+        },
+        {
+          "at": -12,
+          "base": 0,
+          "end": 30.0625,
+          "kind": "countertop",
+          "row": "lower.outer",
+          "start": 3,
+          "text": "27 1/16"
+        },
+        {
+          "at": 39.0625,
+          "base": 33.0625,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "4",
+          "textX": 42.8125,
+          "textZ": 2
+        },
+        {
+          "at": 39.0625,
+          "base": 33.0625,
+          "end": 34.5,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 4,
+          "text": "30 1/2"
+        },
+        {
+          "at": 39.0625,
+          "base": 33.0625,
+          "end": 36,
+          "kind": "countertop",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 34.5,
+          "text": "1 1/2",
+          "textX": 42.8125,
+          "textZ": 35.25
+        },
+        {
+          "at": 48.8125,
+          "base": 33.0625,
+          "end": 36,
+          "kind": "counter-height",
+          "orientation": "vertical",
+          "row": "right.middle",
+          "start": 0,
+          "text": "36"
+        }
+      ],
       "doorDetails": [
         {
           "openings": [

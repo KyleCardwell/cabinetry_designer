@@ -161,7 +161,7 @@ describe('end view elevations in the payload (EV3)', () => {
     expect(elevations).toHaveLength(count);
     if (count === 3) return;
     expect(elevations.at(-1)).toMatchObject({ letter: 'D', title: 'Elevation D', wallLabel: 'Wall 4 end',
-      endView: { left: false, right: false, top: false }, dimensions: [], marks: [], partNumbers: [] });
+      endView: { left: false, right: false, top: false }, marks: [], partNumbers: [] });
     expect(elevations.slice(0, 3).map(({ letter }) => letter)).toEqual(['A', 'B', 'C']);
   });
 });
