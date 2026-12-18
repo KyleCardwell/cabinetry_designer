@@ -26,8 +26,8 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       marker([43.55, 33.3], 'C', [0, -1]),
       marker([55.25, -38.05], 'D', [0, 1]),
       marker([-47.8125, -96.3], 'A1', [0, 1]),
-      marker([expect.closeTo(-21.825, 10), 24.5], 'A2', [0, 1]),
-      marker([expect.closeTo(-13.78, 10), 13.825], 'C1', [1, 0]),
+      marker([expect.closeTo(-21.825, 10), expect.closeTo(15.02, 10)], 'A2', [0, 1]),
+      marker([expect.closeTo(-2.8, 10), expect.closeTo(-32.975, 10)], 'C1', [1, 0]),
       { kind: 'label', at: [-67.125, -12], text: 'W1 · 48"', rotation: 90 },
     ]);
   });
@@ -62,8 +62,8 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       ['D', [43.55, 33.3]],
       ['E', [55.25, -38.05]],
       ['A1', [-47.8125, -96.3]],
-      ['A2', [expect.closeTo(-21.825, 10), 24.5]],
-      ['D1', [expect.closeTo(-13.78, 10), 13.825]],
+      ['A2', [expect.closeTo(-21.825, 10), expect.closeTo(15.02, 10)]],
+      ['D1', [expect.closeTo(-2.8, 10), expect.closeTo(-32.975, 10)]],
     ]);
   });
 });

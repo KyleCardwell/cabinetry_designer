@@ -112,7 +112,7 @@ export function elevationMarkers(room, settings, scale, factor = 1) {
       axes: [u, v],
       half: [1.4 * radius, 1.5 * radius],
       shift: u.map((value) => value * 0.4 * radius),
-      steps: placement ? placement.positions({ outStep: out, sideStep: side, sideOrder: -1 })
+      steps: placement ? placement.positions({ outStep: out, sideStep: side, tip: 1.8 * radius, sideOrder: -1 })
         .map((candidate) => [candidate.x - point.x, candidate.y - point.y])
         : candidates.map(({ a, b }) => u.map((value, i) => -value * a * out + v[i] * b * side)),
     };

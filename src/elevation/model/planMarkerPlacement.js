@@ -41,6 +41,9 @@ export function planMarkerPlacement(room, key, settings, { clearance, rowsAt }) 
   return { frame, center: (low + high) / 2, offset, hasRuns };
 }
 
+/** Inches between an end panel's outer face and the point of a marker out in front of the cabinets (EV5.1.2). */
+const END_MARKER_GAP = 3;
+
 /** An end marker's shared plan position, centered on its parts and clear of the nearest piece (EV3). */
 export function endViewMarkerPlacement(room, view, settings, { clearance }) {
   const drawing = endViewDrawing(room, view.end, settings);
@@ -79,7 +82,8 @@ export function endViewMarkerPlacement(room, view, settings, { clearance }) {
   return {
     point,
     direction,
-    positions({ outStep, sideStep, sideOrder = 1 }) {
+    /** `tip` is how far the flag's point reaches from the marker's center. */
+    positions({ outStep, sideStep, tip, sideOrder = 1 }) {
       const nearby = ({ a, b }) => a < 4 && Math.abs(b) <= 2;
       const candidates = Array.from({ length: 12 }, (_, a) => (
         Array.from({ length: 9 }, (_, i) => ({ a, b: i - 4 }))
@@ -99,9 +103,12 @@ export function endViewMarkerPlacement(room, view, settings, { clearance }) {
       const alongside = fronts.flatMap((face) => {
         if (run && face < 0) return [];
         const reach = face > 0 ? front : wall.thickness + planSideReach(room, wall, 'back', settings);
-        return Array.from({ length: 12 }, (_, step) => Array.from({ length: 3 }, (_, back) => ({
+        // The flag's point, not the circle, stops short of the panel's outer face, or level with it when that's
+        // all that fits (EV5.1.2).
+        const places = [{ back: 0, gap: END_MARKER_GAP }, { back: 0, gap: 0 }, { back: 1, gap: 0 }, { back: 2, gap: 0 }];
+        return Array.from({ length: 12 }, (_, step) => places.map(({ back, gap }) => ({
           step, back,
-          point: elevationToPlan(frame, sign * (nearest.front - back * outStep),
+          point: elevationToPlan(frame, sign * (nearest.front + gap + tip - back * outStep),
             face * (reach + clearance + step * sideStep)),
         }))).flat();
       });

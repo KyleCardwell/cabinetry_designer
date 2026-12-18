@@ -10,7 +10,8 @@ import { openingPlanDepths, recessGeometry, recessesOn } from './recesses.js';
 import { elevationKey, elevationLetters } from './topology.js';
 import { formatInches } from './units.js';
 import {
-  PLAN_MARKER_CLEARANCE, PLAN_MARKER_HALF_BASE, PLAN_MARKER_SCALE, planSideReach, planWallRows,
+  PLAN_MARKER_CLEARANCE, PLAN_MARKER_FLAG, PLAN_MARKER_HALF_BASE, PLAN_MARKER_RADIUS, PLAN_MARKER_SCALE,
+  planSideReach, planWallRows,
 } from './planDimensions.js';
 import { WALL_SIDES, wallSideFrame } from './wallSides.js';
 
@@ -114,6 +115,7 @@ export function planMarks(room, settings, dimensions, parts) {
     item.steps = placement.positions({
       outStep: 0.7625 * PLAN_MARKER_SCALE * scale,
       sideStep: 0.8125 * PLAN_MARKER_SCALE * scale,
+      tip: (PLAN_MARKER_RADIUS + PLAN_MARKER_FLAG) * scale,
     }).map((point) => up(point).map((value, axis) => value - item.at[axis]));
   }
   const placed = new Map(placePlanMarks(items, blockers, { gap: scale / 16 })

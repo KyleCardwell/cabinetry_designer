@@ -33,6 +33,12 @@ describe('elevationMarkers', () => {
     const points = [4, 1].map((scale) => elevationMarkers(testRoom, settings, scale)
       .find((marker) => marker.key === view.key).point);
     points.push({ x: dxf.at[0], y: -dxf.at[1] });
+    // The flag's point stays 3" outside the panel's outer face, or level with it by N3's wall (EV5.1.2): 1.8 radii on screen, 0.27" on paper at 1/2" scale.
+    const panel = endViewDrawing(testRoom, view.end, settings).parts.find(({ panelOf }) => panelOf === view.key);
+    const outward = view.end.side === 'left' ? -1 : 1;
+    for (const [point, tip] of [[points[0], 1.8 * 14 / 4], [points[2], 0.27 * 24]]) {
+      expect(outward * dot(subtract(point, frame.leftPoint), frame.r) - tip).toBeGreaterThanOrEqual(panel.front + (key === 'N3' ? 0 : 3) - 1e-6);
+    }
     for (const point of points) {
       for (const wall of testRoom.walls.filter(({ thickness }) => thickness > 0)) {
         const { r, n, length, leftPoint } = wallFrame(testRoom, wall);
@@ -52,8 +58,6 @@ describe('elevationMarkers', () => {
       } else if (key === 'N3') {
         expect(point.y).toBeLessThan(109);
       } else {
-        const panel = endViewDrawing(testRoom, view.end, settings).parts
-          .find(({ panelOf }) => panelOf === view.key);
         expect(dot(subtract(point, frame.leftPoint), frame.r)).toBeGreaterThanOrEqual(panel.front - 1e-6);
       }
     }
