@@ -6,6 +6,7 @@ import { endCandidates, endSignature } from './endViewCandidates.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { endViewDimensions } from './endViewDimensions.js';
 import { endPiecePart, endViewKey } from './endPieceParts.js';
+import { endLegParts, endRunLegs, endWallFront, legEndEdges, recessJoinedBases } from './endViewShapes.js';
 import { wallFrame } from './geometry.js';
 import { endColumnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
@@ -27,7 +28,7 @@ export { endViewKey };
 /**
  * One wall or run seen from one end (EV1): the viewer stands just outside the end and looks along the wall, level.
  * A free wall end draws the runs on both faces and the wall end panel; a run end draws that run and every run on the
- * same face not nearer the viewer than its outer edge. Returns { key, end, parts, doorDetails, length, height,
+ * same face not nearer the viewer than its outer edge. Returns { key, end, parts, shapes, doorDetails, length, height,
  * wallPlane, sides } or null when the wall or run isn't there.
  */
 export function endViewDrawing(room, end, settings) {
@@ -66,7 +67,7 @@ export function endViewDrawing(room, end, settings) {
       const view = views.get(face);
       const side = sideOn(face);
       const column = endColumnSection(room, view, run, side, settings);
-      return { face, view, run, side, column,
+      return { face, view, run, side, column, ...endRunLegs(room, view, run, side, settings),
         pieces: runEndView(room, view, run, side, settings, { returnEnd: true, column }) };
     }));
 
@@ -81,6 +82,9 @@ export function endViewDrawing(room, end, settings) {
   // Depth extents (from the reference face) fix the shift that puts the view's start at x 0.
   const depths = runs.flatMap(({ face, pieces }) => pieces.flatMap((piece) => [piece.back, piece.front]
     .map(depthOf(face))));
+  const itemDepths = runs.flatMap(({ face, legs, fills }) => [...legs, ...fills].flatMap(({ back, front }) =>
+    [back, front].map(depthOf(face))));
+  depths.push(...itemDepths);
   depths.push(...features.flatMap(({ face, depth }) => [0, depth].map(depthOf(face))));
   if (free && thickness > 0) depths.push(-thickness, 0);
   const [low, high] = depths.length ? [Math.min(...depths), Math.max(...depths)] : [0, 0];
@@ -90,8 +94,9 @@ export function endViewDrawing(room, end, settings) {
     shift = fromLeft ? END_VIEW_PAD - low : END_VIEW_PAD + high;
     total = high - low + 2 * END_VIEW_PAD;
   } else {
-    total = Math.max(0, high) + END_VIEW_PAD;
-    shift = fromLeft ? 0 : total;
+    const itemBack = Math.min(0, ...itemDepths);
+    total = Math.max(0, high) - itemBack + END_VIEW_PAD;
+    shift = fromLeft ? -itemBack : total + itemBack;
   }
   const toX = (depth) => (fromLeft ? depth + shift : shift - depth);
 
@@ -100,13 +105,15 @@ export function endViewDrawing(room, end, settings) {
   const panels = wallEndPanels(room, wall, settings);
 
   const parts = [];
-  for (const { face, view, run, side, pieces } of runs) {
+  const shapes = [];
+  const floorLegParts = [];
+  for (const entry of runs) {
+    const { face, view, run, side, pieces, floorLegs } = entry;
     const xOf = (depth) => toX(depthOf(face)(depth));
     const scene = pieces.some((piece) => piece.piece === 'end_panel' && !piece.wallEndpoint)
       ? runScene(room, view, run, settings) : null;
     // A run's end panel hides its own box: the box, faces and panel pieces start at the panel's inner face (EV3.1).
     const own = scene?.drawnPieces.find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
-    const inner = own ? (side === 'left' ? own.x + own.width : own.x) : null;
     for (const piece of pieces) {
       const xs = [xOf(piece.back), xOf(piece.front)].map((x) => Math.min(max, Math.max(min, x)));
       const x = Math.min(...xs);
@@ -123,9 +130,7 @@ export function endViewDrawing(room, end, settings) {
         else if (drawn) edges = [drawn.x, drawn.x + drawn.width].map((s) => sOf(face, s));
         else edges = edges.map((s) => sOf(face, s));
       } else {
-        if (inner !== null && ['box', 'faces', 'panel'].includes(piece.piece)) {
-          edges = side === 'left' ? [inner, run.x + run.width] : [run.x, inner];
-        }
+        edges = legEndEdges(room, settings, entry, piece, own, edges);
         edges = edges.map((s) => sOf(face, s));
       }
       const [nearS, farS] = fromLeft ? [Math.min(...edges), Math.max(...edges)]
@@ -143,6 +148,11 @@ export function endViewDrawing(room, end, settings) {
       }
       parts.push(part);
     }
+    const added = endLegParts(room, settings, entry,
+      { key, xOf, sOf: (s) => sOf(face, s), fromLeft });
+    parts.push(...added.parts.map((part) => ({ ...part, face })));
+    shapes.push(...added.shapes);
+    floorLegParts.push(...added.parts.filter(({ id }) => floorLegs.some(({ leg }) => id === `${key}:${leg.id}`)));
   }
 
   for (const { id, kind, face, s0, s1, depth, z, height } of features) {
@@ -160,13 +170,15 @@ export function endViewDrawing(room, end, settings) {
     const [nearS, farS] = fromLeft ? [0, length] : [length, 0];
     parts.push({
       id: `${key}:wall:wing_wall`, kind: 'wing_wall', x, z: 0, width: thickness, height: source.height,
-      back: fromLeft ? -farS : farS, front: fromLeft ? -nearS : nearS,
+      back: fromLeft ? -farS : farS,
+      front: endWallFront(parts, panels, end.endpoint, fromLeft, fromLeft ? -nearS : nearS,
+        runs.some(({ atEnd }) => atEnd.length)),
       coversBoxEdges: false,
     });
   }
 
-  const joinedParts = free ? joinIslandBands(parts, { nearest: Math.max(fromLeft ? 0 : length,
-    ...parts.filter(({ panelOf }) => panelOf?.startsWith('wall:')).map(({ front }) => front)) }) : parts;
+  const joinedParts = free ? recessJoinedBases(joinIslandBands(parts, { nearest: Math.max(fromLeft ? 0 : length,
+    ...parts.filter(({ panelOf }) => panelOf?.startsWith('wall:')).map(({ front }) => front)) }), parts, floorLegParts) : parts;
   parts.splice(0, parts.length, ...joinedParts);
   for (const part of parts) delete part.face;
 
@@ -183,7 +195,7 @@ export function endViewDrawing(room, end, settings) {
   }
 
   return {
-    key, end, parts, doorDetails,
+    key, end, parts, shapes, doorDetails,
     length: total,
     height: source.height,
     wallPlane: toX(0),
@@ -384,6 +396,7 @@ export function endViewPayload(room, view, letter, settings) {
     dimensions: endViewDimensions(room, view.end, drawing, settings),
     marks: [],
     doorDetails: drawing.doorDetails,
+    ...(drawing.shapes.length ? { shapes: drawing.shapes } : {}),
     partNumbers: [],
     endView: { ...drawing.sides, of: endViewHost(room, view.end).key },
   };

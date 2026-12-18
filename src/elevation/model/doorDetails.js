@@ -140,6 +140,21 @@ export function wallEndPanelDetail(room, wall, endpoint, { width, z, height }, s
   };
 }
 
+/** A panel between run end legs, using the same style levels as its report part (EV4). */
+export function legPanelDetail(room, wall, run, fill, settings) {
+  const { style, design } = resolveDoorStyle(room, settings, 'panel',
+    panelLevels(room, wallViewForRun(wall, run), run, run.ends?.[fill.side]));
+  if (style.id === 'sheet') return null;
+  const { z, height } = fill.bounds;
+  const rect = { x: 0, z, width: fill.depth, height };
+  const offsets = doorProfileOffsets(style, design, settings?.sectionProfiles ?? []);
+  const { detail, fit } = detailWithLines(offsets, style, design, rect, run.ends?.[fill.side]?.sizes, true);
+  return {
+    ...rect, openings: detail.openings,
+    lines: fit.lines, miters: fit.miters, openingsShown: fit.openingsShown,
+  };
+}
+
 /**
  * Place a panel-frame detail on the wall (SPEC-DM8): `xAt(u)` maps the panel's x to wall x (either direction),
  * then rectangles and miters are cut to the drawn range [xMin, xMax]. Null when nothing is left.
