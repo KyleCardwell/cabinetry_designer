@@ -6,7 +6,7 @@ import { endCandidates, endSignature } from './endViewCandidates.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { endViewDimensions } from './endViewDimensions.js';
 import { endPiecePart, endViewKey } from './endPieceParts.js';
-import { endLegParts, endRunLegs, endWallFront, legEndEdges, recessJoinedBases } from './endViewShapes.js';
+import { endFixtureParts, endLegParts, endRunFixtures, endRunLegs, endWallFront, legEndEdges, recessJoinedBases } from './endViewShapes.js';
 import { wallFrame } from './geometry.js';
 import { endColumnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
@@ -68,6 +68,7 @@ export function endViewDrawing(room, end, settings) {
       const side = sideOn(face);
       const column = endColumnSection(room, view, run, side, settings);
       return { face, view, run, side, column, ...endRunLegs(room, view, run, side, settings),
+        fixtures: endRunFixtures(room, view, run, settings),
         pieces: runEndView(room, view, run, side, settings, { returnEnd: true, column }) };
     }));
 
@@ -82,7 +83,7 @@ export function endViewDrawing(room, end, settings) {
   // Depth extents (from the reference face) fix the shift that puts the view's start at x 0.
   const depths = runs.flatMap(({ face, pieces }) => pieces.flatMap((piece) => [piece.back, piece.front]
     .map(depthOf(face))));
-  const itemDepths = runs.flatMap(({ face, legs, fills }) => [...legs, ...fills].flatMap(({ back, front }) =>
+  const itemDepths = runs.flatMap(({ face, legs, fills, fixtures }) => [...legs, ...fills, ...fixtures].flatMap(({ back, front }) =>
     [back, front].map(depthOf(face))));
   depths.push(...itemDepths);
   depths.push(...features.flatMap(({ face, depth }) => [0, depth].map(depthOf(face))));
@@ -153,6 +154,9 @@ export function endViewDrawing(room, end, settings) {
     parts.push(...added.parts.map((part) => ({ ...part, face })));
     shapes.push(...added.shapes);
     floorLegParts.push(...added.parts.filter(({ id }) => floorLegs.some(({ leg }) => id === `${key}:${leg.id}`)));
+    const plumbing = endFixtureParts(entry, { key, xOf, sOf: (s) => sOf(face, s), fromLeft });
+    parts.push(...plumbing.parts.map((part) => ({ ...part, face })));
+    shapes.push(...plumbing.shapes);
   }
 
   for (const { id, kind, face, s0, s1, depth, z, height } of features) {

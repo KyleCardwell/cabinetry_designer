@@ -6,8 +6,50 @@ import { rectangle } from '../libraryShapes.js';
 import { syncRoom } from '../room.js';
 import { E, S, legShape, noEnds } from './fixtures/legs.js';
 import { goldenRooms } from './helpers/goldenRooms.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 
 const settings = { ...DEFAULT_SETTINGS, runFlex: 0, shapes: [legShape()] };
+
+it.each([
+  { fixture: 'faucet', side: 'left', span: [3.625, 9.625], top: 43, front: -29, pointX: 9.625 },
+  { fixture: 'faucet', side: 'right', span: [19, 25], top: 43, front: 31, pointX: 19 },
+  { fixture: 'vessel', side: 'left', span: [6.625, 22.625], top: 41, front: -20 },
+])('places a $fixture in the $side side view (EV4)', ({ fixture, side, span, top, front, pointX }) => {
+  const shapes = handFixtureShapes();
+  const options = { ...DEFAULT_SETTINGS, shapes };
+  const sink = { shape: 'rectangle', width: 20, depth: 16, radius: 2,
+    ...(fixture === 'vessel' ? { mount: 'vessel', height: 5 }
+      : { faucet: { shapeId: shapes.find(({ name }) => name === 'Bath faucet').id, mount: 'deck' } }),
+  };
+  const input = room({ name: 'Kitchen', walls: [wall({ runs: [run({
+    x: 0, width: 60, autoCount: false, top: 'wood',
+    items: [{ ...auto('C'), purpose: 'sink', sink, face: { type: 'door', size: null } }],
+  })] })] });
+  const synced = syncRoom(input, options);
+  const end = { kind: 'run', wallId: synced.walls[0].id, runId: synced.walls[0].runs[0].id, side };
+  const drawing = endViewDrawing(synced, end, options);
+  const id = `${drawing.key}:sink:C${fixture === 'faucet' ? ':faucet' : ''}`;
+  const parts = drawing.parts.filter(({ kind }) => kind === 'fixture');
+  expect(parts).toEqual([{ id, kind: 'fixture', runId: end.runId,
+    x: span[0], width: span[1] - span[0], z: 36, height: top - 36,
+    front, back: fixture === 'vessel' ? -40 : side === 'left' ? -31 : 29,
+    coversBoxEdges: false, opaque: false, openEdges: ['left', 'right', 'top', 'bottom'],
+  }]);
+  const [shape] = drawing.shapes;
+  expect(drawing.shapes).toHaveLength(1);
+  expect(shape).toMatchObject({ partId: id, kind: 'fixture', depth: 0, loops: [{ closed: true, points: expect.any(Array) }] });
+  expect(shape).not.toHaveProperty('block');
+  if (fixture === 'faucet') {
+    expect(shape.loops[0].points).toContainEqual([pointX, 42.5, 0]);
+    if (side === 'right') expect(drawing.length).toBe(28.625);
+  } else {
+    expect(shape.loops[0].points).toEqual([
+      [22.625, 41, 0], [22.625, 38, -0.414214], [20.625, 36, 0],
+      [8.625, 36, -0.414214], [6.625, 38, 0], [6.625, 41, 0],
+    ]);
+  }
+  expect(endViewPayload(synced, { key: drawing.key, end, label: 'End' }, 'A1', options).shapes).toEqual(drawing.shapes);
+});
 
 it.each(['furniture base', 'run panel', 'wall panel'])('places legs and their %s in side views (EV4)', (scenario) => {
   let input;

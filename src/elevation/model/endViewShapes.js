@@ -5,6 +5,7 @@ import { legRoom } from './legRoom.js';
 import { legShapeOf, runLegs } from './legs.js';
 import { resolveShape, shapeView } from './libraryShapes.js';
 import { shapeOutlines, transformOutline } from './sectionProfileOutline.js';
+import { runSinks, vesselOutline } from './sinks.js';
 
 const BODY = new Set(['box', 'faces', 'panel', 'toe_kick']);
 const FLOOR_GAP = 1 / 64;
@@ -54,6 +55,37 @@ export function legEndEdges(room, settings, entry, piece, own, edges) {
 function itemEdges(bounds, sOf, fromLeft) {
   const edges = [bounds.x, bounds.x + bounds.width].map(sOf).map((s) => (fromLeft ? -s : s) || 0);
   return { front: Math.max(...edges), back: Math.min(...edges) };
+}
+
+/** Cabinet-mounted plumbing only: faucets and the vessels that stand above the countertop. */
+export function endRunFixtures(room, wall, run, settings) {
+  return runSinks(room, wall, run, settings).flatMap(({ id, sink, elevation, faucet }) => [
+    ...(elevation ? [{ id, ...elevation, sink }] : []),
+    ...(faucet ? [{ id: faucet.id, ...faucet.elevation,
+      shape: settings.shapes.find(({ id }) => id === sink.faucet.shapeId) }] : []),
+  ]);
+}
+
+/** Plumbing bounds and outlines projected through the same depth axis as every other end-view part. */
+export function endFixtureParts(entry, { key, xOf, sOf, fromLeft }) {
+  const { run, side, fixtures } = entry;
+  const parts = [];
+  const shapes = [];
+  for (const { id, bounds, back, front, shape, sink } of fixtures) {
+    const xs = [back, front].map(xOf);
+    const part = { id: `${key}:${id}`, kind: 'fixture', runId: run.id,
+      x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), z: bounds.z, height: bounds.height,
+      ...itemEdges(bounds, sOf, fromLeft), coversBoxEdges: false, opaque: false,
+      openEdges: ['left', 'right', 'top', 'bottom'] };
+    parts.push(part);
+    const loops = shape ? placeEndShape(shape, { side, front, z: bounds.z }, xOf)
+      : shapeOutlines(vesselOutline({ ...sink, width: sink.depth })).map(({ closed, outline }) => ({
+        closed, points: transformOutline(outline,
+          ([y, z]) => [xOf((back + front) / 2 - y), bounds.z + z], xOf(1) > xOf(0)),
+      }));
+    shapes.push({ partId: part.id, kind: 'fixture', depth: 0, loops });
+  }
+  return { parts, shapes };
 }
 
 /** Legs and their panel/filler parts; panel returns are hidden by the panel. */
