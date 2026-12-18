@@ -25,6 +25,9 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       marker([6.4375, 46.825], 'B', [0, 1]),
       marker([43.55, 33.3], 'C', [0, -1]),
       marker([55.25, -38.05], 'D', [0, 1]),
+      marker([-47.8125, -96.3], 'E', [0, 1]),
+      marker([expect.closeTo(-21.825, 10), 24.5], 'F', [0, 1]),
+      marker([expect.closeTo(-13.78, 10), 13.825], 'G', [1, 0]),
       { kind: 'label', at: [-67.125, -12], text: 'W1 · 48"', rotation: 90 },
     ]);
   });
@@ -40,9 +43,12 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
   });
 
   it('sizes smaller markers for paper at both plot scales (GC5.2)', () => {
-    expect(marks(stored('G4 T-filler run'))).toEqual([marker([6.5, expect.closeTo(-14.6125, 10)], 'A', [0, 1])]);
+    expect(marks(stored('G4 T-filler run'))).toEqual([
+      marker([6.5, expect.closeTo(-14.6125, 10)], 'A', [0, 1]),
+      marker([-59.3, 8.59375], 'B', [1, 0]),
+    ]);
     expect(marks(stored('G4 T-filler run'), { ...settings, plotScale: 48 }))
-      .toEqual([marker([6.5, -20.9125], 'A', [0, 1])]);
+      .toEqual([marker([6.5, -20.9125], 'A', [0, 1]), marker([-65.6, 8.59375], 'B', [1, 0])]);
   });
 
   it('places a forced face marker clear of the surrounding plan (GC5.2)', () => {
@@ -55,6 +61,9 @@ describe('SPEC-45.1 elevation markers and labels in plan', () => {
       ['C', [47.7, 46.8]],
       ['D', [43.55, 33.3]],
       ['E', [55.25, -38.05]],
+      ['F', [-47.8125, -96.3]],
+      ['G', [expect.closeTo(-21.825, 10), 24.5]],
+      ['H', [expect.closeTo(-13.78, 10), 13.825]],
     ]);
   });
 });

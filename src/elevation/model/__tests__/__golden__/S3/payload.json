@@ -2968,6 +2968,18 @@
         ],
         "kind": "elevation",
         "text": "C"
+      },
+      {
+        "at": [
+          -5.03125,
+          -62.779999999999994
+        ],
+        "direction": [
+          0,
+          1
+        ],
+        "kind": "elevation",
+        "text": "D"
       }
     ],
     "parts": [

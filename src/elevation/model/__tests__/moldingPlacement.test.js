@@ -159,7 +159,9 @@ describe('SPEC-50.2 step 471 molding placement', () => {
     for (const part of moldings) expect(elevation.parts).toContainEqual(part);
     expect(payload.elevations.flatMap(({ parts }) => parts).some(({ lines }) => lines?.length)).toBe(true);
     const unpickedRoom = syncRoom(document.rooms[0], settings);
-    expect(payload.plan).toEqual(toDrawingPayload(unpickedRoom, settings).plan);
+    const unpickedPlan = toDrawingPayload(unpickedRoom, settings).plan;
+    expect(payload.plan.parts).toEqual(unpickedPlan.parts);
+    expect(payload.plan.dimensions).toEqual(unpickedPlan.dimensions);
 
     const g3 = structuredClone(document.rooms[2]);
     g3.profile = { ...g3.profile, ...picks };

@@ -1,7 +1,10 @@
-import { dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js';
+import { cross, dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js';
+import { endViewDrawing } from './endViews.js';
+import { polygonContainsPoint, runFootprint } from './footprints.js';
 import { planSideReach } from './planDimensions.js';
 import { combinedGroups, faceKeyParts } from './topology.js';
 import { wallSideFrame, wallSideOf } from './wallSides.js';
+import { wallOutline } from './wallOutline.js';
 
 /**
  * Where an elevation's plan marker sits, on its lead face's frame, before the symbol is added. A face alone
@@ -36,4 +39,107 @@ export function planMarkerPlacement(room, key, settings, { clearance, rowsAt }) 
     }
   }
   return { frame, center: (low + high) / 2, offset, hasRuns };
+}
+
+/** An end marker's shared plan position, centered on its parts and clear of the nearest piece (EV3). */
+export function endViewMarkerPlacement(room, view, settings, { clearance }) {
+  const drawing = endViewDrawing(room, view.end, settings);
+  if (!drawing?.parts.length) return null;
+  const wall = room.walls.find(({ id }) => id === view.end.wallId);
+  const run = view.end.kind === 'run' ? wall.runs.find(({ id }) => id === view.end.runId) : null;
+  const side = run ? wallSideOf(run) : 'front';
+  const frame = wallSideFrame(room, wall, side);
+  const fromLeft = run ? view.end.side === 'left' : view.end.endpoint === frame.leftEndpoint;
+  const sign = fromLeft ? -1 : 1;
+  const low = Math.min(...drawing.parts.map(({ x }) => x));
+  const high = Math.max(...drawing.parts.map(({ x, width }) => x + width));
+  const depth = -sign * ((low + high) / 2 - drawing.wallPlane);
+  const outer = Math.max(...drawing.parts.map(({ front }) => front));
+  const point = elevationToPlan(frame, sign * (outer + clearance), depth);
+  const direction = { x: sign * frame.r.x + 0, y: sign * frame.r.y + 0 };
+  const panels = drawing.parts.filter(({ kind }) => kind === 'end_panel');
+  const nearest = (panels.length ? panels : drawing.parts.filter(({ kind }) => kind === 'profile'))
+    .reduce((a, b) => !a || b.front > a.front ? b : a, null) ?? drawing.parts[0];
+  const panelDepth = -sign * (nearest.x + nearest.width / 2 - drawing.wallPlane);
+  const origin = elevationToPlan(frame, sign * (nearest.front + nearest.back) / 2,
+    panelDepth);
+  // Whole wall outlines deliberately include doors and windows.
+  const walls = room.walls.filter(({ thickness }) => thickness > 0).map((wall) => wallOutline(room, wall));
+  const clearPath = (candidate) => !walls.some((polygon) => (
+    polygonContainsPoint(polygon, candidate) || polygon.some((start, i) => (
+      crossesWall(origin, candidate, start, polygon[(i + 1) % polygon.length])
+    ))
+  ));
+  // A cabinet covering the preferred end position makes the front fallback the first choice.
+  const blocked = !clearPath(point) || room.walls.some((wall) => wall.runs.some((run) => (
+    polygonContainsPoint(runFootprint(wallSideFrame(room, wall, wallSideOf(run)), run, settings), point)
+  )));
+  const front = Math.max(planSideReach(room, wall, side, settings),
+    -sign * (low - drawing.wallPlane), -sign * (high - drawing.wallPlane));
+  return {
+    point,
+    direction,
+    positions({ outStep, sideStep, sideOrder = 1 }) {
+      const nearby = ({ a, b }) => a < 4 && Math.abs(b) <= 2;
+      const candidates = Array.from({ length: 12 }, (_, a) => (
+        Array.from({ length: 9 }, (_, i) => ({ a, b: i - 4 }))
+      )).flat().sort((one, two) => Number(nearby(two)) - Number(nearby(one))
+        || one.a + Math.abs(one.b) - two.a - Math.abs(two.b)
+        || one.a - two.a || two.b - one.b);
+      const past = candidates.flatMap(({ a, b }) => {
+        const shift = sign * sideOrder * b * sideStep;
+        const across = depth + shift;
+        if (run && across < 0) return [];
+        return [{ a, b, point: {
+          x: point.x + direction.x * a * outStep + frame.n.x * shift,
+          y: point.y + direction.y * a * outStep + frame.n.y * shift,
+        } }];
+      });
+      const fronts = run || depth >= 0 ? [1, -1] : [-1, 1];
+      const alongside = fronts.flatMap((face) => {
+        if (run && face < 0) return [];
+        const reach = face > 0 ? front : wall.thickness + planSideReach(room, wall, 'back', settings);
+        return Array.from({ length: 12 }, (_, step) => Array.from({ length: 3 }, (_, back) => ({
+          step, back,
+          point: elevationToPlan(frame, sign * (nearest.front - back * outStep),
+            face * (reach + clearance + step * sideStep)),
+        }))).flat();
+      });
+      const ordered = blocked ? [
+        ...alongside.filter(({ step, back }) => back === 0 && step <= 2),
+        ...past.filter(nearby),
+        ...alongside.filter(({ step, back }) => back === 0 && step > 2),
+        ...past.filter((candidate) => !nearby(candidate)),
+        ...alongside.filter(({ back }) => back > 0),
+      ] : [...past, ...alongside];
+      const positions = ordered.map(({ point }) => point).filter(clearPath);
+      if (positions.length) return positions;
+
+      // In a tight room, pull the straight-past-panel point back before the first wall.
+      const target = elevationToPlan(frame, sign * (nearest.front + clearance), panelDepth);
+      const between = (t) => ({
+        x: origin.x + (target.x - origin.x) * t,
+        y: origin.y + (target.y - origin.y) * t,
+      });
+      let low = 0;
+      let high = 1;
+      for (let i = 0; i < 48; i += 1) {
+        const middle = (low + high) / 2;
+        if (clearPath(between(middle))) low = middle;
+        else high = middle;
+      }
+      return [between(Math.max(0, low - 1e-6))];
+    },
+  };
+}
+
+function crossesWall(origin, target, start, end) {
+  const ray = subtract(target, origin);
+  const edge = subtract(end, start);
+  const denominator = cross(ray, edge);
+  if (Math.abs(denominator) < 1e-9) return false;
+  const delta = subtract(start, origin);
+  const t = cross(delta, edge) / denominator;
+  const u = cross(delta, ray) / denominator;
+  return t > 1e-6 && t <= 1 + 1e-6 && u >= -1e-6 && u <= 1 + 1e-6;
 }

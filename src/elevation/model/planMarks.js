@@ -1,10 +1,11 @@
 import { plotScale } from './drawingScale.js';
 import { DIMENSION_TEXT_GAP, DIMENSION_TEXT_HEIGHT } from './elevationDimensions.js';
+import { endViewLetters, endViews } from './endViews.js';
 import { elevationToPlan, wallFrame } from './geometry.js';
 import { openingGeometry } from './openings.js';
 import { dimensionShape } from './planBoxes.js';
 import { placePlanMarks } from './planMarkPlacement.js';
-import { planMarkerPlacement } from './planMarkerPlacement.js';
+import { endViewMarkerPlacement, planMarkerPlacement } from './planMarkerPlacement.js';
 import { openingPlanDepths, recessGeometry, recessesOn } from './recesses.js';
 import { elevationKey, elevationLetters } from './topology.js';
 import { formatInches } from './units.js';
@@ -38,6 +39,7 @@ export function planMarks(room, settings, dimensions, parts) {
   const scale = plotScale(settings);
   const letters = elevationLetters(room);
   const marks = [];
+  const endPlacements = new Map();
   for (const wall of room.walls) {
     for (const side of WALL_SIDES) {
       const key = elevationKey(wall.id, side);
@@ -59,6 +61,21 @@ export function planMarks(room, settings, dimensions, parts) {
         direction: up({ x: -frame.n.x, y: -frame.n.y }),
       });
     }
+  }
+  const endLetters = endViewLetters(room, settings);
+  for (const view of endViews(room, settings)) {
+    const letter = endLetters.get(view.key);
+    if (!letter) continue;
+    const placement = endViewMarkerPlacement(room, view, settings, {
+      clearance: PLAN_MARKER_CLEARANCE + PLAN_MARKER_REST_REACH * scale,
+    });
+    if (!placement) continue;
+    const { point, direction } = placement;
+    endPlacements.set(`mark:${marks.length}`, placement);
+    marks.push({
+      kind: 'elevation', at: up(point), text: letter,
+      direction: up({ x: -direction.x, y: -direction.y }),
+    });
   }
   const past = (DIMENSION_TEXT_GAP + DIMENSION_TEXT_HEIGHT / 2) * scale;
   for (const wall of room.walls) {
@@ -91,6 +108,14 @@ export function planMarks(room, settings, dimensions, parts) {
     }
   }
   const { items, blockers } = planMarkPlacementInput(dimensions, marks, parts, scale);
+  for (const item of items) {
+    const placement = endPlacements.get(item.key);
+    if (!placement) continue;
+    item.steps = placement.positions({
+      outStep: 0.7625 * PLAN_MARKER_SCALE * scale,
+      sideStep: 0.8125 * PLAN_MARKER_SCALE * scale,
+    }).map((point) => up(point).map((value, axis) => value - item.at[axis]));
+  }
   const placed = new Map(placePlanMarks(items, blockers, { gap: scale / 16 })
     .map(({ key, at }) => [key, at]));
   return {

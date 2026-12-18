@@ -304,6 +304,9 @@ const preGC52DepthTextAt = {
 };
 function payloadBeforeTextMoves(payload, name) {
   const copy = structuredClone(payload);
+  // EV3 end markers are covered by the output goldens; these hashes compare wall elevations only.
+  const wallLetters = new Set(copy.elevations.map(({ letter }) => letter));
+  copy.plan.marks = copy.plan.marks.filter(({ kind, text }) => kind !== 'elevation' || wallLetters.has(text));
   // SL5.7's new spans are checked separately; keep the historical payload hashes.
   for (const elevation of copy.elevations) delete elevation.planSpan;
   // DT7's new wood top callouts are checked separately from these historical hashes.
@@ -645,7 +648,7 @@ describe('SPEC-40 drawing payload', () => {
   it('SPEC-45.1 carries the plan markers and labels', () => {
     const synced = room('G1 Euro kitchen');
     const { plan } = toDrawingPayload(synced, settings);
-    expect(plan.marks).toHaveLength(5);
+    expect(plan.marks).toHaveLength(8);
     expect(plan.marks).toEqual(planMarks(synced, settings, planDimensions(synced, settings), plan.parts).marks);
   });
 

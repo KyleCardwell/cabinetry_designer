@@ -5,10 +5,111 @@ import { boxesOverlap, lineHitsBox } from '../../model/planBoxes.js';
 import { polygonContainsPoint } from '../../model/footprints.js';
 import * as placement from '../../model/planMarkPlacement.js';
 import { planSolidParts } from '../../model/planParts.js';
+import { planMarks } from '../../model/planMarks.js';
+import { planDimensions } from '../../model/planDimensions.js';
+import { syncRoom } from '../../model/room.js';
+import { dot, elevationToPlan, subtract, wallFrame } from '../../model/geometry.js';
+import { endViews, endViewLetters, endViewDrawing } from '../../model/endViews.js';
+import { toDrawingPayload } from '../../model/drawingPayload.js';
+import { wallSideFrame } from '../../model/wallSides.js';
 import { goldenRooms } from '../../model/__tests__/helpers/goldenRooms.js';
 import { room, run, wall } from '../../../test/builders.js';
 
 describe('elevationMarkers', () => {
+  it.each([['G1', 'F'], ['N3', 'E'], ['S1', 'D']])('keeps %s end marker %s inside the room on screen and DXF (EV3)', (key, letter) => {
+    const loaded = goldenRooms().find((entry) => entry.key === key).load();
+    const { settings } = loaded;
+    const testRoom = syncRoom(loaded.room, settings);
+    const letters = endViewLetters(testRoom, settings);
+    const view = endViews(testRoom, settings).find((view) => letters.get(view.key) === letter);
+    const wall = testRoom.walls.find(({ id }) => id === view.end.wallId);
+    const run = wall.runs.find(({ id }) => id === view.end.runId);
+    const frame = wallSideFrame(testRoom, wall);
+    const origin = elevationToPlan(frame,
+      run.x + (view.end.side === 'left' ? 13 / 32 : run.width - 13 / 32), run.depth / 2);
+    const parts = planSolidParts(testRoom, settings);
+    const dxf = planMarks(testRoom, settings, planDimensions(testRoom, settings), parts).marks
+      .find(({ text }) => text === letter);
+    const points = [4, 1].map((scale) => elevationMarkers(testRoom, settings, scale)
+      .find((marker) => marker.key === view.key).point);
+    points.push({ x: dxf.at[0], y: -dxf.at[1] });
+    for (const point of points) {
+      for (const wall of testRoom.walls.filter(({ thickness }) => thickness > 0)) {
+        const { r, n, length, leftPoint } = wallFrame(testRoom, wall);
+        const center = elevationToPlan({ r, n, leftPoint }, length / 2, -wall.thickness / 2);
+        expect(lineHitsBox([[origin.x, origin.y], [point.x, point.y]], {
+          center: [center.x, center.y], axes: [[r.x, r.y], [n.x, n.y]],
+          half: [length / 2, wall.thickness / 2],
+        }), `${key} crosses ${wall.id}`).toBe(false);
+      }
+      expect(dot(subtract(point, frame.leftPoint), frame.n)).toBeGreaterThan(0);
+      if (key === 'G1') {
+        const bases = new Set(wall.runs.filter(({ cabinetTypeId }) => cabinetTypeId === CABINET_TYPE_IDS.BASE)
+          .map(({ id }) => id));
+        const front = Math.max(...parts.filter(({ kind, runId }) => kind === 'cabinet' && bases.has(runId))
+          .flatMap(({ points }) => points.map(([x]) => x)));
+        expect(point.x).toBeGreaterThan(front);
+      } else if (key === 'N3') {
+        expect(point.y).toBeLessThan(109);
+      } else {
+        const panel = endViewDrawing(testRoom, view.end, settings).parts
+          .find(({ panelOf }) => panelOf === view.key);
+        expect(dot(subtract(point, frame.leftPoint), frame.r)).toBeGreaterThanOrEqual(panel.front - 1e-6);
+      }
+    }
+  });
+
+  it.each([[40, 30], [48, 40]])('places an end marker inside a closed %s by %s room at both zoom levels and in the payload (EV3)', (width, height) => {
+    const corners = [[0, 0], [width, 0], [width, height], [0, height]];
+    const testRoom = syncRoom(room({
+      endViews: { 'run:closet-run:left': 'on' },
+      walls: corners.map(([x1, y1], i) => wall({
+        id: `wall-${i}`, x1, y1, x2: corners[(i + 1) % 4][0], y2: corners[(i + 1) % 4][1],
+        thickness: 4.5,
+        connections: {
+          start: { wallId: `wall-${(i + 3) % 4}`, endpoint: 'end' },
+          end: { wallId: `wall-${(i + 1) % 4}`, endpoint: 'start' },
+        },
+        runs: i === 1 ? [run({ id: 'closet-run', width: 32, ends: {
+          left: { type: 'end_panel' }, right: { type: 'filler' },
+        } })] : [],
+      })),
+    }), DEFAULT_SETTINGS);
+    const letter = endViewLetters(testRoom, DEFAULT_SETTINGS).get('run:closet-run:left');
+    const points = [1, 4].map((scale) => elevationMarkers(testRoom, DEFAULT_SETTINGS, scale)
+      .find(({ key }) => key === 'run:closet-run:left').point);
+    const marker = toDrawingPayload(testRoom, DEFAULT_SETTINGS).plan.marks.find(({ text }) => text === letter);
+    points.push({ x: marker.at[0], y: -marker.at[1] });
+    for (const { x, y } of points) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(width);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(height);
+    }
+  });
+
+  it('points the end view flags toward the left and right ends on screen and DXF (EV3)', () => {
+    const testRoom = syncRoom(room({
+      endViews: { 'run:run-1:left': 'on', 'run:run-1:right': 'on' },
+      walls: [wall({ runs: [run({ x: 40, width: 60, ends: {
+        left: { type: 'end_panel' }, right: { type: 'end_panel' },
+      } })] })],
+    }), DEFAULT_SETTINGS);
+    const screen = elevationMarkers(testRoom, DEFAULT_SETTINGS, 4);
+    const dxf = planMarks(testRoom, DEFAULT_SETTINGS, planDimensions(testRoom, DEFAULT_SETTINGS),
+      planSolidParts(testRoom, DEFAULT_SETTINGS)).marks;
+    for (const [side, toward] of [['left', 1], ['right', -1]]) {
+      const marker = screen.find(({ key }) => key === `run:run-1:${side}`);
+      // The screen flag tip subtracts direction; the DXF flag follows direction in y-up coordinates.
+      expect(-marker.direction.x).toBe(toward);
+      expect(marker.direction.y).toBe(0);
+      const mark = dxf.find(({ text }) => text === marker.letter);
+      expect(mark.direction).toEqual([toward, 0]);
+      expect((marker.point.x - (side === 'left' ? 40 : 100)) * toward).toBeLessThan(-6);
+      expect((mark.at[0] - (side === 'left' ? 40 : 100)) * toward).toBeLessThan(-6);
+    }
+  });
+
   it('clears N4 cabinet footprints and keeps already clear marker points (GC5.2)', () => {
     const { room, settings } = goldenRooms().find(({ key }) => key === 'N4').load();
     const place = vi.spyOn(placement, 'placePlanMarks');

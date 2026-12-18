@@ -4,7 +4,8 @@ import { recessesOn } from '../model/recesses.js';
 import { wallFaceSegments } from '../model/wallFaceRow.js';
 import { wallOutline } from '../model/wallOutline.js';
 import { elevationToPlan, wallFrame } from '../model/geometry.js';
-import { planMarkerPlacement } from '../model/planMarkerPlacement.js';
+import { endViewLetters, endViews } from '../model/endViews.js';
+import { endViewMarkerPlacement, planMarkerPlacement } from '../model/planMarkerPlacement.js';
 import { placePlanMarks } from '../model/planMarkPlacement.js';
 import { planSolidParts } from '../model/planParts.js';
 import { elevationKey, elevationLetters } from '../model/topology.js';
@@ -53,6 +54,7 @@ export function canvasDimensionRows(room, wall, settings, scale, factor = 1) {
 export function elevationMarkers(room, settings, scale, factor = 1) {
   const letters = elevationLetters(room);
   const markers = [];
+  const endPlacements = new Map();
 
   for (const wall of room?.walls ?? []) {
     for (const side of ['front', 'back']) {
@@ -78,6 +80,19 @@ export function elevationMarkers(room, settings, scale, factor = 1) {
     }
   }
 
+  const endLetters = room ? endViewLetters(room, settings) : new Map();
+  for (const view of room ? endViews(room, settings) : []) {
+    const letter = endLetters.get(view.key);
+    if (!letter) continue;
+    const placement = endViewMarkerPlacement(room, view, settings, {
+      clearance: MARKER_CLEARANCE + (MARKER_RADIUS + MARKER_FLAG_LENGTH) / scale,
+    });
+    if (!placement) continue;
+    endPlacements.set(view.key, placement);
+    const { point, direction } = placement;
+    markers.push({ key: view.key, wallId: view.end.wallId, letter, point, direction });
+  }
+
   const candidates = Array.from({ length: 4 }, (_, a) => Array.from(
     { length: 5 }, (_, i) => ({ a, b: i - 2 }),
   )).flat().sort((one, two) => one.a + Math.abs(one.b) - two.a - Math.abs(two.b)
@@ -90,13 +105,16 @@ export function elevationMarkers(room, settings, scale, factor = 1) {
     // Canvas directions point away from the wall; the footprint's u points toward it.
     const u = [-direction.x, -direction.y];
     const v = [-u[1], u[0]];
+    const placement = endPlacements.get(key);
     return {
       key,
       at: [point.x, point.y],
       axes: [u, v],
       half: [1.4 * radius, 1.5 * radius],
       shift: u.map((value) => value * 0.4 * radius),
-      steps: candidates.map(({ a, b }) => u.map((value, i) => -value * a * out + v[i] * b * side)),
+      steps: placement ? placement.positions({ outStep: out, sideStep: side, sideOrder: -1 })
+        .map((candidate) => [candidate.x - point.x, candidate.y - point.y])
+        : candidates.map(({ a, b }) => u.map((value, i) => -value * a * out + v[i] * b * side)),
     };
   });
   // These use the canvas's planRunPieces / wallOutline geometry; undo the DXF y flip.
