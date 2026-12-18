@@ -1585,13 +1585,14 @@
       ],
       "endView": {
         "left": false,
+        "of": "W1",
         "right": true,
         "top": true
       },
       "height": 96,
       "key": "run:Base-R:right",
       "length": 28.625,
-      "letter": "B",
+      "letter": "A1",
       "marks": [],
       "partNumbers": [],
       "parts": [
@@ -1901,7 +1902,7 @@
         }
       ],
       "side": "front",
-      "title": "Elevation B",
+      "title": "Side View A1",
       "wallId": "W1",
       "wallLabel": "Wall 1 right end, base"
     }
@@ -2004,7 +2005,7 @@
           0
         ],
         "kind": "elevation",
-        "text": "B"
+        "text": "A1"
       }
     ],
     "parts": [

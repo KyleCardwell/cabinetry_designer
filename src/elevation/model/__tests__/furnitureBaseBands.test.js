@@ -68,7 +68,8 @@ describe('SPEC-50.5 step 488 furniture base bands', () => {
       outline: OUTLINE, lines: [line(29.1875, 66.8125, 3.6875)] });
     const part = parts.find(({ kind }) => kind === 'furniture_base');
     expect(part).toMatchObject({ outline: OUTLINE, lines: bands.furnitureBases[0].lines, front: 25.6875 });
-    expect(toDrawingPayload(room, settings).elevations[0].parts).toContainEqual(part);
+    expect(toDrawingPayload(room, settings).elevations.find(({ key }) => key === room.walls[0].id).parts)
+      .toContainEqual(part);
   });
 
   it('stretches down to six inches while raising the band top and box together', () => {

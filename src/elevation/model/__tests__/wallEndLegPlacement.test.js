@@ -184,7 +184,8 @@ describe('wall end placement and room (SH7.6)', () => {
     expect(drawing.parts.find((part) => part.id === id)).toMatchObject({ kind: 'leg', x: 0, width: 3.5 });
     const payload = toDrawingPayload(synced, settings);
     expect(payload.plan.shapes.find((shape) => shape.id === id)).toMatchObject({ kind: 'leg', top: 34.5 });
-    expect(payload.elevations[0].parts.find((part) => part.id === id)).toMatchObject({ kind: 'leg', x: 0 });
+    expect(payload.elevations.find(({ key }) => key === w.id).parts.find((part) => part.id === id))
+      .toMatchObject({ kind: 'leg', x: 0 });
     expect(roomParts(synced, settings).find((part) => part.key === id)).toMatchObject({ kind: 'leg', x: 0 });
     const number = partNumbers(synced, settings).byKey.get(id);
     expect(number).toBeDefined();

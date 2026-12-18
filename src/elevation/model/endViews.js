@@ -12,7 +12,7 @@ import { resolveWall } from './room.js';
 import { runEndView } from './runSide.js';
 import { runScene } from './runScene.js';
 import { wallEndPanels, wallEndpointSide } from './wallEndPanels.js';
-import { elevationLetters, indexToLetters } from './topology.js';
+import { elevationKey, elevationLeadKey, elevationLetters } from './topology.js';
 import { wallSideOf } from './wallSides.js';
 
 /** Floor drawn past the outermost part on an open side of an end view (EV1). */
@@ -327,17 +327,43 @@ export function endViews(room, settings) {
     : buildEndViews(room, settings);
 }
 
-/** The letters of the shown end views, as a Map end key → letter, carrying on after the last wall elevation (EV3). */
+/** The wall elevation owning an end view, and the end's side as that host shows it (EV5.1). */
+export function endViewHost(room, end) {
+  const wall = room.walls.find(({ id }) => id === end.wallId);
+  if (!wall) return null;
+  const source = wall.sideSource ?? wall;
+  if (end.kind === 'run') {
+    const run = source.runs.find(({ id }) => id === end.runId);
+    return run ? { key: elevationLeadKey(room, elevationKey(wall.id, wallSideOf(run))), side: end.side } : null;
+  }
+  const front = elevationLeadKey(room, elevationKey(wall.id, 'front'));
+  const face = elevationLetters(room).has(front) ? 'front' : 'back';
+  return {
+    key: elevationLeadKey(room, elevationKey(wall.id, face)),
+    side: wallEndpointSide(room, wall, end.endpoint, face),
+  };
+}
+
+/** Shown side views use their host's letter, numbered left first, then right (EV5.1). */
 export function endViewLetters(room, settings) {
-  let next = elevationLetters(room).size + 1;
+  const hosts = elevationLetters(room);
+  const shown = endViews(room, settings).filter(({ shown }) => shown)
+    .map((view) => ({ ...view, host: endViewHost(room, view.end) }));
   const letters = new Map();
-  for (const { key, shown } of endViews(room, settings)) {
-    if (!shown) continue;
-    letters.set(key, indexToLetters(next));
-    next += 1;
+  for (const [hostKey, letter] of hosts) {
+    let next = 1;
+    for (const side of ['left', 'right']) {
+      for (const { key, host } of shown) {
+        if (host?.key !== hostKey || host.side !== side) continue;
+        letters.set(key, `${letter}${next}`);
+        next += 1;
+      }
+    }
   }
   return letters;
 }
+
+export const endViewTitle = (letter) => `Side View ${letter}`;
 
 /** One shown end view as a payload elevation (EV3); null when its wall or run is gone. */
 export function endViewPayload(room, view, letter, settings) {
@@ -350,7 +376,7 @@ export function endViewPayload(room, view, letter, settings) {
     letter,
     wallId: wall.id,
     side: subject ? wallSideOf(subject) : 'front',
-    title: `Elevation ${letter}`,
+    title: endViewTitle(letter),
     wallLabel: view.label,
     length: drawing.length,
     height: drawing.height,
@@ -359,6 +385,6 @@ export function endViewPayload(room, view, letter, settings) {
     marks: [],
     doorDetails: drawing.doorDetails,
     partNumbers: [],
-    endView: drawing.sides,
+    endView: { ...drawing.sides, of: endViewHost(room, view.end).key },
   };
 }

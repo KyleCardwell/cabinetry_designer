@@ -51,7 +51,7 @@ describe('SPEC-43.3 callouts in the DXF', () => {
   it('dimensions a pin from its datum to the point it holds, each end from its own point', () => {
     // From the window's middle (66") and the sink's top (34 1/2") to a line 6" over the sill.
     expect(pins(pinned({ offset: 3 }))).toEqual([['pin', 72, 75, 48, 66, 34.5, 48, 'CL 3', 73.5, 51.75]]);
-    expect(toDrawingPayload(pinned({ offset: 3 }), settings).elevations[0].dimensions
+    expect(toDrawingPayload(pinned({ offset: 3 }), settings).elevations.find(({ endView }) => !endView).dimensions
       .filter(({ row }) => row === 'pins').map(({ text }) => text)).toEqual(['CL 3']);
     expect(pins(pinned({ offset: -3 }))).toEqual([['pin', 69, 72, 48, 34.5, 66, 48, 'CL 3', 70.5, 51.75]]);
     // From a wall end the datum has no point of its own, so that end has no extension line.

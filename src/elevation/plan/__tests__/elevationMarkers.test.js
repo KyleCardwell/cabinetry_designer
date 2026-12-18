@@ -16,7 +16,7 @@ import { goldenRooms } from '../../model/__tests__/helpers/goldenRooms.js';
 import { room, run, wall } from '../../../test/builders.js';
 
 describe('elevationMarkers', () => {
-  it.each([['G1', 'F'], ['N3', 'E'], ['S1', 'D']])('keeps %s end marker %s inside the room on screen and DXF (EV3)', (key, letter) => {
+  it.each([['G1', 'A2'], ['N3', 'A1'], ['S1', 'B1']])('keeps %s end marker %s inside the room on screen and DXF (EV3)', (key, letter) => {
     const loaded = goldenRooms().find((entry) => entry.key === key).load();
     const { settings } = loaded;
     const testRoom = syncRoom(loaded.room, settings);

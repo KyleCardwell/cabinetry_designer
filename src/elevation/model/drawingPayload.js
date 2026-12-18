@@ -23,6 +23,7 @@ import { elevationPulls } from './pullLayouts.js';
 import { elevationPartNumbers } from './elevationPartNumbers.js';
 import { combinedViewOf } from './combinedElevations.js';
 import { roomPartList } from './partList.js';
+import { endViewHost, endViews } from './endViews.js';
 import { wallShowThrough } from './showThrough.js';
 import { glassMarks } from './glassMarks.js';
 import { openingGeometry } from './openings.js';
@@ -366,6 +367,13 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
   return withBuildCache(() => {
     const list = roomPartList(room, settings);
     const withoutTags = (parts) => parts.map(({ itemKey, ...part }) => part); // eslint-disable-line no-unused-vars
+    const sides = new Map(endViews(room, settings).filter(({ shown }) => shown)
+      .map(({ key, end }) => [key, endViewHost(room, end).side]));
+    const elevations = list.elevations.flatMap((host) => [
+      ...list.endViews.filter((view) => view.endView.of === host.key && sides.get(view.key) === 'left'),
+      host,
+      ...list.endViews.filter((view) => view.endView.of === host.key && sides.get(view.key) === 'right'),
+    ]);
 
     return {
       payloadVersion: DRAWING_PAYLOAD_VERSION,
@@ -375,7 +383,7 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
         name: room.name,
         ...(typeof revision === 'string' && revision.length > 0 ? { revision: revision.slice(0, 80) } : {}),
       },
-      elevations: [...list.elevations, ...list.endViews].map((elevation) => ({
+      elevations: elevations.map((elevation) => ({
         ...elevation, parts: withoutTags(elevation.parts),
       })),
       plotScale: list.plotScale,

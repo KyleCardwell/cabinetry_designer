@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button, Select } from '../../ui/index.js';
-import { endViewLetters, endViews } from '../model/endViews.js';
+import { endViewLetters, endViews, endViewTitle } from '../model/endViews.js';
 import { elevationLetters } from '../model/topology.js';
 import { setActiveEndView, setEndView } from '../store/elevationSlice.js';
 import PanelSection from './panel/PanelSection.jsx';
@@ -22,8 +22,10 @@ export default function EndViewsPanel({ room, settings, readOnly = false }) {
 
   const reasonText = (view) => {
     if (view.reason === 'drawn') {
-      const letter = wallLetters.get(view.in) ?? letters.get(view.in);
-      return letter ? `Already on Elevation ${letter}` : null;
+      const wallLetter = wallLetters.get(view.in);
+      if (wallLetter) return `Already on Elevation ${wallLetter}`;
+      const letter = letters.get(view.in);
+      return letter ? `Already on ${endViewTitle(letter)}` : null;
     }
     if (view.reason === 'match') {
       const match = views.find(({ key }) => key === view.in);

@@ -8,6 +8,7 @@ import ItemsMenu from './ItemsMenu.jsx';
 import CombinedElevationControl from './CombinedElevationControl.jsx';
 import ReturnsViewControl from './ReturnsViewControl.jsx';
 import { nextWallId, wallLabel } from '../model/topology.js';
+import { endViewTitle } from '../model/endViews.js';
 import {
   centerRoomOnOrigin,
   setActiveWall,
@@ -230,7 +231,7 @@ export default function ElevationToolbar({
                 </Button>
                 <span className="min-w-24 max-w-44 truncate text-center text-xs text-gray-300">
                   {endView
-                    ? `Elevation ${endViewLetter} · ${endView.label}`
+                    ? `${endViewTitle(endViewLetter)} · ${endView.label}`
                     : activeWall
                     ? `${wallLabel(room, activeWall)} / ${orderedWallIds.length}${activeWallSide === 'back' ? ' · Back' : ''}`
                     : 'No wall'}

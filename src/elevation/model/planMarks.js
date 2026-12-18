@@ -163,7 +163,10 @@ export function planMarkPlacementInput(dimensions, marks, parts, scale) {
     });
   });
   marks.map((mark, i) => ({ mark, i })).filter(({ mark }) => mark.kind === 'elevation')
-    .sort((a, b) => a.mark.text.localeCompare(b.mark.text)).forEach(({ mark, i }) => {
+    // Wall markers keep their placement priority when side views take their host's letter (EV5.1).
+    .sort((a, b) => Number(/\d/.test(a.mark.text)) - Number(/\d/.test(b.mark.text))
+      || (/\d/.test(a.mark.text) ? a.i - b.i : a.mark.text.localeCompare(b.mark.text)))
+    .forEach(({ mark, i }) => {
       const u = mark.direction;
       const v = [-u[1], u[0]];
       const candidates = Array.from({ length: 4 }, (_, a) => (

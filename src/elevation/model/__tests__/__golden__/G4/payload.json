@@ -5,6 +5,210 @@
         {
           "at": -6,
           "base": 0,
+          "end": 24.8125,
+          "kind": "depth",
+          "row": "lower.inner",
+          "start": 0,
+          "text": "24 13/16"
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 4,
+          "kind": "toe-kick",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 0,
+          "text": "4",
+          "textX": 40.5625,
+          "textZ": 2
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 90,
+          "kind": "box",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 4,
+          "text": "86"
+        },
+        {
+          "at": 36.8125,
+          "base": 30.8125,
+          "end": 96,
+          "kind": "molding",
+          "orientation": "vertical",
+          "row": "right.inner",
+          "start": 90,
+          "text": "6",
+          "textX": 40.5625,
+          "textZ": 93
+        },
+        {
+          "at": 46.5625,
+          "base": 30.8125,
+          "end": 96,
+          "kind": "wall",
+          "orientation": "vertical",
+          "row": "right.outer",
+          "start": 0,
+          "text": "96"
+        }
+      ],
+      "doorDetails": [
+        {
+          "openings": [
+            {
+              "height": 80,
+              "width": 18.8125,
+              "x": 3,
+              "z": 7
+            }
+          ],
+          "partId": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel"
+        }
+      ],
+      "endView": {
+        "left": true,
+        "of": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
+        "right": false,
+        "top": true
+      },
+      "height": 96,
+      "key": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left",
+      "length": 30.8125,
+      "letter": "A1",
+      "marks": [],
+      "partNumbers": [],
+      "parts": [
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 4,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:toe_kick",
+          "kind": "toe_kick",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 21.8125,
+          "x": 0,
+          "z": 0
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -14.5625,
+          "height": 86,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:box",
+          "kind": "profile",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 24,
+          "x": 0,
+          "z": 4
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -14.5625,
+          "height": 85.75,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:faces",
+          "kind": "profile",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 0.8125,
+          "x": 24,
+          "z": 4.125
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 1.5,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:top_mold",
+          "kind": "top_mold",
+          "outline": [
+            [
+              0,
+              90,
+              0
+            ],
+            [
+              25.0625,
+              90,
+              0
+            ],
+            [
+              25.0625,
+              91.5,
+              0
+            ],
+            [
+              0,
+              91.5,
+              0
+            ]
+          ],
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 25.0625,
+          "x": 0,
+          "z": 90
+        },
+        {
+          "back": -120,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 4.5,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:crown",
+          "kind": "crown",
+          "outline": [
+            [
+              0,
+              91.5,
+              0
+            ],
+            [
+              27.8125,
+              91.5,
+              0
+            ],
+            [
+              27.8125,
+              96,
+              0
+            ],
+            [
+              0,
+              96,
+              0
+            ]
+          ],
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 27.8125,
+          "x": 0,
+          "z": 91.5
+        },
+        {
+          "back": -14.5625,
+          "coversBoxEdges": false,
+          "front": -13,
+          "height": 86,
+          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel",
+          "kind": "end_panel",
+          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
+          "width": 24.8125,
+          "x": 0,
+          "z": 4
+        }
+      ],
+      "side": "front",
+      "title": "Side View A1",
+      "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
+      "wallLabel": "Wall 1 left end"
+    },
+    {
+      "dimensions": [
+        {
+          "at": -6,
+          "base": 0,
           "end": 14.5625,
           "kind": "piece",
           "row": "lower.inner",
@@ -881,209 +1085,6 @@
       },
       "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
       "wallLabel": "Wall 1"
-    },
-    {
-      "dimensions": [
-        {
-          "at": -6,
-          "base": 0,
-          "end": 24.8125,
-          "kind": "depth",
-          "row": "lower.inner",
-          "start": 0,
-          "text": "24 13/16"
-        },
-        {
-          "at": 36.8125,
-          "base": 30.8125,
-          "end": 4,
-          "kind": "toe-kick",
-          "orientation": "vertical",
-          "row": "right.inner",
-          "start": 0,
-          "text": "4",
-          "textX": 40.5625,
-          "textZ": 2
-        },
-        {
-          "at": 36.8125,
-          "base": 30.8125,
-          "end": 90,
-          "kind": "box",
-          "orientation": "vertical",
-          "row": "right.inner",
-          "start": 4,
-          "text": "86"
-        },
-        {
-          "at": 36.8125,
-          "base": 30.8125,
-          "end": 96,
-          "kind": "molding",
-          "orientation": "vertical",
-          "row": "right.inner",
-          "start": 90,
-          "text": "6",
-          "textX": 40.5625,
-          "textZ": 93
-        },
-        {
-          "at": 46.5625,
-          "base": 30.8125,
-          "end": 96,
-          "kind": "wall",
-          "orientation": "vertical",
-          "row": "right.outer",
-          "start": 0,
-          "text": "96"
-        }
-      ],
-      "doorDetails": [
-        {
-          "openings": [
-            {
-              "height": 80,
-              "width": 18.8125,
-              "x": 3,
-              "z": 7
-            }
-          ],
-          "partId": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel"
-        }
-      ],
-      "endView": {
-        "left": true,
-        "right": false,
-        "top": true
-      },
-      "height": 96,
-      "key": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left",
-      "length": 30.8125,
-      "letter": "B",
-      "marks": [],
-      "partNumbers": [],
-      "parts": [
-        {
-          "back": -120,
-          "coversBoxEdges": false,
-          "front": -13,
-          "height": 4,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:toe_kick",
-          "kind": "toe_kick",
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 21.8125,
-          "x": 0,
-          "z": 0
-        },
-        {
-          "back": -120,
-          "coversBoxEdges": false,
-          "front": -14.5625,
-          "height": 86,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:box",
-          "kind": "profile",
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 24,
-          "x": 0,
-          "z": 4
-        },
-        {
-          "back": -120,
-          "coversBoxEdges": false,
-          "front": -14.5625,
-          "height": 85.75,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:faces",
-          "kind": "profile",
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 0.8125,
-          "x": 24,
-          "z": 4.125
-        },
-        {
-          "back": -120,
-          "coversBoxEdges": false,
-          "front": -13,
-          "height": 1.5,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:top_mold",
-          "kind": "top_mold",
-          "outline": [
-            [
-              0,
-              90,
-              0
-            ],
-            [
-              25.0625,
-              90,
-              0
-            ],
-            [
-              25.0625,
-              91.5,
-              0
-            ],
-            [
-              0,
-              91.5,
-              0
-            ]
-          ],
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 25.0625,
-          "x": 0,
-          "z": 90
-        },
-        {
-          "back": -120,
-          "coversBoxEdges": false,
-          "front": -13,
-          "height": 4.5,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:crown",
-          "kind": "crown",
-          "outline": [
-            [
-              0,
-              91.5,
-              0
-            ],
-            [
-              27.8125,
-              91.5,
-              0
-            ],
-            [
-              27.8125,
-              96,
-              0
-            ],
-            [
-              0,
-              96,
-              0
-            ]
-          ],
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 27.8125,
-          "x": 0,
-          "z": 91.5
-        },
-        {
-          "back": -14.5625,
-          "coversBoxEdges": false,
-          "front": -13,
-          "height": 86,
-          "id": "run:738c73a7-adda-40e0-bca9-a881403c1ffa:left:738c73a7-adda-40e0-bca9-a881403c1ffa:end_panel",
-          "kind": "end_panel",
-          "runId": "738c73a7-adda-40e0-bca9-a881403c1ffa",
-          "width": 24.8125,
-          "x": 0,
-          "z": 4
-        }
-      ],
-      "side": "front",
-      "title": "Elevation B",
-      "wallId": "4ccc3115-c472-46c3-a85d-e6ef528b0533",
-      "wallLabel": "Wall 1 left end"
     }
   ],
   "paperSize": "archD",
@@ -1156,7 +1157,7 @@
           0
         ],
         "kind": "elevation",
-        "text": "B"
+        "text": "A1"
       }
     ],
     "parts": [

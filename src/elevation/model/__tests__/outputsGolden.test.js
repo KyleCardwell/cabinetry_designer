@@ -5,6 +5,7 @@ import { reportHeader } from '../../../reports/header.js';
 import { proBoxOrder } from '../../../reports/proBoxOrder.js';
 import { shippingList } from '../../../reports/shippingList.js';
 import { toDrawingPayload } from '../drawingPayload.js';
+import { endViews } from '../endViews.js';
 import { partNumbers } from '../partNumbers.js';
 import { roomDiagnostics, syncRoom } from '../roomSync.js';
 import { goldenRooms } from './helpers/goldenRooms.js';
@@ -43,10 +44,16 @@ const kinds = (parts) => parts.reduce((counts, { kind }) => {
   return counts;
 }, {});
 
-function coverage({ payload, parts, shipping, doorOrder, proBox, diagnostics }) {
+function coverage({ payload, parts, shipping, doorOrder, proBox, diagnostics }, room, settings) {
   const messages = [parts, shipping, doorOrder, proBox, ...Object.values(diagnostics)];
+  // Coverage inventories keep wall views then candidate order; payload order follows the sheet (EV5.1).
+  const byKey = new Map(payload.elevations.map((view) => [view.key, view]));
+  const elevations = [
+    ...payload.elevations.filter(({ endView }) => !endView),
+    ...endViews(room, settings).flatMap(({ key }) => byKey.has(key) ? [byKey.get(key)] : []),
+  ];
   return {
-    elevations: payload.elevations.map(({ wallId, side, parts }) => ({ wallId, side, partKinds: kinds(parts) })),
+    elevations: elevations.map(({ wallId, side, parts }) => ({ wallId, side, partKinds: kinds(parts) })),
     planPartKinds: kinds(payload.plan.parts),
     counts: {
       parts: parts.parts.length,
@@ -83,7 +90,7 @@ describe.sequential('GC0 golden outputs', () => {
           proBox: proBoxOrder(synced, settings, header),
           diagnostics: roomDiagnostics(room, settings),
         };
-        outputs.coverage = coverage(outputs);
+        outputs.coverage = coverage(outputs, synced, settings);
       } catch (error) {
         outputFailure = error;
         error.message = `${key} ${name}: ${error.message}`;

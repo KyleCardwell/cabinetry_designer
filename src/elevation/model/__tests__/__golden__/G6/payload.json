@@ -1827,13 +1827,14 @@
       ],
       "endView": {
         "left": false,
+        "of": "e6ce8769-be99-492d-aca7-ef6355773749",
         "right": true,
         "top": true
       },
       "height": 96,
       "key": "run:677ec7a5-d97a-4cfd-8843-f960e3334ea2:right",
       "length": 28.625,
-      "letter": "B",
+      "letter": "A1",
       "marks": [],
       "partNumbers": [],
       "parts": [
@@ -2027,7 +2028,7 @@
         }
       ],
       "side": "front",
-      "title": "Elevation B",
+      "title": "Side View A1",
       "wallId": "e6ce8769-be99-492d-aca7-ef6355773749",
       "wallLabel": "Wall 2 right end, base"
     }
@@ -2166,7 +2167,7 @@
           0
         ],
         "kind": "elevation",
-        "text": "B"
+        "text": "A1"
       }
     ],
     "parts": [

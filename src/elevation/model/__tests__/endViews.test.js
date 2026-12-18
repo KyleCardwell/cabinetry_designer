@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
-import { endViewDrawing, endViews } from '../endViews.js';
+import { endViewDrawing, endViewHost, endViewLetters, endViews, endViewTitle } from '../endViews.js';
 import { toDrawingPayload } from '../drawingPayload.js';
 import { syncRoom } from '../room.js';
 
@@ -154,16 +154,70 @@ describe('end view elevations in the payload (EV3)', () => {
   const second = syncRoom({ ...stored, elevationOptions: wall2 }, settings);
 
   it.each([
-    { name: 'letters the shown end after the wall elevations', room: synced, count: 4 },
+    { name: 'names the shown side view after its host', room: synced, count: 4 },
     { name: 'leaves out an end whose panel an elevation already draws', room: second, count: 3 },
   ])('$name', ({ room, count }) => {
     const { elevations } = toDrawingPayload(room, settings);
     expect(elevations).toHaveLength(count);
     if (count === 3) return;
-    expect(elevations.at(-1)).toMatchObject({ letter: 'D', title: 'Elevation D', wallLabel: 'Wall 4 end',
-      endView: { left: false, right: false, top: false }, marks: [], partNumbers: [] });
-    expect(elevations.slice(0, 3).map(({ letter }) => letter)).toEqual(['A', 'B', 'C']);
+    expect(elevations[2]).toMatchObject({ letter: 'B1', title: 'Side View B1', wallLabel: 'Wall 4 end',
+      endView: { left: false, right: false, top: false, of: peninsula.id }, marks: [], partNumbers: [] });
+    expect(elevations.filter(({ endView }) => !endView).map(({ letter }) => letter)).toEqual(['A', 'B', 'C']);
   });
+});
+
+it.each([
+  {
+    name: 'the stored peninsula', room: synced, settings,
+    expected: [['A', 'Wall 2 · Wall 2'], ['B', 'Wall 4 · Wall 4'], ['B1', 'Wall 4 end'], ['C', 'Wall 4 · Wall 4']],
+    keys: [synced.walls.find(({ name }) => name === 'Wall 2').id, peninsula.id,
+      `wall:${peninsula.id}:end`, `${peninsula.id}:back`],
+    hosts: [[`wall:${peninsula.id}:end`, peninsula.id, 'right']],
+  },
+  {
+    name: 'different panels on both open run ends',
+    room: syncRoom(buildRoom({
+      doorStyles: [{ ...DEFAULT_DOOR_STYLE, id: 'wide', stiles: { left: 5, right: 5 } }],
+      walls: [buildWall({ runs: [run({ id: 'both', width: 60, ends: {
+        left: panelEnd, right: { ...panelEnd, styleId: 'wide' },
+      } })] })],
+    }), DEFAULT_SETTINGS),
+    settings: DEFAULT_SETTINGS,
+    expected: [['A1', 'Wall 1 left end'], ['A', 'Wall 1'], ['A2', 'Wall 1 right end']],
+    keys: ['run:both:left', 'wall-1', 'run:both:right'],
+    hosts: [['run:both:left', 'wall-1', 'left'], ['run:both:right', 'wall-1', 'right']],
+  },
+  {
+    name: 'a run on the second combined face',
+    room: syncRoom(buildRoom({
+      wallOrder: ['X', 'Y', 'Z'],
+      walls: [
+        buildWall({ id: 'X', runs: [run({ id: 'x', width: 60 })] }),
+        buildWall({ id: 'Y', y1: 200, y2: 200, runs: [run({ id: 'y', width: 60,
+          ends: { left: { type: 'filler', width: null }, right: panelEnd } })] }),
+        buildWall({ id: 'Z', y1: 400, y2: 400, runs: [run({ id: 'z', width: 60 })] }),
+      ],
+      combinedElevations: [{ id: 'XY', on: true, faces: ['X', 'Y'] }],
+    }), DEFAULT_SETTINGS),
+    settings: DEFAULT_SETTINGS,
+    expected: [['A', 'Wall 1, Wall 2'], ['A1', 'Wall 2 right end'], ['B', 'Wall 3']],
+    keys: ['X', 'run:y:right', 'Z'],
+    hosts: [['run:y:right', 'X', 'right']],
+  },
+])('names and orders side views beside their host for $name (EV5.1)', ({ room, settings, expected, keys, hosts }) => {
+  const { elevations, plan } = toDrawingPayload(room, settings);
+  expect(elevations.map(({ letter, wallLabel }) => [letter, wallLabel])).toEqual(expected);
+  expect(elevations.map(({ key }) => key)).toEqual(keys);
+  const views = endViews(room, settings);
+  const letters = endViewLetters(room, settings);
+  for (const [key, host, side] of hosts) {
+    expect(endViewHost(room, views.find((view) => view.key === key).end)).toEqual({ key: host, side });
+    const letter = letters.get(key);
+    expect(elevations.find((view) => view.key === key)).toMatchObject({
+      letter, title: endViewTitle(letter), endView: { of: host },
+    });
+    expect(plan.marks.filter(({ kind }) => kind === 'elevation').map(({ text }) => text)).toContain(letter);
+  }
 });
 
 describe('end view drawing fixes (EV3.1)', () => {
