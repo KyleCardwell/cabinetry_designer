@@ -2,6 +2,7 @@ import { CABINET_TYPE_IDS } from './constants.js';
 import { verticalChains } from './dimensions.js';
 import { plotScale } from './drawingScale.js';
 import { endViewKey } from './endPieceParts.js';
+import { endRunLegs } from './endViewShapes.js';
 import { DIMENSION_ROW_SPACING, labelRecords, placeLabels } from './elevationDimensions.js';
 import { resolveWall } from './room.js';
 import { wallEndpointSide } from './wallEndPanels.js';
@@ -34,8 +35,8 @@ function dimensionRuns(room, end, drawing) {
   };
 }
 
-/** A panel's drawn depth, or the combined box and face depth when it has no panel. */
-function depthChain(run, edge, end, drawing) {
+/** Outside both legs around a fitted panel, else the panel or combined box and face depth. */
+function depthChain(room, view, run, edge, end, drawing, settings) {
   if (!run) return [];
   const key = endViewKey({ kind: 'run', runId: run.id, side: edge });
   const wallPanel = end.kind === 'wall' && drawing.parts.find(({ kind, panelOf, z, height }) => (
@@ -43,6 +44,20 @@ function depthChain(run, edge, end, drawing) {
     && z < run.z + run.height - EPSILON && z + height > run.z + EPSILON
   ));
   const panel = wallPanel || drawing.parts.find(({ kind, panelOf }) => kind === 'end_panel' && panelOf === key);
+  const { atEnd, fills } = endRunLegs(room, view, run, edge, settings);
+  if (wallPanel || fills.some(({ type, leg }) => type === 'panel' && leg.from === edge)) {
+    // A wall panel can span two faces, with one leg supplied by each face.
+    const wall = room.walls.find(({ id }) => id === end.wallId);
+    const placements = wallPanel ? ['front', 'back'].flatMap((face) => {
+      const faceView = resolveWall(room, wall, face);
+      const side = wallEndpointSide(room, wall, end.endpoint, face);
+      return faceView.runs.filter((run) => run.anchors?.[side] === true)
+        .flatMap((run) => endRunLegs(room, faceView, run, side, settings).atEnd);
+    }) : atEnd;
+    const ids = new Set(placements.map(({ leg }) => `${drawing.key}:${leg.id}`));
+    const legs = drawing.parts.filter(({ id, kind }) => kind === 'leg' && ids.has(id));
+    if (legs.length >= 2) return spanChain(legs, 'depth');
+  }
   const parts = panel ? [panel] : drawing.parts.filter(({ kind, runId }) => kind === 'profile' && runId === run.id);
   return spanChain(parts, 'depth');
 }
@@ -76,8 +91,8 @@ function runHeights(chain, runs) {
 /** End-view depths and heights in the view's own inches, nearest rows/columns first (EV5). */
 export function endViewChains(room, end, drawing, settings) {
   const { view, edge, lowerRun, upperRun } = dimensionRuns(room, end, drawing);
-  const lower = depthChain(lowerRun, edge, end, drawing);
-  const upper = depthChain(upperRun, edge, end, drawing);
+  const lower = depthChain(room, view, lowerRun, edge, end, drawing, settings);
+  const upper = depthChain(room, view, upperRun, edge, end, drawing, settings);
   const counter = lowerRun ? spanChain(drawing.parts.filter(({ kind, runId }) => (
     kind === 'countertop' && runId === lowerRun.id
   )), 'countertop') : [];

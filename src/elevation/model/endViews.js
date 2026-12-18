@@ -276,6 +276,8 @@ function buildEndViews(room, settings) {
 
   // Where each end's panel is already drawn whole: elevations first, then each end view shown.
   const drawnIn = elevationPanels(room, settings, sizes);
+  // Returns doesn't draw legs; only another side view can already show an end with legs (EV4).
+  for (const { key, hasLegs } of candidates) if (hasLegs) drawnIn.delete(key);
   const shownKeys = new Set();
   const show = (candidate) => {
     shownKeys.add(candidate.key);

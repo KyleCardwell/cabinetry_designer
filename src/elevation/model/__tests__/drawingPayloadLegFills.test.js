@@ -48,7 +48,8 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     })] });
     const input = room({ walls: [w] });
     const payload = toDrawingPayload(input, settings);
-    expect(payload.elevations[0].parts.find(({ id }) => id === 'run-1:endleg:left-front:fill')).toEqual({
+    expect(payload.elevations.find(({ endView }) => !endView).parts
+      .find(({ id }) => id === 'run-1:endleg:left-front:fill')).toEqual({
       id: 'run-1:endleg:left-front:fill', kind: 'filler', runId: R.id,
       x: 10, z: 4, width: 3.5, height: 30.5, front: 21.875, back: 21.0625,
       coversBoxEdges: true,
@@ -91,7 +92,7 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     }
   });
 
-  it('preserves the entire payload without fills, with and without legs', () => {
+  it('preserves wall and plan payloads without fills, with and without legs', () => {
     // Captured before step c, including elevation parts and plan parts/shapes; PT2 c changed only the top lines.
     // GC5: part number placement; GC5.2: smaller plan elevation markers
     // SL5.3: cut-end dimensions/edges and one overall wall height.
@@ -104,6 +105,10 @@ describe('leg fill drawing payloads (SH7.2)', () => {
     ]) {
       const input = room({ walls: [wall({ ...W, runs: [run({ ...R, legs })] })] });
       const payload = toDrawingPayload(input, settings);
+      // EV4 adds leg side views and their markers outside this historical fill comparison.
+      const sideLetters = new Set(payload.elevations.filter(({ endView }) => endView).map(({ letter }) => letter));
+      payload.elevations = payload.elevations.filter(({ endView }) => !endView);
+      payload.plan.marks = payload.plan.marks.filter(({ kind, text }) => kind !== 'elevation' || !sideLetters.has(text));
       // SL5.7's new spans are outside this historical fill comparison.
       for (const elevation of payload.elevations) delete elevation.planSpan;
       expect(createHash('sha256').update(JSON.stringify(payload)).digest('hex')).toBe(hash);
@@ -116,7 +121,7 @@ describe('leg fill drawing payloads (SH7.2)', () => {
       const w = wall({ ...W, runs: [run({ ...R, legs: undefined, ends: noEnds,
         endLegs: { ...fourEndLegs, left: { ...E, fit: 'between', ...changes } } })] });
       const payload = toDrawingPayload(room({ walls: [w] }), settings);
-      expect(payload.elevations[0].parts.filter(({ id }) => id.endsWith(':fill')).map(({ id }) => id))
+      expect(payload.elevations.find(({ endView }) => !endView).parts.filter(({ id }) => id.endsWith(':fill')).map(({ id }) => id))
         .toEqual([]);
       expect(payload.plan.parts.filter(({ id }) => id.endsWith(':fill')).map(({ id }) => id))
         .toEqual([]);

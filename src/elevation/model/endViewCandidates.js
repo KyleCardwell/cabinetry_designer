@@ -1,9 +1,10 @@
 import { CABINET_TYPE_IDS } from './constants.js';
 import { cornerAt } from './corners.js';
-import { runEndPanelDetail, wallEndPanelDetail } from './doorDetails.js';
+import { legPanelDetail, runEndPanelDetail, wallEndPanelDetail } from './doorDetails.js';
 import { panelLevels, resolveDoorStyle } from './doorStyleResolve.js';
 import { endViewKey } from './endPieceParts.js';
 import { faceFeatures } from './endViewExtras.js';
+import { endRunLegs } from './endViewShapes.js';
 import { wallFrame } from './geometry.js';
 import { landingsOn } from './landings.js';
 import { endPanelSheet } from './panelThickness.js';
@@ -37,9 +38,12 @@ function runPanelIsSheet(room, view, run, side, settings) {
 function clearBeyond(room, view, run, side, settings) {
   const drawn = runScene(room, view, run, settings).drawnPieces
     .find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
-  const edge = side === 'left' ? (drawn?.x ?? run.x) : drawn ? drawn.x + drawn.width : run.x + run.width;
-  const z = drawn?.z ?? run.z;
-  const top = z + (drawn?.height ?? run.height);
+  const { atEnd } = endRunLegs(room, view, run, side, settings);
+  const bounds = [drawn ?? run, ...atEnd.map(({ bounds }) => bounds)];
+  const edge = side === 'left' ? Math.min(...bounds.map(({ x }) => x))
+    : Math.max(...bounds.map(({ x, width }) => x + width));
+  const z = Math.min(...bounds.map(({ z }) => z));
+  const top = Math.max(...bounds.map(({ z, height }) => z + height));
   const gaps = [];
   // The side of the run's own recess, and of a projection overlapping the panel in height (EV3.1).
   const sides = [];
@@ -93,7 +97,7 @@ function labelled(room, entries) {
 
 /**
  * Every end that could have a view, in order (EV2): per wall in `wallOrder`, free wall ends, then front run ends,
- * then back run ends. Each is { key, end, label, auto: null | 'sheet' | 'closed' | 'plain' }, where `auto` is why
+ * then back run ends. Each is { key, end, label, hasLegs, auto: null | 'sheet' | 'closed' | 'plain' }, where `auto` is why
  * Auto wouldn't show it (null when it wants it).
  */
 export function endCandidates(room, settings) {
@@ -116,13 +120,14 @@ export function endCandidates(room, settings) {
     for (const endpoint of freeEndpoints) {
       const anchored = FACES.flatMap((face) => anchoredAt(endpoint, face)
         .map((entry) => ({ ...entry, view: views.get(face) })));
+      const hasLegs = anchored.some(({ run, side, view }) => endRunLegs(room, view, run, side, settings).atEnd.length > 0);
       const wants = wallEndPanels(room, source, settings).some((panel) => panel.endpoint === endpoint)
-        || Boolean(source.endLegs?.[endpoint])
+        || hasLegs
         || FACES.every((face) => anchoredAt(endpoint, face).length > 0)
         || anchored.some(({ run, side, view }) => run.ends?.[side]?.type === 'end_panel'
           && !runPanelIsSheet(room, view, run, side, settings));
       const end = { kind: 'wall', wallId, endpoint };
-      entries.push({ key: endViewKey(end), end, label: `${number} ${endpoint}`, auto: wants ? null : 'plain' });
+      entries.push({ key: endViewKey(end), end, hasLegs, label: `${number} ${endpoint}`, auto: wants ? null : 'plain' });
     }
 
     for (const face of FACES) {
@@ -133,16 +138,17 @@ export function endCandidates(room, settings) {
         return !source.connections?.[endpoint] && !source.landings?.[endpoint];
       };
       const ends = view.runs.flatMap((run) => ['left', 'right']
-        .filter((side) => run.ends?.[side]?.type === 'end_panel' && !(run.anchors?.[side] === true && free(side)))
-        .map((side) => ({ run, side })));
+        .map((side) => ({ run, side, hasLegs: endRunLegs(room, view, run, side, settings).atEnd.length > 0 }))
+        .filter(({ side, hasLegs }) => (run.ends?.[side]?.type === 'end_panel' || hasLegs)
+          && !(run.anchors?.[side] === true && free(side))));
       const lefts = ends.filter(({ side }) => side === 'left').sort((a, b) => a.run.x - b.run.x);
       const rights = ends.filter(({ side }) => side === 'right')
         .sort((a, b) => b.run.x + b.run.width - (a.run.x + a.run.width));
-      for (const { run, side } of [...lefts, ...rights]) {
+      for (const { run, side, hasLegs } of [...lefts, ...rights]) {
         const end = { kind: 'run', wallId, runId: run.id, side };
-        const auto = runPanelIsSheet(room, view, run, side, settings) ? 'sheet'
+        const auto = !hasLegs && runPanelIsSheet(room, view, run, side, settings) ? 'sheet'
           : clearBeyond(room, view, run, side, settings) < END_VIEW_CLEAR - EPSILON ? 'closed' : null;
-        entries.push({ key: endViewKey(end), end, run, label: `${number} ${side} end`, auto });
+        entries.push({ key: endViewKey(end), end, run, hasLegs, label: `${number} ${side} end`, auto });
       }
     }
   }
@@ -163,30 +169,49 @@ function detailSig(detail, flip) {
 function runSig(room, view, run, side, settings, { countertop = true } = {}) {
   const column = endColumnSection(room, view, run, side, settings);
   const detail = runEndPanelDetail(room, view, run, side, settings);
-  return runEndView(room, view, run, side, settings, { returnEnd: true, column })
+  const { atEnd, fills } = endRunLegs(room, view, run, side, settings);
+  const legPieces = atEnd.map(({ leg, bounds, back, front }) => JSON.stringify({
+    piece: 'leg', edge: leg.yFrom, shape: leg.square ? 'square-leg' : leg.shapeId,
+    z: round(bounds.z), height: round(bounds.height), width: round(bounds.width), back: round(back), front: round(front),
+  }));
+  const fillPieces = fills.filter(({ leg }) => leg.from === side).map((fill) => JSON.stringify({
+    piece: fill.type, z: round(fill.bounds.z), height: round(fill.bounds.height), width: round(fill.bounds.width),
+    back: round(fill.back), front: round(fill.front),
+    face: fill.face ? [round(fill.face.back), round(fill.face.front)] : null,
+    ret: fill.ret ? [round(fill.ret.back), round(fill.ret.front), round(fill.ret.end - fill.ret.start)] : null,
+    detail: fill.type === 'panel' ? detailSig(legPanelDetail(room, view, run, fill, settings), side === 'right') : null,
+  }));
+  return [...legPieces, ...fillPieces, ...runEndView(room, view, run, side, settings, { returnEnd: true, column })
     .filter((piece) => !piece.wallEndpoint && (countertop || piece.piece !== 'countertop'))
     .map((piece) => JSON.stringify({
       piece: `${piece.piece}${piece.idSuffix ?? ''}`, z: round(piece.z), height: round(piece.height),
       back: round(piece.back), front: round(piece.front), behind: Boolean(piece.behind),
       outline: piece.outline?.map((point) => point.map(round)) ?? null,
       detail: piece.piece === 'end_panel' ? detailSig(detail, side === 'right') : null,
-    })).sort();
+    }))].sort();
 }
 
 /**
  * What a run end looks like, for matching (EV3.1): `tall` when the run is a tall or its end panel is at least 60"
  * high and starts 12" or less off the floor, else the run's own type; the panel's door style; and how many openings
- * its detail has. Heights, depths, tops, bases and where the run sits don't count.
+ * its detail has. Legs add their front/back edge and shape, and whether there is a panel (EV4). Without a panel,
+ * style and openings don't count. Heights, depths, leg sizes/offsets, tops, bases and where the run sits don't count.
  */
 function runLook(room, view, run, side, settings) {
+  const { atEnd, fills } = endRunLegs(room, view, run, side, settings);
+  const fill = fills.find(({ type, leg }) => type === 'panel' && leg.from === side);
   const panel = runScene(room, view, run, settings).drawnPieces
-    .find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
+    .find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel') ?? fill?.bounds;
   const tall = run.cabinetTypeId === CABINET_TYPE_IDS.TALL
     || Boolean(panel && panel.height >= 60 - EPSILON && panel.z <= 12 + EPSILON);
   const { style } = resolveDoorStyle(room, settings, 'panel',
-    panelLevels(room, wallViewForRun(view, run), run, run.ends[side], { sheet: endPanelSheet(room, view, run, side, settings) }));
-  const openings = runEndPanelDetail(room, view, run, side, settings)?.openings.length ?? 0;
-  return JSON.stringify({ type: tall ? CABINET_TYPE_IDS.TALL : run.cabinetTypeId, style: style.id, openings });
+    panelLevels(room, wallViewForRun(view, run), run, run.ends[side],
+      { sheet: !fill && endPanelSheet(room, view, run, side, settings) }));
+  const detail = fill ? legPanelDetail(room, view, run, fill, settings) : runEndPanelDetail(room, view, run, side, settings);
+  const legs = atEnd.map(({ leg }) => JSON.stringify({ edge: leg.yFrom,
+    shape: leg.square ? 'square-leg' : leg.shapeId })).sort();
+  return JSON.stringify({ type: tall ? CABINET_TYPE_IDS.TALL : run.cabinetTypeId,
+    panel: Boolean(panel), style: panel ? style.id : null, openings: panel ? detail?.openings.length ?? 0 : null, legs });
 }
 
 /**

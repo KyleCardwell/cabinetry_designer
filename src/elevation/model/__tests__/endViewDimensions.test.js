@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { room, run, wall } from '../../../test/builders.js';
+import { auto, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { verticalChains } from '../dimensions.js';
 import { endViewChains, endViewDimensions } from '../endViewDimensions.js';
 import { endViewDrawing, endViewPayload } from '../endViews.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { CABINET_STYLE_IDS } from '../styles.js';
+import { E, S, legShape, noEnds } from './fixtures/legs.js';
 
 const ends = { left: { type: 'filler' }, right: { type: 'end_panel' } };
 const lower = run({ id: 'base', width: 60, ends });
@@ -15,6 +16,31 @@ const upper = run({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 6
 const end = { kind: 'run', wallId: 'wall-1', runId: 'base', side: 'right' };
 const texts = (records, row) => records.filter((record) => record.row === row).map(({ text }) => text);
 const lengths = (chain) => chain.map(({ start, end }) => end - start);
+
+it.each([
+  { kind: 'run', first: [3.75, 28.625] },
+  { kind: 'wall', first: [7.5, 32.875] },
+])('measures the outside of both legs around a $kind end panel (EV4)', ({ kind, first }) => {
+  const settings = { ...DEFAULT_SETTINGS, runFlex: 0, shapes: [legShape()] };
+  const free = kind === 'wall';
+  const synced = syncRoom(room({ walls: [wall({ id: 'w', x2: 96, thickness: free ? 4.5 : 0,
+    runs: [run({ id: 'R', x: free ? 0 : 30, width: 36, ends: noEnds,
+      autoCount: false, items: [auto('cabinet')], anchors: { left: free, right: false },
+      ...(!free ? { endLegs: { right: { legs: 'both', front: S, back: S, fit: 'between' } } } : {}),
+    })], ...(free ? { endPanels: { start: { width: null }, end: null },
+      endLegs: { start: { faces: { front: E }, fit: 'between', panel: {} } } } : {}),
+  })] }), settings);
+  const end = free ? { kind, wallId: 'w', endpoint: 'start' } : { kind, wallId: 'w', runId: 'R', side: 'right' };
+  const drawing = endViewDrawing(synced, end, settings);
+  const chains = endViewChains(synced, end, drawing, settings);
+  expect(chains.below[0]).toEqual([{ kind: 'depth', start: first[0], end: first[1] }]);
+  if (!free) {
+    expect(chains.below[1]).toEqual([{ kind: 'countertop', start: 3, end: 28.625 }]);
+    const records = endViewDimensions(synced, end, drawing, settings);
+    expect(texts(records, 'lower.inner')).toEqual(['24 7/8']);
+    expect(texts(records, 'lower.outer')).toEqual(['25 5/8']);
+  }
+});
 
 describe('end view dimension chains (EV5)', () => {
   it.each([

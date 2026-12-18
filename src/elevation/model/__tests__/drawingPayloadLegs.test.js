@@ -125,7 +125,7 @@ describe('legs in the drawing payload (SH7)', () => {
     for (const key of ['doorDetails', 'swingMarks', 'pulls', 'interiors', 'glassMarks']) {
       expect(drawing[key]).toEqual(without[key]);
     }
-    expect(toDrawingPayload(ROOM, settings).elevations[0].shapes).toEqual(drawing.shapes);
+    expect(toDrawingPayload(ROOM, settings).elevations.find(({ endView }) => !endView).shapes).toEqual(drawing.shapes);
     expect(ROOM).toEqual(before);
   });
 
@@ -169,7 +169,7 @@ describe('legs in the drawing payload (SH7)', () => {
   it('exports a height-30 stretched leg without a block', () => {
     const stretchedWall = { ...W, runs: [{ ...R, legs: [{ ...leg, height: 30 }] }] };
     const payload = toDrawingPayload(room({ walls: [stretchedWall] }), settings);
-    const elevation = payload.elevations[0];
+    const elevation = payload.elevations.find(({ endView }) => !endView);
     expect(elevation.parts.find(({ id }) => id === leg.id)).toMatchObject({ height: 30 });
     expect(elevation.shapes[0]).not.toHaveProperty('block');
     expect(elevation.shapes[0].loops[0].points.map(([, z]) => z)).toEqual([26.5, 26.5, 30, 30]);
@@ -184,11 +184,12 @@ describe('legs in the drawing payload (SH7)', () => {
     ] });
     const bothWall = { ...W, runs: [R, backRun] };
     const payload = toDrawingPayload(room({ walls: [bothWall] }), settings);
-    expect(payload.elevations.map(({ side, parts, shapes }) => [side,
+    const elevations = payload.elevations.filter(({ endView }) => !endView);
+    expect(elevations.map(({ side, parts, shapes }) => [side,
       parts.filter(({ kind }) => kind === 'leg').map(({ id }) => id),
       shapes.filter(({ kind }) => kind === 'leg').map(({ partId }) => partId),
     ])).toEqual([['front', [leg.id], [leg.id]], ['back', ['back-leg'], ['back-leg']]]);
-    expect(payload.elevations[1].shapes[0]).toMatchObject({ block: { mirror: true } });
+    expect(elevations[1].shapes[0]).toMatchObject({ block: { mirror: true } });
     expect(payload.plan.shapes.map(({ id }) => id)).toEqual([leg.id, 'back-leg']);
     const skippedWall = { ...W, runs: [{ ...backRun, legs: backRun.legs.slice(0, 2) }] };
     const skipped = toDrawingPayload(room({ walls: [skippedWall] }), settings);
@@ -209,10 +210,11 @@ describe('legs in the drawing payload (SH7)', () => {
     const payload = toDrawingPayload({ ...source,
       combinedElevations: [{ id: 'g', on: true, faces: ['A', 'B'] }],
     }, settings);
-    expect(payload.elevations).toHaveLength(1);
-    const [combined] = payload.elevations;
+    const elevations = payload.elevations.filter(({ endView }) => !endView);
+    expect(elevations).toHaveLength(1);
+    const [combined] = elevations;
     expect(combined.faces.map(({ dx }) => dx)).toEqual([0, 144]);
-    const own = separate.elevations.find(({ wallId }) => wallId === 'B');
+    const own = separate.elevations.find(({ wallId, endView }) => wallId === 'B' && !endView);
     const part = own.parts.find(({ id }) => id === leg.id);
     expect(combined.parts.find(({ id }) => id === leg.id)).toEqual({ ...part, x: 154 });
     const [record] = own.shapes;

@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
+import { auto, room as buildRoom, run, wall as buildWall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { endViewDrawing, endViewHost, endViewLetters, endViews, endViewTitle } from '../endViews.js';
 import { toDrawingPayload } from '../drawingPayload.js';
 import { syncRoom } from '../room.js';
+import { S, legShape, noEnds } from './fixtures/legs.js';
+import { goldenRooms } from './helpers/goldenRooms.js';
 
 const stored = JSON.parse(readFileSync(new URL('./fixtures/room9b.json', import.meta.url), 'utf8'));
 const settings = { ...DEFAULT_SETTINGS, ...stored.settingsOverrides };
@@ -81,6 +83,53 @@ const roomOf = (walls) => syncRoom(buildRoom({ walls }), DEFAULT_SETTINGS);
 const listOf = (room) => endViews(room, DEFAULT_SETTINGS);
 const byLabel = (list) => Object.fromEntries(list.map((entry) => [entry.label, entry]));
 const shownKeys = (list) => list.filter(({ shown }) => shown).map(({ key }) => key);
+
+it.each([
+  { name: 'matching legs and panels', fit: 'between', reasons: [null, 'match'] },
+  { name: 'square legs on the right', fit: 'between', square: true, reasons: [null, null] },
+  { name: 'another run three inches past the legs', fit: 'between', closed: true, reasons: [null, 'closed'] },
+  { name: 'legs without a panel', reasons: [null, 'match'] },
+])('lists and matches run ends with $name (EV4)', ({ fit, square, closed, reasons }) => {
+  const options = { ...DEFAULT_SETTINGS, runFlex: 0, shapes: [legShape()] };
+  const right = square ? { square: {}, height: 'full', x: 0, y: 0 } : S;
+  const synced = syncRoom(buildRoom({ walls: [buildWall({ runs: [run({ id: 'R', x: 30, width: 36,
+    ends: noEnds, autoCount: false, items: [auto('cabinet')],
+    endLegs: {
+      left: { legs: 'both', front: S, back: S, ...(fit ? { fit } : {}) },
+      right: { legs: 'both', front: right, back: right, ...(fit ? { fit } : {}) },
+    },
+  }), ...(closed ? [run({ id: 'next', x: 69, width: 36, ends: noEnds })] : [])] })] }), options);
+  const list = endViews(synced, options);
+  expect(list.map(({ key }) => key)).toEqual(['run:R:left', 'run:R:right']);
+  expect(list.map(({ reason }) => reason)).toEqual(reasons);
+  expect(list.map(({ shown }) => shown)).toEqual(reasons.map((reason) => reason === null));
+  if (reasons[1] === 'match') expect(list[1].in).toBe(list[0].key);
+});
+
+it.each(['N2', 'island with legs at both ends', 'island with legs at one end'])(
+  'gives leg ends their own view in %s (EV4)', (scenario) => {
+    const options = scenario === 'N2' ? goldenRooms().find(({ key }) => key === 'N2').load()
+      : { settings: { ...DEFAULT_SETTINGS, runFlex: 0, shapes: [legShape()] },
+        room: buildRoom({ walls: [buildWall({ x2: 36, runs: [run({ id: 'R', width: 36,
+          ends: { left: panelEnd, right: panelEnd }, anchors: { left: true, right: true },
+          endLegs: { left: { legs: 'both', front: S, back: S },
+            ...(scenario === 'island with legs at both ends' ? { right: { legs: 'both', front: S, back: S } } : {}) },
+        })] })] }) };
+    const synced = syncRoom(options.room, options.settings);
+    const list = endViews(synced, options.settings);
+    if (scenario === 'N2') {
+      const byName = byLabel(list);
+      expect(byName['Wall 3 right end']).toMatchObject({ shown: true, reason: null });
+      for (const side of ['left', 'right']) {
+        expect(byName[`Wall 2 ${side} end`]).toMatchObject({ reason: 'match', in: byName['Wall 1 left end, base 1'].key });
+      }
+      expect(endViewLetters(synced, options.settings).get(byName['Wall 3 right end'].key)).toBe('C1');
+    } else {
+      expect(list.map(({ key }) => key)).toEqual(['wall:wall-1:start', 'wall:wall-1:end']);
+      expect(list.map(({ reason }) => reason)).toEqual([null, scenario.endsWith('both ends') ? 'match' : null]);
+    }
+  },
+);
 
 /** An upper over a base on one wall, same x, door-style panels on the open ends in `ends`. */
 function stack({ left = true, right = false, rightBase = panelEnd } = {}) {
