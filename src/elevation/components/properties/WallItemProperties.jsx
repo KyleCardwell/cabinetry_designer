@@ -40,7 +40,7 @@ export function WallItemFields({ room, wall, item, shapes, settings, onUpdate, o
       <div className="grid grid-cols-2 gap-2.5">
         {select('Shape', item.shapeId, [
           ...shapes.map(({ id, name }) => [id, name]),
-          ...(unavailable ? [[item.shapeId, `${current?.name ?? 'Missing shape'} (archived)`]] : []),
+          ...(unavailable ? [[item.shapeId, `${current?.name ?? 'Missing shape'}${current?.archived ? ' (archived)' : ''}`]] : []),
         ], (shapeId) => update({ shapeId }))}
         {select('Face', side, [['front', 'Front'], ['back', 'Back']], (next) => {
           if (next !== side) update({ wallSide: next === 'back' ? 'back' : undefined, attach: undefined });

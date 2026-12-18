@@ -5,7 +5,7 @@ import Field from './Field.jsx';
 
 export default function SinkFaucetFields({ settings, value, onChange }) {
   const shapes = (settings.shapes ?? [])
-    .filter((shape) => shape.kind === 'fixture' && !shape.archived)
+    .filter((shape) => shape.kind === 'faucet' && !shape.archived)
     .sort((a, b) => a.name.localeCompare(b.name));
   const unavailable = value && !shapes.some(({ id }) => id === value.shapeId);
   const current = settings.shapes?.find(({ id }) => id === value?.shapeId);
@@ -34,7 +34,7 @@ export default function SinkFaucetFields({ settings, value, onChange }) {
           }}>
           <option value="">None</option>
           {shapes.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          {unavailable && <option value={value.shapeId}>{current?.name ?? 'Missing shape'} (archived)</option>}
+          {unavailable && <option value={value.shapeId}>{current?.name ?? 'Missing shape'}{current?.archived ? ' (archived)' : ''}</option>}
         </Select>
       </Field>
       {value && <>

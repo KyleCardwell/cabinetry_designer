@@ -67,7 +67,8 @@ it.each([{
   expect(shapes.map(({ name }) => name)).toEqual(names);
   expect(shapes.every(isShape)).toBe(true);
   for (const shape of shapes) {
-    expect(shape).toMatchObject({ kind: 'fixture', version: 1, archived: false, stretch: {} });
+    expect(shape).toMatchObject({ kind: shape.name === 'Toilet' ? 'fixture' : 'faucet',
+      version: 1, archived: false, stretch: {} });
   }
   const [kitchen] = shapes;
   for (const [axis, expected] of Object.entries(box)) {

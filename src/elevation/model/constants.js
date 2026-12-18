@@ -9,11 +9,13 @@ export const ACCESSORY_PLACES = ['section', 'drawer_box'];
 export const SHAPE_KINDS = {
   accessory: 'Accessory',
   appliance: 'Appliance',
+  faucet: 'Faucet',
   fixture: 'Plumbing fixture',
   leg: 'Leg / column',
   other: 'Other',
 };
 
+/** Shapes placed on a wall by the Items tool. Faucets are picked on their sink instead. */
 export const ITEM_KINDS = ['fixture'];
 
 export const FRAME_RETURN_WIDTH = 6;

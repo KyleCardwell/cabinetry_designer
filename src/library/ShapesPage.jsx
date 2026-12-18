@@ -45,7 +45,7 @@ export default function ShapesPage() {
   return (
     <LibraryPage
       title="Shapes"
-      text="Drawings for accessories, appliances, plumbing fixtures, legs and other shapes."
+      text="Drawings for accessories, appliances, faucets, plumbing fixtures, legs and other shapes."
       newLabel="New shape"
       onNew={() => createShape('drawn')}
       newDisabled={readOnly}
@@ -62,7 +62,7 @@ export default function ShapesPage() {
               if (readOnly || missingStarters.length === 0) return;
               setConfirmingId(null);
               missingStarters.forEach((shape) => dispatch(addShape({ shape })));
-              setKind('fixture');
+              setKind(null);
             }}>Add starter fixtures</Button>
         </>
       )}
