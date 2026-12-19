@@ -80,7 +80,17 @@
       "length": 30.8125,
       "letter": "A1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 4.5,
+          "key": "738c73a7-adda-40e0-bca9-a881403c1ffa:left",
+          "leader": null,
+          "text": "1",
+          "width": 6,
+          "x": 12.40625,
+          "z": 47
+        }
+      ],
       "parts": [
         {
           "back": -120,

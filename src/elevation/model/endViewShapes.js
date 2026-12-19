@@ -95,7 +95,7 @@ export function endLegParts(room, settings, entry, { key, xOf, sOf, fromLeft }) 
   const shapes = [];
   const add = (id, kind, bounds, back, front, extra = {}) => {
     const xs = [back, front].map(xOf);
-    const part = { id: `${key}:${id}`, kind, runId: run.id,
+    const part = { id: `${key}:${id}`, kind, runId: run.id, numberKey: id,
       x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), z: bounds.z, height: bounds.height,
       ...itemEdges(bounds, sOf, fromLeft), coversBoxEdges: false, ...extra };
     parts.push(part);
@@ -118,7 +118,7 @@ export function endLegParts(room, settings, entry, { key, xOf, sOf, fromLeft }) 
     } else {
       add(id, 'filler', bounds, face.back, face.front);
       if (ret.front > ret.back) add(`${id}:return`, 'filler',
-        { ...bounds, x: ret.start, width: ret.end - ret.start }, ret.back, ret.front);
+        { ...bounds, x: ret.start, width: ret.end - ret.start }, ret.back, ret.front, { numberKey: id });
     }
   }
   return { parts, shapes };

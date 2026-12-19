@@ -1594,7 +1594,26 @@
       "length": 28.625,
       "letter": "A1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 2.25,
+          "key": "Base-R:right",
+          "leader": null,
+          "text": "6",
+          "width": 3,
+          "x": 16.1875,
+          "z": 19.25
+        },
+        {
+          "height": 2.25,
+          "key": "Upper-R:right",
+          "leader": null,
+          "text": "12",
+          "width": 3,
+          "x": 22.1875,
+          "z": 71.9375
+        }
+      ],
       "parts": [
         {
           "back": 0,

@@ -14675,7 +14675,17 @@
       "length": 31.625,
       "letter": "E1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 4.5,
+          "key": "40e97ee8-713b-4bde-8f4f-e6f1bfe61088:right",
+          "leader": null,
+          "text": "43",
+          "width": 6,
+          "x": 19.1875,
+          "z": 47
+        }
+      ],
       "parts": [
         {
           "back": 15.875,
@@ -14919,7 +14929,17 @@
       "length": 22.5625,
       "letter": "F1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 4.5,
+          "key": "af3d4a0c-1843-4949-9056-3b9d40ecb128:left",
+          "leader": null,
+          "text": "44",
+          "width": 6,
+          "x": 7.90625,
+          "z": 72
+        }
+      ],
       "parts": [
         {
           "back": -23.9375,

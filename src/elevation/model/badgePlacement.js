@@ -56,6 +56,11 @@ function candidates(badge, gap) {
     .slice(0, 40);
 }
 
+/** Whether a part has a visible badge spot before other badges reserve space. */
+export function hasVisibleBadgeSpot(badge, gap) {
+  return candidates(badge, gap).some((point) => visible(badge, point));
+}
+
 /** Find the first visible interval at this x, starting at the edge nearest the badge. */
 function leaderTarget(badge, above) {
   const x = badge.prefer.x;

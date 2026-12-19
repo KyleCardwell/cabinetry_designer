@@ -2,12 +2,16 @@ import { buildCacheFor } from './buildCache.js';
 import { combinedCornerShapes, cornerShapes } from './cornerParts.js';
 import { doorDrawing } from './doorDetails.js';
 import { drawingElevationFaces, faceParts } from './drawingPayload.js';
+import { plotScale } from './drawingScale.js';
+import { badgeWidth } from './elevationPartNumbers.js';
 import { endCandidates, endSignature } from './endViewCandidates.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { endViewDimensions } from './endViewDimensions.js';
+import { endViewPartNumbers } from './endViewPartNumbers.js';
 import { endPiecePart, endViewKey } from './endPieceParts.js';
 import { endFixtureParts, endLegParts, endRunFixtures, endRunLegs, endWallFront, legEndEdges, recessJoinedBases } from './endViewShapes.js';
 import { wallFrame } from './geometry.js';
+import { partNumbers, wallEndPanelPartKey } from './partNumbers.js';
 import { endColumnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
 import { runEndView } from './runSide.js';
@@ -146,6 +150,7 @@ export function endViewDrawing(room, end, settings) {
       part.face = face;
       if (piece.piece === 'end_panel') {
         part.panelOf = piece.wallEndpoint ? wallKey(piece.wallEndpoint) : endViewKey({ kind: 'run', runId: run.id, side });
+        part.numberKey = piece.wallEndpoint ? wallEndPanelPartKey(wall.id, piece.wallEndpoint) : `${run.id}:${side}`;
       }
       parts.push(part);
     }
@@ -384,11 +389,12 @@ export function endViewLetters(room, settings) {
 export const endViewTitle = (letter) => `Side View ${letter}`;
 
 /** One shown end view as a payload elevation (EV3); null when its wall or run is gone. */
-export function endViewPayload(room, view, letter, settings) {
+export function endViewPayload(room, view, letter, settings, byKey = partNumbers(room, settings).byKey) {
   const drawing = endViewDrawing(room, view.end, settings);
   if (!drawing) return null;
   const wall = room.walls.find(({ id }) => id === view.end.wallId);
   const subject = view.end.kind === 'run' ? (wall.sideSource ?? wall).runs.find(({ id }) => id === view.end.runId) : null;
+  const scale = plotScale(settings);
   return {
     key: view.key,
     letter,
@@ -398,12 +404,14 @@ export function endViewPayload(room, view, letter, settings) {
     wallLabel: view.label,
     length: drawing.length,
     height: drawing.height,
-    parts: drawing.parts.map(({ panelOf, ...part }) => part), // eslint-disable-line no-unused-vars
+    parts: drawing.parts.map(({ panelOf, numberKey, ...part }) => part), // eslint-disable-line no-unused-vars
     dimensions: endViewDimensions(room, view.end, drawing, settings),
     marks: [],
     doorDetails: drawing.doorDetails,
     ...(drawing.shapes.length ? { shapes: drawing.shapes } : {}),
-    partNumbers: [],
+    partNumbers: endViewPartNumbers(drawing, byKey, {
+      sizeOf: (text) => ({ width: badgeWidth(text, scale), height: 3 / 16 * scale }), gap: 1 / 16 * scale,
+    }),
     endView: { ...drawing.sides, of: endViewHost(room, view.end).key },
   };
 }

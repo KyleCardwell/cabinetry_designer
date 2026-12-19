@@ -1836,7 +1836,26 @@
       "length": 28.625,
       "letter": "A1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 4.5,
+          "key": "677ec7a5-d97a-4cfd-8843-f960e3334ea2:right",
+          "leader": null,
+          "text": "5",
+          "width": 6,
+          "x": 16.1875,
+          "z": 19.25
+        },
+        {
+          "height": 4.5,
+          "key": "ea4373b3-87f2-4f39-a7cc-2c829c839832:right",
+          "leader": null,
+          "text": "16",
+          "width": 6,
+          "x": 22.1875,
+          "z": 72.6875
+        }
+      ],
       "parts": [
         {
           "back": 0,

@@ -3,7 +3,7 @@ import { plotScale } from './drawingScale.js';
 import { badgeText, partNumbers, wallBadgeGroups, wallMoldingBadges } from './partNumbers.js';
 import { resolveWall } from './room.js';
 
-const badgeWidth = (text, scale) => Math.max(1 / 4, 0.075 * text.length + 0.1) * scale;
+export const badgeWidth = (text, scale) => Math.max(1 / 4, 0.075 * text.length + 0.1) * scale;
 
 /** Opaque parts in front of a piece's foremost part can hide its badge. */
 export function badgeBlockers(parts, pieceId) {

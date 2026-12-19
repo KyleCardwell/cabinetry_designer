@@ -89,7 +89,7 @@ export function roomPartList(room, settings) {
     const elevations = drawings.map((drawing) => ({ ...drawing, parts: drawing.parts.map(tag) }));
     const letters = endViewLetters(room, settings);
     const endViewList = endViews(room, settings).flatMap((view) => {
-      const drawing = letters.has(view.key) ? endViewPayload(room, view, letters.get(view.key), settings) : null;
+      const drawing = letters.has(view.key) ? endViewPayload(room, view, letters.get(view.key), settings, numbers.byKey) : null;
       return drawing ? [{ ...drawing, parts: drawing.parts.map(tag) }] : [];
     });
     const parts = planParts(room, settings).map(tag);

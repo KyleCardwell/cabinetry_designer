@@ -2431,7 +2431,17 @@
       "length": 33.3125,
       "letter": "B1",
       "marks": [],
-      "partNumbers": [],
+      "partNumbers": [
+        {
+          "height": 4.5,
+          "key": "39d3d505-3350-439c-89ed-fe3dc88d05f0:endPanel:end",
+          "leader": null,
+          "text": "20",
+          "width": 6,
+          "x": 16.65625,
+          "z": 16.25
+        }
+      ],
       "parts": [
         {
           "back": 18.8125,
