@@ -184,10 +184,10 @@ export default function ElevationToolbar({
           </Button>
         )}
       </div>
-      {view === 'elevation' && !endView && (
+      {view === 'elevation' && (
         <div className="flex items-center gap-1" aria-label="Elevation view">
-          <CombinedElevationControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />
-          <ReturnsViewControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />
+          {!endView && <CombinedElevationControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />}
+          {!endView && <ReturnsViewControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />}
           <Button
             type="button"
             aria-pressed={settings.showPartNumbers}
@@ -200,7 +200,7 @@ export default function ElevationToolbar({
           >
             Part #
           </Button>
-          <Button
+          {!endView && <Button
             type="button"
             aria-pressed={doorsOff}
             onClick={() => dispatch(setDoorsOff(!doorsOff))}
@@ -211,7 +211,7 @@ export default function ElevationToolbar({
             }`}
           >
             Doors off
-          </Button>
+          </Button>}
         </div>
       )}
       <div className="ml-auto flex items-center gap-1" aria-label="Zoom">

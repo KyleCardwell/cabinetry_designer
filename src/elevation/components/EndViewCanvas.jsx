@@ -2,13 +2,17 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { Layer, Line, Rect, Stage } from 'react-konva';
 import { elevationBaseCursor } from '../canvas/cursor.js';
 import { dimensionRowOffsets, layoutDimensionRow } from '../canvas/dimensionLayout.js';
+import { partBadgeWidth, PART_BADGE_HEIGHT } from '../canvas/partNumberLayout.js';
 import { wallLineToScreen } from '../canvas/transform.js';
 import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
 import { endViewChains } from '../model/endViewDimensions.js';
+import { endViewPartNumbers } from '../model/endViewPartNumbers.js';
 import { endViewDrawing } from '../model/endViews.js';
+import { partNumbers } from '../model/partNumbers.js';
 import { paintEntries } from '../model/screenPaint.js';
 import DimensionRow from './DimensionRow.jsx';
 import FacePainter from './FacePainter.jsx';
+import PartNumberBadges from './PartNumberBadges.jsx';
 import useCanvasPan from './canvas/useCanvasPan.js';
 import useCanvasView from './canvas/useCanvasView.js';
 
@@ -66,6 +70,18 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   const { viewport, view, setView, resetView, transform, zoomIn, zoomOut, handleWheel } = useCanvasView({
     containerRef, stageRef, wall: drawing, fitBounds, fitPadding,
   });
+  const numbering = useMemo(() => settings.showPartNumbers ? partNumbers(room, settings) : null,
+    [room, settings]);
+  const badges = useMemo(() => {
+    if (!drawing || !transform || !numbering) return [];
+    return endViewPartNumbers(drawing, numbering.byKey, {
+      sizeOf: (text) => ({
+        width: partBadgeWidth(text) / transform.scale,
+        height: PART_BADGE_HEIGHT / transform.scale,
+      }),
+      gap: 3 / transform.scale,
+    });
+  }, [drawing, transform, numbering]);
   const dimensionRows = useMemo(() => {
     if (!transform) return [];
     const factor = transform.text.dimension;
@@ -116,6 +132,9 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
             {dimensionRows.map(({ key, ...row }) => (
               <DimensionRow key={key} {...row} transform={transform} wallLength={drawing.length} />
             ))}
+            {numbering && (
+              <PartNumberBadges badges={badges} overrideKeys={numbering.overrideKeys} transform={transform} />
+            )}
           </Layer>
         </Stage>
       )}
