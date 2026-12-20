@@ -188,7 +188,7 @@ export default function ElevationToolbar({
         <div className="flex items-center gap-1" aria-label="Elevation view">
           {!endView && <CombinedElevationControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />}
           {!endView && <ReturnsViewControl room={room} wallId={activeWallId} side={activeWallSide} readOnly={readOnly} />}
-          {!endView?.section && <Button
+          <Button
             type="button"
             aria-pressed={settings.showPartNumbers}
             onClick={() => dispatch(setPref({ key: 'showPartNumbers', value: !settings.showPartNumbers }))}
@@ -199,7 +199,7 @@ export default function ElevationToolbar({
             }`}
           >
             Part #
-          </Button>}
+          </Button>
           {!endView && <Button
             type="button"
             aria-pressed={doorsOff}

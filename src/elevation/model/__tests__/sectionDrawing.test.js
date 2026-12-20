@@ -31,6 +31,23 @@ const openTall = run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL,
   autoCount: false, items: [fixed('tall-cabinet', 36)] });
 
 it.each([
+  { behavior: 'numbers the seen end panel', cutUpper: false, expected: [
+    { key: 'base:left', text: '1', x: 16.9375, z: 19.25, width: 6, height: 4.5, leader: null },
+  ] },
+  { behavior: 'omits part numbers when an upper cuts the section', cutUpper: true, expected: [] },
+])('$behavior (EV6.1)', ({ cutUpper, expected }) => {
+  const cut = { ...section, value: 24 };
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96,
+    runs: [openBase, openTall, ...(cutUpper ? [upper] : [])],
+  })], sections: [cut] }), settings);
+  const drawing = sectionDrawing(subject, cut, settings);
+  if (cutUpper) expect(drawing.parts.every((part) => part.numberKey === undefined)).toBe(true);
+  else expect(part(drawing, 'base:end_panel').numberKey).toBe('base:left');
+  expect(sectionPayload(subject, cut, 1, settings).partNumbers).toEqual(expected);
+  expect(roomPartList(subject, settings).sections[0].partNumbers).toEqual(expected);
+});
+
+it.each([
   { behavior: 'sees a panel and the tall farther along', value: 24, look: 'right', seen: true },
   { behavior: 'sees a plain side looking left', value: 96, look: 'left', plain: true },
   { behavior: 'shows only the wall looking away', value: 24, look: 'left', empty: true },

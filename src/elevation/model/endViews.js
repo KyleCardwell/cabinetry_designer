@@ -322,13 +322,20 @@ export function endViewLetters(room, settings) {
 
 export const endViewTitle = (letter) => `Side View ${letter}`;
 
+/** Side-view and section badges at the payload's paper scale. */
+export function endViewPayloadPartNumbers(drawing, byKey, settings) {
+  const scale = plotScale(settings);
+  return endViewPartNumbers(drawing, byKey, {
+    sizeOf: (text) => ({ width: badgeWidth(text, scale), height: 3 / 16 * scale }), gap: 1 / 16 * scale,
+  });
+}
+
 /** One shown end view as a payload elevation (EV3); null when its wall or run is gone. */
 export function endViewPayload(room, view, letter, settings, byKey = partNumbers(room, settings).byKey) {
   const drawing = endViewDrawing(room, view.end, settings);
   if (!drawing) return null;
   const wall = room.walls.find(({ id }) => id === view.end.wallId);
   const subject = view.end.kind === 'run' ? (wall.sideSource ?? wall).runs.find(({ id }) => id === view.end.runId) : null;
-  const scale = plotScale(settings);
   return {
     key: view.key,
     letter,
@@ -343,9 +350,7 @@ export function endViewPayload(room, view, letter, settings, byKey = partNumbers
     marks: [],
     doorDetails: drawing.doorDetails,
     ...(drawing.shapes.length ? { shapes: drawing.shapes } : {}),
-    partNumbers: endViewPartNumbers(drawing, byKey, {
-      sizeOf: (text) => ({ width: badgeWidth(text, scale), height: 3 / 16 * scale }), gap: 1 / 16 * scale,
-    }),
+    partNumbers: endViewPayloadPartNumbers(drawing, byKey, settings),
     endView: { ...drawing.sides, of: endViewHost(room, view.end).key },
   };
 }

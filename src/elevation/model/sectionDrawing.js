@@ -2,10 +2,11 @@ import { bandParts } from './bandParts.js';
 import { BOTTOM_PART_KINDS } from './bottoms.js';
 import { endPiecePart } from './endPieceParts.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
-import { END_VIEW_PAD } from './endViews.js';
+import { END_VIEW_PAD, endViewPayloadPartNumbers } from './endViews.js';
 import { seenRun, seenRunParts, takeDoorDetails } from './endViewParts.js';
 import { recessJoinedBases } from './endViewShapes.js';
 import { openingGeometry } from './openings.js';
+import { partNumbers } from './partNumbers.js';
 import { recessGeometry, recessesOn } from './recesses.js';
 import { columnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
@@ -21,7 +22,7 @@ const EPSILON = 1e-6;
 const BODY = new Set(['box', 'faces']);
 
 /** A numbered cut as a payload elevation, kept separate from report elevations (EV6). */
-export function sectionPayload(room, section, number, settings) {
+export function sectionPayload(room, section, number, settings, byKey = partNumbers(room, settings).byKey) {
   const drawing = sectionDrawing(room, section, settings);
   if (!drawing) return null;
   const wall = room.walls.find(({ id }) => id === section.wallId);
@@ -31,7 +32,8 @@ export function sectionPayload(room, section, number, settings) {
     title: `Section ${number}`, wallLabel: wallLabel(room, wall),
     length: drawing.length, height: drawing.height,
     parts: drawing.parts.map(({ panelOf, numberKey, ...part }) => part), // eslint-disable-line no-unused-vars
-    dimensions: [], marks: [], doorDetails: drawing.doorDetails, partNumbers: [],
+    dimensions: [], marks: [], doorDetails: drawing.doorDetails,
+    partNumbers: endViewPayloadPartNumbers(drawing, byKey, settings),
     ...(drawing.shapes.length ? { shapes: drawing.shapes } : {}),
     endView: { ...drawing.sides, section: true, ...(host ? { of: host } : {}) },
   };

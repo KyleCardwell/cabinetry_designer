@@ -72,8 +72,8 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   const { viewport, view, setView, resetView, transform, zoomIn, zoomOut, handleWheel } = useCanvasView({
     containerRef, stageRef, wall: drawing, fitBounds, fitPadding,
   });
-  const numbering = useMemo(() => settings.showPartNumbers && !endView.section ? partNumbers(room, settings) : null,
-    [room, settings, endView.section]);
+  const numbering = useMemo(() => settings.showPartNumbers ? partNumbers(room, settings) : null,
+    [room, settings]);
   const badges = useMemo(() => {
     if (!drawing || !transform || !numbering) return [];
     return endViewPartNumbers(drawing, numbering.byKey, {

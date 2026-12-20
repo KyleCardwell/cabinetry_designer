@@ -97,7 +97,7 @@ export function roomPartList(room, settings) {
     const parts = planParts(room, settings).map(tag);
     const sectionById = new Map((room.sections ?? []).map((section) => [section.id, section]));
     const sections = [...sectionNumbers(room)].flatMap(([id, number]) => {
-      const drawing = sectionPayload(room, sectionById.get(id), number, settings);
+      const drawing = sectionPayload(room, sectionById.get(id), number, settings, numbers.byKey);
       return drawing ? [drawing] : [];
     });
     const { marks, dimensions } = planMarks(room, settings, planDimensions(room, settings), parts);
