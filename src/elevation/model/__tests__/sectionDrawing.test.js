@@ -320,7 +320,7 @@ it.each([
     const drawing = list.sections.find(({ key }) => key === `section:${id}`);
     expect(sectionHost(subject, cut)).toBe(drawing.endView.of ?? null);
     expect(drawing).toMatchObject({ letter: String(number), title: `Section ${number}`, wallId: cut.wallId,
-      side: cut.wallSide ?? 'front', dimensions: [], marks: [], partNumbers: [], doorDetails: [],
+      side: cut.wallSide ?? 'front', marks: [], partNumbers: [], doorDetails: [],
       endView: { section: true, left: false, right: false } });
     expect(drawing.wallLabel).toMatch(/^Wall \d/);
     if (sectionHost(subject, cut) === null) expect(drawing.endView).not.toHaveProperty('of');

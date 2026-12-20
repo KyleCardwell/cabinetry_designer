@@ -14,6 +14,8 @@ import { runScene } from './runScene.js';
 import { runSide } from './runSide.js';
 import { flattenOutline, outlineBounds } from './sectionProfileOutline.js';
 import { sectionHost, sectionX } from './sections.js';
+import { sectionChains } from './sectionDimensions.js';
+import { chainDimensions } from './endViewDimensions.js';
 import { wallLabel } from './topology.js';
 import { wallSideOf } from './wallSides.js';
 import { wallEndPanels } from './wallEndPanels.js';
@@ -32,7 +34,8 @@ export function sectionPayload(room, section, number, settings, byKey = partNumb
     title: `Section ${number}`, wallLabel: wallLabel(room, wall),
     length: drawing.length, height: drawing.height,
     parts: drawing.parts.map(({ panelOf, numberKey, ...part }) => part), // eslint-disable-line no-unused-vars
-    dimensions: [], marks: [], doorDetails: drawing.doorDetails,
+    dimensions: chainDimensions(sectionChains(room, section, drawing, settings), drawing, settings),
+    marks: [], doorDetails: drawing.doorDetails,
     partNumbers: endViewPayloadPartNumbers(drawing, byKey, settings),
     ...(drawing.shapes.length ? { shapes: drawing.shapes } : {}),
     endView: { ...drawing.sides, section: true, ...(host ? { of: host } : {}) },
@@ -203,7 +206,7 @@ export function sectionDrawing(room, section, settings) {
   const seen = runs.filter(({ face }) => drawn(face)).flatMap(({ face, view, run, bands }) => {
     const side = right(face) ? 'left' : 'right';
     const near = right(face) ? run.x : run.x + run.width;
-    if (ahead(face, near)) return [seenRun(room, view, run, side, settings)];
+    if (ahead(face, near)) return [{ ...seenRun(room, view, run, side, settings), how: 'end' }];
     if (!cuts(position(face), run.x, run.width, right(face))) return [];
     // Inside an empty opening, see the nearest cabinet's section rather than the run's outer end.
     const scene = runScene(room, view, run, settings);
@@ -214,7 +217,7 @@ export function sectionDrawing(room, section, settings) {
     const edge = right(face) ? next.x : next.x + next.width;
     const pieces = cutRunPieces(room, view, run, settings, bands, next.x + next.width / 2, right(face))
       .map((piece) => ({ ...piece, behind: false }));
-    return [{ face, view, side, run: { ...run,
+    return [{ face, view, side, how: 'opening', run: { ...run,
       x: right(face) ? edge : run.x, width: right(face) ? run.x + run.width - edge : edge - run.x },
       pieces, legs: [], fills: [], fixtures: [], atEnd: [], floorLegs: [] }];
   });
@@ -278,6 +281,17 @@ export function sectionDrawing(room, section, settings) {
       height: Math.max(...zs) - Math.min(...zs), back: 0, front: 0, coversBoxEdges: false,
       ...(outline.length === 4 ? {} : { outline }) });
   }
+  // Keep the face's source pieces and projected parts before island joining loses the back run's id.
+  const faces = Object.fromEntries([...views].map(([face, view]) => [face, {
+    view,
+    cut: cutRuns.filter((entry) => entry.face === face && entry.pieces.length)
+      .map(({ run, pieces }) => ({ run, pieces,
+        parts: parts.filter((part) => part.face === face && part.runId === run.id) })),
+    seen: seen.filter((entry) => entry.face === face).map(({ run, side, how, pieces }) => ({
+      run, side, how, pieces, parts: parts.filter((part) => part.face === face && part.runId === run.id),
+    })),
+    features: features.filter((feature) => feature.face === face),
+  }]));
   // Seen island bases join too; cut furniture bases retain their original sections.
   const bothSeen = drawn('front') && drawn('back');
   const joining = parts.filter((part) => (part.kind === 'countertop' || bothSeen && part.kind === 'furniture_base')
@@ -287,6 +301,6 @@ export function sectionDrawing(room, section, settings) {
     joining, floorLegParts);
   const result = [...parts.filter((part) => !joining.includes(part)), ...joined];
   for (const part of result) delete part.face;
-  return { key, parts: result, shapes, doorDetails: takeDoorDetails(room, result),
+  return { key, parts: result, faces, shapes, doorDetails: takeDoorDetails(room, result),
     length: total, height: source.height, wallPlane: toX(0), sides };
 }

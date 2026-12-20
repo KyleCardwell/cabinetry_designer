@@ -62,7 +62,7 @@ function depthChain(room, view, run, edge, end, drawing, settings) {
   return spanChain(parts, 'depth');
 }
 
-function spanChain(parts, kind) {
+export function spanChain(parts, kind) {
   if (!parts.length) return [];
   const start = Math.min(...parts.map(({ x }) => x));
   const end = Math.max(...parts.map(({ x, width }) => x + width));
@@ -105,13 +105,7 @@ export function endViewChains(room, end, drawing, settings) {
     while (['open', 'soffit'].includes(columns.inner.at(-1)?.kind)) columns.inner.pop();
     columns.outer = [];
   }
-  for (const column of ['inner', 'middle']) {
-    const chain = columns[column];
-    const outside = column === 'inner' ? [columns.middle, columns.outer] : [columns.outer];
-    if (chain.length === 1 && outside.some((outside) => outside.length === 1
-      && Math.abs(chain[0].start - outside[0].start) <= EPSILON
-      && Math.abs(chain[0].end - outside[0].end) <= EPSILON)) columns[column] = [];
-  }
+  omitRepeatedColumns(columns);
   return {
     below: lowerRun ? [lower, sameDepth ? [] : counter] : [upper, []],
     above: [lowerRun ? upper : []],
@@ -119,9 +113,24 @@ export function endViewChains(room, end, drawing, settings) {
   };
 }
 
+/** Hide a single span already measured by a column farther out. */
+export function omitRepeatedColumns(columns) {
+  for (const column of ['inner', 'middle']) {
+    const chain = columns[column];
+    const outside = column === 'inner' ? [columns.middle, columns.outer] : [columns.outer];
+    if (chain.length === 1 && outside.some((outside) => outside.length === 1
+      && Math.abs(chain[0].start - outside[0].start) <= EPSILON
+      && Math.abs(chain[0].end - outside[0].end) <= EPSILON)) columns[column] = [];
+  }
+}
+
 /** Payload dimension records, using wall-elevation spacing and moved-label placement (EV5). */
 export function endViewDimensions(room, end, drawing, settings) {
-  const { below, above, heights } = endViewChains(room, end, drawing, settings);
+  return chainDimensions(endViewChains(room, end, drawing, settings), drawing, settings);
+}
+
+/** Shared placement for side views and sections, including an optional opposite-face column. */
+export function chainDimensions({ below, above, heights, otherHeights }, drawing, settings) {
   const extent = { left: 0, right: drawing.length, bottom: 0, top: drawing.sides.top ? drawing.height : 0 };
   for (const { x, z, width, height } of drawing.parts) {
     extent.left = Math.min(extent.left, x);
@@ -134,9 +143,11 @@ export function endViewDimensions(room, end, drawing, settings) {
   const dimensions = [];
   for (const [chains, where, names] of [
     [below, 'bottom', ['lower.inner', 'lower.outer']],
-    [above, 'top', ['upper.inner']],
-    [['inner', 'middle', 'outer'].map((column) => heights.columns[column]), heights.side,
-      ['inner', 'middle', 'outer'].map((column) => `${heights.side}.${column}`)],
+    [above, 'top', ['upper.inner', 'upper.outer']],
+    ...[heights, otherHeights].filter(Boolean).map(({ side, columns }) => [
+      ['inner', 'middle', 'outer'].map((column) => columns[column]), side,
+      ['inner', 'middle', 'outer'].map((column) => `${side}.${column}`),
+    ]),
   ]) {
     const vertical = where === 'left' || where === 'right';
     const outward = where === 'bottom' || where === 'left' ? -1 : 1;
