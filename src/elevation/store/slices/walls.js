@@ -613,6 +613,15 @@ export const wallReducers = {
       const location = wallLocation(state, action.payload);
       if (!location) return;
       location.room.walls[location.wallIndex] = flipRunsForWall(location.wall);
+      for (const section of location.room.sections ?? []) {
+        if (section.wallId !== location.wall.id) continue;
+        section.from = section.from === 'left' ? 'right' : 'left';
+        section.look = section.look === 'left' ? 'right' : 'left';
+        if (section.cell) {
+          if (section.cell.at !== 'center') section.cell.at = section.cell.at === 'left' ? 'right' : 'left';
+          section.cell.offset = -section.cell.offset;
+        }
+      }
       syncRoomAt(state, location.roomIndex);
     },
 };

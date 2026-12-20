@@ -16,6 +16,7 @@ import { roomReducers } from './slices/rooms.js';
 import { wallReducers } from './slices/walls.js';
 import { featureReducers } from './slices/features.js';
 import { lineReducers } from './slices/lines.js';
+import { sectionReducers } from './slices/sections.js';
 import { runReducers } from './slices/runs.js';
 import { itemReducers } from './slices/items.js';
 import { cellReducers } from './slices/cells.js';
@@ -107,6 +108,7 @@ const elevationSlice = createSlice({
     ...wallReducers,
     ...featureReducers,
     ...lineReducers,
+    ...sectionReducers,
     ...runReducers,
     ...itemReducers,
     ...cellReducers,
@@ -247,6 +249,9 @@ export const {
   addRoomLine,
   updateRoomLine,
   deleteRoomLine,
+  addSection,
+  updateSection,
+  deleteSection,
   promoteLayoutLine,
   updateLayoutLine,
   deleteLayoutLine,
@@ -389,7 +394,7 @@ export const {
  */
 const VIEW_ONLY_ROOM_ACTIONS = new Set(['setActiveRoom', 'setActiveWall', 'setActiveWallSide']);
 export const ROOM_EDIT_ACTION_TYPES = new Set([
-  ...[roomReducers, wallReducers, featureReducers, lineReducers, runReducers, itemReducers, cellReducers, styleReducers, doorStyleReducers]
+  ...[roomReducers, wallReducers, featureReducers, lineReducers, sectionReducers, runReducers, itemReducers, cellReducers, styleReducers, doorStyleReducers]
     .flatMap((group) => Object.keys(group))
     .filter((name) => !VIEW_ONLY_ROOM_ACTIONS.has(name)),
   'moveMissingDoorDesign',

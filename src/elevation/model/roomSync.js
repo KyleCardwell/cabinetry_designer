@@ -25,6 +25,7 @@ import {
 import { resolveLandings } from './landings.js';
 import { findLine, lineX, pruneLines } from './layoutLines.js';
 import { projectRoomLines, pruneRoomLines } from './roomLines.js';
+import { syncSections } from './sections.js';
 import { placeAttachedWalls, pruneWallAttachments } from './wallGroups.js';
 import { dropWallPins } from './runPins.js';
 import { lineHeldJoints, placeAttachedItems, placeAttachedOpenings } from './linePlacement.js';
@@ -473,7 +474,7 @@ export function syncRoom(room, settings) {
 
   // SPEC-RF1: after the auto count, so the count follows the drawn width.
   nextRoom = flexRoom(nextRoom, settings);
-  return {
+  nextRoom = {
     ...nextRoom,
     walls: nextRoom.walls.map((wall) => withWallLegs(nextRoom, {
       ...wall,
@@ -482,6 +483,7 @@ export function syncRoom(room, settings) {
       )),
     }, settings)),
   };
+  return syncSections(nextRoom, settings);
 }
 
 /**

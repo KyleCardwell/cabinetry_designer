@@ -49,6 +49,7 @@ import {
 import { SOFFIT_MOLDINGS } from '../model/soffits.js';
 import { isAttachment, isLayoutLine } from '../model/layoutLines.js';
 import { isRoomLine } from '../model/roomLines.js';
+import { hasValidSections } from '../model/sections.js';
 import { RECESS_KINDS, RECESS_MOLDINGS } from '../model/recesses.js';
 import { MAIN_CROWN_LINE } from '../model/crownLines.js';
 
@@ -816,6 +817,7 @@ export function normalizeRoomCrownLines(room) {
 
 export function isRoom(room, profileKeys = PROFILE_KEYS) {
   return Boolean(room)
+    && hasValidSections(room)
     && (room.boxMaterial === undefined || isBoxMaterialPick(room.boxMaterial))
     && (room.finishGroupId === undefined || isFinishGroupId(room.finishGroupId))
     && (room.crownLines === undefined || (Array.isArray(room.crownLines) && room.crownLines.every(isCrownLine)))
