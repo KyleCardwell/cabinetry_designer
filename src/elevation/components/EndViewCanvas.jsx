@@ -10,6 +10,7 @@ import { endViewPartNumbers } from '../model/endViewPartNumbers.js';
 import { endViewDrawing } from '../model/endViews.js';
 import { partNumbers } from '../model/partNumbers.js';
 import { paintEntries } from '../model/screenPaint.js';
+import { sectionDrawing } from '../model/sectionDrawing.js';
 import DimensionRow from './DimensionRow.jsx';
 import FacePainter from './FacePainter.jsx';
 import PartNumberBadges from './PartNumberBadges.jsx';
@@ -20,9 +21,10 @@ import useCanvasView from './canvas/useCanvasView.js';
 const ignoreSelection = () => {};
 
 function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }, ref) {
-  const drawing = useMemo(() => endViewDrawing(room, endView.end, settings), [room, endView, settings]);
+  const drawing = useMemo(() => endView.section ? sectionDrawing(room, endView.section, settings)
+    : endViewDrawing(room, endView.end, settings), [room, endView, settings]);
   const entries = useMemo(() => drawing ? paintEntries(drawing) : [], [drawing]);
-  const chains = useMemo(() => drawing ? endViewChains(room, endView.end, drawing, settings) : null,
+  const chains = useMemo(() => drawing && !endView.section ? endViewChains(room, endView.end, drawing, settings) : null,
     [room, endView, drawing, settings]);
   const fitBounds = useMemo(() => {
     if (!drawing) return null;
@@ -70,8 +72,8 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   const { viewport, view, setView, resetView, transform, zoomIn, zoomOut, handleWheel } = useCanvasView({
     containerRef, stageRef, wall: drawing, fitBounds, fitPadding,
   });
-  const numbering = useMemo(() => settings.showPartNumbers ? partNumbers(room, settings) : null,
-    [room, settings]);
+  const numbering = useMemo(() => settings.showPartNumbers && !endView.section ? partNumbers(room, settings) : null,
+    [room, settings, endView.section]);
   const badges = useMemo(() => {
     if (!drawing || !transform || !numbering) return [];
     return endViewPartNumbers(drawing, numbering.byKey, {

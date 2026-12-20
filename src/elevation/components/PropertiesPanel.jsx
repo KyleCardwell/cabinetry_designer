@@ -5,6 +5,7 @@ import {
   useRef,
 } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Button } from '../../ui/index.js';
 import { selectSettings } from '../store/selectors.js';
 import {
   cellPieces,
@@ -26,6 +27,7 @@ import {
   clearSelection,
   setMessage,
   setSelection,
+  setActiveEndView,
 } from '../store/elevationSlice.js';
 import OpeningProperties from './properties/OpeningProperties.jsx';
 import WallItemProperties from './properties/WallItemProperties.jsx';
@@ -41,7 +43,7 @@ import SoffitProperties from './properties/SoffitProperties.jsx';
 import WallEndPanelProperties from './properties/WallEndPanelProperties.jsx';
 import PropertiesHeader from './PropertiesHeader.jsx';
 
-export default function PropertiesPanel() {
+export default function PropertiesPanel({ readOnly = false }) {
   const dispatch = useDispatch();
   const messageTimer = useRef(null);
   const {
@@ -49,6 +51,7 @@ export default function PropertiesPanel() {
     activeRoomId,
     activeWallId,
     activeWallSide,
+    activeEndView,
     view,
     selection,
     message,
@@ -87,7 +90,8 @@ export default function PropertiesPanel() {
   const line = wall && selection.lineId
     ? linesOn(wall).find((candidate) => candidate.id === selection.lineId) ?? null
     : null;
-  const section = room?.sections?.find((candidate) => candidate.id === selection.sectionId) ?? null;
+  const section = room?.sections?.find(({ id }) => activeEndView === `section:${id}`)
+    ?? room?.sections?.find((candidate) => candidate.id === selection.sectionId) ?? null;
   const roomLine = room?.roomLines?.find((candidate) => candidate.id === selection.roomLineId) ?? null;
   const run = wall?.runs.find((candidate) => candidate.id === selection.runId) ?? null;
   const layout = useMemo(
@@ -193,7 +197,12 @@ export default function PropertiesPanel() {
         layout={displayLayout}
       />
 
-      <div className="mt-4">
+      {section && activeEndView !== `section:${section.id}` && (
+        <Button size="sm" className="mt-4" onClick={() => dispatch(setActiveEndView(`section:${section.id}`))}>
+          Open
+        </Button>
+      )}
+      <fieldset disabled={readOnly} className="mt-4">
         {cornerOwner ? (
           <CornerLegProperties room={room} {...cornerOwner} settings={settings} />
         ) : section ? (
@@ -256,7 +265,7 @@ export default function PropertiesPanel() {
             canCenter={canCenter}
           />
         )}
-      </div>
+      </fieldset>
     </aside>
   );
 }

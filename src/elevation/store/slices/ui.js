@@ -16,16 +16,23 @@ import {
 export const uiReducers = {
     setActiveEndView(state, action) {
       const key = action.payload;
+      const room = roomFor(state);
+      const section = room?.sections?.find(({ id }) => key === `section:${id}`);
       if (key !== null) {
-        const room = roomFor(state);
-        if (!room || !endViews(room, settingsFor(state, room)).some((view) => view.key === key && view.shown)) return;
+        if (!room || (!section && !endViews(room, settingsFor(state, room))
+          .some((view) => view.key === key && view.shown))) return;
         state.view = 'elevation';
         state.tool = 'select';
         state.itemShapeId = null;
+        if (section) {
+          state.activeWallId = section.wallId;
+          state.activeWallSide = wallSideOf(section);
+        }
       }
       state.activeEndView = key;
       clearTransientSelection(state);
-      if (key !== null) state.selection.wallId = null;
+      if (section) state.selection.sectionId = section.id;
+      else if (key !== null) state.selection.wallId = null;
     },
     setDoorsOff(state, action) {
       if (typeof action.payload !== 'boolean') return;

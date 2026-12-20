@@ -5,7 +5,10 @@ import { selectSettings } from './store/selectors.js';
 import ElevationCanvas from './components/ElevationCanvas.jsx';
 import EndViewCanvas from './components/EndViewCanvas.jsx';
 import EndViewsPanel from './components/EndViewsPanel.jsx';
+import SectionsPanel from './components/SectionsPanel.jsx';
 import { endViewLetters, endViews } from './model/endViews.js';
+import { sectionNumbers } from './model/sections.js';
+import { wallLabel } from './model/topology.js';
 import MessageToast from './components/MessageToast.jsx';
 import ElevationToolbar from './components/ElevationToolbar.jsx';
 import ExportDxfButton from './components/ExportDxfButton.jsx';
@@ -49,11 +52,17 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
   } = useSelector((state) => state.elevation);
   const settings = useSelector(selectSettings);
   const activeRoom = rooms.find((room) => room.id === activeRoomId) ?? null;
-  const shownEndView = useMemo(() => activeRoom && activeEndView
-    ? endViews(activeRoom, settings).find((candidate) => candidate.key === activeEndView && candidate.shown) ?? null
-    : null, [activeRoom, activeEndView, settings]);
+  const shownEndView = useMemo(() => {
+    if (!activeRoom || !activeEndView) return null;
+    const section = activeRoom.sections?.find(({ id }) => activeEndView === `section:${id}`);
+    if (section) return { key: activeEndView, section,
+      label: wallLabel(activeRoom, activeRoom.walls.find(({ id }) => id === section.wallId)) };
+    return endViews(activeRoom, settings)
+      .find((candidate) => candidate.key === activeEndView && candidate.shown) ?? null;
+  }, [activeRoom, activeEndView, settings]);
   const endLetter = useMemo(() => shownEndView
-    ? endViewLetters(activeRoom, settings).get(shownEndView.key) : null, [activeRoom, shownEndView, settings]);
+    ? shownEndView.section ? sectionNumbers(activeRoom).get(shownEndView.section.id)
+      : endViewLetters(activeRoom, settings).get(shownEndView.key) : null, [activeRoom, shownEndView, settings]);
   const activeWall = useMemo(() => resolveWall(
     activeRoom,
     activeRoom?.walls.find((wall) => wall.id === activeWallId) ?? null,
@@ -70,34 +79,39 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
 
   const roomPanels = (
     <>
-      <PanelSection id="left.walls" title="Walls">
-        <WallList />
-      </PanelSection>
-      <EndViewsPanel room={activeRoom} settings={settings} readOnly={readOnly} />
-      {activeRoom && <>
-        <PanelSection
-          id="left.heights"
-          title="Room heights"
-          badge={Object.values(activeRoom.profile ?? {}).filter((value) => value !== undefined).length}
-        >
-          <RoomHeightsPanel />
+      <fieldset disabled={roomMode && readOnly} className="space-y-5">
+        <PanelSection id="left.walls" title="Walls">
+          <WallList />
         </PanelSection>
-        <PanelSection
-          id="left.style"
-          title="Style & door styles"
-          defaultOpen={false}
-          badge={Object.values(activeRoom.style ?? {}).filter((value) => value != null).length}
-        >
-          <div className="space-y-3">
-            <RoomStylePanel />
-            <RoomDoorStylesPanel />
-            <RoomFinishGroupsPanel />
-          </div>
-        </PanelSection>
-        <PanelSection id="left.parts" title="Part numbers & report" defaultOpen={false}>
-          <RoomPartNumbersPanel />
-        </PanelSection>
-      </>}
+        <EndViewsPanel room={activeRoom} settings={settings} readOnly={readOnly} />
+      </fieldset>
+      <SectionsPanel room={activeRoom} />
+      <fieldset disabled={roomMode && readOnly} className="space-y-5">
+        {activeRoom && <>
+          <PanelSection
+            id="left.heights"
+            title="Room heights"
+            badge={Object.values(activeRoom.profile ?? {}).filter((value) => value !== undefined).length}
+          >
+            <RoomHeightsPanel />
+          </PanelSection>
+          <PanelSection
+            id="left.style"
+            title="Style & door styles"
+            defaultOpen={false}
+            badge={Object.values(activeRoom.style ?? {}).filter((value) => value != null).length}
+          >
+            <div className="space-y-3">
+              <RoomStylePanel />
+              <RoomDoorStylesPanel />
+              <RoomFinishGroupsPanel />
+            </div>
+          </PanelSection>
+          <PanelSection id="left.parts" title="Part numbers & report" defaultOpen={false}>
+            <RoomPartNumbersPanel />
+          </PanelSection>
+        </>}
+      </fieldset>
     </>
   );
 
@@ -119,11 +133,7 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
         </div>
         <div className="space-y-5">
           {!roomMode && <RoomPicker />}
-          {roomMode ? (
-            <fieldset disabled={readOnly} className="contents">
-              <div className="space-y-5">{roomPanels}</div>
-            </fieldset>
-          ) : roomPanels}
+          {roomPanels}
           {!roomMode && <SampleRunsButton />}
           <JsonToggle />
         </div>
@@ -181,11 +191,7 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
         </div>
       </section>
 
-      {!shownEndView && (roomMode ? (
-        <fieldset disabled={readOnly} className="contents">
-          <PropertiesPanel />
-        </fieldset>
-      ) : <PropertiesPanel />)}
+      {(!shownEndView || shownEndView.section) && <PropertiesPanel readOnly={roomMode && readOnly} />}
     </div>
   );
 }

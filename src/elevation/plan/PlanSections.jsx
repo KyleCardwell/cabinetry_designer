@@ -7,6 +7,7 @@ import useSectionDrag from '../components/canvas/useSectionDrag.js';
 import { roomLineCursor } from './useRoomLineDrag.js';
 import { elevationMarkers, MARKER_RADIUS } from './elevationMarkers.js';
 import PlanElevationMarker from './PlanElevationMarker.jsx';
+import { setActiveEndView } from '../store/elevationSlice.js';
 
 /** The section marker itself receives selection and drag gestures. */
 export default function PlanSections({ room, settings, scale, text, selectedSectionId, tool, entry,
@@ -42,7 +43,10 @@ export default function PlanSections({ room, settings, scale, text, selectedSect
             <Line points={[...marker.line.flatMap(({ x, y }) => [x, y]), marker.point.x, marker.point.y]}
               stroke={selected ? '#fde68a' : 'transparent'} strokeWidth={(selected ? 2 : 1) / scale}
               dash={[12 / scale, 4 / scale, 3 / scale, 4 / scale]} hitStrokeWidth={10 / scale} />
-            <Circle x={marker.point.x} y={marker.point.y} radius={MARKER_RADIUS / scale} fill="transparent" />
+            <Circle x={marker.point.x} y={marker.point.y} radius={MARKER_RADIUS / scale} fill="transparent"
+              onPointerDown={(event) => { event.cancelBubble = true; }}
+              onClick={(event) => { event.cancelBubble = true; dispatch(setActiveEndView(marker.key)); }}
+              onTap={(event) => { event.cancelBubble = true; dispatch(setActiveEndView(marker.key)); }} />
           </Group>
         );
       })}
