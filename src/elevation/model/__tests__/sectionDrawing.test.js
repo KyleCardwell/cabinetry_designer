@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { fixed, opening, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { syncRoom } from '../room.js';
-import { sectionDrawing } from '../sectionDrawing.js';
+import { sectionDrawing, sectionPayload } from '../sectionDrawing.js';
+import { S, legShape } from './fixtures/legs.js';
 import { sectionHost, sectionNumbers } from '../sections.js';
 import { roomPartList } from '../partList.js';
 import { toDrawingPayload } from '../drawingPayload.js';
@@ -21,6 +22,157 @@ const source = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: 
 const section = { id: 'cut', wallId: 'wall-1', from: 'left', value: 12, look: 'right' };
 const part = (drawing, name) => drawing.parts.find(({ id }) => id === `section:cut:${name}`);
 const rect = ({ x, z, width, height }) => [x, x + width, z, z + height];
+
+const openBase = run({ id: 'base', x: 48, width: 36,
+  ends: { left: { type: 'end_panel' }, right: ends.right },
+  autoCount: false, items: [fixed('base-cabinet', 36)] });
+const openTall = run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL,
+  x: 108, width: 36, z: 4, height: 80, depth: 24, ends,
+  autoCount: false, items: [fixed('tall-cabinet', 36)] });
+
+it.each([
+  { behavior: 'sees a panel and the tall farther along', value: 24, look: 'right', seen: true },
+  { behavior: 'sees a plain side looking left', value: 96, look: 'left', plain: true },
+  { behavior: 'shows only the wall looking away', value: 24, look: 'left', empty: true },
+  { behavior: 'sees the end past its countertop overhang', value: 47.5, look: 'right', seen: true },
+  { behavior: 'cuts the overhang looking away', value: 47.5, look: 'left', overhang: true },
+  { behavior: 'draws only the cut when an upper crosses the line', value: 24, look: 'right', cutUpper: true },
+  { behavior: 'hides uncut runs behind a full-height wall', value: 24, look: 'right', seen: true, back: true },
+])('$behavior (EV6.1)', ({ value, look, seen, plain, empty, overhang, cutUpper, back }) => {
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
+    openBase, openTall,
+    ...(cutUpper ? [upper] : []),
+    ...(back ? [run({ id: 'back', width: 72, depth: 12, wallSide: 'back', ends,
+      autoCount: false, items: [fixed('back-cabinet', 72)] })] : []),
+  ] })] }), settings);
+  const drawing = sectionDrawing(subject, { ...section, value, look }, settings);
+  expect(drawing.sides.top).toBe(true);
+  expect(drawing.length).toBe(empty ? 7.5 : cutUpper ? 20.375 : 33.125);
+  const tops = drawing.parts.filter(({ kind }) => kind === 'countertop');
+  if (seen) {
+    expect(drawing.wallPlane).toBe(4.5);
+    expect(rect(part(drawing, 'wall:wing_wall'))).toEqual([0, 4.5, 0, 96]);
+    expect(part(drawing, 'wall:wing_wall').front).toBe(0);
+    expect(rect(part(drawing, 'base:end_panel'))).toEqual([4.5, 29.375, 4, 34.5]);
+    expect(part(drawing, 'base:end_panel')).toMatchObject({ front: -(48 - value), back: -(48.8125 - value) });
+    expect(part(drawing, 'base:box').front).toBe(-(48.8125 - value));
+    expect(tops).toHaveLength(1);
+    expect(rect(tops[0])).toEqual([4.5, 30.125, 34.5, 36]);
+    expect(tops[0].front).toBe(-(48 - value));
+    expect(tops[0].opaque).not.toBe(false);
+    expect(rect(part(drawing, 'tall:box'))).toEqual([4.5, 28.5, 4, 84]);
+    expect(part(drawing, 'tall:box').front).toBe(-(108 - value));
+    expect(drawing.doorDetails).toHaveLength(1);
+    expect(drawing.doorDetails[0].openings).toEqual([expect.objectContaining({
+      x: 7.5, z: 7, width: 18.875, height: 24.5,
+    })]);
+  } else if (plain) {
+    expect(drawing.wallPlane).toBe(28.625);
+    expect(rect(part(drawing, 'base:box'))).toEqual([4.625, 28.625, 4, 34.5]);
+    const faces = part(drawing, 'base:faces');
+    expect([faces.x, faces.x + faces.width]).toEqual([3.75, 4.5625]);
+    expect([part(drawing, 'base:box').front, faces.front]).toEqual([-12, -12]);
+    expect(tops).toHaveLength(1);
+    expect(rect(tops[0])).toEqual([3, 28.625, 34.5, 36]);
+    expect(part(drawing, 'tall:box')).toBeUndefined();
+  } else {
+    expect(new Set(drawing.parts.map(({ runId }) => runId).filter(Boolean)))
+      .toEqual(new Set(cutUpper ? ['upper'] : overhang ? ['base'] : []));
+    expect(tops).toHaveLength(overhang ? 1 : 0);
+    if (overhang) {
+      expect(tops[0]).toMatchObject({ front: 0, back: 0, opaque: false });
+      expect(drawing.parts).toHaveLength(2);
+    }
+    if (empty) expect(drawing.parts.map(({ kind }) => kind)).toEqual(['wing_wall']);
+  }
+});
+
+it.each([
+  { behavior: 'joins the two seen island countertops', island: true },
+  { behavior: 'sees the next tall cabinet across an opening', gap: true },
+  { behavior: 'draws legs and leg panels beyond the line', legs: true },
+])('$behavior (EV6.1)', ({ island, gap, legs }) => {
+  const options = legs ? { ...settings, shapes: [legShape()] } : settings;
+  const subject = syncRoom(room({ walls: [wall({
+    x2: island ? 120 : 144, thickness: island ? 0 : 4.5, height: island ? 34.5 : 96,
+    runs: island ? [
+      run({ id: 'base', x: 48, width: 72, depth: 24, ends: openBase.ends,
+        autoCount: false, items: [fixed('front-cabinet', 72)] }),
+      run({ id: 'back', x: 0, width: 72, depth: 12, wallSide: 'back', ends,
+        autoCount: false, items: [fixed('back-cabinet', 72)] }),
+    ] : gap ? [
+      run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL, x: 0, width: 72,
+        z: 4, height: 80, depth: 24, ends, autoCount: false,
+        items: [{ ...fixed('t1', 24), insideEnds: { right: 'none' } },
+          { id: 'open', kind: 'void', width: 24 },
+          { ...fixed('t2', 24), insideEnds: { left: 'none' } }] }),
+    ] : [
+      run({ id: 'base', x: 30, width: 36, ends, autoCount: false, items: [fixed('b1', 36)],
+        endLegs: { left: { legs: 'both', front: S, back: S, fit: 'between' },
+          right: { legs: 'both', front: S, back: S, fit: 'between' } } }),
+    ],
+  })] }), options);
+  const drawing = sectionDrawing(subject, { ...section, value: island ? 24 : gap ? 36 : 12 }, options);
+  if (island) {
+    expect(drawing).toMatchObject({ length: 45.25, wallPlane: 16.625, sides: { top: false } });
+    expect(drawing.parts.some(({ kind }) => kind === 'wing_wall')).toBe(false);
+    const panel = part(drawing, 'base:end_panel');
+    expect([panel.x, panel.x + panel.width, panel.front]).toEqual([16.625, 41.5, -24]);
+    const box = part(drawing, 'back:box');
+    expect([box.x, box.x + box.width, box.front]).toEqual([4.625, 16.625, -24]);
+    const tops = drawing.parts.filter(({ kind }) => kind === 'countertop');
+    expect(tops).toHaveLength(1);
+    expect([tops[0].x, tops[0].x + tops[0].width, tops[0].front]).toEqual([3, 42.25, -24]);
+  } else if (gap) {
+    expect(drawing.length).toBe(32.375);
+    expect(rect(part(drawing, 'tall:box'))).toEqual([4.5, 28.5, 4, 84]);
+    expect(part(drawing, 'tall:box')).toMatchObject({ front: -12, back: -36 });
+    const toe = part(drawing, 'tall:toe_kick');
+    expect([toe.x, toe.x + toe.width]).toEqual([4.5, 26.375]);
+    expect(toe.opaque).not.toBe(false);
+  } else if (legs) {
+    expect(drawing.parts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'leg', x: 25.875, width: 3.5, front: -18 }),
+      expect.objectContaining({ kind: 'end_panel', x: 8, width: 17.875, front: -18.25 }),
+    ]));
+    expect(drawing.shapes.filter(({ kind }) => kind === 'leg')).toHaveLength(4);
+  }
+});
+
+it('sends seen shapes and door details with only payload part fields (EV6.1)', () => {
+  const options = { ...settings, shapes: [legShape()] };
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96,
+    recesses: [
+      { id: 'near', kind: 'projection', offsetFrom: 'left', offset: 18, width: 12,
+        bottom: 0, height: 48, depth: 6 },
+      { id: 'far', kind: 'projection', offsetFrom: 'left', offset: 60, width: 12,
+        bottom: 0, height: 48, depth: 6 },
+      { id: 'behind', kind: 'projection', offsetFrom: 'left', offset: 0, width: 12,
+        bottom: 0, height: 48, depth: 6 },
+    ],
+    soffits: [{ id: 'soffit', x: 60, width: 12, depth: 36, bottom: 90, molding: 'none' }],
+    runs: [openBase,
+    run({ id: 'legs', x: 90, width: 36, ends, autoCount: false, items: [fixed('b1', 36)],
+      endLegs: { left: { legs: 'both', front: S, back: S, fit: 'between' } } }),
+  ] })] }), options);
+  const cut = { ...section, value: 24 };
+  const drawing = sectionDrawing(subject, cut, options);
+  const payload = sectionPayload(subject, cut, 1, options);
+  expect(part(drawing, 'front:near')).toMatchObject({ front: 0, back: 0 });
+  expect(part(drawing, 'front:far')).toMatchObject({ front: -36, back: -48 });
+  expect(part(drawing, 'front:soffit')).toMatchObject({ front: -36, back: -48 });
+  expect(part(drawing, 'front:behind')).toBeUndefined();
+  expect(drawing.length).toBe(43.5);
+  expect(payload.shapes.length).toBeGreaterThan(0);
+  expect(payload.shapes).toEqual(drawing.shapes);
+  expect(payload.doorDetails.length).toBeGreaterThan(0);
+  expect(payload.doorDetails).toEqual(drawing.doorDetails);
+  for (const p of payload.parts) {
+    expect(p).not.toHaveProperty('panelOf');
+    expect(p).not.toHaveProperty('numberKey');
+    expect(p).not.toHaveProperty('doorDetail');
+  }
+});
 
 it.each([
   { look: 'right', plane: 4.5, wall: [0, 4.5, 0, 96], box: [4.5, 28.5, 4, 34.5],
