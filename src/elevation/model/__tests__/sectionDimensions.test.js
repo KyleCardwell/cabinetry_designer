@@ -207,3 +207,16 @@ it.each([
     expect(chains.otherHeights.side).toBe('left');
   } else expect(chains.otherHeights).toBeUndefined();
 });
+
+it('measures the cabinet envelope when the cut has no top or bottom (EV7)', () => {
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
+    run({ ...base, items: [{ ...fixed('b1', 24), box: { top: 'none', bottom: 'none' },
+      interior: { shelves: { count: 0 } } }, fixed('b2', 48)] }), upper,
+  ] })] }), settings);
+  const drawing = sectionDrawing(subject, section, settings);
+  const chains = sectionChains(subject, section, drawing, settings);
+  expect(chains.below.map(lengths)).toEqual([[24.875], [25.625]]);
+  expect(chains.below[0]).toEqual([{ kind: 'depth', start: 4.5, end: 29.375 }]);
+  expect(chains.above.map(lengths)).toEqual([[12.875], []]);
+  expect(columns(chains.heights)).toEqual(normal);
+});

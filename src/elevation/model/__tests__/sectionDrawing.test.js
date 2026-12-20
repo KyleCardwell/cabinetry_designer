@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { fixed, opening, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
+import { FACE_PRESETS } from '../facePresets.js';
+import { CABINET_STYLE_IDS } from '../styles.js';
 import { syncRoom } from '../room.js';
 import { sectionDrawing, sectionPayload } from '../sectionDrawing.js';
 import { S, legShape } from './fixtures/legs.js';
@@ -192,29 +194,53 @@ it('sends seen shapes and door details with only payload part fields (EV6.1)', (
 });
 
 it.each([
-  { look: 'right', plane: 4.5, wall: [0, 4.5, 0, 96], box: [4.5, 28.5, 4, 34.5],
-    top: [4.5, 30.125, 34.5, 36] },
-  { look: 'left', plane: 28.625, wall: [28.625, 33.125, 0, 96], box: [4.625, 28.625, 4, 34.5],
-    top: [3, 28.625, 34.5, 36] },
-])('draws the boxes and bands through both run heights looking $look (EV6)', ({ look, plane, wall, box, top }) => {
-  const drawing = sectionDrawing(source, { ...section, look }, settings);
-  expect(drawing).toMatchObject({ key: 'section:cut', length: 33.125, height: 96, wallPlane: plane,
-    shapes: [], doorDetails: [], sides: { left: false, right: false, top: true } });
-  expect(rect(part(drawing, 'wall:wing_wall'))).toEqual(wall);
+  { look: 'right', plane: 4.5, wall: [0, 4.5, 0, 96], shelf: [5.5, 28.375, 16.15625, 16.90625],
+    drawer: [28.5625, 29.375, 28.375, 34.25], top: [4.5, 30.125, 34.5, 36] },
+  { look: 'left', plane: 28.625, wall: [28.625, 33.125, 0, 96], shelf: [4.75, 27.625, 16.15625, 16.90625],
+    drawer: [3.75, 4.5625, 28.375, 34.25], top: [3, 28.625, 34.5, 36] },
+  { look: 'right', inset: true, plane: 4.5, wall: [0, 4.5, 0, 96], top: [4.5, 30.0625, 34.5, 36] },
+])('draws cabinet material looking $look with inset $inset (EV7)', ({ look, inset, plane, wall: wallRect,
+  shelf, drawer, top }) => {
+  const subject = syncRoom(room({ ...(inset ? { style: { cabinetStyleId: CABINET_STYLE_IDS.INSET } } : {}),
+    walls: [wall({ thickness: 4.5, height: 96, runs: [
+      run({ ...base, items: [{ ...fixed('b1', 24),
+        face: structuredClone(FACE_PRESETS.find(({ key }) => key === 'df_d').face) }, fixed('b2', 48)] }), upper,
+      run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL, x: 96, width: 24, z: 4, height: 80,
+        depth: 24, ends, autoCount: false, items: [{ ...fixed('t1', 24),
+          face: structuredClone(FACE_PRESETS.find(({ key }) => key === '2d').face) }] }),
+    ] })] }), settings);
+  const cut = { ...section, look };
+  const drawing = sectionDrawing(subject, cut, settings);
+  expect(drawing).toMatchObject({ key: 'section:cut', length: inset ? 33.0625 : 33.125,
+    height: 96, wallPlane: plane, shapes: [], doorDetails: [], sides: { left: false, right: false, top: true } });
+  expect(rect(part(drawing, 'wall:wing_wall'))).toEqual(wallRect);
   expect(part(drawing, 'wall:wing_wall')).not.toHaveProperty('outline');
-  expect(rect(part(drawing, 'base:box'))).toEqual(box);
   expect(rect(part(drawing, 'base:countertop'))).toEqual(top);
-  if (look === 'right') {
-    expect(rect(part(drawing, 'base:faces'))).toEqual([28.5625, 29.375, 4.125, 34.25]);
-    expect(rect(part(drawing, 'base:toe_kick'))).toEqual([4.5, 26.375, 0, 4]);
-    expect(rect(part(drawing, 'upper:box'))).toEqual([4.5, 16.5, 54, 84]);
+  const material = drawing.parts.filter(({ kind }) => ['profile', 'frame', 'face', 'shelf'].includes(kind));
+  expect(material).toHaveLength(inset ? 15 : 11);
+  expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 8 : 6);
+  expect(material.every(({ opaque }) => opaque !== false)).toBe(true);
+  if (inset) {
+    expect(material.filter(({ kind, runId }) => kind === 'frame' && runId === 'base').map(rect)).toEqual([
+      [28.5, 29.3125, 4, 5.5], [28.5, 29.3125, 26.5, 28], [28.5, 29.3125, 33, 34.5],
+    ]);
+    expect(material.filter(({ kind, runId }) => kind === 'frame' && runId === 'upper').map(rect)).toEqual([
+      [16.5, 17.3125, 53.25, 54.75], [16.5, 17.3125, 82.5, 84],
+    ]);
+  } else {
+    expect(rect(part(drawing, 'base:b1:shelf'))).toEqual(shelf);
+    expect(part(drawing, 'base:b1:shelf').kind).toBe('shelf');
+    expect(rect(part(drawing, 'base:b1:face'))).toEqual(drawer);
+    expect(part(drawing, 'base:b1:face').kind).toBe('face');
+    expect(rect(part(drawing, 'base:b1:face:2')).slice(2)).toEqual([4.125, 28.25]);
+    expect(drawing.parts.some(({ x, width }) => x === 4.5 && x + width === 29.375)).toBe(false);
   }
+  expect(drawing.parts).toHaveLength(material.length + 3);
   for (const p of drawing.parts) {
     expect([p.back, p.front]).toEqual([0, 0]);
-    if (p.runId && p.kind !== 'profile') expect(p.opaque).toBe(false);
+    if (p.runId && !material.includes(p)) expect(p.opaque).toBe(false);
   }
-  expect(part(drawing, 'base:box').kind).toBe('profile');
-  expect(part(drawing, 'base:faces').kind).toBe('profile');
+  expect(sectionPayload(subject, cut, 1, settings).parts).toEqual(drawing.parts);
 });
 
 it.each([
@@ -228,7 +254,7 @@ it.each([
       items: [fixed('b1', 24), { id: 'open', kind: 'void', width: 24 }, fixed('b2', 24)] }), upper,
   ] })] }), settings) : source;
   const drawing = sectionDrawing(subject, { ...section, value, look }, settings);
-  expect(Boolean(part(drawing, 'upper:box'))).toBe(hasUpper);
+  expect(drawing.parts.some(({ runId }) => runId === 'upper')).toBe(hasUpper);
   if (open) {
     expect(part(drawing, 'base:box')).toBeUndefined();
     expect(part(drawing, 'base:faces')).toBeUndefined();
@@ -270,8 +296,8 @@ it('joins equal-height island countertops across both faces (EV6)', () => {
     sides: { left: false, right: false, top: false } });
   expect(drawing.parts.filter(({ kind }) => kind === 'wing_wall')).toEqual([]);
   expect(drawing.parts.filter(({ kind }) => kind === 'countertop').map(rect)).toEqual([[3, 42.25, 34.5, 36]]);
-  expect(rect(part(drawing, 'base:box'))).toEqual([16.625, 40.625, 4, 34.5]);
-  expect(rect(part(drawing, 'back:box'))).toEqual([4.625, 16.625, 4, 34.5]);
+  expect(rect(part(drawing, 'base:front:top'))).toEqual([16.625, 40.625, 33.75, 34.5]);
+  expect(rect(part(drawing, 'back:back:top'))).toEqual([4.625, 16.625, 33.75, 34.5]);
 });
 
 it.each([

@@ -76,7 +76,7 @@ function depthRows(entries, predicate) {
   const rows = [[], []];
   for (const face of entries) {
     const depths = face.cut.filter(({ run }) => predicate(run)).sort((a, b) => a.run.z - b.run.z)
-      .map(({ parts }) => spanChain(parts.filter(({ kind }) => kind === 'profile'), 'depth'))
+      .map(({ depthParts }) => spanChain(depthParts, 'depth'))
       .filter((chain) => chain.length);
     const distinct = depths.filter((chain, i) => !depths.slice(0, i).some(([other]) => sameSpan(chain[0], other)));
     distinct.slice(0, 2).forEach((chain, i) => rows[i].push(...chain));
@@ -93,8 +93,7 @@ function faceChains(room, face, edge, drawing, settings) {
       below: depthRows([atCut], lower),
       above: depthRows([atCut], (run) => run.cabinetTypeId === CABINET_TYPE_IDS.UPPER),
       columns: cutHeights(atCut, drawing), entries: cut,
-      depths: new Map(cut.map(({ run, parts }) => [run.id,
-        spanChain(parts.filter(({ kind }) => kind === 'profile'), 'depth')[0]])),
+      depths: new Map(cut.map(({ run, depthParts }) => [run.id, spanChain(depthParts, 'depth')[0]])),
     };
   }
   const { lowerRun, upperRun, lower: depth, upper, columns } = faceEndChains(

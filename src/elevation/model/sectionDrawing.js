@@ -12,6 +12,7 @@ import { columnSection } from './returnColumn.js';
 import { resolveWall } from './room.js';
 import { runScene } from './runScene.js';
 import { runSide } from './runSide.js';
+import { cutCabinetPieces } from './sectionCut.js';
 import { flattenOutline, outlineBounds } from './sectionProfileOutline.js';
 import { sectionHost, sectionX } from './sections.js';
 import { sectionChains } from './sectionDimensions.js';
@@ -50,16 +51,42 @@ const cuts = (s, x, width, right) => right
 function cutColumn(scene, run, s, right) {
   if (!cuts(s, run.x, run.width, right)) return null;
   const at = scene.cells.pieces.filter((piece) => cuts(s, piece.x, piece.width, right));
-  const cabinets = at.filter(({ kind }) => kind === 'cabinet');
-  if (cabinets.length) return columnSection(scene, run, cabinets);
-  if (at.some(({ kind }) => kind === 'void')) return null;
-  // Fillers, panels and the small gaps beside them use the nearest cabinet column.
-  const all = scene.cells.pieces.filter(({ kind }) => kind === 'cabinet');
-  const distance = (piece) => Math.max(piece.x - s, s - piece.x - piece.width, 0);
-  const nearest = Math.min(...all.map(distance));
-  const tied = all.filter((piece) => Math.abs(distance(piece) - nearest) <= EPSILON);
-  const toward = tied.filter((piece) => right ? piece.x >= s : piece.x + piece.width <= s);
-  return columnSection(scene, run, toward.length ? toward : tied);
+  let cabinets = at.filter(({ kind }) => kind === 'cabinet');
+  if (!cabinets.length) {
+    if (at.some(({ kind }) => kind === 'void')) return null;
+    // Fillers, panels and the small gaps beside them use the nearest cabinet column.
+    const all = scene.cells.pieces.filter(({ kind }) => kind === 'cabinet');
+    const distance = (piece) => Math.max(piece.x - s, s - piece.x - piece.width, 0);
+    const nearest = Math.min(...all.map(distance));
+    const tied = all.filter((piece) => Math.abs(distance(piece) - nearest) <= EPSILON);
+    const toward = tied.filter((piece) => right ? piece.x >= s : piece.x + piece.width <= s);
+    cabinets = toward.length ? toward : tied;
+  }
+  return cabinets.length ? { ...columnSection(scene, run, cabinets), cabinetIds: cabinets.map(({ id }) => id) } : null;
+}
+
+/** Replace a whole column only when every cabinet supports a real cut. */
+function cabinetCut(room, wall, face, run, column, s, right, settings) {
+  if (!column) return null;
+  const result = [];
+  const frames = new Set();
+  for (const cabinetId of column.cabinetIds) {
+    const pieces = cutCabinetPieces(room, wall, face, run, [cabinetId], s, right, settings);
+    if (pieces === null) return null;
+    const counts = new Map();
+    for (const piece of pieces) {
+      // Stacked cabinets can share a frame region; draw each of its members once.
+      if (piece.kind === 'frame') {
+        const key = [piece.piece, piece.z, piece.height, piece.back, piece.front].join(':');
+        if (frames.has(key)) continue;
+        frames.add(key);
+      }
+      const count = (counts.get(piece.piece) ?? 0) + 1;
+      counts.set(piece.piece, count);
+      result.push({ ...piece, cabinetId, idSuffix: count > 1 ? `:${count}` : '' });
+    }
+  }
+  return result;
 }
 
 /** Vertical spans of an elevation band at the cut, including cutouts in its outline. */
@@ -155,8 +182,8 @@ function cutWall(views, position, right, own, thickness, settings) {
 }
 
 /** The existing cut through one run, also used to see the next cabinet across an opening. */
-function cutRunPieces(room, view, run, settings, bands, s, right) {
-  const column = cutColumn(runScene(room, view, run, settings), run, s, right);
+function cutRunPieces(room, view, run, settings, bands, s, right,
+  column = cutColumn(runScene(room, view, run, settings), run, s, right)) {
   return runSide(room, view, run, settings, { column }).flatMap((piece) => {
     if (BODY.has(piece.piece)) return column ? [piece] : [];
     if (!column && BOTTOM_PART_KINDS.includes(piece.piece)) return [];
@@ -192,8 +219,9 @@ export function sectionDrawing(room, section, settings) {
   const runs = [...views].flatMap(([face, view]) => {
     const bands = bandParts(room, wall, face, settings);
     return view.runs.filter(({ height }) => height > 0).map((run) => {
-      const pieces = cutRunPieces(room, view, run, settings, bands, position(face), right(face));
-      return { face, view, run, pieces, bands };
+      const column = cutColumn(runScene(room, view, run, settings), run, position(face), right(face));
+      const pieces = cutRunPieces(room, view, run, settings, bands, position(face), right(face), column);
+      return { face, view, run, column, pieces, bands };
     });
   });
   const sides = { left: false, right: false,
@@ -243,16 +271,20 @@ export function sectionDrawing(room, section, settings) {
   const high = Math.max(...depths) + END_VIEW_PAD;
   const total = high - low;
   const toX = (d) => section.look === 'right' ? d - low : high - d;
-  const parts = cutRuns.flatMap(({ face, view, run, pieces }) => pieces.map((piece) => {
-    const xOf = (d) => toX(depthOf(face, d));
-    const xs = [piece.back, piece.front].map(xOf);
-    return { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
-      x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), asEnd: false,
-      id: `${key}:${run.id}:${piece.piece}${piece.idSuffix ?? ''}`,
-      kind: BODY.has(piece.piece) ? 'profile' : piece.piece,
-      back: 0, front: 0, translucent: !BODY.has(piece.piece),
-    }), face };
-  }));
+  const parts = cutRuns.flatMap(({ face, view, run, column, pieces }) => {
+    const material = cabinetCut(room, wall, face, run, column, position(face), right(face), settings);
+    const drawnPieces = material ? [...pieces.filter(({ piece }) => !BODY.has(piece)), ...material] : pieces;
+    return drawnPieces.map((piece) => {
+      const xOf = (d) => toX(depthOf(face, d));
+      const xs = [piece.back, piece.front].map(xOf);
+      return { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
+        x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), asEnd: false,
+        id: `${key}:${run.id}:${piece.cabinetId ? `${piece.cabinetId}:` : ''}${piece.piece}${piece.idSuffix ?? ''}`,
+        kind: piece.kind ?? (BODY.has(piece.piece) ? 'profile' : piece.piece),
+        back: 0, front: 0, translucent: !piece.kind && !BODY.has(piece.piece),
+      }), face };
+    });
+  });
   const fromLeft = section.look === 'right';
   const sOf = (face, value) => (face === own ? value : view.length - value) - s;
   const shapes = [];
@@ -282,13 +314,18 @@ export function sectionDrawing(room, section, settings) {
       ...(outline.length === 4 ? {} : { outline }) });
   }
   // Keep the face's source pieces and projected parts before island joining loses the back run's id.
+  const depthParts = (face, pieces) => pieces.filter(({ piece }) => BODY.has(piece)).map(({ back, front }) => {
+    const xs = [back, front].map((d) => toX(depthOf(face, d)));
+    return { x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]) };
+  });
   const faces = Object.fromEntries([...views].map(([face, view]) => [face, {
     view,
     cut: cutRuns.filter((entry) => entry.face === face && entry.pieces.length)
-      .map(({ run, pieces }) => ({ run, pieces,
+      .map(({ run, pieces }) => ({ run, pieces, depthParts: depthParts(face, pieces),
         parts: parts.filter((part) => part.face === face && part.runId === run.id) })),
     seen: seen.filter((entry) => entry.face === face).map(({ run, side, how, pieces }) => ({
-      run, side, how, pieces, parts: parts.filter((part) => part.face === face && part.runId === run.id),
+      run, side, how, pieces, depthParts: depthParts(face, pieces),
+      parts: parts.filter((part) => part.face === face && part.runId === run.id),
     })),
     features: features.filter((feature) => feature.face === face),
   }]));
