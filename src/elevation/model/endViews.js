@@ -1,6 +1,5 @@
 import { buildCacheFor } from './buildCache.js';
 import { combinedCornerShapes, cornerShapes } from './cornerParts.js';
-import { doorDrawing } from './doorDetails.js';
 import { drawingElevationFaces, faceParts } from './drawingPayload.js';
 import { plotScale } from './drawingScale.js';
 import { badgeWidth } from './elevationPartNumbers.js';
@@ -8,14 +7,12 @@ import { endCandidates, endSignature } from './endViewCandidates.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { endViewDimensions } from './endViewDimensions.js';
 import { endViewPartNumbers } from './endViewPartNumbers.js';
-import { endPiecePart, endViewKey } from './endPieceParts.js';
-import { endFixtureParts, endLegParts, endRunFixtures, endRunLegs, endWallFront, legEndEdges, recessJoinedBases } from './endViewShapes.js';
+import { endViewKey } from './endPieceParts.js';
+import { endWallFront, recessJoinedBases } from './endViewShapes.js';
+import { seenRun, seenRunParts, takeDoorDetails } from './endViewParts.js';
 import { wallFrame } from './geometry.js';
-import { partNumbers, wallEndPanelPartKey } from './partNumbers.js';
-import { endColumnSection } from './returnColumn.js';
+import { partNumbers } from './partNumbers.js';
 import { resolveWall } from './room.js';
-import { runEndView } from './runSide.js';
-import { runScene } from './runScene.js';
 import { wallEndPanels, wallEndpointSide } from './wallEndPanels.js';
 import { elevationKey, elevationLeadKey, elevationLetters } from './topology.js';
 import { wallSideOf } from './wallSides.js';
@@ -24,7 +21,6 @@ import { wallSideOf } from './wallSides.js';
 export const END_VIEW_PAD = 3;
 
 const EPSILON = 1e-6;
-const BODY = new Set(['box', 'faces']);
 const FACES = ['front', 'back'];
 
 export { endViewKey };
@@ -67,14 +63,7 @@ export function endViewDrawing(room, end, settings) {
       const outer = fromLeft ? subject.x : subject.x + subject.width;
       return fromLeft ? nearEdge >= outer - EPSILON : nearEdge <= outer + EPSILON;
     })
-    .map((run) => {
-      const view = views.get(face);
-      const side = sideOn(face);
-      const column = endColumnSection(room, view, run, side, settings);
-      return { face, view, run, side, column, ...endRunLegs(room, view, run, side, settings),
-        fixtures: endRunFixtures(room, view, run, settings),
-        pieces: runEndView(room, view, run, side, settings, { returnEnd: true, column }) };
-    }));
+    .map((run) => seenRun(room, views.get(face), run, sideOn(face), settings)));
 
   // Projections and soffits on the faces shown; a run end skips those wholly nearer than the subject's outer edge.
   const features = faces.flatMap((face) => faceFeatures(views.get(face)).filter((feature) => {
@@ -106,62 +95,17 @@ export function endViewDrawing(room, end, settings) {
   const toX = (depth) => (fromLeft ? depth + shift : shift - depth);
 
   const [min, max] = [0, total];
-  const wallKey = (endpoint) => `wall:${wall.id}:${endpoint}`;
   const panels = wallEndPanels(room, wall, settings);
 
   const parts = [];
   const shapes = [];
   const floorLegParts = [];
   for (const entry of runs) {
-    const { face, view, run, side, pieces, floorLegs } = entry;
-    const xOf = (depth) => toX(depthOf(face)(depth));
-    const scene = pieces.some((piece) => piece.piece === 'end_panel' && !piece.wallEndpoint)
-      ? runScene(room, view, run, settings) : null;
-    // A run's end panel hides its own box: the box, faces and panel pieces start at the panel's inner face (EV3.1).
-    const own = scene?.drawnPieces.find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
-    for (const piece of pieces) {
-      const xs = [xOf(piece.back), xOf(piece.front)].map((x) => Math.min(max, Math.max(min, x)));
-      const x = Math.min(...xs);
-      const width = Math.max(...xs) - x;
-      if (width <= EPSILON) continue;
-      // The piece's near and far edges along the wall: larger front = nearer the viewer.
-      let edges = [run.x, run.x + run.width];
-      if (piece.piece === 'end_panel') {
-        const panel = piece.wallEndpoint
-          ? panels.find(({ endpoint }) => endpoint === piece.wallEndpoint)
-          : null;
-        const drawn = scene?.drawnPieces.find(({ id, kind }) => id === `${run.id}:${side}` && kind === 'end_panel');
-        if (panel) edges = [panel.front.x, panel.front.x + panel.width].map((s) => sOf('front', s));
-        else if (drawn) edges = [drawn.x, drawn.x + drawn.width].map((s) => sOf(face, s));
-        else edges = edges.map((s) => sOf(face, s));
-      } else {
-        edges = legEndEdges(room, settings, entry, piece, own, edges);
-        edges = edges.map((s) => sOf(face, s));
-      }
-      const [nearS, farS] = fromLeft ? [Math.min(...edges), Math.max(...edges)]
-        : [Math.max(...edges), Math.min(...edges)];
-      const part = endPiecePart({
-        room, settings, wallView: view, run, end: side, piece, xOf, min, max, x, width, asEnd: true,
-        id: `${key}:${run.id}:${piece.piece}${piece.idSuffix ?? ''}`,
-        kind: BODY.has(piece.piece) ? 'profile' : piece.piece,
-        back: fromLeft ? -farS : farS, front: fromLeft ? -nearS : nearS,
-        translucent: piece.behind,
-      });
-      part.face = face;
-      if (piece.piece === 'end_panel') {
-        part.panelOf = piece.wallEndpoint ? wallKey(piece.wallEndpoint) : endViewKey({ kind: 'run', runId: run.id, side });
-        part.numberKey = piece.wallEndpoint ? wallEndPanelPartKey(wall.id, piece.wallEndpoint) : `${run.id}:${side}`;
-      }
-      parts.push(part);
-    }
-    const added = endLegParts(room, settings, entry,
-      { key, xOf, sOf: (s) => sOf(face, s), fromLeft });
-    parts.push(...added.parts.map((part) => ({ ...part, face })));
+    const added = seenRunParts(room, wall, entry, settings,
+      { key, xOf: (depth) => toX(depthOf(entry.face)(depth)), sOf, fromLeft, total, panels });
+    parts.push(...added.parts);
     shapes.push(...added.shapes);
-    floorLegParts.push(...added.parts.filter(({ id }) => floorLegs.some(({ leg }) => id === `${key}:${leg.id}`)));
-    const plumbing = endFixtureParts(entry, { key, xOf, sOf: (s) => sOf(face, s), fromLeft });
-    parts.push(...plumbing.parts.map((part) => ({ ...part, face })));
-    shapes.push(...plumbing.shapes);
+    floorLegParts.push(...added.floorLegParts);
   }
 
   for (const { id, kind, face, s0, s1, depth, z, height } of features) {
@@ -191,17 +135,7 @@ export function endViewDrawing(room, end, settings) {
   parts.splice(0, parts.length, ...joinedParts);
   for (const part of parts) delete part.face;
 
-  const doorDetails = [];
-  for (const part of parts) {
-    const { doorDetail } = part;
-    delete part.doorDetail;
-    if (!doorDetail || !doorDrawing(room).details) continue;
-    const entry = { partId: part.id };
-    for (const field of ['openings', 'profileLines', 'miters']) {
-      if (doorDetail[field]?.length) entry[field] = doorDetail[field];
-    }
-    if (entry.openings || entry.profileLines || entry.miters) doorDetails.push(entry);
-  }
+  const doorDetails = takeDoorDetails(room, parts);
 
   return {
     key, end, parts, shapes, doorDetails,
