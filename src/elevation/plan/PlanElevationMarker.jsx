@@ -1,8 +1,14 @@
+import { useEffect } from 'react';
 import { Circle, Group, Line, Text } from 'react-konva';
+import { useCursorKeys } from '../canvas/cursor.js';
 import { MARKER_RADIUS } from './elevationMarkers.js';
 
 /** A circled letter over a wide triangular flag pointing back at the wall. */
-export default function PlanElevationMarker({ point, direction, scale, letter, line, onOpen }) {
+export default function PlanElevationMarker({ point, direction, scale, letter, line, onOpen, cursor }) {
+  const cursorKeys = useCursorKeys(cursor);
+  const opens = Boolean(onOpen);
+  // A marker stops listening when the tool changes, so its mouse leave may never come.
+  useEffect(() => { if (!opens) cursorKeys.release('open'); }, [cursorKeys, opens]);
   const radius = MARKER_RADIUS / scale;
   const flagHalfWidth = radius * 1.5;
   const perp = { x: -direction.y, y: direction.x };
@@ -16,7 +22,9 @@ export default function PlanElevationMarker({ point, direction, scale, letter, l
   };
 
   return (
-    <Group listening={Boolean(onOpen)}
+    <Group listening={opens}
+      onMouseEnter={() => cursorKeys.request('open', 'pointer')}
+      onMouseLeave={() => cursorKeys.release('open')}
       onPointerDown={(event) => { event.cancelBubble = true; }}
       onMouseDown={(event) => { event.cancelBubble = true; }}
       onClick={(event) => { event.cancelBubble = true; onOpen?.(); }}

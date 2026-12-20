@@ -1,6 +1,6 @@
 import { Circle, Group, Line, Rect, Text } from 'react-konva';
 import { useDispatch } from 'react-redux';
-import { setActiveEndView } from '../store/elevationSlice.js';
+import { setActiveEndView, setActiveWall, setActiveWallSide, setView } from '../store/elevationSlice.js';
 import WallDrawPreview from '../../canvas/components/WallDrawPreview.jsx';
 import WallEndpoints from '../../canvas/components/WallEndpoints.jsx';
 import { CURSORS } from '../canvas/cursor.js';
@@ -39,6 +39,15 @@ export default function PlanOverlays({
 }) {
   const dispatch = useDispatch();
   const factor = text?.label ?? 1;
+  const openMarker = ({ key, wallId, side }) => {
+    if (!side) {
+      dispatch(setActiveEndView(key));
+      return;
+    }
+    dispatch(setActiveWall(wallId));
+    dispatch(setActiveWallSide(side));
+    dispatch(setView('elevation'));
+  };
   return (
     <>
       {elevationMarkers(room, settings, scale, text?.dimension ?? 1).filter((marker) => !marker.sectionId).map((marker) => (
@@ -49,8 +58,8 @@ export default function PlanOverlays({
           scale={scale}
           letter={marker.letter}
           line={marker.line}
-          onOpen={!marker.side && !marker.sectionId && tool === 'select' && !entry
-            ? () => dispatch(setActiveEndView(marker.key)) : undefined}
+          cursor={cursor}
+          onOpen={tool === 'select' && !entry ? () => openMarker(marker) : undefined}
         />
       ))}
       <PlanNearMisses
