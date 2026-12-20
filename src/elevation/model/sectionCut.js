@@ -1,0 +1,105 @@
+import { BACK_PANEL_THICKNESS, DADO_BACK_SETBACK, DEFAULT_SETTINGS, STRETCHER_DEPTH } from './constants.js';
+import { frontDepth, runBackOffset, runFaceThickness } from './corners.js';
+import { sheetThickness } from './doorStyles.js';
+import { frameMembers, regionOpenings } from './frames.js';
+import { resolveWall } from './room.js';
+import { runScene } from './runScene.js';
+import { wallInteriorData } from './shelves.js';
+import { runTFiller } from './styles.js';
+import { isShelvesOnlyRun } from './wallEndPanels.js';
+
+const EPSILON = 1e-6;
+// Match sectionDrawing: a seam belongs to the material in the direction of the look.
+const cuts = (s, x, width, right) => right
+  ? s >= x - EPSILON && s < x + width - EPSILON
+  : s > x + EPSILON && s <= x + width + EPSILON;
+
+/** Real cabinet material at a wall-coordinate cut, in runSections' wall-face depths.
+ * Null asks the caller to keep the solid column for the exceptions in EV7 rule 8.
+ */
+export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, settings) {
+  if (isShelvesOnlyRun(run)) return null;
+  const scene = runScene(room, resolveWall(room, wall, face), run, settings);
+  const ids = new Set(cabinetIds);
+  const cabinets = scene.cells.pieces.filter(({ id, kind, x, width }) => ids.has(id)
+    && kind === 'cabinet' && cuts(s, x, width, right));
+  if (cabinets.length !== ids.size) return null;
+  if (cabinets.some(({ id, columnId }) => scene.faceLayouts.get(id)?.corner
+    || scene.blind.entries.some(({ pieceId }) => pieceId === id || pieceId === columnId)
+    || run._frame && !scene.frames.regions.some((region) => region.cabinetIds.includes(id)))) return null;
+
+  const data = wallInteriorData(room, wall, face, settings);
+  const pieces = [];
+  const add = (piece, kind, z, height, back, front) => {
+    if (height > EPSILON && front - back > EPSILON) pieces.push({ piece, kind, z, height, back, front });
+  };
+  const back = runBackOffset(run);
+  const boxFront = back + run.depth;
+  const faceFront = frontDepth(run, settings);
+  const t = sheetThickness(settings);
+  const at = ({ x, width }) => cuts(s, x, width, right);
+  for (const { id } of cabinets) {
+    const interior = data.interiors.get(id);
+    const { box, construction, rect } = interior;
+    const boxBack = back + (construction.back === 'applied' ? BACK_PANEL_THICKNESS : 0);
+    for (const line of interior.partLines) {
+      const { part, x, z, width, height } = line;
+      if (part === 'left' || part === 'right') {
+        if (at({ x: x - (part === 'left' ? t : 0), width: t })) {
+          add('side', 'profile', z, height, boxBack, boxFront);
+        }
+      } else if ((part === 'top' || part === 'bottom') && at({ x, width })) {
+        const bottom = part === 'bottom' ? z - t : z;
+        if (construction[part] === 'spreaders') {
+          const innerBack = boxFront - interior.depth;
+          add('spreader', 'profile', bottom, t, boxFront - STRETCHER_DEPTH, boxFront);
+          add('spreader', 'profile', bottom, t, innerBack, innerBack + STRETCHER_DEPTH);
+        } else add(part, 'profile', bottom, t, boxBack, boxFront);
+      }
+    }
+    if (construction.back === 'applied' && at(box)) {
+      add('back', 'profile', box.z, box.height, back, back + BACK_PANEL_THICKNESS);
+    } else if (['dado', 'inset'].includes(construction.back)
+      && at({ x: box.x + rect.x, width: rect.width })) {
+      const from = back + (construction.back === 'dado' ? DADO_BACK_SETBACK : 0);
+      add('back', 'profile', box.z + rect.z, rect.height, from,
+        from + (construction.back === 'dado' ? BACK_PANEL_THICKNESS : t));
+    }
+    for (const divider of interior.dividers) {
+      if (divider.kind === 'zone') continue;
+      const piece = divider.kind.replace('double_', '');
+      const count = divider.kind.startsWith('double_') ? 2 : 1;
+      for (let i = 0; i < count; i += 1) {
+        const partition = piece === 'partition';
+        const width = divider.width / (partition ? count : 1);
+        const height = divider.height / (partition ? 1 : count);
+        if (at({ x: divider.x + (partition ? i * width : 0), width })) {
+          add(piece, 'profile', divider.z + (partition ? 0 : i * height), height,
+            boxFront - divider.depth, boxFront);
+        }
+      }
+    }
+    for (const section of interior.sections) {
+      const shelf = data.shelves.get(id)?.get(section.path);
+      if (!shelf || !at({ x: section.x + (section.width - shelf.width) / 2, width: shelf.width })) continue;
+      const front = boxFront - (settings.shelfSetback ?? DEFAULT_SETTINGS.shelfSetback);
+      const boardFront = front - (shelf.nosing?.thickness ?? 0);
+      for (const z of shelf.positions) {
+        const top = z + (shelf.nosing?.height ?? shelf.thickness);
+        add('shelf', 'shelf', top - shelf.thickness, shelf.thickness, front - shelf.depth, boardFront);
+        if (shelf.nosing) add('nosing', 'shelf', z, shelf.nosing.height, boardFront, front);
+      }
+    }
+    const faceBack = run._frame ? faceFront - runFaceThickness(run, settings)
+      : runTFiller(run) ? boxFront : boxFront + (settings.bumperThickness ?? 0);
+    for (const face of scene.faceLayouts.get(id)?.faces ?? []) {
+      if (face.type !== 'open' && at(face)) add('face', 'face', face.z, face.height, faceBack, faceFront);
+    }
+  }
+  for (const region of scene.frames.regions.filter((region) => region.cabinetIds.some((id) => ids.has(id)))) {
+    for (const member of frameMembers(region, regionOpenings(region, scene.faceLayouts)) ?? []) {
+      if (at(member)) add(member.kind, 'frame', member.z, member.height, boxFront, faceFront);
+    }
+  }
+  return pieces;
+}

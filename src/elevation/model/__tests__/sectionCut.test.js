@@ -1,0 +1,136 @@
+import { expect, it } from 'vitest';
+import { fixed, room, run, wall } from '../../../test/builders.js';
+import { findLeaf } from '../cellTree.js';
+import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
+import { FACE_PRESETS } from '../facePresets.js';
+import { resolveWall, syncRoom } from '../room.js';
+import { runScene } from '../runScene.js';
+import { cutCabinetPieces } from '../sectionCut.js';
+
+const settings = { ...DEFAULT_SETTINGS, runFlex: 0 };
+const ends = { left: { type: 'none' }, right: { type: 'none' } };
+const preset = (key) => structuredClone(FACE_PRESETS.find((entry) => entry.key === key).face);
+const source = room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
+  run({ id: 'base', width: 72, ends, autoCount: false,
+    items: [{ ...fixed('b1', 24), face: preset('df_d') }, fixed('b2', 48)] }),
+  run({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 60, z: 54, height: 30,
+    depth: 12, ends, autoCount: false, items: [fixed('u1', 60)] }),
+  run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL, x: 96, width: 24, z: 4, height: 80,
+    depth: 24, ends, autoCount: false, items: [{ ...fixed('t1', 24), face: preset('2d') }] }),
+] })] });
+
+// Expected extents are the hand-checked EV7 anchors: piece, bottom, top, back, front.
+const top = ['top', 33.75, 34.5, 0, 24];
+const bottom = ['bottom', 4, 4.75, 0, 24];
+const back = ['back', 4.75, 33.75, 0.75, 1];
+const drawer = ['face', 28.375, 34.25, 24.0625, 24.875];
+const door = ['face', 4.125, 28.25, 24.0625, 24.875];
+const upperParts = [
+  ['top', 83.25, 84, 0, 12], ['bottom', 54, 54.75, 0, 12],
+  ['back', 54.75, 83.25, 0.75, 1], ['shelf', 68.625, 69.375, 1, 11.875],
+];
+const kinds = { shelf: 'shelf', nosing: 'shelf', stile: 'frame', rail: 'frame', mullion: 'frame', face: 'face' };
+
+it.each([
+  { behavior: 'cuts the drawer-over-door base', id: 'b1', s: 12,
+    expected: [top, bottom, back, ['shelf', 16.15625, 16.90625, 1, 23.875], drawer, door] },
+  { behavior: 'cuts the upper', id: 'u1', s: 12,
+    expected: [...upperParts, ['face', 53.875, 83.875, 12.0625, 12.875]] },
+  { behavior: 'cuts the base side', id: 'b1', s: 0.5,
+    expected: [['side', 4, 34.5, 0, 24], drawer, door] },
+  { behavior: 'takes the partition at its seam looking right', id: 'b2', s: 47.625,
+    expected: [top, bottom, back, ['partition', 4.75, 33.75, 1, 24], ['face', 4.125, 34.25, 24.0625, 24.875]] },
+  { behavior: 'leaves the partition at its seam looking left', id: 'b2', s: 47.625, right: false,
+    expected: [top, bottom, back, ['face', 4.125, 34.25, 24.0625, 24.875]] },
+  { behavior: 'cuts the tall fixed and adjustable shelves', id: 't1', s: 108,
+    expected: [['top', 83.25, 84, 0, 24], bottom, ['back', 4.75, 83.25, 0.75, 1],
+      ['fixed', 43.625, 44.375, 1, 24],
+      ...[17.2083, 30.4167, 56.8333, 70.0417].map((z) => ['shelf', z, z + 0.75, 1, 23.875]),
+      ['face', 4.125, 43.9375, 24.0625, 24.875], ['face', 44.0625, 83.875, 24.0625, 24.875]] },
+  { behavior: 'cuts both sink spreaders', id: 'b1', s: 12, patch: { purpose: 'sink' },
+    expected: [['spreader', 33.75, 34.5, 20, 24], ['spreader', 33.75, 34.5, 1, 5], bottom, back, drawer, door] },
+  { behavior: 'splits the shelf board from its nosing', id: 'b2', s: 36,
+    patch: { face: preset('df_pd'), shelves: { nosing: 'hardwood' } },
+    expected: [top, bottom, back, ['shelf', 16.53125, 17.28125, 1, 23.0625],
+      ['nosing', 15.78125, 17.28125, 23.0625, 23.875], drawer, door] },
+  { behavior: 'cuts the inset rails and raised deck', id: 'b1', s: 12, inset: true,
+    expected: [top, ['bottom', 4.75, 5.5, 0, 24], ['back', 5.5, 33.75, 0.75, 1],
+      ...[[4, 5.5], [26.5, 28], [33, 34.5]].map(([z, end]) => ['rail', z, end, 24, 24.8125]),
+      ['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125]] },
+  { behavior: 'cuts the inset side and stile', id: 'b1', s: 0.75, inset: true,
+    expected: [['side', 4, 34.5, 0, 24], ['stile', 4, 34.5, 24, 24.8125]] },
+  { behavior: 'cuts the inset upper frame and door', id: 'u1', s: 12, inset: true,
+    expected: [...upperParts, ['rail', 53.25, 54.75, 12, 12.8125], ['rail', 82.5, 84, 12, 12.8125],
+      ['face', 54.75, 82.5, 12, 12.8125]] },
+  { behavior: 'cuts the island inset back', id: 'b1', s: 12, island: true,
+    expected: [top, bottom, ['back', 4.75, 33.75, 0, 0.75], ['shelf', 18.875, 19.625, 0.75, 23.875],
+      ['face', 4.125, 34.25, 24.0625, 24.875]] },
+])('$behavior (EV7)', ({ id, s, right = true, patch, inset, island, expected }) => {
+  const subject = structuredClone(source);
+  const storedWall = subject.walls[0];
+  const storedRun = storedWall.runs.find((candidate) => findLeaf(candidate.grid, id));
+  const leaf = findLeaf(storedRun.grid, id);
+  Object.assign(leaf, patch);
+  if (inset) subject.style = { cabinetStyleId: 14 };
+  if (island) {
+    storedWall.x2 = 72;
+    storedWall.height = 34.5;
+    storedWall.thickness = 0;
+    storedWall.thicknessOverride = 0;
+    storedWall.runs = [storedRun];
+    delete leaf.face;
+  }
+  const synced = syncRoom(subject, settings);
+  const w = synced.walls[0];
+  const r = resolveWall(synced, w, 'front').runs.find((candidate) => candidate.id === storedRun.id);
+  const pieces = cutCabinetPieces(synced, w, 'front', r, [id], s, right, settings);
+  expect(pieces).toHaveLength(expected.length);
+  const remaining = [...pieces];
+  for (const [piece, z, end, back, front] of expected) {
+    const index = remaining.findIndex((entry) => entry.piece === piece && Math.abs(entry.z - z) < 0.0001
+      && Math.abs(entry.back - back) < 0.0001);
+    expect(index, `${piece} at z ${z}, back ${back}`).toBeGreaterThanOrEqual(0);
+    const [actual] = remaining.splice(index, 1);
+    expect(actual.kind).toBe(kinds[piece] ?? 'profile');
+    expect(actual.z).toBeCloseTo(z, 3);
+    expect(actual.z + actual.height).toBeCloseTo(end, 3);
+    expect(actual.back).toBeCloseTo(back, 5);
+    expect(actual.front).toBeCloseTo(front, 5);
+  }
+});
+
+it.each([
+  { behavior: 'cuts overlay tops and bottoms over shortened sides with an applied back', s: 0.5,
+    patch: { box: { top: 'overlay', bottom: 'overlay', back: 'applied' } }, expected: [
+      ['side', 4.75, 33.75, 0.25, 24], ['top', 33.75, 34.5, 0.25, 24],
+      ['bottom', 4, 4.75, 0.25, 24], ['back', 4, 34.5, 0, 0.25], drawer, door,
+    ] },
+  { behavior: 'omits absent tops and bottoms and cuts the back over the full height', s: 12,
+    patch: { box: { top: 'none', bottom: 'none' }, interior: { shelves: { count: 0 } } },
+    expected: [['back', 4, 34.5, 0, 0.75], drawer, door] },
+  { behavior: 'cuts double fixed shelves as separate parts at their typed depth', s: 12,
+    patch: { interior: { direction: 'vertical', children: [{ shelves: { count: 0 } }, { shelves: { count: 0 } }],
+      dividers: [{ kind: 'double_fixed', at: 12, depth: 6 }] } },
+    expected: [top, bottom, back, ['fixed', 15.25, 16, 18, 24], ['fixed', 16, 16.75, 18, 24], drawer, door] },
+])('$behavior (EV7)', ({ s, patch, expected }) => {
+  const subject = structuredClone(source);
+  Object.assign(findLeaf(subject.walls[0].runs[0].grid, 'b1'), patch);
+  const synced = syncRoom(subject, settings);
+  const w = synced.walls[0];
+  const pieces = cutCabinetPieces(synced, w, 'front', resolveWall(synced, w).runs[0], ['b1'], s, true, settings);
+  const extents = pieces.map(({ piece, z, height, back, front }) => [piece, z, z + height, back, front]);
+  expect(extents).toHaveLength(expected.length);
+  expect(extents).toEqual(expect.arrayContaining(expected));
+});
+
+it('requests a solid column for a blind cabinet (EV7)', () => {
+  const subject = syncRoom(room({ walls: [wall({ runs: [run({ id: 'blind', width: 48,
+    ends: { left: { type: 'blind' }, right: ends.right }, blind: { left: 48 },
+    autoCount: false, items: [fixed('blind-cabinet', 24)],
+  })] })] }), settings);
+  const w = subject.walls[0];
+  const view = resolveWall(subject, w, 'front');
+  const r = view.runs[0];
+  const cabinet = runScene(subject, view, r, settings).cells.pieces.find(({ id }) => id === 'blind-cabinet');
+  expect(cutCabinetPieces(subject, w, 'front', r, [cabinet.id], cabinet.x + cabinet.width / 2, true, settings)).toBeNull();
+});
