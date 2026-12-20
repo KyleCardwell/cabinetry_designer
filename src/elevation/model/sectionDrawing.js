@@ -1,0 +1,216 @@
+import { bandParts } from './bandParts.js';
+import { BOTTOM_PART_KINDS } from './bottoms.js';
+import { endPiecePart } from './endPieceParts.js';
+import { faceFeatures, joinIslandBands } from './endViewExtras.js';
+import { END_VIEW_PAD } from './endViews.js';
+import { openingGeometry } from './openings.js';
+import { recessGeometry, recessesOn } from './recesses.js';
+import { columnSection } from './returnColumn.js';
+import { resolveWall } from './room.js';
+import { runScene } from './runScene.js';
+import { runSide } from './runSide.js';
+import { flattenOutline, outlineBounds } from './sectionProfileOutline.js';
+import { sectionX } from './sections.js';
+import { wallSideOf } from './wallSides.js';
+
+const EPSILON = 1e-6;
+const BODY = new Set(['box', 'faces']);
+
+// A seam belongs to the material in the direction the section looks.
+const cuts = (s, x, width, right) => right
+  ? s >= x - EPSILON && s < x + width - EPSILON
+  : s > x + EPSILON && s <= x + width + EPSILON;
+
+function cutColumn(scene, run, s, right) {
+  if (!cuts(s, run.x, run.width, right)) return null;
+  const at = scene.cells.pieces.filter((piece) => cuts(s, piece.x, piece.width, right));
+  const cabinets = at.filter(({ kind }) => kind === 'cabinet');
+  if (cabinets.length) return columnSection(scene, run, cabinets);
+  if (at.some(({ kind }) => kind === 'void')) return null;
+  // Fillers, panels and the small gaps beside them use the nearest cabinet column.
+  const all = scene.cells.pieces.filter(({ kind }) => kind === 'cabinet');
+  const distance = (piece) => Math.max(piece.x - s, s - piece.x - piece.width, 0);
+  const nearest = Math.min(...all.map(distance));
+  const tied = all.filter((piece) => Math.abs(distance(piece) - nearest) <= EPSILON);
+  const toward = tied.filter((piece) => right ? piece.x >= s : piece.x + piece.width <= s);
+  return columnSection(scene, run, toward.length ? toward : tied);
+}
+
+/** Vertical spans of an elevation band at the cut, including cutouts in its outline. */
+function bandSpans(band, s, right) {
+  if (!cuts(s, band.x, band.width, right)) return [];
+  if (!band.outline) return [[band.z, band.z + band.height]];
+  const loop = flattenOutline(band.outline);
+  // Read just inside the chosen side when a cut lands on an outline's vertical edge.
+  const x = s + (right ? EPSILON : -EPSILON);
+  const zs = loop.flatMap(([a, z], i) => {
+    const [b, top] = loop[(i + 1) % loop.length];
+    return (a <= x && b > x || b <= x && a > x) ? [z + (x - a) * (top - z) / (b - a)] : [];
+  }).sort((a, b) => a - b);
+  return zs.filter((_, i) => i % 2 === 0).map((z, i) => [z, zs[i * 2 + 1]]);
+}
+
+function clipPiece(piece, bottom, top) {
+  const z = Math.max(piece.z, bottom);
+  const end = Math.min(piece.z + piece.height, top);
+  if (end - z <= EPSILON) return [];
+  if (z === piece.z && end === piece.z + piece.height) return [piece];
+  let outline = piece.outline && flattenOutline(piece.outline);
+  for (const [cut, direction] of [[z, 1], [end, -1]]) {
+    if (!outline) break;
+    outline = outline.flatMap((point, i, loop) => {
+      const next = loop[(i + 1) % loop.length];
+      const inside = direction * (point[1] - cut) >= 0;
+      const nextInside = direction * (next[1] - cut) >= 0;
+      const crossing = inside !== nextInside
+        ? [[point[0] + (cut - point[1]) * (next[0] - point[0]) / (next[1] - point[1]), cut]] : [];
+      return [...(inside ? [point] : []), ...crossing];
+    });
+  }
+  if (outline) {
+    if (outline.length < 3) return [];
+    const { minX, maxX, minY, maxY } = outlineBounds(outline);
+    return [{ ...piece, z: minY, height: maxY - minY, back: minX, front: maxX,
+      outline: outline.map(([x, z]) => [x, z, 0]) }];
+  }
+  return [{ ...piece, z, height: end - z }];
+}
+
+/** Wall slices in own-face depth coordinates, split at openings and changes in recess depth. */
+function cutWall(views, position, right, own, thickness, settings) {
+  if (!(thickness > 0)) return [];
+  const view = views.get(own);
+  const holes = (view.openings ?? []).map((opening) => openingGeometry(opening, view.length, settings).jamb)
+    .filter(({ x, width }) => cuts(position(own), x, width, right(own)));
+  const recesses = [...views].flatMap(([face, wall]) => recessesOn(wall)
+    .map((recess) => recessGeometry(recess, wall.length, wall.height))
+    .filter(({ x, width, plane }) => plane < 0 && cuts(position(face), x, width, right(face)))
+    .map((rect) => ({ ...rect, own: face === own, deep: rect.depth >= thickness - EPSILON })));
+  const levels = [...new Set([0, view.height,
+    ...holes.flatMap(({ z, height }) => [z, z + height]),
+    ...recesses.flatMap(({ bottom, top, deep }) => [bottom, top,
+      ...(deep ? [bottom - thickness, top + thickness] : [])]),
+  ].map((z) => Math.max(0, Math.min(view.height, z))))].sort((a, b) => a - b);
+  const groups = [];
+  for (let i = 0; i < levels.length - 1; i += 1) {
+    const [z, top] = [levels[i], levels[i + 1]];
+    const mid = (z + top) / 2;
+    if (holes.some((hole) => mid > hole.z && mid < hole.z + hole.height)) continue;
+    let low = -thickness;
+    let high = 0;
+    for (const recess of recesses) {
+      // A deep recess keeps wall thickness around its head and sill, as in plan.
+      if (recess.deep && mid > recess.bottom - thickness && mid < recess.top + thickness) {
+        if (recess.own) low = Math.min(low, -thickness - recess.depth);
+        else high = Math.max(high, recess.depth);
+      }
+    }
+    for (const recess of recesses.filter(({ bottom, top }) => mid > bottom && mid < top)) {
+      if (recess.own) high = Math.min(high, -recess.depth);
+      else low = Math.max(low, -thickness + recess.depth);
+    }
+    if (high - low <= EPSILON) continue;
+    const last = groups.at(-1)?.at(-1);
+    if (!last || Math.abs(last.top - z) > EPSILON
+      || Math.min(last.high, high) - Math.max(last.low, low) <= EPSILON) groups.push([]);
+    groups.at(-1).push({ z, top, low, high });
+  }
+  return groups.map((slices) => {
+    const edge = (field) => slices.flatMap((slice) => [[slice[field], slice.z], [slice[field], slice.top]]);
+    const points = [...edge('low'), ...edge('high').reverse()];
+    const unique = points.filter((point, i) => point[0] !== points[(i + 1) % points.length][0]
+      || point[1] !== points[(i + 1) % points.length][1]);
+    return unique.filter(([x, z], i) => {
+      const prev = unique[(i + unique.length - 1) % unique.length];
+      const next = unique[(i + 1) % unique.length];
+      return (x - prev[0]) * (next[1] - z) !== (z - prev[1]) * (next[0] - x);
+    });
+  });
+}
+
+/** One section through both faces of its wall; only material on the cut is drawn (EV6). */
+export function sectionDrawing(room, section, settings) {
+  const wall = room.walls.find(({ id }) => id === section.wallId);
+  if (!wall) return null;
+  const key = `section:${section.id}`;
+  const source = wall.sideSource ?? wall;
+  const own = wallSideOf(section);
+  const views = new Map(['front', 'back'].map((face) => [face, resolveWall(room, wall, face)]));
+  const view = views.get(own);
+  const thickness = Math.max(0, source.thickness ?? 0);
+  const s = sectionX(section, view.length);
+  const position = (face) => face === own ? s : view.length - s;
+  const right = (face) => (section.look === 'right') === (face === own);
+  const depthOf = (face, d) => face === own ? d : -(thickness + d);
+  const runs = [...views].flatMap(([face, view]) => {
+    const bands = bandParts(room, wall, face, settings);
+    return view.runs.filter(({ height }) => height > 0).map((run) => {
+      const column = cutColumn(runScene(room, view, run, settings), run, position(face), right(face));
+      const pieces = runSide(room, view, run, settings, { column }).flatMap((piece) => {
+        if (BODY.has(piece.piece)) return column ? [piece] : [];
+        if (!column && BOTTOM_PART_KINDS.includes(piece.piece)) return [];
+        const spans = bands.filter((band) => band.runId === run.id && band.kind === piece.piece)
+          .flatMap((band) => bandSpans(band, position(face), right(face)))
+          .sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const [bottom, top] of spans) {
+          const last = merged.at(-1);
+          if (last && bottom <= last[1] + EPSILON) last[1] = Math.max(last[1], top);
+          else merged.push([bottom, top]);
+        }
+        return merged.flatMap(([bottom, top]) => clipPiece(piece, bottom, top))
+          .map((cut, i) => ({ ...cut,
+            ...(i ? { idSuffix: `${piece.idSuffix ?? ''}:cut${i + 1}` } : {}) }));
+      });
+      return { face, view, run, pieces };
+    });
+  });
+  const features = [...views].flatMap(([face, view]) => faceFeatures(view)
+    .filter(({ s0, s1 }) => cuts(position(face), s0, s1 - s0, right(face)))
+    .map((feature) => ({ ...feature, face })));
+  const walls = cutWall(views, position, right, own, thickness, settings);
+  const depths = [0, -thickness, ...walls.flatMap((loop) => loop.map(([d]) => d)),
+    ...runs.flatMap(({ face, pieces }) => pieces.flatMap(({ back, front }) => [back, front]
+      .map((d) => depthOf(face, d)))),
+    ...features.flatMap(({ face, depth }) => [depthOf(face, 0), depthOf(face, depth)]),
+  ];
+  const otherCut = runs.some(({ face, pieces }) => face !== own && pieces.length)
+    || features.some(({ face }) => face !== own);
+  const low = Math.min(...depths) - (otherCut ? END_VIEW_PAD : 0);
+  const high = Math.max(...depths) + END_VIEW_PAD;
+  const total = high - low;
+  const toX = (d) => section.look === 'right' ? d - low : high - d;
+  const parts = runs.flatMap(({ face, view, run, pieces }) => pieces.map((piece) => {
+    const xOf = (d) => toX(depthOf(face, d));
+    const xs = [piece.back, piece.front].map(xOf);
+    return { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
+      x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), asEnd: false,
+      id: `${key}:${run.id}:${piece.piece}${piece.idSuffix ?? ''}`,
+      kind: BODY.has(piece.piece) ? 'profile' : piece.piece,
+      back: 0, front: 0, translucent: !BODY.has(piece.piece),
+    }), face };
+  }));
+  for (const { id, kind, face, depth, z, height } of features) {
+    const xs = [0, depth].map((d) => toX(depthOf(face, d)));
+    parts.push({ id: `${key}:${face}:${id}`, kind, x: Math.min(...xs), z,
+      width: Math.abs(xs[1] - xs[0]), height, back: 0, front: 0, coversBoxEdges: false });
+  }
+  for (const [i, loop] of walls.entries()) {
+    const outline = loop.map(([d, z]) => [toX(d), z, 0]);
+    const xs = outline.map(([x]) => x);
+    const zs = outline.map(([, z]) => z);
+    parts.push({ id: `${key}:wall:wing_wall${i ? `:${i + 1}` : ''}`, kind: 'wing_wall',
+      x: Math.min(...xs), z: Math.min(...zs), width: Math.max(...xs) - Math.min(...xs),
+      height: Math.max(...zs) - Math.min(...zs), back: 0, front: 0, coversBoxEdges: false,
+      ...(outline.length === 4 ? {} : { outline }) });
+  }
+  // Only countertops join across an island; a furniture base is never cut through its middle.
+  const joining = parts.filter((part) => part.kind === 'countertop'
+    && (thickness === 0 || source.height <= part.z + EPSILON));
+  const joined = joinIslandBands(joining, { nearest: 0 });
+  const result = [...parts.filter((part) => !joining.includes(part)), ...joined];
+  for (const part of result) delete part.face;
+  return { key, parts: result, shapes: [], doorDetails: [], length: total, height: source.height,
+    wallPlane: toX(0), sides: { left: false, right: false,
+      top: thickness > 0 && source.height >= Math.max(...room.walls.map(({ height }) => height)) } };
+}

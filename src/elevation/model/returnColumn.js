@@ -8,6 +8,11 @@ export function endColumnSection(room, wall, run, end, settings) {
   const edge = end === 'left' ? run.x : run.x + run.width;
   const pieces = scene.cells.pieces.filter((piece) => piece.kind === 'cabinet'
     && Math.abs((end === 'left' ? piece.x : piece.x + piece.width) - edge) <= EPSILON);
+  return columnSection(scene, run, pieces);
+}
+
+/** Box and face spans for any set of cabinet pieces in a drawn column. */
+export function columnSection(scene, run, pieces) {
   if (!pieces.length) return null;
   const span = (rects) => {
     if (!rects.length) return null;
