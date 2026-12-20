@@ -10,6 +10,7 @@ import { endViewPartNumbers } from '../model/endViewPartNumbers.js';
 import { endViewDrawing } from '../model/endViews.js';
 import { partNumbers } from '../model/partNumbers.js';
 import { paintEntries } from '../model/screenPaint.js';
+import { sectionChains } from '../model/sectionDimensions.js';
 import { sectionDrawing } from '../model/sectionDrawing.js';
 import DimensionRow from './DimensionRow.jsx';
 import FacePainter from './FacePainter.jsx';
@@ -24,7 +25,9 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   const drawing = useMemo(() => endView.section ? sectionDrawing(room, endView.section, settings)
     : endViewDrawing(room, endView.end, settings), [room, endView, settings]);
   const entries = useMemo(() => drawing ? paintEntries(drawing) : [], [drawing]);
-  const chains = useMemo(() => drawing && !endView.section ? endViewChains(room, endView.end, drawing, settings) : null,
+  const chains = useMemo(() => drawing ? (endView.section
+    ? sectionChains(room, endView.section, drawing, settings)
+    : endViewChains(room, endView.end, drawing, settings)) : null,
     [room, endView, drawing, settings]);
   const fitBounds = useMemo(() => {
     if (!drawing) return null;
@@ -42,12 +45,12 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
     return [
       { side: 'below', orientation: 'horizontal', chains: chains.below, clearance: -fitBounds.bottom },
       { side: 'above', orientation: 'horizontal', chains: chains.above, clearance: fitBounds.top - drawing.height },
-      {
-        side: chains.heights.side,
+      ...[chains.heights, chains.otherHeights].filter(Boolean).map(({ side, columns }) => ({
+        side,
         orientation: 'vertical',
-        chains: ['inner', 'middle', 'outer'].map((column) => chains.heights.columns[column]),
-        clearance: chains.heights.side === 'left' ? -fitBounds.left : fitBounds.right - drawing.length,
-      },
+        chains: ['inner', 'middle', 'outer'].map((column) => columns[column]),
+        clearance: side === 'left' ? -fitBounds.left : fitBounds.right - drawing.length,
+      })),
     ].map((group) => ({ ...group, chains: group.chains.filter((chain) => chain.length > 0) }));
   }, [chains, drawing, fitBounds]);
   const fitPadding = useMemo(() => {
