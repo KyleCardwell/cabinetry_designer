@@ -39,6 +39,7 @@ import { isAngledWall } from './wallOps.js';
 import { ENDPOINT_SNAP_RADIUS, PLAN_BACKGROUND_COLOR } from './constants.js';
 import PlanAlignmentGuides from './PlanAlignmentGuides.jsx';
 import PlanOverlays from './PlanOverlays.jsx';
+import PlanSections from './PlanSections.jsx';
 import PlanRoomLines from './PlanRoomLines.jsx';
 import PlanScene from './PlanScene.jsx';
 import usePlanContextMenu from './usePlanContextMenu.js';
@@ -71,14 +72,16 @@ export default function PlanCanvas({ fitRequest = 0 }) {
     view,
     tool,
     selection,
+    cloud, source,
   } = useSelector((state) => state.elevation);
+  const readOnly = Boolean(cloud?.room?.readOnly) || source === 'version';
   const settings = useSelector(selectSettings);
   const room = rooms.find((candidate) => candidate.id === activeRoomId) ?? null;
   const walls = room?.walls ?? [];
   // The active wall is only selected in plan when nothing on it is (SPEC-37.4): a selected run,
   // opening, soffit or wall end panel isn't its wall.
   const wallItselfSelected = !selection.runId && !selection.openingId && !selection.soffitId
-    && !selection.endPanel && !selection.recessId && !selection.roomLineId;
+    && !selection.endPanel && !selection.recessId && !selection.roomLineId && !selection.sectionId;
   const selectedWall = wallItselfSelected
     ? walls.find((wall) => wall.id === selection.wallId) ?? null
     : null;
@@ -100,7 +103,7 @@ export default function PlanCanvas({ fitRequest = 0 }) {
   const [endpointFaceLabel, setEndpointFaceLabel] = useState(null);
   const [entryPointer, setEntryPointer] = useState(null);
   const { style: cursorStyle, controller: cursor } = useCanvasCursor(
-    planBaseCursor(tool, pointerMode),
+    planBaseCursor(tool === 'section' ? 'wall' : tool, pointerMode),
   );
   const moveHandleCursor = useCursorKeys(cursor);
   const {
@@ -305,6 +308,7 @@ export default function PlanCanvas({ fitRequest = 0 }) {
   });
 
   const {
+    placeSection,
     handleWallSelect,
     handleWallOpen,
     handleRunSelect,
@@ -312,7 +316,7 @@ export default function PlanCanvas({ fitRequest = 0 }) {
     handleOpeningMove,
   } = usePlanSelectHandlers({
     room, walls, settings, tool, entry, dispatch, stageRef, toWorld, pickAt,
-    closePicker, showMessage, messageTimeoutRef,
+    closePicker, showMessage, messageTimeoutRef, scale, readOnly, suppressClickRef, panRef, spacePressedRef,
   });
 
   const showsMoveHandle = Boolean(
@@ -419,8 +423,17 @@ export default function PlanCanvas({ fitRequest = 0 }) {
                 dispatch(setSelection({ roomLineId }));
               }}
             />
+            <PlanSections room={sceneRoom} settings={settings} scale={scale} text={text}
+              selectedSectionId={selection.sectionId} tool={tool} entry={entry} readOnly={readOnly}
+              dispatch={dispatch} toWorld={toWorld} cursor={cursor}
+              onSelect={(sectionId) => { closePicker(); dispatch(setSelection({ sectionId })); }} />
             <PlanPickOutline candidate={hovered} scale={scale} />
           </Layer>
+          {tool === 'section' && !readOnly && !entry && (
+            <Layer>
+              <Rect width={viewport.width} height={viewport.height} fill="transparent" onClick={placeSection} />
+            </Layer>
+          )}
           {(moving || groupPreview) && (
             <Layer>
               <Rect width={viewport.width} height={viewport.height} fill="transparent" />

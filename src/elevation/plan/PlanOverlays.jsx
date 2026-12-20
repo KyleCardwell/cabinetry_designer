@@ -41,7 +41,7 @@ export default function PlanOverlays({
   const factor = text?.label ?? 1;
   return (
     <>
-      {elevationMarkers(room, settings, scale, text?.dimension ?? 1).map((marker) => (
+      {elevationMarkers(room, settings, scale, text?.dimension ?? 1).filter((marker) => !marker.sectionId).map((marker) => (
         <PlanElevationMarker
           key={marker.key}
           point={marker.point}

@@ -18,7 +18,7 @@ import {
   elevationBaseCursor,
   useCanvasCursor,
 } from '../canvas/cursor.js';
-import { wallToScreen } from '../canvas/transform.js';
+import { combinedFaceTransforms, wallRectToScreen, wallToScreen } from '../canvas/transform.js';
 import { snapToAlignment, runAlignmentTargets } from '../canvas/alignment.js';
 import useLiveEntry, { resolveLiveEntryValue } from '../canvas/useLiveEntry.js';
 import { useMeasure } from '../canvas/measureState.js';
@@ -35,6 +35,7 @@ import {
   setActiveWall,
   setActiveWallSide,
 } from '../store/elevationSlice.js';
+import SectionLines from './SectionLines.jsx';
 import CombinedFaces from './CombinedFaces.jsx';
 import CanvasContextMenu from './CanvasContextMenu.jsx';
 import ElevationDimensions from './ElevationDimensions.jsx';
@@ -83,8 +84,9 @@ function ElevationCanvas({
 }, ref) {
   const dispatch = useDispatch();
   const {
-    tool, selection, facePath, doorsOff, interiorPath, interiorDivider,
+    tool, selection, facePath, doorsOff, interiorPath, interiorDivider, cloud, source,
   } = useSelector((state) => state.elevation);
+  const readOnly = Boolean(cloud?.room?.readOnly) || source === 'version';
   const stageRef = useRef(null);
   const containerRef = useRef(null);
   const [drag, setDrag] = useState(null);
@@ -94,7 +96,7 @@ function ElevationCanvas({
   const [alignmentGuides, setAlignmentGuides] = useState([]);
   const [entryPointer, setEntryPointer] = useState(null);
   const { style: cursorStyle, controller: cursor } = useCanvasCursor(
-    elevationBaseCursor(tool === 'roomLine' ? 'line' : tool, pointerMode),
+    elevationBaseCursor(['roomLine', 'section'].includes(tool) ? 'line' : tool, pointerMode),
   );
   const liveGestureRef = useRef(null);
   const moveOriginRef = useRef(null);
@@ -336,7 +338,8 @@ function ElevationCanvas({
     dispatch(moveOpening({ wallId: wall.id, openingId, x }));
   }, [dispatch, wall]);
 
-  const { handleStageClick } = useStageClick({
+  const { handleStageClick, placeSection } = useStageClick({
+    readOnly,
     room,
     wall,
     settings,
@@ -494,6 +497,14 @@ function ElevationCanvas({
     liveGestureRef, room, setEntryPointer, setStretchPreview, settings, stageRef, updateEntry, wall,
   });
 
+  const sectionFaces = useMemo(() => {
+    if (!wall || !transform) return [];
+    if (!combined) return [{ key: activeKey, wall, transform }];
+    const transforms = combinedFaceTransforms(transform, combined, activeKey);
+    return combined.faces.map((face) => ({ key: face.key, wall: combinedFaces.get(face.key).wall,
+      transform: transforms.get(face.key) }));
+  }, [activeKey, combined, combinedFaces, transform, wall]);
+
   return (
     <div
       ref={containerRef}
@@ -609,6 +620,19 @@ function ElevationCanvas({
                 parts={screenDrawing.parts}
                 transform={transform}
               />
+            </Layer>
+          )}
+          <Layer>
+            {sectionFaces.map((face) => <SectionLines key={face.key} room={room} wall={face.wall}
+              transform={face.transform} selection={selection} tool={tool} entry={entry} readOnly={readOnly}
+              settings={settings} dispatch={dispatch} cursor={cursor}
+              onSelect={(sectionId) => { closePicker(); dispatch(setSelection({ sectionId })); }} />)}
+          </Layer>
+          {tool === 'section' && !readOnly && !entry && (
+            <Layer>
+              {sectionFaces.map((face) => <Rect key={face.key}
+                {...wallRectToScreen({ x: 0, z: 0, width: face.wall.length, height: face.wall.height }, face.transform)}
+                fill="transparent" onClick={(event) => placeSection(event, face.wall, face.transform)} />)}
             </Layer>
           )}
           {/* EC2: above faces, dimensions and part numbers; the measure overlay stays on top of it. */}

@@ -63,8 +63,10 @@ export const uiReducers = {
         : action.payload.lineId ?? null;
       const roomLineId = itemId || openingId || recessId || soffitId || runId || endPanel || lineId
         ? null : action.payload.roomLineId ?? null;
+      const sectionId = itemId || openingId || recessId || soffitId || runId || endPanel || lineId || roomLineId
+        ? null : action.payload.sectionId ?? null;
       const corner = action.payload.cornerOf;
-      const cornerOf = ['itemId', 'runId', 'pieceId', 'openingId', 'soffitId', 'recessId', 'endPanel', 'lineId', 'roomLineId']
+      const cornerOf = ['itemId', 'runId', 'pieceId', 'openingId', 'soffitId', 'recessId', 'endPanel', 'lineId', 'roomLineId', 'sectionId']
         .every((key) => action.payload[key] == null)
         && corner && typeof corner.wallId === 'string' && typeof corner.runId === 'string'
         && ['left', 'right'].includes(corner.side)
@@ -80,9 +82,17 @@ export const uiReducers = {
         ...(endPanel ? { endPanel } : {}),
         ...(lineId ? { lineId } : {}),
         ...(roomLineId ? { roomLineId } : {}),
+        ...(sectionId ? { sectionId } : {}),
         ...(cornerOf ? { cornerOf } : {}),
       };
-      if (itemId) {
+      if (sectionId) {
+        const section = roomFor(state)?.sections?.find(({ id }) => id === sectionId);
+        if (section) {
+          state.activeWallId = section.wallId;
+          state.activeWallSide = wallSideOf(section);
+          state.selection.wallId = section.wallId;
+        }
+      } else if (itemId) {
         const selectedItem = roomFor(state)?.walls
           .find((wall) => wall.id === state.activeWallId)?.items
           ?.find((item) => item.id === itemId);
@@ -121,7 +131,7 @@ export const uiReducers = {
       clearTransientSelection(state);
     },
     setTool(state, action) {
-      if (!['select', 'draw', 'measure', 'soffit', 'recess', 'wall', 'door', 'window', 'line', 'roomLine'].includes(action.payload)) return;
+      if (!['select', 'draw', 'measure', 'soffit', 'recess', 'wall', 'door', 'window', 'line', 'roomLine', 'section'].includes(action.payload)) return;
       state.tool = action.payload;
       state.itemShapeId = null;
     },

@@ -31,6 +31,7 @@ import OpeningProperties from './properties/OpeningProperties.jsx';
 import WallItemProperties from './properties/WallItemProperties.jsx';
 import CornerLegProperties from './properties/CornerLegProperties.jsx';
 import LineProperties from './properties/LineProperties.jsx';
+import SectionProperties from './properties/SectionProperties.jsx';
 import RoomLineProperties from './properties/RoomLineProperties.jsx';
 import { linesOn } from '../model/layoutLines.js';
 import RecessProperties from './properties/RecessProperties.jsx';
@@ -86,6 +87,7 @@ export default function PropertiesPanel() {
   const line = wall && selection.lineId
     ? linesOn(wall).find((candidate) => candidate.id === selection.lineId) ?? null
     : null;
+  const section = room?.sections?.find((candidate) => candidate.id === selection.sectionId) ?? null;
   const roomLine = room?.roomLines?.find((candidate) => candidate.id === selection.roomLineId) ?? null;
   const run = wall?.runs.find((candidate) => candidate.id === selection.runId) ?? null;
   const layout = useMemo(
@@ -166,10 +168,14 @@ export default function PropertiesPanel() {
     if (selection.cornerOf && !cornerOwner) dispatch(clearSelection());
   }, [dispatch, cornerOwner, selection.cornerOf]);
 
+  useEffect(() => {
+    if (selection.sectionId && !section) dispatch(clearSelection());
+  }, [dispatch, section, selection.sectionId]);
+
   return (
     <aside className="w-80 shrink-0 overflow-y-auto border-l border-gray-700 bg-gray-800/50 p-4">
       <PropertiesHeader
-        key={`${roomLine?.id}/${wall?.id}/${line?.id}/${opening?.id}/${item?.id}/${soffit?.id}/${recess?.id}/${endPanel?.endpoint}/${run?.id}/${selectionContext?.piece.id}`}
+        key={`${section?.id}/${roomLine?.id}/${wall?.id}/${line?.id}/${opening?.id}/${item?.id}/${soffit?.id}/${recess?.id}/${endPanel?.endpoint}/${run?.id}/${selectionContext?.piece.id}`}
         room={room}
         wall={wall}
         run={run}
@@ -181,6 +187,7 @@ export default function PropertiesPanel() {
         endPanel={endPanel}
         line={line}
         roomLine={roomLine}
+        section={section}
         cells={cells}
         selectionContext={selectionContext}
         layout={displayLayout}
@@ -189,6 +196,8 @@ export default function PropertiesPanel() {
       <div className="mt-4">
         {cornerOwner ? (
           <CornerLegProperties room={room} {...cornerOwner} settings={settings} />
+        ) : section ? (
+          <SectionProperties room={room} section={section} settings={settings} />
         ) : roomLine ? (
           <RoomLineProperties room={room} wall={view === 'plan' ? null : wall} line={roomLine} settings={settings} />
         ) : !wall ? (

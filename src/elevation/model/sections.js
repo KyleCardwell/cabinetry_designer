@@ -1,3 +1,5 @@
+import { CABINET_TYPE_IDS, DEFAULT_PREFS } from './constants.js';
+import { roundTo } from './units.js';
 import { clamp, wallLength } from './geometry.js';
 import { rootItems } from './grid.js';
 import { ATTACH_AT, LINE_FROM, lineX } from './layoutLines.js';
@@ -120,4 +122,43 @@ export function syncSections(room, settings) {
   if (sections.length) next.sections = sections;
   else delete next.sections;
   return next;
+}
+
+/** Root cabinets and open spaces, at their drawn positions on one face. */
+export function sectionColumns(room, wall, side, settings) {
+  return (wall.sideSource ?? wall).runs.filter((run) => wallSideOf(run) === side).flatMap((run) => {
+    const roots = new Map(rootItems(run.grid).filter(({ kind }) => ['cabinet', 'void'].includes(kind))
+      .map((item) => [item.id, item]));
+    return runScene(room, wallViewForRun(wall, run), run, settings).result.pieces
+      .filter(({ id }) => roots.has(id)).map((piece) => ({
+        runId: run.id, itemId: piece.id, x: piece.x, width: piece.width,
+        label: roots.get(piece.id).kind === 'void' ? 'Open space'
+          : ({ [CABINET_TYPE_IDS.BASE]: 'Base cabinet', [CABINET_TYPE_IDS.UPPER]: 'Upper cabinet',
+            [CABINET_TYPE_IDS.TALL]: 'Tall cabinet' })[run.cabinetTypeId] ?? 'Cabinet',
+      }));
+  });
+}
+
+/** Snap to a cabinet center first, then the room-line increment, within the wall. */
+export function sectionSnapX(room, wall, side, x, settings, { tolerance = 0 } = {}) {
+  const centers = sectionColumns(room, wall, side, settings)
+    .map((column) => column.x + column.width / 2)
+    .filter((center) => Math.abs(center - x) <= tolerance)
+    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  return clamp(centers[0] ?? roundTo(x, settings.openingSnap ?? DEFAULT_PREFS.openingSnap), 0, wallLength(wall));
+}
+
+/** The clicked run owns the attachment; fillers and panels use its nearest root cabinet. */
+export function sectionAt(room, wall, side, rawX, settings, { tolerance, runId } = {}) {
+  const x = sectionSnapX(room, wall, side, rawX, settings, { tolerance });
+  const length = wallLength(wall);
+  const from = x <= length / 2 ? 'left' : 'right';
+  const section = { wallId: wall.id, from, value: from === 'left' ? x : length - x, look: 'left',
+    ...(side === 'back' ? { wallSide: 'back' } : {}) };
+  const distance = (column) => Math.max(column.x - rawX, rawX - column.x - column.width, 0);
+  const column = runId && sectionColumns(room, wall, side, settings)
+    .filter((column) => column.runId === runId).sort((a, b) => distance(a) - distance(b))[0];
+  if (column) section.cell = { runId, itemId: column.itemId, at: 'center',
+    offset: x - column.x - column.width / 2 };
+  return section;
 }

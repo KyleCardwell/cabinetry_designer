@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { sectionNumbers } from '../model/sections.js';
 import { runShortLabel, wallLabel } from '../model/index.js';
 import { setSelection } from '../store/elevationSlice.js';
 import WarningsList from './properties/WarningsList.jsx';
@@ -16,7 +17,7 @@ function pieceLabel({ piece, side, tee }, cells) {
 }
 
 export default function PropertiesHeader({
-  room, wall, run, opening, item, itemShape, soffit, recess, endPanel, line, roomLine, cells, selectionContext, layout,
+  room, wall, run, opening, item, itemShape, soffit, recess, endPanel, line, roomLine, section, cells, selectionContext, layout,
 }) {
   const dispatch = useDispatch();
   const [warningsOpen, setWarningsOpen] = useState(false);
@@ -28,6 +29,8 @@ export default function PropertiesHeader({
     });
     if (item) {
       segments.push({ label: itemShape?.name ?? 'Item' });
+    } else if (section) {
+      segments.push({ label: `Section ${sectionNumbers(room).get(section.id)}` });
     } else if (roomLine) {
       segments.push({ label: `Room line ${roomLine.label}` });
     } else if (line) {
@@ -46,6 +49,7 @@ export default function PropertiesHeader({
       if (selectionContext) segments.push({ label: pieceLabel(selectionContext, cells) });
     }
   }
+  if (section && !wall) segments.push({ label: `Section ${sectionNumbers(room).get(section.id)}` });
   if (roomLine && !wall) segments.push({ label: `Room line ${roomLine.label}` });
   // Match WarningsList: overhang is already shown beside the run geometry.
   const issueCount = run && !item && !opening && !soffit && !recess && !endPanel && layout

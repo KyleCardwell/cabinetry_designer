@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
 import { clamp, dot, planPointToWallX, subtract, wallFrame } from '../model/geometry.js';
-import { wallSideFrame } from '../model/wallSides.js';
+import { CABINET_TYPE_IDS } from '../model/constants.js';
+import { planPickStack } from '../model/planPick.js';
+import { sectionAt } from '../model/sections.js';
+import { wallSideOf, wallSideFrame } from '../model/wallSides.js';
 import { roundTo } from '../model/units.js';
 import {
   createOpening,
@@ -10,6 +13,7 @@ import {
 import {
   addOpening,
   addRoomLine,
+  addSection,
   moveOpening,
   setActiveWall,
   setMessage,
@@ -19,9 +23,39 @@ import {
 } from '../store/elevationSlice.js';
 
 export default function usePlanSelectHandlers({
-  room, walls, settings, tool, entry, dispatch, stageRef, toWorld, pickAt,
+  room, walls, settings, tool, entry, dispatch, stageRef, toWorld, pickAt, scale, readOnly, suppressClickRef, panRef, spacePressedRef,
   closePicker, showMessage, messageTimeoutRef,
 }) {
+  const placeSection = useCallback((event) => {
+    if (tool !== 'section' || entry || readOnly || !room || event.evt.button !== 0
+      || suppressClickRef?.current || panRef?.current || spacePressedRef?.current) return;
+    const pointer = stageRef.current?.getPointerPosition();
+    if (!pointer) return;
+    const point = toWorld(pointer);
+    const hits = planPickStack(room, point, settings, { tolerance: 4 / scale });
+    const runs = hits.filter(({ kind }) => kind === 'run');
+    // Bases and talls take precedence over uppers at the same plan point.
+    const hit = runs.find(({ wallId, selection }) => walls.find(({ id }) => id === wallId)
+      ?.runs.find(({ id }) => id === selection.runId)?.cabinetTypeId !== CABINET_TYPE_IDS.UPPER)
+      ?? runs[0] ?? hits.find(({ kind }) => kind === 'wall');
+    const wall = walls.find(({ id }) => id === hit?.wallId);
+    if (!wall) return;
+    const run = wall.runs.find(({ id }) => id === hit.selection?.runId);
+    const front = wallSideFrame(room, wall);
+    const freeStanding = !['start', 'end'].some((end) => wall.connections?.[end] || wall.landings?.[end]);
+    const side = run ? wallSideOf(run)
+      : freeStanding && dot(subtract(point, front.leftPoint), front.n) < -wall.thickness / 2 ? 'back' : 'front';
+    const frame = wallSideFrame(room, wall, side);
+    const x = planPointToWallX(frame, point);
+    if (x < 0 || x > frame.length) return;
+    const action = addSection(sectionAt(room, wall, side, x, settings, { tolerance: 8 / scale, runId: run?.id }));
+    event.cancelBubble = true;
+    closePicker();
+    dispatch(action);
+    dispatch(setSelection({ sectionId: action.payload.id }));
+    dispatch(setTool('select'));
+  }, [closePicker, dispatch, entry, panRef, readOnly, room, scale, settings, spacePressedRef, stageRef, suppressClickRef, toWorld, tool, walls]);
+
   const placeOpeningOnWall = useCallback((wallId, event) => {
     if ((tool !== 'door' && tool !== 'window') || !room) return false;
     const pointer = stageRef.current?.getPointerPosition();
@@ -148,6 +182,7 @@ export default function usePlanSelectHandlers({
   }, [dispatch]);
 
   return {
+    placeSection,
     handleWallSelect,
     handleWallOpen,
     handleRunSelect,

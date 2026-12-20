@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { v4 as uuid } from 'uuid';
+import { bandParts } from '../../model/bandParts.js';
+import { pickStack } from '../../model/pick.js';
+import { sectionAt } from '../../model/sections.js';
 import { screenToWall } from '../../canvas/transform.js';
 import { screenPointToWallSnapped } from '../../canvas/drag.js';
 import { ITEM_KINDS } from '../../model/constants.js';
@@ -18,6 +21,7 @@ import {
 import {
   addLayoutLine,
   addRoomLine,
+  addSection,
   addOpening,
   addRecess,
   addWallItem,
@@ -81,8 +85,33 @@ export default function useStageClick({
   measure,
   showMessage,
   messageTimeoutRef,
+  readOnly = false,
 }) {
   const itemShapeId = useSelector((state) => state.elevation.itemShapeId);
+  const placeSection = useCallback((event, faceWall = wall, faceTransform = transform) => {
+    if (tool !== 'section' || readOnly || entry || !room || !faceWall || !faceTransform
+      || event.evt.button !== 0 || panRef.current || spacePressedRef.current || suppressClickRef.current) return;
+    const pointer = stageRef.current?.getPointerPosition();
+    if (!pointer) return;
+    const point = screenToWall(pointer, faceTransform);
+    if (point.x < 0 || point.x > faceWall.length || point.z < 0 || point.z > faceWall.height) return;
+    const hit = pickStack(room, faceWall, settings, point, { scale: faceTransform.scale })[0];
+    // Returns belong to another wall and leave this section unattached.
+    const band = hit?.kind === 'wall' && bandParts(room, faceWall, faceWall.side ?? 'front', settings)
+      .filter((part) => point.x >= part.x && point.x <= part.x + part.width
+        && point.z >= part.z && point.z <= part.z + part.height)
+      .sort((a, b) => b.front - a.front)[0];
+    const corner = hit?.selection?.cornerOf;
+    const runId = hit?.selection?.runId
+      ?? (corner?.wallId === faceWall.id ? corner.runId : undefined) ?? band?.runId;
+    const action = addSection(sectionAt(room, faceWall, faceWall.side ?? 'front', point.x, settings,
+      { tolerance: 8 / faceTransform.scale, runId }));
+    event.cancelBubble = true;
+    dispatch(action);
+    dispatch(setSelection({ sectionId: action.payload.id }));
+    dispatch(setTool('select'));
+  }, [dispatch, entry, panRef, readOnly, room, settings, spacePressedRef, stageRef, suppressClickRef, tool, transform, wall]);
+
   const handleStageClick = useCallback((event) => {
     if (suppressClickRef.current) return;
     if (tool === 'measure') {
@@ -185,5 +214,5 @@ export default function useStageClick({
     dispatch(setSelection({ openingId: placed.id }));
   }, [commitEntry, dispatch, entry, itemShapeId, measure.click, room, settings, showMessage, tool, transform, updateEntry, wall]);
 
-  return { handleStageClick };
+  return { handleStageClick, placeSection };
 }

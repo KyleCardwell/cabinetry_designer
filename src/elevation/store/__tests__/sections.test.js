@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fixed, room, run, wall } from '../../../test/builders.js';
-import { DEFAULT_SETTINGS } from '../../model/constants.js';
+import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../../model/constants.js';
 import { updateRootItem } from '../../model/grid.js';
 import { cloneRoom } from '../../model/roomClone.js';
 import { syncRoom } from '../../model/roomSync.js';
-import { findSection, isSection, sectionCellAt, sectionX, syncSections } from '../../model/sections.js';
+import { findSection, isSection, sectionCellAt, sectionSnapX, sectionX, syncSections } from '../../model/sections.js';
 import { isRoom } from '../documentValidation.js';
 import elevationReducer, {
   addSection, createInitialElevationState, deleteRun, deleteSection, deleteWall, flipWall, updateSection,
@@ -142,4 +142,14 @@ describe('stored sections', () => {
     expect(sectionX({ ...section, value: 200 }, 144)).toBe(144);
     expect(sectionX({ ...section, from: 'right', value: 200 }, 144)).toBe(0);
   });
+});
+
+it.each([
+  [47.3, 48], [40.02, 40], [150, 144],
+])('snaps section position %s to %s on its face (EV6)', (x, expected) => {
+  const snapRoom = syncRoom(room({ walls: [wall({ runs: [source.walls[0].runs[0], run({
+    id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 60, z: 54, height: 30, depth: 12, autoCount: false,
+    ends: { left: { type: 'none' }, right: { type: 'none' } }, items: [fixed('u1', 60)],
+  })] })] }), settings);
+  expect(sectionSnapX(snapRoom, snapRoom.walls[0], 'front', x, settings, { tolerance: 1 })).toBe(expected);
 });
