@@ -10,11 +10,27 @@ import { resolveWall } from './room.js';
 import { runScene } from './runScene.js';
 import { runSide } from './runSide.js';
 import { flattenOutline, outlineBounds } from './sectionProfileOutline.js';
-import { sectionX } from './sections.js';
+import { sectionHost, sectionX } from './sections.js';
+import { wallLabel } from './topology.js';
 import { wallSideOf } from './wallSides.js';
 
 const EPSILON = 1e-6;
 const BODY = new Set(['box', 'faces']);
+
+/** A numbered cut as a payload elevation, kept separate from report elevations (EV6). */
+export function sectionPayload(room, section, number, settings) {
+  const drawing = sectionDrawing(room, section, settings);
+  if (!drawing) return null;
+  const wall = room.walls.find(({ id }) => id === section.wallId);
+  const host = sectionHost(room, section);
+  return {
+    key: drawing.key, letter: String(number), wallId: wall.id, side: wallSideOf(section),
+    title: `Section ${number}`, wallLabel: wallLabel(room, wall),
+    length: drawing.length, height: drawing.height, parts: drawing.parts,
+    dimensions: [], marks: [], doorDetails: [], partNumbers: [],
+    endView: { ...drawing.sides, section: true, ...(host ? { of: host } : {}) },
+  };
+}
 
 // A seam belongs to the material in the direction the section looks.
 const cuts = (s, x, width, right) => right

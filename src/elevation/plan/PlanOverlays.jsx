@@ -48,7 +48,8 @@ export default function PlanOverlays({
           direction={marker.direction}
           scale={scale}
           letter={marker.letter}
-          onOpen={!marker.side && tool === 'select' && !entry
+          line={marker.line}
+          onOpen={!marker.side && !marker.sectionId && tool === 'select' && !entry
             ? () => dispatch(setActiveEndView(marker.key)) : undefined}
         />
       ))}

@@ -2,7 +2,7 @@ import { Circle, Group, Line, Text } from 'react-konva';
 import { MARKER_RADIUS } from './elevationMarkers.js';
 
 /** A circled letter over a wide triangular flag pointing back at the wall. */
-export default function PlanElevationMarker({ point, direction, scale, letter, onOpen }) {
+export default function PlanElevationMarker({ point, direction, scale, letter, line, onOpen }) {
   const radius = MARKER_RADIUS / scale;
   const flagHalfWidth = radius * 1.5;
   const perp = { x: -direction.y, y: direction.x };
@@ -21,6 +21,8 @@ export default function PlanElevationMarker({ point, direction, scale, letter, o
       onMouseDown={(event) => { event.cancelBubble = true; }}
       onClick={(event) => { event.cancelBubble = true; onOpen?.(); }}
       onTap={(event) => { event.cancelBubble = true; onOpen?.(); }}>
+      {line && <Line points={line.flatMap(({ x, y }) => [x, y])}
+        stroke="#f59e0b" strokeWidth={1.5 / scale} dash={[12 / scale, 4 / scale, 3 / scale, 4 / scale]} />}
       <Line
         points={[
           flagBase.x + perp.x * flagHalfWidth, flagBase.y + perp.y * flagHalfWidth,

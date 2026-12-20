@@ -1,7 +1,9 @@
 import { cross, dot, elevationToPlan, planPointToWallX, subtract } from './geometry.js';
 import { endViewDrawing } from './endViews.js';
+import { frontDepth } from './corners.js';
 import { polygonContainsPoint, runFootprint } from './footprints.js';
 import { planSideReach } from './planDimensions.js';
+import { sectionX } from './sections.js';
 import { combinedGroups, faceKeyParts } from './topology.js';
 import { wallSideFrame, wallSideOf } from './wallSides.js';
 import { wallOutline } from './wallOutline.js';
@@ -43,6 +45,50 @@ export function planMarkerPlacement(room, key, settings, { clearance, rowsAt }) 
 
 /** Inches between an end panel's outer face and the point of a marker out in front of the cabinets (EV5.1.2). */
 const END_MARKER_GAP = 3;
+
+/** A section circle moves only out from its own face; the cut always stays at the same wall x. */
+export function sectionMarkerPlacement(room, section, settings, { clearance, radius, rowsAt }) {
+  const wall = room.walls.find(({ id }) => id === section.wallId);
+  if (!wall) return null;
+  const side = wallSideOf(section);
+  const frame = wallSideFrame(room, wall, side);
+  const x = sectionX(section, frame.length);
+  const opposite = side === 'front' ? 'back' : 'front';
+  const farReach = Math.max(0, ...wall.runs.filter((run) => wallSideOf(run) === opposite
+    && frame.length - x >= run.x - 1e-6 && frame.length - x <= run.x + run.width + 1e-6)
+    .map((run) => frontDepth(run, settings)));
+  const start = elevationToPlan(frame, x, -wall.thickness - farReach - clearance);
+  const origin = elevationToPlan(frame, x, 0);
+  const reach = Math.max(planSideReach(room, wall, side, settings) + clearance,
+    rowsAt?.(wall, side) ?? 0) + radius;
+  const point = elevationToPlan(frame, x, reach);
+  const sign = section.look === 'right' ? 1 : -1;
+  const direction = { x: sign * frame.r.x + 0, y: sign * frame.r.y + 0 };
+  const walls = room.walls.filter((other) => other.id !== wall.id && other.thickness > 0)
+    .map((other) => wallOutline(room, other));
+  const clearPath = (candidate) => !walls.some((polygon) => polygonContainsPoint(polygon, candidate)
+    || polygon.some((a, i) => crossesWall(origin, candidate, a, polygon[(i + 1) % polygon.length])));
+  return {
+    point, direction,
+    lineTo(center) {
+      return [start, { x: center.x - frame.n.x * radius, y: center.y - frame.n.y * radius }];
+    },
+    positions({ outStep }) {
+      const positions = Array.from({ length: 9 }, (_, i) => elevationToPlan(frame, x, reach + i * outStep))
+        .filter(clearPath);
+      if (positions.length) return positions;
+      // A nearby wall can block even the preferred clearance. Stop before it instead of crossing it.
+      let low = 0;
+      let high = reach;
+      for (let i = 0; i < 48; i += 1) {
+        const mid = (low + high) / 2;
+        if (clearPath(elevationToPlan(frame, x, mid))) low = mid;
+        else high = mid;
+      }
+      return [elevationToPlan(frame, x, Math.max(0, low - radius - 1e-6))];
+    },
+  };
+}
 
 /** An end marker's shared plan position, centered on its parts and clear of the nearest piece (EV3). */
 export function endViewMarkerPlacement(room, view, settings, { clearance }) {

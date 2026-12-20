@@ -1,11 +1,14 @@
 import { layoutDimensionRow } from '../canvas/dimensionLayout.js';
 import { planSideReach } from '../model/planDimensions.js';
-import { recessesOn } from '../model/recesses.js';
+import { openingPlanDepths, recessGeometry, recessesOn } from '../model/recesses.js';
+import { openingGeometry } from '../model/openings.js';
+import { wallSideFrame } from '../model/wallSides.js';
 import { wallFaceSegments } from '../model/wallFaceRow.js';
 import { wallOutline } from '../model/wallOutline.js';
 import { elevationToPlan, wallFrame } from '../model/geometry.js';
 import { endViewLetters, endViews } from '../model/endViews.js';
-import { endViewMarkerPlacement, planMarkerPlacement } from '../model/planMarkerPlacement.js';
+import { endViewMarkerPlacement, planMarkerPlacement, sectionMarkerPlacement } from '../model/planMarkerPlacement.js';
+import { sectionNumbers } from '../model/sections.js';
 import { placePlanMarks } from '../model/planMarkPlacement.js';
 import { planSolidParts } from '../model/planParts.js';
 import { elevationKey, elevationLetters } from '../model/topology.js';
@@ -136,5 +139,56 @@ export function elevationMarkers(room, settings, scale, factor = 1) {
   const moved = placePlanMarks(items.filter(({ key }) => !clear.has(key)), { polygons, boxes }, options);
   const points = new Map([...original, ...moved]
     .map(({ key, at }) => [key, { x: at[0], y: at[1] }]));
-  return markers.map((marker) => ({ ...marker, point: points.get(marker.key) }));
+  const result = markers.map((marker) => ({ ...marker, point: points.get(marker.key) }));
+  const occupied = items.map((item) => {
+    const point = points.get(item.key);
+    return { center: [point.x + item.shift[0], point.y + item.shift[1]], axes: item.axes, half: item.half };
+  });
+  // Opening and recess labels are fixed on screen. Reserve their existing text rectangles for sections only.
+  if (room?.sections?.length) {
+    const reserveLabel = (frame, x, depth) => {
+      const point = elevationToPlan(frame, x, depth);
+      occupied.push({ center: [point.x, point.y], axes: [[frame.r.x, frame.r.y], [frame.n.x, frame.n.y]],
+        half: [60 * factor / scale, PLAN_DIM_FONT_SIZE * factor / 2 / scale] });
+    };
+    for (const wall of room.walls) {
+      const frame = wallFrame(room, wall);
+      for (const opening of wall.openings ?? []) {
+        const { jamb } = openingGeometry(opening, frame.length, settings);
+        reserveLabel(frame, jamb.x + jamb.width / 2, openingPlanDepths(wall, opening).back
+          - planSideReach(room, wall, 'back', settings) - 10 * factor / scale);
+      }
+      for (const side of ['front', 'back']) {
+        const frame = wallSideFrame(room, wall, side);
+        for (const recess of recessesOn(wall, side)) {
+          const geometry = recessGeometry(recess, frame.length, wall.height);
+          const bump = recess.kind !== 'projection' && geometry.depth >= wall.thickness - 1e-6 ? geometry.depth : 0;
+          reserveLabel(frame, geometry.x + geometry.width / 2, -wall.thickness - bump
+            - planSideReach(room, wall, side === 'front' ? 'back' : 'front', settings) - 10 * factor / scale);
+        }
+      }
+    }
+  }
+  const numbers = sectionNumbers(room);
+  for (const section of room?.sections ?? []) {
+    const placement = sectionMarkerPlacement(room, section, settings, {
+      clearance: MARKER_CLEARANCE, radius,
+      rowsAt: (wall, side) => canvasDimensionRows(room, wall, settings, scale, factor).nextAt[side],
+    });
+    if (!placement) continue;
+    const u = [placement.direction.x, placement.direction.y];
+    const at = [placement.point.x, placement.point.y];
+    const item = { key: `section:${section.id}`, at, axes: [u, [-u[1], u[0]]],
+      half: [1.4 * radius, 1.5 * radius], shift: u.map((value) => value * 0.4 * radius),
+      steps: placement.positions({ outStep: out }).map((point) => [point.x - at[0], point.y - at[1]]),
+    };
+    const [placed] = placePlanMarks([item], { polygons, boxes: occupied }, options);
+    occupied.push({ center: placed.at.map((value, i) => value + item.shift[i]), axes: item.axes, half: item.half });
+    const point = { x: placed.at[0], y: placed.at[1] };
+    result.push({ key: item.key, wallId: section.wallId, sectionId: section.id, point,
+      letter: String(numbers.get(section.id)), line: placement.lineTo(point),
+      // PlanElevationMarker's flag points against its direction.
+      direction: { x: -u[0], y: -u[1] } });
+  }
+  return result;
 }

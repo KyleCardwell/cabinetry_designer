@@ -5,7 +5,8 @@ import { elevationToPlan, wallFrame } from './geometry.js';
 import { openingGeometry } from './openings.js';
 import { dimensionShape } from './planBoxes.js';
 import { placePlanMarks } from './planMarkPlacement.js';
-import { endViewMarkerPlacement, planMarkerPlacement } from './planMarkerPlacement.js';
+import { endViewMarkerPlacement, planMarkerPlacement, sectionMarkerPlacement } from './planMarkerPlacement.js';
+import { sectionNumbers } from './sections.js';
 import { openingPlanDepths, recessGeometry, recessesOn } from './recesses.js';
 import { elevationKey, elevationLetters } from './topology.js';
 import { formatInches } from './units.js';
@@ -120,8 +121,32 @@ export function planMarks(room, settings, dimensions, parts) {
   }
   const placed = new Map(placePlanMarks(items, blockers, { gap: scale / 16 })
     .map(({ key, at }) => [key, at]));
+  const finalMarks = marks.map((mark, i) => ({ ...mark, at: placed.get(`mark:${i}`) }));
+  const boxes = [...blockers.boxes, ...items.map((item) => ({
+    center: add(placed.get(item.key), item.shift), axes: item.axes, half: item.half,
+  }))];
+  const numbers = sectionNumbers(room);
+  for (const section of room.sections ?? []) {
+    const placement = sectionMarkerPlacement(room, section, settings, {
+      clearance: PLAN_MARKER_CLEARANCE, radius: PLAN_MARKER_RADIUS * scale,
+      rowsAt: (wall, side) => planWallRows(room, wall, settings).find((row) => row.side === side)?.nextAt,
+    });
+    if (!placement) continue;
+    const u = up(placement.direction);
+    const at = up(placement.point);
+    const item = { key: section.id, at, axes: [u, [-u[1], u[0]]],
+      half: [0.35 * PLAN_MARKER_SCALE * scale, PLAN_MARKER_HALF_BASE * scale],
+      shift: times(u, 0.1 * PLAN_MARKER_SCALE * scale),
+      steps: placement.positions({ outStep: 0.7625 * PLAN_MARKER_SCALE * scale })
+        .map((point) => up(point).map((value, axis) => value - at[axis])),
+    };
+    const [result] = placePlanMarks([item], { ...blockers, boxes }, { gap: scale / 16 });
+    boxes.push({ center: add(result.at, item.shift), axes: item.axes, half: item.half });
+    finalMarks.push({ kind: 'section', at: result.at, text: String(numbers.get(section.id)), direction: u,
+      line: placement.lineTo({ x: result.at[0], y: -result.at[1] }).map(up) });
+  }
   return {
-    marks: marks.map((mark, i) => ({ ...mark, at: placed.get(`mark:${i}`) })),
+    marks: finalMarks,
     dimensions: dimensions.map((record, i) => (record.textAt
       ? { ...record, textAt: placed.get(`dimension:${i}`) } : { ...record })),
   };

@@ -2,6 +2,7 @@ import { clamp, wallLength } from './geometry.js';
 import { rootItems } from './grid.js';
 import { ATTACH_AT, LINE_FROM, lineX } from './layoutLines.js';
 import { runScene } from './runScene.js';
+import { combinedGroups, elevationKey, elevationLeadKey, elevationLetters, faceKeyParts } from './topology.js';
 import { wallSideOf, wallViewForRun } from './wallSides.js';
 
 const SECTION_KEYS = new Set(['id', 'wallId', 'wallSide', 'from', 'value', 'look', 'cell']);
@@ -35,6 +36,40 @@ export function findSection(room, id) {
 /** Inches from the section's own face's left end, clipped to that face. */
 export function sectionX(section, length) {
   return clamp(lineX(section, length), 0, length);
+}
+
+/** The lettered elevation showing this face, falling back to the wall's opposite face. */
+export function sectionHost(room, section) {
+  if (!room.walls.some(({ id }) => id === section.wallId)) return null;
+  const letters = elevationLetters(room);
+  const own = wallSideOf(section);
+  for (const side of [own, own === 'front' ? 'back' : 'front']) {
+    const key = elevationLeadKey(room, elevationKey(section.wallId, side));
+    if (letters.has(key)) return key;
+  }
+  return null;
+}
+
+/** Number by elevation, its constituent face order, then the position seen on that face. */
+export function sectionNumbers(room) {
+  if (!room?.sections?.length) return new Map();
+  const hosts = [...elevationLetters(room).keys()];
+  const groups = combinedGroups(room);
+  const ranked = (room.sections ?? []).map((section) => {
+    const host = sectionHost(room, section);
+    const faces = groups.find(({ faces }) => faces[0] === host)?.faces ?? [host];
+    const face = faces.find((key) => key && faceKeyParts(key).wallId === section.wallId
+      && faceKeyParts(key).side === wallSideOf(section))
+      ?? faces.find((key) => key && faceKeyParts(key).wallId === section.wallId);
+    const wall = room.walls.find(({ id }) => id === section.wallId);
+    const length = wall ? wallLength(wall) : 0;
+    const x = sectionX(section, length);
+    return { section, host: host === null ? hosts.length : hosts.indexOf(host),
+      face: host === null ? 0 : faces.indexOf(face),
+      x: face && faceKeyParts(face).side !== wallSideOf(section) ? length - x : x };
+  });
+  ranked.sort((a, b) => a.host - b.host || a.face - b.face || a.x - b.x);
+  return new Map(ranked.map(({ section }, i) => [section.id, i + 1]));
 }
 
 function cellPoint(room, section, cell, settings) {

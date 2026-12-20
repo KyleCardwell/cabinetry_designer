@@ -9,6 +9,8 @@ import { planMarks } from './planMarks.js';
 import { furnitureBaseGroups } from './furnitureBaseGroups.js';
 import { moldingPartKey, roomParts, runMoldingKey } from './parts.js';
 import { planParts, planShapes } from './planParts.js';
+import { sectionNumbers } from './sections.js';
+import { sectionPayload } from './sectionDrawing.js';
 import { woodTopGroups } from './woodTopGroups.js';
 
 const MOLDINGS = { toe_kick: 'toeKick', top_mold: 'topMold', crown: 'crown' };
@@ -93,12 +95,18 @@ export function roomPartList(room, settings) {
       return drawing ? [{ ...drawing, parts: drawing.parts.map(tag) }] : [];
     });
     const parts = planParts(room, settings).map(tag);
+    const sectionById = new Map((room.sections ?? []).map((section) => [section.id, section]));
+    const sections = [...sectionNumbers(room)].flatMap(([id, number]) => {
+      const drawing = sectionPayload(room, sectionById.get(id), number, settings);
+      return drawing ? [drawing] : [];
+    });
     const { marks, dimensions } = planMarks(room, settings, planDimensions(room, settings), parts);
     return {
       items,
       numbers,
       elevations,
       endViews: endViewList,
+      ...(sections.length ? { sections } : {}),
       plotScale: plotScale(settings),
       paperSize: paperSize(settings),
       plan: {

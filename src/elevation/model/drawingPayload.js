@@ -373,7 +373,9 @@ export function toDrawingPayload(room, settings, { revision, sheet } = {}) {
       ...list.endViews.filter((view) => view.endView.of === host.key && sides.get(view.key) === 'left'),
       host,
       ...list.endViews.filter((view) => view.endView.of === host.key && sides.get(view.key) === 'right'),
+      ...(list.sections ?? []).filter((view) => view.endView.of === host.key),
     ]);
+    elevations.push(...(list.sections ?? []).filter((view) => !view.endView.of));
 
     return {
       payloadVersion: DRAWING_PAYLOAD_VERSION,

@@ -3,6 +3,13 @@ import { fixed, opening, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { syncRoom } from '../room.js';
 import { sectionDrawing } from '../sectionDrawing.js';
+import { sectionHost, sectionNumbers } from '../sections.js';
+import { roomPartList } from '../partList.js';
+import { toDrawingPayload } from '../drawingPayload.js';
+import { elevationMarkers } from '../../plan/elevationMarkers.js';
+import { sectionMarkerPlacement } from '../planMarkerPlacement.js';
+import { dot, subtract } from '../geometry.js';
+import { wallSideFrame } from '../wallSides.js';
 
 const settings = { ...DEFAULT_SETTINGS, runFlex: 0 };
 const ends = { left: { type: 'none' }, right: { type: 'none' } };
@@ -96,4 +103,93 @@ it('joins equal-height island countertops across both faces (EV6)', () => {
   expect(drawing.parts.filter(({ kind }) => kind === 'countertop').map(rect)).toEqual([[3, 42.25, 34.5, 36]]);
   expect(rect(part(drawing, 'base:box'))).toEqual([16.625, 40.625, 4, 34.5]);
   expect(rect(part(drawing, 'back:box'))).toEqual([4.625, 16.625, 4, 34.5]);
+});
+
+it.each([
+  { behavior: 'numbers cuts left to right',
+    subject: { ...source, sections: [{ ...section, id: 'late', value: 60 }, section] },
+    numbers: [['cut', 1], ['late', 2]], titles: ['Elevation A', 'Section 1', 'Section 2'],
+    hosts: ['wall-1', 'wall-1'] },
+  { behavior: 'puts cuts after the right side view',
+    subject: syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
+      run({ ...base, items: [fixed('b1', 24), fixed('b2', 48)],
+        ends: { left: ends.left, right: { type: 'end_panel' } } }), upper,
+    ] })], sections: [section] }), settings),
+    numbers: [['cut', 1]], titles: ['Elevation A', 'Side View A1', 'Section 1'], hosts: ['wall-1'] },
+  { behavior: 'numbers cuts by their elevations before their list order',
+    subject: syncRoom(room({ wallOrder: ['X', 'Y'], walls: [
+      wall({ id: 'X', runs: [run({ ...base, id: 'x', items: [fixed('x1', 72)] })] }),
+      wall({ id: 'Y', y1: 200, y2: 200, runs: [run({ ...base, id: 'y', items: [fixed('y1', 72)] })] }),
+    ], sections: [{ ...section, id: 'y-cut', wallId: 'Y' }, { ...section, wallId: 'X' }] }), settings),
+    numbers: [['cut', 1], ['y-cut', 2]], titles: ['Elevation A', 'Section 1', 'Elevation B', 'Section 2'],
+    hosts: ['X', 'Y'] },
+  { behavior: 'sorts combined faces before position and mirrors the unlettered face',
+    subject: syncRoom(room({ wallOrder: ['X', 'Y'], walls: [
+      wall({ id: 'X', runs: [run({ ...base, id: 'x', items: [fixed('x1', 72)] })] }),
+      wall({ id: 'Y', y1: 200, y2: 200, runs: [run({ ...base, id: 'y', items: [fixed('y1', 72)] })] }),
+    ], combinedElevations: [{ id: 'xy', on: true, faces: ['X', 'Y'] }], sections: [
+      { ...section, id: 'y-cut', wallId: 'Y', value: 1 },
+      { ...section, id: 'back', wallId: 'X', wallSide: 'back', value: 132 },
+      { ...section, wallId: 'X' },
+    ] }), settings),
+    numbers: [['back', 1], ['cut', 2], ['y-cut', 3]],
+    titles: ['Elevation A', 'Section 1', 'Section 2', 'Section 3'], hosts: ['X', 'X', 'X'] },
+  { behavior: 'draws unhosted cuts last',
+    subject: syncRoom(room({ walls: [source.walls[0], wall({ id: 'empty', y1: 200, y2: 200 })],
+      sections: [{ ...section, id: 'orphan', wallId: 'empty', value: 1 }, section] }), settings),
+    numbers: [['cut', 1], ['orphan', 2]], titles: ['Elevation A', 'Section 1', 'Section 2'],
+    hosts: ['wall-1', null] },
+])('$behavior (EV6)', ({ subject, numbers, titles, hosts }) => {
+  expect([...sectionNumbers(subject)]).toEqual(numbers);
+  const payload = toDrawingPayload(subject, settings);
+  expect(payload.elevations.map(({ title }) => title)).toEqual(titles);
+  const list = roomPartList(subject, settings);
+  expect(list.elevations.every(({ endView }) => !endView)).toBe(true);
+  expect(list.sections.map(({ endView }) => endView.of ?? null)).toEqual(hosts);
+  for (const [id, number] of numbers) {
+    const cut = subject.sections.find((item) => item.id === id);
+    const drawing = list.sections.find(({ key }) => key === `section:${id}`);
+    expect(sectionHost(subject, cut)).toBe(drawing.endView.of ?? null);
+    expect(drawing).toMatchObject({ letter: String(number), title: `Section ${number}`, wallId: cut.wallId,
+      side: cut.wallSide ?? 'front', dimensions: [], marks: [], partNumbers: [], doorDetails: [],
+      endView: { section: true, left: false, right: false } });
+    expect(drawing.wallLabel).toMatch(/^Wall \d/);
+    if (sectionHost(subject, cut) === null) expect(drawing.endView).not.toHaveProperty('of');
+  }
+});
+
+it.each([
+  { look: 'right', direction: [1, 0] },
+  { look: 'left', direction: [-1, 0] },
+  { look: 'right', wallSide: 'back', value: 132, direction: [-1, 0] },
+])('marks the cut position and looking direction $look on $wallSide in plan (EV6)', ({ look, direction, wallSide, value }) => {
+  const subject = { ...source, sections: [{ ...section, look, ...(wallSide ? { wallSide, value } : {}) }] };
+  const { plan } = toDrawingPayload(subject, settings);
+  const mark = plan.marks.find(({ kind }) => kind === 'section');
+  expect(mark).toMatchObject({ kind: 'section', text: '1', direction });
+  expect(mark.at[0]).toBe(12);
+  expect(mark.line.map(([x]) => x)).toEqual([12, 12]);
+  const screen = elevationMarkers(subject, settings, 2).find(({ sectionId }) => sectionId === section.id);
+  expect(screen.point.x).toBe(12);
+  expect(screen.line.map(({ x }) => x)).toEqual([12, 12]);
+  expect([-screen.direction.x + 0, -screen.direction.y + 0]).toEqual(direction);
+});
+
+it.each([
+  { behavior: 'offers eight outward steps along the cut', barrier: null },
+  { behavior: 'stops the outward search at another wall', barrier: 60 },
+  { behavior: 'stops before a wall blocking the preferred circle position', barrier: 29 },
+])('$behavior (EV6)', ({ barrier }) => {
+  const subject = { ...source, walls: [...source.walls, ...(barrier === null ? [] : [
+    wall({ id: 'barrier', y1: barrier, y2: barrier, thickness: 4.5 }),
+  ])] };
+  const frame = wallSideFrame(subject, subject.walls[0]);
+  const placement = sectionMarkerPlacement(subject, section, settings, { clearance: 6, radius: 1 });
+  const candidates = placement.positions({ outStep: 10 });
+  if (barrier === null) expect(candidates).toHaveLength(9);
+  for (const [i, candidate] of candidates.entries()) {
+    expect(dot(subtract(candidate, frame.leftPoint), frame.r)).toBe(12);
+    if (i) expect(dot(subtract(candidate, candidates[i - 1]), frame.n)).toBeCloseTo(10);
+    if (barrier !== null) expect(candidate.y).toBeLessThan(barrier - 4.5);
+  }
 });
