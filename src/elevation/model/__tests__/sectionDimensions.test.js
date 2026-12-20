@@ -2,6 +2,9 @@ import { expect, it } from 'vitest';
 import { fixed, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { syncRoom } from '../room.js';
+import { endViewChains } from '../endViewDimensions.js';
+import { endViewDrawing } from '../endViews.js';
+import { S, legShape } from './fixtures/legs.js';
 import { sectionChains } from '../sectionDimensions.js';
 import { sectionDrawing, sectionPayload } from '../sectionDrawing.js';
 import { CABINET_STYLE_IDS } from '../styles.js';
@@ -119,4 +122,88 @@ it.each([
   expect(columns(chains.heights)).toEqual(heights);
   if (above[1].length) expect(sectionPayload(subject, section, 1, settings).dimensions
     .filter(({ row }) => row === 'upper.outer').map(({ text }) => text)).toEqual(['10 7/8']);
+});
+
+const openBase = run({ id: 'base', x: 48, width: 36,
+  ends: { left: { type: 'end_panel' }, right: ends.right },
+  autoCount: false, items: [fixed('base-cabinet', 36)] });
+const openTall = run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL,
+  x: 108, width: 36, z: 4, height: 80, depth: 24, ends,
+  autoCount: false, items: [fixed('tall-cabinet', 36)] });
+const tallOpening = run({ id: 'tall', cabinetTypeId: CABINET_TYPE_IDS.TALL, width: 72,
+  z: 4, height: 80, depth: 24, ends, autoCount: false,
+  items: [{ ...fixed('t1', 24), insideEnds: { right: 'none' } },
+    { id: 'open', kind: 'void', width: 24 },
+    { ...fixed('t2', 24), insideEnds: { left: 'none' } }] });
+
+it.each([
+  { name: 'the nearest base instead of the tall behind it', runs: [openBase, openTall], value: 24,
+    below: [[24.875], [25.625]], spans: [[4.5, 29.375]], heights: baseOnly, matchesEnd: true },
+  { name: 'a plain end looking left', runs: [openBase, openTall], value: 96, look: 'left', side: 'left',
+    below: [[24.875], [25.625]], spans: [[3.75, 28.625]], heights: baseOnly },
+  { name: 'only the wall looking away', runs: [openBase, openTall], value: 24, look: 'left', side: 'left',
+    below: [[], []], heights: [[], [], [96]] },
+  { name: 'both island ends and their joined countertop', island: true, value: 24,
+    runs: [run({ ...openBase, width: 72, items: [fixed('front-cabinet', 72)] }),
+      { ...back, x: 0 }], below: [[12.875, 24.875], [39.25]],
+    heights: [[4, 30.5, 1.5], [36], []] },
+  { name: 'the tall beside an opening', runs: [tallOpening], value: 36,
+    below: [[24.875], []], heights: [[4, 80, 12], [], [96]] },
+  { name: 'the outside of both legs around a fitted panel', value: 12, legs: true,
+    runs: [run({ id: 'base', x: 30, width: 36, ends, autoCount: false, items: [fixed('b1', 36)],
+      endLegs: { left: { legs: 'both', front: S, back: S, fit: 'between' },
+        right: { legs: 'both', front: S, back: S, fit: 'between' } } })],
+    below: [[24.875], [25.625]], spans: [[4.5, 29.375]], heights: baseOnly },
+])('measures $name in open space (EV6.2)', ({ runs, value, look = 'right', side = 'right',
+  island, legs, below, spans, heights, matchesEnd }) => {
+  const options = legs ? { ...settings, shapes: [legShape()] } : settings;
+  const subject = syncRoom(room({ walls: [wall({ x2: island ? 120 : 144,
+    thickness: island ? 0 : 4.5, height: island ? 34.5 : 96, runs })] }), options);
+  const cut = { ...section, value, look };
+  const chains = sectionChains(subject, cut, sectionDrawing(subject, cut, options), options);
+  expect(chains.below.map(lengths)).toEqual(below);
+  expect(chains.above).toEqual([[], []]);
+  if (spans) expect(chains.below[0].map(({ start, end }) => [start, end])).toEqual(spans);
+  expect(chains.heights.side).toBe(side);
+  expect(columns(chains.heights)).toEqual(heights);
+  expect(chains.otherHeights).toBeUndefined();
+  if (matchesEnd) {
+    const end = { kind: 'run', wallId: 'wall-1', runId: 'base', side: 'left' };
+    expect(chains.heights).toEqual(endViewChains(subject, end, endViewDrawing(subject, end, options), options).heights);
+  }
+  expect(sectionPayload(subject, cut, 1, options).dimensions.length).toBeGreaterThan(0);
+});
+
+it.each([
+  { name: 'a seen base opposite a cut raised back', value: 24, height: 34.5,
+    runs: [run({ ...openBase, width: 72, items: [fixed('front-cabinet', 72)] }),
+      { ...back, height: 36.5 }], below: [[12.875, 24.875], [13.625, 25.625]],
+    heights: [[4, 30.5, 1.5], [36], []], other: [[4, 36.5, 1.5], [42], []] },
+  { name: 'one wall end panel across both faces', value: 0, height: 34.5,
+    endPanels: { start: { width: null }, end: null },
+    runs: [run({ id: 'base', width: 120, ends, anchors: { left: true, right: false },
+      autoCount: false, items: [fixed('front-cabinet', 120)] }),
+    run({ id: 'back', width: 120, depth: 12, wallSide: 'back', ends,
+      anchors: { left: false, right: true }, autoCount: false, items: [fixed('back-cabinet', 120)] })],
+    below: [[37.75], [39.25]], heights: [[4, 30.5, 1.5], [36], []] },
+  { name: 'the shorter cabinet beside an opening', value: 36, height: 96,
+    runs: [run({ ...tallOpening, items: [
+      { ...fixed('t1', 24), insideEnds: { right: 'none' } },
+      { id: 'open', kind: 'void', width: 24 },
+      { ...fixed('t2', 24), insideEnds: { left: 'none' }, top: { source: 'manual', value: 6 } },
+    ] })],
+    below: [[24.875], []], heights: [[4, 74, 18], [], [96]] },
+])('measures $name with each face and column resolved separately (EV6.2)', ({ runs, value,
+  height, endPanels, below, heights, other }) => {
+  const subject = syncRoom(room({ walls: [wall({ x2: 120, thickness: height === 96 ? 4.5 : 0,
+    height, runs, ...(endPanels ? { endPanels } : {}) })] }), settings);
+  const cut = { ...section, value };
+  const chains = sectionChains(subject, cut, sectionDrawing(subject, cut, settings), settings);
+  expect(chains.below.map(lengths)).toEqual(below);
+  expect(columns(chains.heights)).toEqual(heights);
+  expect(chains.heights.side).toBe('right');
+  if (other) {
+    expect(columns(chains.otherHeights)).toEqual(other);
+    expect(chains.otherHeights.side).toBe('left');
+  } else expect(chains.otherHeights).toBeUndefined();
 });

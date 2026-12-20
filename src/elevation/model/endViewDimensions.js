@@ -12,7 +12,7 @@ const EPSILON = 1e-6;
 const RUN_HEIGHT_KINDS = new Set(['box', 'frame', 'frame-opening', 't-filler', 'step']);
 
 /** The nearest eligible lower and upper on the face supplying the height chain. */
-function dimensionRuns(room, end, drawing) {
+function endViewFace(room, end, drawing) {
   const wall = room.walls.find(({ id }) => id === end.wallId);
   const free = end.kind === 'wall';
   const subject = free ? null : (wall.sideSource ?? wall).runs.find(({ id }) => id === end.runId);
@@ -20,15 +20,19 @@ function dimensionRuns(room, end, drawing) {
   if (free && !view.runs.length) view = resolveWall(room, wall, 'back');
   const edge = free ? wallEndpointSide(room, wall, end.endpoint, view.side) : end.side;
   const drawn = new Set(drawing.parts.map(({ runId }) => runId));
+  return { view, edge, subject, runs: view.runs.filter((run) => run.id === subject?.id || drawn.has(run.id)) };
+}
+
+/** The nearest eligible lower and upper among the runs actually seen on one face. */
+function dimensionRuns(seen, edge, subject) {
   const distance = (run) => edge === 'left' ? run.x : -(run.x + run.width);
-  const runs = view.runs.filter((run) => run.height > EPSILON && (run.id === subject?.id || drawn.has(run.id)))
+  const runs = seen.filter((run) => run.height > EPSILON)
     .sort((a, b) => distance(a) - distance(b));
   const visible = runs.filter((run) => run.id === subject?.id || !runs.some((nearer) => (
     distance(nearer) < distance(run) - EPSILON
     && Math.min(nearer.z + nearer.height, run.z + run.height) - Math.max(nearer.z, run.z) > EPSILON
   )));
   return {
-    view, edge,
     lowerRun: visible.find(({ cabinetTypeId }) => cabinetTypeId === CABINET_TYPE_IDS.BASE
       || cabinetTypeId === CABINET_TYPE_IDS.TALL) ?? null,
     upperRun: visible.find(({ cabinetTypeId }) => cabinetTypeId === CABINET_TYPE_IDS.UPPER) ?? null,
@@ -39,18 +43,21 @@ function dimensionRuns(room, end, drawing) {
 function depthChain(room, view, run, edge, end, drawing, settings) {
   if (!run) return [];
   const key = endViewKey({ kind: 'run', runId: run.id, side: edge });
-  const wallPanel = end.kind === 'wall' && drawing.parts.find(({ kind, panelOf, z, height }) => (
-    kind === 'end_panel' && panelOf === drawing.key
+  const wall = room.walls.find(({ id }) => id === view.id);
+  const wallPanel = drawing.parts.find(({ kind, panelOf, z, height }) => (
+    kind === 'end_panel' && (end ? end.kind === 'wall' && panelOf === drawing.key
+      : panelOf?.startsWith(`wall:${wall.id}:`)
+        && wallEndpointSide(room, wall, panelOf.split(':').at(-1), view.side) === edge)
     && z < run.z + run.height - EPSILON && z + height > run.z + EPSILON
   ));
   const panel = wallPanel || drawing.parts.find(({ kind, panelOf }) => kind === 'end_panel' && panelOf === key);
   const { atEnd, fills } = endRunLegs(room, view, run, edge, settings);
   if (wallPanel || fills.some(({ type, leg }) => type === 'panel' && leg.from === edge)) {
     // A wall panel can span two faces, with one leg supplied by each face.
-    const wall = room.walls.find(({ id }) => id === end.wallId);
+    const endpoint = end?.endpoint ?? wallPanel?.panelOf.split(':').at(-1);
     const placements = wallPanel ? ['front', 'back'].flatMap((face) => {
       const faceView = resolveWall(room, wall, face);
-      const side = wallEndpointSide(room, wall, end.endpoint, face);
+      const side = wallEndpointSide(room, wall, endpoint, face);
       return faceView.runs.filter((run) => run.anchors?.[side] === true)
         .flatMap((run) => endRunLegs(room, faceView, run, side, settings).atEnd);
     }) : atEnd;
@@ -88,9 +95,10 @@ function runHeights(chain, runs) {
   return merged;
 }
 
-/** End-view depths and heights in the view's own inches, nearest rows/columns first (EV5). */
-export function endViewChains(room, end, drawing, settings) {
-  const { view, edge, lowerRun, upperRun } = dimensionRuns(room, end, drawing);
+/** Shared run picking, depths and heights for an end seen on a single face. */
+export function faceEndChains(room, view, edge, seen, drawing, settings,
+  { subject = null, end = null, ceiling = true } = {}) {
+  const { lowerRun, upperRun } = dimensionRuns(seen, edge, subject);
   const lower = depthChain(room, view, lowerRun, edge, end, drawing, settings);
   const upper = depthChain(room, view, upperRun, edge, end, drawing, settings);
   const counter = lowerRun ? spanChain(drawing.parts.filter(({ kind, runId }) => (
@@ -100,14 +108,23 @@ export function endViewChains(room, end, drawing, settings) {
     && Math.abs(lower[0].end - lower[0].start - counter[0].end + counter[0].start) <= EPSILON;
   const columns = verticalChains(room, view, { lowerRun, upperRun }, settings, edge);
   columns.inner = runHeights(columns.inner, [lowerRun, upperRun].filter(Boolean));
-  if (end.kind === 'wall') {
+  if (!ceiling) {
     // The open space/soffit above the last cabinet belongs to a ceiling this view doesn't draw.
     while (['open', 'soffit'].includes(columns.inner.at(-1)?.kind)) columns.inner.pop();
     columns.outer = [];
   }
   omitRepeatedColumns(columns);
+  return { lowerRun, upperRun, lower, upper, counter: sameDepth ? [] : counter, columns };
+}
+
+/** End-view depths and heights in the view's own inches, nearest rows/columns first (EV5). */
+export function endViewChains(room, end, drawing, settings) {
+  const { view, edge, subject, runs } = endViewFace(room, end, drawing);
+  const { lowerRun, lower, upper, counter, columns } = faceEndChains(
+    room, view, edge, runs, drawing, settings, { subject, end, ceiling: end.kind !== 'wall' },
+  );
   return {
-    below: lowerRun ? [lower, sameDepth ? [] : counter] : [upper, []],
+    below: lowerRun ? [lower, counter] : [upper, []],
     above: [lowerRun ? upper : []],
     heights: { side: drawing.sides.right ? 'left' : 'right', columns },
   };

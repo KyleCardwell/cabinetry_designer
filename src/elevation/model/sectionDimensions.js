@@ -1,6 +1,6 @@
 import { BOTTOM_PART_KINDS } from './bottoms.js';
 import { CABINET_TYPE_IDS } from './constants.js';
-import { omitRepeatedColumns, spanChain } from './endViewDimensions.js';
+import { faceEndChains, omitRepeatedColumns, spanChain } from './endViewDimensions.js';
 import { wallSideOf } from './wallSides.js';
 
 const EPSILON = 1e-6;
@@ -84,39 +84,63 @@ function depthRows(entries, predicate) {
   return rows;
 }
 
-/** Section depths and cut heights in drawing inches; seen ends are added in the next step. */
-export function sectionChains(room, section, drawing, settings) { // eslint-disable-line no-unused-vars
+/** Measure cut columns and openings locally, or use the shared end-view rules for seen ends. */
+function faceChains(room, face, edge, drawing, settings) {
+  const cut = [...face.cut, ...face.seen.filter(({ how }) => how === 'opening')];
+  if (cut.length || !face.seen.length) {
+    const atCut = { ...face, cut };
+    return {
+      below: depthRows([atCut], lower),
+      above: depthRows([atCut], (run) => run.cabinetTypeId === CABINET_TYPE_IDS.UPPER),
+      columns: cutHeights(atCut, drawing), entries: cut,
+      depths: new Map(cut.map(({ run, parts }) => [run.id,
+        spanChain(parts.filter(({ kind }) => kind === 'profile'), 'depth')[0]])),
+    };
+  }
+  const { lowerRun, upperRun, lower: depth, upper, columns } = faceEndChains(
+    room, face.view, edge, face.seen.map(({ run }) => run), drawing, settings,
+    { ceiling: drawing.sides.top },
+  );
+  const ids = new Set([lowerRun?.id, upperRun?.id]);
+  return {
+    below: [depth, []], above: [upper, []], columns,
+    entries: face.seen.filter(({ run }) => ids.has(run.id)),
+    depths: new Map([[lowerRun?.id, depth[0]], [upperRun?.id, upper[0]]]),
+  };
+}
+
+/** Section depths and heights in drawing inches, measured independently on each face. */
+export function sectionChains(room, section, drawing, settings) {
   const own = wallSideOf(section);
   const other = own === 'front' ? 'back' : 'front';
-  const faces = [drawing.faces[own], drawing.faces[other]];
   const side = (face) => (section.look === 'right') === (face === own) ? 'right' : 'left';
-  const empty = { inner: [], middle: [], outer: [] };
-  if (!faces.some(({ cut }) => cut.length)) {
-    return { below: [[], []], above: [[], []], heights: { side: side(own), columns: empty } };
-  }
-  const below = depthRows(faces, lower);
-  const upper = depthRows(faces, (run) => run.cabinetTypeId === CABINET_TYPE_IDS.UPPER);
-  const cutIds = new Set(faces.flatMap(({ cut }) => cut.map(({ run }) => run.id)));
-  const counters = drawing.parts.filter(({ kind, runId }) => kind === 'countertop' && cutIds.has(runId));
+  const faces = [own, other].map((face) => faceChains(room, drawing.faces[face],
+    side(face) === 'right' ? 'left' : 'right', drawing, settings));
+  const combine = (name) => [0, 1].map((i) => faces.flatMap((face) => face[name][i])
+    .filter((span, index, spans) => !spans.slice(0, index).some((other) => sameSpan(span, other))));
+  const below = combine('below');
+  const upper = combine('above');
+  const drawnIds = new Set(faces.flatMap(({ entries }) => entries.map(({ run }) => run.id)));
+  const counters = drawing.parts.filter(({ kind, runId }) => kind === 'countertop' && drawnIds.has(runId));
   for (const counter of counters) {
     const span = spanChain([counter], 'countertop')[0];
-    const body = faces.flatMap(({ cut }) => cut).find(({ run }) => run.id === counter.runId);
-    const depth = spanChain(body.parts.filter(({ kind }) => kind === 'profile'), 'depth')[0];
+    const depth = faces.find(({ depths }) => depths.has(counter.runId)).depths.get(counter.runId);
     if (!depth || Math.abs(counter.width - depth.end + depth.start) > EPSILON) below[1].push(span);
   }
   const hasLower = below.some((row) => row.length);
-  const primary = faces[0].cut.length ? own : other;
-  const secondary = primary === own ? other : own;
-  const heights = { side: side(primary), columns: cutHeights(drawing.faces[primary], drawing) };
+  const primary = faces[0].entries.length || !faces[1].entries.length ? 0 : 1;
+  const secondary = 1 - primary;
+  const names = [own, other];
+  const heights = { side: side(names[primary]), columns: faces[primary].columns };
   let otherHeights;
-  if (drawing.faces[secondary].cut.length) {
-    const columns = cutHeights(drawing.faces[secondary], drawing);
+  if (faces[secondary].entries.length) {
+    const columns = faces[secondary].columns;
     const material = heights.columns.inner.filter(({ kind }) => !SPACES.has(kind));
     if (columns.inner.some((segment) => !SPACES.has(segment.kind)
       && !material.some((own) => sameSpan(own, segment)))) {
       columns.outer = [];
       omitRepeatedColumns(columns);
-      otherHeights = { side: side(secondary), columns };
+      otherHeights = { side: side(names[secondary]), columns };
     }
   }
   const sort = (rows) => rows.map((row) => row.sort((a, b) => a.start - b.start));
