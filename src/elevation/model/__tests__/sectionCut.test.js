@@ -42,6 +42,12 @@ const upperParts = [
   ]],
   ['back', 54.5, 83.5, 0.75, 1], ['shelf', 68.625, 69.375, 1, 11.875],
 ];
+const insetParts = [top, ['bottom', 4.75, 5.5, 0, 24, [
+  [0, 4.75, 0], [24, 4.75, 0], [24, 5.5, 0], [1, 5.5, 0],
+  [1, 5.25, 0], [0.75, 5.25, 0], [0.75, 5.5, 0], [0, 5.5, 0],
+]], ['side_beyond', 4, 4.75, 0, 24], ['back', 5.25, 34, 0.75, 1],
+...[[4, 5.5], [26.5, 28], [33, 34.5]].map(([z, end]) => ['rail', z, end, 24, 24.8125]),
+['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125]];
 const kinds = { shelf: 'shelf', nosing: 'shelf', stile: 'frame', rail: 'frame', mullion: 'frame', face: 'face' };
 
 it.each([
@@ -73,12 +79,9 @@ it.each([
     expected: [top, bottom, back, ['shelf', 16.53125, 17.28125, 1, 23.0625],
       ['nosing', 15.78125, 17.28125, 23.0625, 23.875], drawer, door] },
   { behavior: 'cuts the inset rails and raised deck', id: 'b1', s: 12, inset: true,
-    expected: [top, ['bottom', 4.75, 5.5, 0, 24, [
-      [0, 4.75, 0], [24, 4.75, 0], [24, 5.5, 0], [1, 5.5, 0],
-      [1, 5.25, 0], [0.75, 5.25, 0], [0.75, 5.5, 0], [0, 5.5, 0],
-    ]], ['back', 5.25, 34, 0.75, 1],
-      ...[[4, 5.5], [26.5, 28], [33, 34.5]].map(([z, end]) => ['rail', z, end, 24, 24.8125]),
-      ['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125]] },
+    expected: insetParts },
+  { behavior: 'cuts the inset rails and raised deck looking left', id: 'b1', s: 12, inset: true, right: false,
+    expected: insetParts },
   { behavior: 'cuts the inset side and stile', id: 'b1', s: 0.75, inset: true,
     expected: [['side', 4, 34.5, 0, 24], ['stile', 4, 34.5, 24, 24.8125]] },
   { behavior: 'cuts the inset upper frame and door', id: 'u1', s: 12, inset: true,
@@ -119,7 +122,25 @@ it.each([
     expect(actual.back).toBeCloseTo(back, 5);
     expect(actual.front).toBeCloseTo(front, 5);
     expect(actual.outline).toEqual(outline);
+    expect(actual.beyond).toBe(piece === 'side_beyond' ? true : undefined);
   }
+});
+
+it.each([
+  { behavior: 'omits the side below a raised deck when the right side is absent', right: true, box: { right: false } },
+  { behavior: 'omits the side below a raised deck when the left side is absent', right: false, box: { left: false } },
+  { behavior: 'starts the side below a raised deck after an applied back', right: true, box: { back: 'applied' }, back: 0.25 },
+])('$behavior (EV7.1)', ({ right, box, back }) => {
+  const subject = structuredClone(source);
+  subject.style = { cabinetStyleId: 14 };
+  findLeaf(subject.walls[0].runs[0].grid, 'b1').box = box;
+  const synced = syncRoom(subject, settings);
+  const w = synced.walls[0];
+  const pieces = cutCabinetPieces(synced, w, 'front', resolveWall(synced, w).runs[0], ['b1'], 12, right, settings);
+  const beyond = pieces.filter(({ piece }) => piece === 'side_beyond');
+  expect(beyond).toEqual(back === undefined ? [] : [
+    { piece: 'side_beyond', kind: 'profile', z: 4, height: 0.75, back, front: 24, beyond: true },
+  ]);
 });
 
 it.each([

@@ -42,9 +42,10 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
 
   const data = wallInteriorData(room, wall, face, settings);
   const pieces = [];
-  const add = (piece, kind, z, height, back, front, outline) => {
+  const add = (piece, kind, z, height, back, front, { outline, beyond } = {}) => {
     if (height > EPSILON && front - back > EPSILON) {
-      pieces.push({ piece, kind, z, height, back, front, ...(outline ? { outline } : {}) });
+      pieces.push({ piece, kind, z, height, back, front,
+        ...(outline ? { outline } : {}), ...(beyond ? { beyond } : {}) });
     }
   };
   const back = runBackOffset(run);
@@ -59,10 +60,12 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
     const atBack = at({ x: box.x + rect.x, width: rect.width });
     const dado = construction.back === 'dado' && atBack;
     const backFrom = back + (construction.back === 'dado' ? DADO_BACK_SETBACK : 0);
+    let cutsSide = false;
     for (const line of interior.partLines) {
       const { part, x, z, width, height } = line;
       if (part === 'left' || part === 'right') {
         if (at({ x: x - (part === 'left' ? t : 0), width: t })) {
+          cutsSide = true;
           add('side', 'profile', z, height, boxBack, boxFront);
         }
       } else if ((part === 'top' || part === 'bottom') && at({ x, width })) {
@@ -71,9 +74,13 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
         if (construction[part] === 'spreaders') {
           add('spreader', 'profile', bottom, t, boxFront - STRETCHER_DEPTH, boxFront);
           add('spreader', 'profile', bottom, t, boxBack, boxBack + STRETCHER_DEPTH,
-            outline(boxBack + STRETCHER_DEPTH));
-        } else add(part, 'profile', bottom, t, boxBack, boxFront, outline(boxFront));
+            { outline: outline(boxBack + STRETCHER_DEPTH) });
+        } else add(part, 'profile', bottom, t, boxBack, boxFront, { outline: outline(boxFront) });
       }
+    }
+    const deckRaise = construction.bottom === 'overlay' ? 0 : box.deckZ ?? 0;
+    if (!cutsSide && construction[right ? 'right' : 'left']) {
+      add('side_beyond', 'profile', box.z, deckRaise, boxBack, boxFront, { beyond: true });
     }
     if (construction.back === 'applied' && at(box)) {
       add('back', 'profile', box.z, box.height, back, back + BACK_PANEL_THICKNESS);

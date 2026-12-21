@@ -34,7 +34,7 @@ export function sectionPayload(room, section, number, settings, byKey = partNumb
     key: drawing.key, letter: String(number), wallId: wall.id, side: wallSideOf(section),
     title: `Section ${number}`, wallLabel: wallLabel(room, wall),
     length: drawing.length, height: drawing.height,
-    parts: drawing.parts.map(({ panelOf, numberKey, ...part }) => part), // eslint-disable-line no-unused-vars
+    parts: drawing.parts.map(({ panelOf, numberKey, beyond, ...part }) => part), // eslint-disable-line no-unused-vars
     dimensions: chainDimensions(sectionChains(room, section, drawing, settings), drawing, settings),
     marks: [], doorDetails: drawing.doorDetails,
     partNumbers: endViewPayloadPartNumbers(drawing, byKey, settings),
@@ -282,7 +282,7 @@ export function sectionDrawing(room, section, settings) {
         id: `${key}:${run.id}:${piece.cabinetId ? `${piece.cabinetId}:` : ''}${piece.piece}${piece.idSuffix ?? ''}`,
         kind: piece.kind ?? (BODY.has(piece.piece) ? 'profile' : piece.piece),
         back: 0, front: 0, translucent: !piece.kind && !BODY.has(piece.piece),
-      }), face };
+      }), face, ...(piece.beyond ? { beyond: piece.beyond } : {}) };
     });
   });
   const fromLeft = section.look === 'right';

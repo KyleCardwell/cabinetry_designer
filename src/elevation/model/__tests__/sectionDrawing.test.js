@@ -217,10 +217,13 @@ it.each([
   expect(part(drawing, 'wall:wing_wall')).not.toHaveProperty('outline');
   expect(rect(part(drawing, 'base:countertop'))).toEqual(top);
   const material = drawing.parts.filter(({ kind }) => ['profile', 'frame', 'face', 'shelf'].includes(kind));
-  expect(material).toHaveLength(inset ? 15 : 11);
-  expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 8 : 6);
+  expect(material).toHaveLength(inset ? 16 : 11);
+  expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 9 : 6);
   expect(material.every(({ opaque }) => opaque !== false)).toBe(true);
   if (inset) {
+    const beyond = part(drawing, 'base:b1:side_beyond');
+    expect(beyond).toMatchObject({ kind: 'profile', beyond: true });
+    expect(rect(beyond)).toEqual([4.5, 28.5, 4, 4.75]);
     expect(material.filter(({ kind, runId }) => kind === 'frame' && runId === 'base').map(rect)).toEqual([
       [28.5, 29.3125, 4, 5.5], [28.5, 29.3125, 26.5, 28], [28.5, 29.3125, 33, 34.5],
     ]);
@@ -240,7 +243,9 @@ it.each([
     expect([p.back, p.front]).toEqual([0, 0]);
     if (p.runId && !material.includes(p)) expect(p.opaque).toBe(false);
   }
-  expect(sectionPayload(subject, cut, 1, settings).parts).toEqual(drawing.parts);
+  const payload = sectionPayload(subject, cut, 1, settings);
+  expect(payload.parts).toEqual(drawing.parts.map(({ beyond, ...part }) => part)); // eslint-disable-line no-unused-vars
+  expect(payload.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
 });
 
 it.each([
