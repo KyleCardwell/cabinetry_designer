@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { fixed, room, run, wall } from '../../../test/builders.js';
+import { newAccessory } from '../accessories.js';
 import { findLeaf } from '../cellTree.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { FACE_PRESETS } from '../facePresets.js';
+import { rectangle } from '../libraryShapes.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runScene } from '../runScene.js';
 import { cutCabinetPieces } from '../sectionCut.js';
@@ -52,6 +54,40 @@ const insetParts = [top, ['bottom', 4.75, 5.5, 0, 24, [
 ['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125],
 ['drawer_box', 28.5625, 31.8125, 3, 24]];
 const kinds = { shelf: 'shelf', nosing: 'shelf', stile: 'frame', rail: 'frame', mullion: 'frame', face: 'face' };
+
+it.each([
+  { behavior: 'cuts a plain accessory at its placed height', s: 36, expected: [19.75, 29.75, 6, 24] },
+  { behavior: 'sees a plain accessory beside the cut looking toward it', s: 25,
+    expected: [19.75, 29.75, 6, 24], beyond: true },
+  { behavior: 'omits a plain accessory beside the cut looking away', s: 25, right: false },
+  { behavior: 'cuts a shaped accessory at its depth anchor', s: 36, shaped: true,
+    expected: [24.75, 34.75, 5, 23] },
+])('$behavior (EV9.1)', ({ s, right = true, shaped, expected, beyond }) => {
+  const shape = { id: 'accessory-shape', name: 'Accessory shape', kind: 'accessory',
+    version: 1, archived: false, box: { x: 0, y: 0, z: 0, w: 20, d: 18, h: 10 },
+    stretch: {}, views: { front: rectangle(0, 0, 20, 10, 'p', 'box') } };
+  const accessory = { ...newAccessory([], 'accessory'), attachesTo: 'section',
+    size: { width: 20, height: 10, depth: 18 },
+    ...(shaped ? { shapeId: shape.id, depthAnchor: { at: 'front', offset: 1 } } : {}) };
+  const effective = { ...settings, accessories: [accessory], shapes: [shape] };
+  const subject = structuredClone(source);
+  findLeaf(subject.walls[0].runs[0].grid, 'b2').interior = { direction: 'horizontal',
+    children: [{ accessories: [{ accessoryId: accessory.id, fromBottom: 20 }] }, {}],
+    dividers: [{ kind: 'double_partition' }] };
+  const synced = syncRoom(subject, effective);
+  const w = synced.walls[0];
+  const pieces = cutCabinetPieces(synced, w, 'front', resolveWall(synced, w).runs[0], ['b2'], s, right, effective)
+    .filter(({ piece }) => piece === 'accessory');
+  if (!expected) expect(pieces).toEqual([]);
+  else {
+    expect(pieces).toHaveLength(1);
+    const [piece] = pieces;
+    expect(piece.kind).toBe('accessory');
+    expect([piece.z, piece.z + piece.height, piece.back, piece.front]).toEqual(expected);
+    expect(piece.beyond).toBe(beyond);
+    expect(piece.accessory).toEqual(shaped ? { shape, mirror: false } : undefined);
+  }
+});
 
 it.each([
   { behavior: 'cuts a drawer box against its Euro front', id: 'b1', s: 12, count: 7,

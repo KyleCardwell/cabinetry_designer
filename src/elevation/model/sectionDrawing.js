@@ -4,7 +4,7 @@ import { endPiecePart } from './endPieceParts.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { END_VIEW_PAD, endViewPayloadPartNumbers } from './endViews.js';
 import { seenRun, seenRunParts, takeDoorDetails } from './endViewParts.js';
-import { recessJoinedBases } from './endViewShapes.js';
+import { placeEndShape, recessJoinedBases } from './endViewShapes.js';
 import { openingGeometry } from './openings.js';
 import { partNumbers } from './partNumbers.js';
 import { recessGeometry, recessesOn } from './recesses.js';
@@ -333,23 +333,30 @@ export function sectionDrawing(room, section, settings) {
   const high = Math.max(...depths) + END_VIEW_PAD;
   const total = high - low;
   const toX = (d) => section.look === 'right' ? d - low : high - d;
+  const shapes = [];
   const parts = cutRuns.flatMap(({ face, view, run, column, pieces }) => {
     const material = cabinetCut(room, wall, face, run, column, position(face), right(face), settings);
     const drawnPieces = material ? [...pieces.filter(({ piece }) => !BODY.has(piece)), ...material] : pieces;
     return drawnPieces.filter((piece) => showBeyond || !piece.beyond).map((piece) => {
       const xOf = (d) => toX(depthOf(face, d));
       const xs = [piece.back, piece.front].map(xOf);
-      return { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
+      const part = { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
         x: Math.min(...xs), width: Math.abs(xs[1] - xs[0]), asEnd: false,
         id: `${key}:${run.id}:${piece.cabinetId ? `${piece.cabinetId}:` : ''}${piece.piece}${piece.idSuffix ?? ''}`,
         kind: piece.kind ?? (BODY.has(piece.piece) ? 'profile' : piece.piece),
-        back: 0, front: 0, translucent: !piece.kind && !BODY.has(piece.piece),
+        back: 0, front: 0, translucent: piece.kind === 'accessory' || !piece.kind && !BODY.has(piece.piece),
       }), face, ...(piece.beyond ? { beyond: piece.beyond } : {}) };
+      if (piece.accessory) {
+        part.openEdges = ['left', 'right', 'top', 'bottom'];
+        shapes.push({ partId: part.id, kind: 'accessory', depth: 0,
+          loops: placeEndShape(piece.accessory.shape, { side: right(face) ? 'left' : 'right',
+            mirror: piece.accessory.mirror, front: piece.front, z: piece.z }, xOf) });
+      }
+      return part;
     });
   });
   const fromLeft = section.look === 'right';
   const sOf = (face, value) => (face === own ? value : view.length - value) - s;
-  const shapes = [];
   const floorLegParts = [];
   const panels = wallEndPanels(room, wall, settings);
   for (const entry of looked) {

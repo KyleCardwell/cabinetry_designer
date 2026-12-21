@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 import { auto, fixed, opening, room, run, wall } from '../../../test/builders.js';
+import { newAccessory } from '../accessories.js';
+import { findLeaf } from '../cellTree.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { FACE_PRESETS } from '../facePresets.js';
+import { rectangle } from '../libraryShapes.js';
 import { CABINET_STYLE_IDS } from '../styles.js';
 import { syncRoom } from '../room.js';
 import { sectionDrawing, sectionPayload } from '../sectionDrawing.js';
@@ -25,6 +28,47 @@ const source = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: 
 const section = { id: 'cut', wallId: 'wall-1', from: 'left', value: 12, look: 'right' };
 const part = (drawing, name) => drawing.parts.find(({ id }) => id === `section:cut:${name}`);
 const rect = ({ x, z, width, height }) => [x, x + width, z, z + height];
+
+it.each([
+  { behavior: 'exports a shaped accessory as side loops on a transparent part', shaped: true,
+    expected: [9.5, 27.5, 24.75, 34.75] },
+  { behavior: 'exports a plain accessory as a transparent rectangle', shaped: false,
+    expected: [10.5, 28.5, 19.75, 29.75] },
+])('$behavior (EV9.1)', ({ shaped, expected }) => {
+  const shape = { id: 'accessory-shape', name: 'Accessory shape', kind: 'accessory',
+    version: 1, archived: false, box: { x: 0, y: 0, z: 0, w: 20, d: 18, h: 10 },
+    stretch: {}, views: { front: rectangle(0, 0, 20, 10, 'p', 'box') } };
+  const accessory = { ...newAccessory([], 'accessory'), attachesTo: 'section',
+    size: { width: 20, height: 10, depth: 18 },
+    ...(shaped ? { shapeId: shape.id, depthAnchor: { at: 'front', offset: 1 } } : {}) };
+  const effective = { ...settings, accessories: [accessory], shapes: [shape] };
+  const subject = structuredClone(source);
+  findLeaf(subject.walls[0].runs[0].grid, 'b2').interior = { direction: 'horizontal',
+    children: [{ accessories: [{ accessoryId: accessory.id, fromBottom: 20 }] }, {}],
+    dividers: [{ kind: 'double_partition' }] };
+  const synced = syncRoom(subject, effective);
+  const cut = { ...section, value: 36 };
+  const drawing = sectionDrawing(synced, cut, effective);
+  const payload = sectionPayload(synced, cut, 1, effective);
+  for (const output of [drawing, payload]) {
+    const accessories = output.parts.filter(({ kind }) => kind === 'accessory');
+    expect(accessories).toHaveLength(1);
+    const [item] = accessories;
+    expect(item).toMatchObject({ id: 'section:cut:base:b2:accessory', opaque: false });
+    expect(item).not.toHaveProperty('numberKey');
+    expect(rect(item)).toEqual(expected);
+    const shapes = (output.shapes ?? []).filter(({ kind }) => kind === 'accessory');
+    if (shaped) {
+      expect(item.openEdges).toEqual(['left', 'right', 'top', 'bottom']);
+      expect(shapes).toEqual([{ partId: item.id, kind: 'accessory', depth: 0, loops: [
+        { closed: true, points: [[27.5, 24.75, 0], [9.5, 24.75, 0], [9.5, 34.75, 0], [27.5, 34.75, 0]] },
+      ] }]);
+    } else {
+      expect(item).not.toHaveProperty('openEdges');
+      expect(shapes).toEqual([]);
+    }
+  }
+});
 
 const openBase = run({ id: 'base', x: 48, width: 36,
   ends: { left: { type: 'end_panel' }, right: ends.right },

@@ -2,6 +2,7 @@ import { BACK_DADO_DEPTH, BACK_PANEL_THICKNESS, DADO_BACK_SETBACK, DEFAULT_SETTI
 import { frontDepth, runBackOffset, runFaceThickness } from './corners.js';
 import { sheetThickness } from './doorStyles.js';
 import { frameMembers, regionOpenings } from './frames.js';
+import { resolveShape } from './libraryShapes.js';
 import { resolveWall } from './room.js';
 import { runScene } from './runScene.js';
 import { wallInteriorData } from './shelves.js';
@@ -42,10 +43,11 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
 
   const data = wallInteriorData(room, wall, face, settings);
   const pieces = [];
-  const add = (piece, kind, z, height, back, front, { outline, beyond } = {}) => {
+  const add = (piece, kind, z, height, back, front, { outline, beyond, accessory } = {}) => {
     if (height > EPSILON && front - back > EPSILON) {
       pieces.push({ piece, kind, z, height, back, front,
-        ...(outline ? { outline } : {}), ...(beyond ? { beyond } : {}) });
+        ...(outline ? { outline } : {}), ...(beyond ? { beyond } : {}),
+        ...(accessory ? { accessory } : {}) });
     }
   };
   const back = runBackOffset(run);
@@ -111,6 +113,19 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
       }
     }
     for (const section of interior.sections) {
+      for (const { drawing, rect, size } of data.accessories.get(id)?.get(section.path)?.items ?? []) {
+        const bounds = drawing?.bounds ?? rect;
+        if (!bounds) continue;
+        const cut = at(bounds);
+        const beyond = !cut && at(section) && (right ? s < bounds.x : s > bounds.x + bounds.width);
+        if (!cut && !beyond) continue;
+        const shape = drawing && resolveShape(settings.shapes.find(({ id }) => id === drawing.shapeId),
+          { w: size.width, h: size.height, d: size.depth }).shape;
+        const front = boxFront - (drawing?.depth ?? 0);
+        add('accessory', 'accessory', bounds.z, bounds.height,
+          front - (shape ? shape.box.d : size.depth ?? section.depth), front,
+          { beyond, accessory: shape ? { shape, mirror: drawing.mirror } : undefined });
+      }
       const shelf = data.shelves.get(id)?.get(section.path);
       if (!shelf || !at({ x: section.x + (section.width - shelf.width) / 2, width: shelf.width })) continue;
       const front = boxFront - (settings.shelfSetback ?? DEFAULT_SETTINGS.shelfSetback);
