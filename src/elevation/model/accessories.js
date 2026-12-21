@@ -94,7 +94,7 @@ export function newAccessory(list, id) {
     size: { width: null, height: null, depth: null },
     lengthDeduction: null,
     shapeId: null,
-    depthAnchor: { at: 'front', offset: 0 },
+    depthAnchor: { at: 'centre', offset: 0 },
     ownSlides: false,
     effects: [],
     pricing: 'unit',
@@ -112,7 +112,7 @@ export function withAccessoryDefaults(accessory) {
     ...(!Object.hasOwn(accessory, 'size') ? { size: { width: null, height: null, depth: null } } : {}),
     ...(!Object.hasOwn(accessory, 'lengthDeduction') ? { lengthDeduction: null } : {}),
     ...(!Object.hasOwn(accessory, 'shapeId') ? { shapeId: null } : {}),
-    ...(!Object.hasOwn(accessory, 'depthAnchor') ? { depthAnchor: { at: 'front', offset: 0 } } : {}),
+    ...(!Object.hasOwn(accessory, 'depthAnchor') ? { depthAnchor: { at: 'centre', offset: 0 } } : {}),
   };
 }
 
@@ -135,7 +135,8 @@ export function sectionAccessories({ interior, boxes = [], settings, rollouts = 
     const node = getInteriorNode(interior.tree, section.path) ?? {};
     if (!node.accessories) continue;
     const opening = { width: section.width, depth: section.depth, height: shelfZone(section, boxes).height };
-    const items = node.accessories.map(({ accessoryId, qty = 1, fromBottom: placed = null, mirror = false }, index) => {
+    const items = node.accessories.map(({ accessoryId, qty = 1, fromBottom: placed = null, mirror = false,
+      in: inset, from = 'center', over, spacing }, index) => {
       const accessory = findAccessory(accessoryId, settings?.accessories ?? []);
       const warnings = [];
       let size = null;
@@ -144,6 +145,10 @@ export function sectionAccessories({ interior, boxes = [], settings, rollouts = 
       let centerZ = null;
       let rect = null;
       let drawing;
+      let depth = null;
+      let copies = [];
+      let spreads = false;
+      let defaults = null;
       if (!accessory) warnings.push({ code: 'accessory-missing' });
       else if (accessory.attachesTo !== 'section') warnings.push({ code: 'accessory-wrong-place' });
       else {
@@ -171,31 +176,59 @@ export function sectionAccessories({ interior, boxes = [], settings, rollouts = 
         fromBottom = placed;
         if (fromBottom !== null) {
           centerZ = section.z + fromBottom;
-          if (shape) {
-            const resolved = resolveShape(shape, { w: size.width, h: size.height, d: size.depth });
-            const d = resolved.shape.box.d;
-            const { at, offset } = accessory.depthAnchor ?? { at: 'front', offset: 0 };
-            const depth = { front: 0, centre: (section.depth - d) / 2, back: section.depth - d }[at] + offset;
-            drawing = { ...placeShapeFront(resolved, { section, fromBottom, mirror }),
-              shapeId: shape.id, shapeName: shape.name, stretched: resolved.stretched, mirror, depth };
-            rect = drawing.bounds;
+          const resolved = shape ? resolveShape(shape, { w: size.width, h: size.height, d: size.depth }) : null;
+          const width = resolved?.shape.box.w ?? size.width;
+          const d = resolved?.shape.box.d ?? size.depth ?? section.depth;
+          const { at, offset } = accessory.depthAnchor ?? { at: 'centre', offset: 0 };
+          const defaultDepth = { front: 0, centre: (section.depth - d) / 2, back: section.depth - d }[at] + offset;
+          depth = inset ?? defaultDepth;
+          spreads = accessory.size?.width !== 'section' && width !== null && width < section.width;
+          const count = spreads ? qty : 1;
+          const equal = count >= 2 && spacing === undefined;
+          const span = count >= 2 && !equal ? (count - 1) * spacing : 0;
+          const groupCenter = !spreads || over === undefined ? section.width / 2
+            : from === 'left' ? over + span / 2
+              : from === 'right' ? section.width - over - span / 2 : section.width / 2 + over;
+          defaults = {
+            in: defaultDepth,
+            over: equal ? section.width / (count + 1)
+              : from === 'center' ? 0 : (section.width - span) / 2,
+            spacing: section.width / (qty + 1),
+          };
+          if (resolved) {
             warnings.push(...resolved.warnings.map((warning) => ({ ...warning, code: 'accessory-shape-too-small' })));
+          }
+          if (resolved || size.depth !== null) {
             if (depth < -1e-6) warnings.push({ code: 'accessory-outside-depth', side: 'front', by: -depth });
             if (depth + d > section.depth + 1e-6) {
               warnings.push({ code: 'accessory-outside-depth', side: 'back', by: depth + d - section.depth });
             }
-          } else if (size.width !== null && size.height !== null) {
-            rect = { x: section.x + (section.width - size.width) / 2,
-              z: centerZ - size.height / 2, width: size.width, height: size.height };
           }
-          if (centerZ < section.z - 1e-9 || centerZ > section.z + section.height + 1e-9
-            || (rect && (rect.x < section.x - 1e-9 || rect.x + rect.width > section.x + section.width + 1e-9
-              || rect.z < section.z - 1e-9 || rect.z + rect.height > section.z + section.height + 1e-9))) {
-            warnings.push({ code: 'accessory-outside', sectionHeight: section.height });
-          }
+          if (count >= 2 && spacing !== undefined && spacing < width) warnings.push({ code: 'accessory-overlap' });
+          copies = Array.from({ length: count }, (_, i) => {
+            const centerX = section.x + (equal
+              ? over === undefined ? section.width * (i + 1) / (count + 1)
+                : over + i * (section.width - 2 * over) / (count - 1)
+              : groupCenter - span / 2 + i * (count >= 2 ? spacing : 0));
+            const drawing = resolved ? {
+              ...placeShapeFront(resolved, {
+                section: { ...section, x: centerX - section.width / 2 }, fromBottom, mirror,
+              }),
+              shapeId: shape.id, shapeName: shape.name, stretched: resolved.stretched, mirror, depth,
+            } : undefined;
+            const rect = drawing ? drawing.bounds : width !== null && size.height !== null
+              ? { x: centerX - width / 2, z: centerZ - size.height / 2, width, height: size.height } : null;
+            if (centerZ < section.z - 1e-9 || centerZ > section.z + section.height + 1e-9
+              || (rect && (rect.x < section.x - 1e-9 || rect.x + rect.width > section.x + section.width + 1e-9
+                || rect.z < section.z - 1e-9 || rect.z + rect.height > section.z + section.height + 1e-9))) {
+              warnings.push({ code: 'accessory-outside', sectionHeight: section.height });
+            }
+            return { centerX, rect, ...(drawing ? { drawing } : {}) };
+          });
+          ({ rect, drawing } = copies[0]);
         }
       }
-      return { index, accessoryId, accessory, qty, warnings, size, orderedLength, fromBottom, centerZ, rect,
+      return { index, accessoryId, accessory, qty, warnings, size, orderedLength, fromBottom, centerZ, rect, depth, copies, spreads, defaults,
         ...(drawing ? { drawing } : {}) };
     });
     const counted = items.filter(({ accessory }) => accessory?.attachesTo === 'section');

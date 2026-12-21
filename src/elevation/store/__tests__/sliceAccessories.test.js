@@ -19,7 +19,7 @@ describe('accessory reducers (IN12b)', () => {
       id: first.payload.id, name: 'New accessory', brand: '', model: '', description: '', reportText: '',
       attachesTo: 'section', wholeSection: false, minOpening: { width: null, depth: null, height: null },
       size: { width: null, height: null, depth: null }, lengthDeduction: null,
-      shapeId: null, depthAnchor: { at: 'front', offset: 0 },
+      shapeId: null, depthAnchor: { at: 'centre', offset: 0 },
       ownSlides: false, effects: [], pricing: 'unit', price: null, actualCost: null, labor: {},
     });
     state = elevationReducer(state, updateAccessory({ accessoryId: first.payload.id, accessory: {

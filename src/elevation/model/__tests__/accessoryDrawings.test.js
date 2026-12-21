@@ -98,12 +98,14 @@ describe('drawing metadata and depth (SH4)', () => {
     }
   });
 
-  it('only checks depth for placed items with an available drawing', () => {
+  it('checks depth for placed items with a drawing or a known plain depth (EV9.2)', () => {
     const effective = { ...settings, accessories: [{ ...accessory, depthAnchor: { at: 'front', offset: -0.5 } }] };
     for (const [library, tree, warnings] of [
       [effective, { accessories: [{ accessoryId: accessory.id }] }, []],
-      [{ ...effective, shapes: [] }, inside.tree, [{ code: 'accessory-shape-missing' }]],
-      [{ ...effective, accessories: [{ ...effective.accessories[0], shapeId: null }] }, inside.tree, []],
+      [{ ...effective, shapes: [] }, inside.tree, [{ code: 'accessory-shape-missing' },
+        { code: 'accessory-outside-depth', side: 'front', by: 0.5 }]],
+      [{ ...effective, accessories: [{ ...effective.accessories[0], shapeId: null }] }, inside.tree,
+        [{ code: 'accessory-outside-depth', side: 'front', by: 0.5 }]],
     ]) {
       const item = resolve(library, { ...inside, tree });
       expect(item).not.toHaveProperty('drawing');

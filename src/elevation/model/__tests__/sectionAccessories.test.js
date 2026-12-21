@@ -5,7 +5,7 @@ import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { cabinetDrawerBoxes } from '../drawerBoxes.js';
 import { cabinetFaces, faceArea } from '../faces.js';
 import { faceOpenings } from '../frames.js';
-import { gridFromItems } from '../grid.js';
+import { room as buildRoom, wall as buildWall, run as buildRun, auto } from '../../../test/builders.js';
 import { placeInterior, resolveInterior } from '../interiors.js';
 import { sectionShelves, wallInteriorData } from '../shelves.js';
 import { BUILT_IN_SLIDES } from '../slides.js';
@@ -38,13 +38,11 @@ function input({ width = 24, height = 30.5, depth = 24, x = 0, z = 0, leaf: patc
 
 function roomWith(leaves, { width = 24 * leaves.length, height = 30.5, depth = 24,
   cabinetTypeId = CABINET_TYPE_IDS.BASE } = {}) {
-  const run = { id: 'run', cabinetTypeId, x: 24, width, z: 4, height, depth,
-    ends: { left: { type: 'none' }, right: { type: 'none' } }, autoCount: false, maxCabinetWidth: null,
-    heightMode: 'manual', overrides: {}, anchors: { left: false, right: false },
-    grid: gridFromItems('run', leaves.map((leaf) => ({ kind: 'cabinet', width: null, ...leaf }))) };
-  const wall = { id: 'wall', x1: 0, y1: 0, x2: 144, y2: 0, height: 96, thickness: 4.5, flipped: false,
-    connections: { start: null, end: null }, profile: {}, runs: [run], openings: [] };
-  return { id: 'room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [wall], wallOrder: ['wall'] };
+  const run = buildRun({ id: 'run', cabinetTypeId, x: 24, width, z: 4, height, depth,
+    ends: { left: { type: 'none' }, right: { type: 'none' } }, autoCount: false,
+    items: leaves.map((leaf) => ({ ...auto(leaf.id), ...leaf })) });
+  return buildRoom({ id: 'room', profile: { ...DEFAULT_SETTINGS.defaultProfile },
+    walls: [buildWall({ id: 'wall', height: 96, runs: [run] })], wallOrder: ['wall'] });
 }
 
 const a = { accessoryId: 'a' };
@@ -53,7 +51,8 @@ const susan = { ...newAccessory([], 'a'), name: 'Lazy susan 28', wholeSection: t
 const effective = { ...settings, accessories: [susan] };
 const resolve = (args) => sectionAccessories({ ...args, rollouts: rolloutsModule.sectionRollouts(args) });
 const warning = { code: 'accessory-whole-section', name: 'Lazy susan 28' };
-const unresolvedGeometry = { size: null, orderedLength: null, fromBottom: null, centerZ: null, rect: null };
+const unresolvedGeometry = { size: null, orderedLength: null, fromBottom: null, centerZ: null, rect: null,
+  depth: null, copies: [], spreads: false, defaults: null };
 
 describe('section accessories (IN12b)', () => {
   it('accepts only 1–12 unique references with implicit one or quantity 1–20 (SH3 a)', () => {
@@ -287,14 +286,13 @@ describe('accessory size, ordered length and position (IN13a)', () => {
     const { entry } = closet([{ accessoryId: 'FR' }]);
     expect(entry).toEqual({ whole: null, warnings: [], lineBoreRow: true, items: [
       { index: 0, accessoryId: 'FR', accessory: rod, qty: 1, warnings: [],
-        size: { width: 22.5, height: 1.25, depth: 1.25 }, orderedLength: 22.25,
-        fromBottom: null, centerZ: null, rect: null },
+        ...unresolvedGeometry, size: { width: 22.5, height: 1.25, depth: 1.25 }, orderedLength: 22.25 },
     ] });
   });
 
   it('places rods and hooks at wall coordinates without changing shelves or roll-outs', () => {
     for (const [id, fromBottom, offsetX, offsetZ, width, height] of [
-      ['FR', 40, 0, 39.375, 22.5, 1.25], ['HK', 60, 9.75, 59, 3, 2],
+      ['FR', 40, 0, 39.375, 22.5, 1.25], ['HK', 60, 4.125, 59, 3, 2],
     ]) {
       const before = closet([{ accessoryId: id, qty: 3 }], library, { rollouts: { count: 1 } });
       const { data, section, entry } = closet([{ accessoryId: id, qty: 3, fromBottom }], library,
@@ -376,4 +374,41 @@ describe('accessory size, ordered length and position (IN13a)', () => {
         ? [{ code: 'accessory-length', deduction, has: 22.5 }] : []);
     }
   });
+});
+
+
+it.each([
+  ['centered single', {}, {}, [15], 0, true, []],
+  ['single from left', { from: 'left', over: 3 }, {}, [3], 0, true, []],
+  ['single from right', { from: 'right', over: 3 }, {}, [27], 0, true, []],
+  ['equal blank', { qty: 3 }, {}, [7.5, 15, 22.5], 0, true, []],
+  ['equal from sides', { qty: 3, over: 3 }, {}, [3, 15, 27], 0, true, []],
+  ['fixed from left', { qty: 3, spacing: 8, from: 'left', over: 3 }, {}, [3, 11, 19], 0, true, []],
+  ['fixed from right', { qty: 3, spacing: 8, from: 'right', over: 3 }, {}, [11, 19, 27], 0, true, []],
+  ['fixed centered', { qty: 3, spacing: 8 }, {}, [7, 15, 23], 0, true, []],
+  ['overlapping copies', { qty: 3, spacing: 1 }, {}, [14, 15, 16], 0, true, ['accessory-overlap']],
+  ['section width', { qty: 2 }, { size: { width: 'section', height: 4, depth: 3 } }, [15], 0, false, []],
+  ['library center depth', {}, { depthAnchor: { at: 'centre', offset: 0 } }, [15], 10.5, true, []],
+  ['explicit depth', { in: 2 }, { depthAnchor: { at: 'centre', offset: 0 } }, [15], 2, true, []],
+])('places accessory copies with %s (EV9.2)', (_name, placement, libraryPatch, centers, depth, spreads, warnings) => {
+  // Existing Front picks keep their anchor; the separate Center cases use each section's depth.
+  const accessory = { ...newAccessory([], 'hook'), name: 'Hook', size: { width: 2, height: 4, depth: 3 },
+    depthAnchor: { at: 'front', offset: 0 }, ...libraryPatch };
+  const args = input({ width: 31.5, height: 84, depth: 25, x: 100, z: 10,
+    leaf: { interior: { accessories: [{ accessoryId: 'hook', fromBottom: 20, ...placement }] } },
+    settings: { ...settings, accessories: [accessory] } });
+  const section = args.interior.sections[0];
+  expect(section).toMatchObject({ width: 30, depth: 24 });
+  const item = sectionAccessories(args).get('r').items[0];
+  expect(item.copies.map(({ centerX }) => centerX - section.x)).toEqual(centers);
+  expect(item.copies.map(({ rect }) => rect)).toEqual(centers.map((center) => ({
+    x: section.x + center - (spreads ? 1 : 15), z: section.z + 18, width: spreads ? 2 : 30, height: 4,
+  })));
+  expect(item.depth).toBe(depth);
+  expect(item.spreads).toBe(spreads);
+  expect(item.defaults).toEqual({ in: libraryPatch.depthAnchor ? 10.5 : 0,
+    over: placement.qty >= 2 && placement.spacing === undefined && spreads ? 7.5
+      : placement.from ? placement.qty === 3 ? 7 : 15 : 0,
+    spacing: 30 / ((placement.qty ?? 1) + 1) });
+  expect(item.warnings.map(({ code }) => code)).toEqual(warnings);
 });

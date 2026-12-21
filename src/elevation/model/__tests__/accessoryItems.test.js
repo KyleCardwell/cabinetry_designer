@@ -16,8 +16,8 @@ it('shared items retain the IN12b storage shape and limits (IN12c)', () => {
 });
 
 it('merges positions from the first placed occurrence and preserves a rename destination (IN13a)', () => {
-  const placed = { accessoryId: 'a', fromBottom: 40 };
-  const second = { accessoryId: 'a', fromBottom: 60 };
+  const placed = { accessoryId: 'a', fromBottom: 40, in: 2, from: 'left', over: 3, spacing: 8 };
+  const second = { accessoryId: 'a', fromBottom: 60, in: 4, from: 'right', over: 5, spacing: 6 };
   expect(mergeAccessoryItems([a], [second])).toEqual([{ ...second, qty: 2 }]);
   expect(mergeAccessoryItems([placed], [second])).toEqual([{ ...placed, qty: 2 }]);
   expect(mergeAccessoryItems([placed], [a])).toEqual([{ ...placed, qty: 2 }]);
@@ -29,8 +29,7 @@ it('merges positions from the first placed occurrence and preserves a rename des
       .toEqual([{ ...destination, qty: 3 }]);
     expect(items).toEqual(before);
   }
-  expect(placed).toEqual({ accessoryId: 'a', fromBottom: 40 });
-  expect(second).toEqual({ accessoryId: 'a', fromBottom: 60 });
+  expect(mergeAccessoryItems([{ ...a, in: 2 }], [second])).toEqual([{ ...second, in: 2, qty: 2 }]);
 });
 
 it('adds, increments, resets, merges renamed ids and removes without mutation (IN12c)', () => {
@@ -113,4 +112,43 @@ it('edits mirror sparsely and keeps the first item mirror when merging or renami
       .toEqual([{ ...destination, qty: 2 }]);
   }
   expect(mirrored).toEqual(before);
+});
+
+
+it.each([
+  [{ in: 0 }, true, true], [{ in: 2 }, true, true], [{ in: -1 }, false, false],
+  [{ in: Infinity }, false, false], [{ in: '2' }, false, false], [{ in: null }, false, true],
+  [{ from: 'left' }, true, true], [{ from: 'right' }, true, true], [{ from: 'center' }, false, true],
+  [{ from: 'centre' }, false, false], [{ from: null }, false, true],
+  [{ over: -3 }, true, true], [{ over: 0 }, true, true], [{ over: 3 }, true, true],
+  [{ from: 'left', over: -3 }, false, false], [{ from: 'right', over: -3 }, false, false],
+  [{ from: 'left', over: 0 }, true, true], [{ from: 'right', over: 3 }, true, true],
+  [{ over: NaN }, false, false], [{ over: null }, false, true],
+  [{ spacing: 8 }, true, true], [{ spacing: 0 }, false, false], [{ spacing: -1 }, false, false],
+  [{ spacing: Infinity }, false, false], [{ spacing: null }, false, true],
+  [{ in: undefined }, false, false], [{ from: undefined }, false, false],
+  [{ over: undefined }, false, false], [{ spacing: undefined }, false, false],
+])('validates and edits sparse placement keys %j (EV9.2)', (patch, storedValid, patchValid) => {
+  expect(isAccessoryItems([{ ...a, ...patch }], { placed: true })).toBe(storedValid);
+  expect(isAccessoryItems([{ ...a, ...patch }])).toBe(false);
+  const items = [{ ...a, fromBottom: 20 }];
+  const before = structuredClone(items);
+  const edited = setAccessoryItem(items, 0, patch);
+  if (patchValid) {
+    const expected = { ...items[0], ...patch };
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === null || (key === 'from' && patch[key] === 'center')) delete expected[key];
+    }
+    expect(edited).toEqual([expected]);
+    expect(isAccessoryItems(edited, { placed: true })).toBe(true);
+    const populated = [{ ...a, fromBottom: 20, in: 2, from: 'left', over: 3, spacing: 8 }];
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === null || (key === 'from' && patch[key] === 'center')) {
+        expect(setAccessoryItem(populated, 0, { [key]: patch[key] })[0]).not.toHaveProperty(key);
+      }
+    }
+  } else expect(edited).toBe(items);
+  expect(items).toEqual(before);
+  const centered = [{ ...a, over: -3 }];
+  expect(setAccessoryItem(centered, 0, { from: 'left' })).toBe(centered);
 });
