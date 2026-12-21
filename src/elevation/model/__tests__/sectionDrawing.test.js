@@ -55,18 +55,17 @@ it.each([
   { behavior: 'shows only the wall looking away', value: 24, look: 'left', empty: true },
   { behavior: 'sees the end past its countertop overhang', value: 47.5, look: 'right', seen: true },
   { behavior: 'cuts the overhang looking away', value: 47.5, look: 'left', overhang: true },
-  { behavior: 'draws only the cut when an upper crosses the line', value: 24, look: 'right', cutUpper: true },
   { behavior: 'hides uncut runs behind a full-height wall', value: 24, look: 'right', seen: true, back: true },
-])('$behavior (EV6.1)', ({ value, look, seen, plain, empty, overhang, cutUpper, back }) => {
+])('$behavior (EV6.1)', ({ value, look, seen, plain, empty, overhang, back }) => {
   const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
     openBase, openTall,
-    ...(cutUpper ? [upper] : []),
     ...(back ? [run({ id: 'back', width: 72, depth: 12, wallSide: 'back', ends,
       autoCount: false, items: [fixed('back-cabinet', 72)] })] : []),
   ] })] }), settings);
   const drawing = sectionDrawing(subject, { ...section, value, look }, settings);
+  if (seen) expect(drawing.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
   expect(drawing.sides.top).toBe(true);
-  expect(drawing.length).toBe(empty ? 7.5 : cutUpper ? 20.375 : 33.125);
+  expect(drawing.length).toBe(empty ? 7.5 : 33.125);
   const tops = drawing.parts.filter(({ kind }) => kind === 'countertop');
   if (seen) {
     expect(drawing.wallPlane).toBe(4.5);
@@ -96,13 +95,59 @@ it.each([
     expect(part(drawing, 'tall:box')).toBeUndefined();
   } else {
     expect(new Set(drawing.parts.map(({ runId }) => runId).filter(Boolean)))
-      .toEqual(new Set(cutUpper ? ['upper'] : overhang ? ['base'] : []));
+      .toEqual(new Set(overhang ? ['base'] : []));
     expect(tops).toHaveLength(overhang ? 1 : 0);
     if (overhang) {
       expect(tops[0]).toMatchObject({ front: 0, back: 0, opaque: false });
       expect(drawing.parts).toHaveLength(2);
     }
     if (empty) expect(drawing.parts.map(({ kind }) => kind)).toEqual(['wing_wall']);
+  }
+});
+
+it.each([
+  { behavior: 'draws run ends beyond a cut upper', look: 'right', length: 33.125 },
+  { behavior: 'looks away from run ends when an upper is cut', look: 'left', length: 20.375 },
+])('$behavior (EV8)', ({ look, length }) => {
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96,
+    runs: [openBase, openTall, upper],
+  })] }), settings);
+  const cut = { ...section, value: 24, look };
+  const drawing = sectionDrawing(subject, cut, settings);
+  const payload = sectionPayload(subject, cut, 1, settings);
+  expect(drawing.length).toBe(length);
+  expect(payload.partNumbers).toEqual([]);
+  expect(drawing.parts.filter(({ runId }) => runId === 'upper')
+    .every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+  expect(payload.parts.filter(({ runId }) => runId === 'upper')
+    .every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+  if (look === 'left') {
+    expect(drawing.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+    expect(drawing.faces.front.beyond).toEqual([]);
+    return;
+  }
+  const panel = part(drawing, 'base:end_panel');
+  expect(rect(panel)).toEqual([4.5, 29.375, 4, 34.5]);
+  expect(panel).toMatchObject({ back: -24.8125, front: -24, beyond: true });
+  expect(rect(part(drawing, 'tall:box'))).toEqual([4.5, 28.5, 4, 84]);
+  expect(part(drawing, 'tall:box')).toMatchObject({ front: -84, beyond: true });
+  const tops = drawing.parts.filter(({ kind }) => kind === 'countertop');
+  expect(tops).toHaveLength(1);
+  expect(rect(tops[0])).toEqual([4.5, 30.125, 34.5, 36]);
+  expect(tops[0]).toMatchObject({ front: -24, beyond: true });
+  expect(drawing.doorDetails).toHaveLength(1);
+  expect(drawing.doorDetails[0].partId).toBe(panel.id);
+  expect(drawing.faces.front.seen).toEqual([]);
+  expect(drawing.faces.front.beyond.map(({ run }) => run.id)).toEqual(['base', 'tall']);
+  expect(drawing.faces.front.cut.flatMap(({ parts }) => parts).every((part) => !part.beyond)).toBe(true);
+  for (const p of drawing.parts.filter(({ beyond }) => beyond)) {
+    expect(p).not.toHaveProperty('panelOf');
+    expect(p).not.toHaveProperty('numberKey');
+  }
+  for (const name of ['base:end_panel', 'tall:box']) {
+    expect(part(payload, name)).toMatchObject({ beyond: true });
+    expect(part(payload, name)).not.toHaveProperty('panelOf');
+    expect(part(payload, name)).not.toHaveProperty('numberKey');
   }
 });
 
@@ -216,7 +261,8 @@ it.each([
   expect(rect(part(drawing, 'wall:wing_wall'))).toEqual(wallRect);
   expect(part(drawing, 'wall:wing_wall')).not.toHaveProperty('outline');
   expect(rect(part(drawing, 'base:countertop'))).toEqual(top);
-  const material = drawing.parts.filter(({ kind }) => ['profile', 'frame', 'face', 'shelf'].includes(kind));
+  const material = drawing.parts.filter(({ kind, runId }) => runId !== 'tall'
+    && ['profile', 'frame', 'face', 'shelf'].includes(kind));
   expect(material).toHaveLength(inset ? 16 : 11);
   expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 9 : 6);
   expect(material.every(({ opaque }) => opaque !== false)).toBe(true);
@@ -238,14 +284,14 @@ it.each([
     expect(rect(part(drawing, 'base:b1:face:2')).slice(2)).toEqual([4.125, 28.25]);
     expect(drawing.parts.some(({ x, width }) => x === 4.5 && x + width === 29.375)).toBe(false);
   }
-  expect(drawing.parts).toHaveLength(material.length + 3);
-  for (const p of drawing.parts) {
+  expect(drawing.parts.filter(({ runId }) => runId !== 'tall')).toHaveLength(material.length + 3);
+  for (const p of drawing.parts.filter(({ runId }) => runId !== 'tall')) {
     expect([p.back, p.front]).toEqual([0, 0]);
     if (p.runId && !material.includes(p)) expect(p.opaque).toBe(false);
   }
   const payload = sectionPayload(subject, cut, 1, settings);
-  expect(payload.parts).toEqual(drawing.parts.map(({ beyond, ...part }) => part)); // eslint-disable-line no-unused-vars
-  expect(payload.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+  expect(payload.parts).toEqual(drawing.parts);
+  if (inset) expect(part(payload, 'base:b1:side_beyond')).toMatchObject({ beyond: true });
 });
 
 it.each([

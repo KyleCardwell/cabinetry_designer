@@ -34,7 +34,9 @@ export function sectionPayload(room, section, number, settings, byKey = partNumb
     key: drawing.key, letter: String(number), wallId: wall.id, side: wallSideOf(section),
     title: `Section ${number}`, wallLabel: wallLabel(room, wall),
     length: drawing.length, height: drawing.height,
-    parts: drawing.parts.map(({ panelOf, numberKey, beyond, ...part }) => part), // eslint-disable-line no-unused-vars
+    parts: drawing.parts.map(({ panelOf, numberKey, beyond, ...part }) => ({ // eslint-disable-line no-unused-vars
+      ...part, ...(beyond ? { beyond: true } : {}),
+    })),
     dimensions: chainDimensions(sectionChains(room, section, drawing, settings), drawing, settings),
     marks: [], doorDetails: drawing.doorDetails,
     partNumbers: endViewPayloadPartNumbers(drawing, byKey, settings),
@@ -202,7 +204,7 @@ function cutRunPieces(room, view, run, settings, bands, s, right,
   });
 }
 
-/** One section through its wall, showing run ends on faces where no run is cut (EV6.1). */
+/** One section through its wall, with looked-at run ends beyond anything cut (EV8). */
 export function sectionDrawing(room, section, settings) {
   const wall = room.walls.find(({ id }) => id === section.wallId);
   if (!wall) return null;
@@ -229,9 +231,12 @@ export function sectionDrawing(room, section, settings) {
   const open = (face) => !runs.some((entry) => entry.face === face && entry.pieces.length
     && cuts(position(face), entry.run.x, entry.run.width, right(face)));
   const drawn = (face) => open(face) && (face === own || open(own) && !sides.top);
+  const anyCut = !open('front') || !open('back');
+  const lookedAt = (face) => anyCut ? face === own || !sides.top : drawn(face);
   const ahead = (face, edge) => right(face)
     ? edge >= position(face) - EPSILON : edge <= position(face) + EPSILON;
-  const seen = runs.filter(({ face }) => drawn(face)).flatMap(({ face, view, run, bands }) => {
+  const looked = runs.filter(({ face, pieces }) => lookedAt(face)
+    && !(anyCut && !open(face) && pieces.length)).flatMap(({ face, view, run, bands }) => {
     const side = right(face) ? 'left' : 'right';
     const near = right(face) ? run.x : run.x + run.width;
     if (ahead(face, near)) return [{ ...seenRun(room, view, run, side, settings), how: 'end' }];
@@ -249,22 +254,24 @@ export function sectionDrawing(room, section, settings) {
       x: right(face) ? edge : run.x, width: right(face) ? run.x + run.width - edge : edge - run.x },
       pieces, legs: [], fills: [], fixtures: [], atEnd: [], floorLegs: [] }];
   });
-  const seenRuns = new Set(seen.map(({ run }) => run.id));
-  const cutRuns = runs.filter(({ run }) => !seenRuns.has(run.id));
+  const seen = looked.filter(({ face }) => drawn(face));
+  const beyond = looked.filter(({ face }) => !drawn(face));
+  const lookedRuns = new Set(looked.map(({ run }) => run.id));
+  const cutRuns = runs.filter(({ run }) => !lookedRuns.has(run.id));
   const features = [...views].flatMap(([face, view]) => faceFeatures(view).flatMap((feature) => {
     const cut = cuts(position(face), feature.s0, feature.s1 - feature.s0, right(face));
-    return cut || drawn(face) && ahead(face, right(face) ? feature.s0 : feature.s1)
+    return cut || lookedAt(face) && ahead(face, right(face) ? feature.s0 : feature.s1)
       ? [{ ...feature, face, cut }] : [];
   }));
   const walls = cutWall(views, position, right, own, thickness, settings);
   const depths = [0, -thickness, ...walls.flatMap((loop) => loop.map(([d]) => d)),
-    ...[...cutRuns, ...seen].flatMap(({ face, pieces }) => pieces.flatMap(({ back, front }) => [back, front]
+    ...[...cutRuns, ...looked].flatMap(({ face, pieces }) => pieces.flatMap(({ back, front }) => [back, front]
       .map((d) => depthOf(face, d)))),
-    ...seen.flatMap(({ face, legs, fills, fixtures }) => [...legs, ...fills, ...fixtures]
+    ...looked.flatMap(({ face, legs, fills, fixtures }) => [...legs, ...fills, ...fixtures]
       .flatMap(({ back, front }) => [back, front].map((d) => depthOf(face, d)))),
     ...features.flatMap(({ face, depth }) => [depthOf(face, 0), depthOf(face, depth)]),
   ];
-  const otherDrawn = [...cutRuns, ...seen].some(({ face, pieces, legs = [], fills = [], fixtures = [] }) =>
+  const otherDrawn = [...cutRuns, ...looked].some(({ face, pieces, legs = [], fills = [], fixtures = [] }) =>
     face !== own && (pieces.length || legs.length || fills.length || fixtures.length))
     || features.some(({ face }) => face !== own);
   const low = Math.min(...depths) - (otherDrawn ? END_VIEW_PAD : 0);
@@ -290,9 +297,14 @@ export function sectionDrawing(room, section, settings) {
   const shapes = [];
   const floorLegParts = [];
   const panels = wallEndPanels(room, wall, settings);
-  for (const entry of seen) {
+  for (const entry of looked) {
     const added = seenRunParts(room, wall, entry, settings,
       { key, xOf: (d) => toX(depthOf(entry.face, d)), sOf, fromLeft, total, panels });
+    if (anyCut) for (const part of [...added.parts, ...added.floorLegParts]) {
+      part.beyond = true;
+      delete part.panelOf;
+      delete part.numberKey;
+    }
     parts.push(...added.parts);
     shapes.push(...added.shapes);
     floorLegParts.push(...added.floorLegParts);
@@ -302,7 +314,7 @@ export function sectionDrawing(room, section, settings) {
     const edges = cut ? [0, 0] : [s0, s1].map((value) => (fromLeft ? -1 : 1) * sOf(face, value));
     parts.push({ id: `${key}:${face}:${id}`, kind, x: Math.min(...xs), z,
       width: Math.abs(xs[1] - xs[0]), height, back: Math.min(...edges), front: Math.max(...edges),
-      coversBoxEdges: false });
+      coversBoxEdges: false, ...(anyCut && !cut ? { beyond: true } : {}) });
   }
   for (const [i, loop] of walls.entries()) {
     const outline = loop.map(([d, z]) => [toX(d), z, 0]);
@@ -322,20 +334,28 @@ export function sectionDrawing(room, section, settings) {
     view,
     cut: cutRuns.filter((entry) => entry.face === face && entry.pieces.length)
       .map(({ run, pieces }) => ({ run, pieces, depthParts: depthParts(face, pieces),
-        parts: parts.filter((part) => part.face === face && part.runId === run.id) })),
+        parts: parts.filter((part) => part.face === face && part.runId === run.id && !part.beyond) })),
     seen: seen.filter((entry) => entry.face === face).map(({ run, side, how, pieces }) => ({
       run, side, how, pieces, depthParts: depthParts(face, pieces),
       parts: parts.filter((part) => part.face === face && part.runId === run.id),
     })),
+    beyond: beyond.filter((entry) => entry.face === face).map(({ run, side, how, pieces }) => ({
+      run, side, how, pieces, depthParts: depthParts(face, pieces),
+      parts: parts.filter((part) => part.face === face && part.runId === run.id && part.beyond),
+    })),
     features: features.filter((feature) => feature.face === face),
   }]));
-  // Seen island bases join too; cut furniture bases retain their original sections.
+  // Join looked-at island bands separately so they never merge with the cut.
   const bothSeen = drawn('front') && drawn('back');
-  const joining = parts.filter((part) => (part.kind === 'countertop' || bothSeen && part.kind === 'furniture_base')
-    && (bothSeen || !seenRuns.has(part.runId))
+  const joining = parts.filter((part) => (part.kind === 'countertop'
+    || (part.beyond || bothSeen) && part.kind === 'furniture_base')
+    && (part.beyond || bothSeen || !lookedRuns.has(part.runId))
     && (thickness === 0 || source.height <= part.z + EPSILON));
-  const joined = recessJoinedBases(joinIslandBands(joining, { nearest: bothSeen ? -Infinity : 0 }),
-    joining, floorLegParts);
+  const joined = [false, true].flatMap((beyond) => {
+    const group = joining.filter((part) => !!part.beyond === beyond);
+    return recessJoinedBases(joinIslandBands(group, { nearest: beyond || bothSeen ? -Infinity : 0 }),
+      group, floorLegParts.filter((part) => !!part.beyond === beyond));
+  });
   const result = [...parts.filter((part) => !joining.includes(part)), ...joined];
   for (const part of result) delete part.face;
   return { key, parts: result, faces, shapes, doorDetails: takeDoorDetails(room, result),
