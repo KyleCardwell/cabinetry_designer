@@ -7,6 +7,7 @@ export default function BoxPanel({ box, onChange, onFit, readOnly, readOnlyField
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-medium text-gray-200">Size box</h2>
+      <p className="text-xs text-gray-400">In/out in a cabinet is set on the accessory (Library → Accessories) and on each placement.</p>
       <div className="grid grid-cols-3 gap-2">
         {fields.map((key) => (
           <label key={key} className="space-y-1 text-xs text-gray-400">

@@ -174,6 +174,28 @@ export default function AccessoryEditor({ accessory, accessories, slides = [], s
               )}
               <p className="text-xs text-gray-400">Used to draw the accessory. Min opening is still the smallest space it fits in.</p>
             </fieldset>
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs text-gray-400">
+                  Default in/out
+                  <Select value={draft.depthAnchor.at} disabled={readOnly} aria-label="Default in/out" className="mt-1"
+                    onChange={(event) => change('depthAnchor', { ...draft.depthAnchor, at: event.target.value })}>
+                    {[['front', 'Front'], ['centre', 'Center'], ['back', 'Back']].map(([value, label]) =>
+                      <option key={value} value={value}>{label}</option>)}
+                  </Select>
+                </label>
+                <label className="block text-xs text-gray-400">
+                  In/out offset
+                  <InchInput value={draft.depthAnchor.offset} disabled={readOnly} displayStep={1 / 64} aria-label="In/out offset" className="mt-1"
+                    onCommit={(offset) => {
+                      if (!Number.isFinite(offset)) return false;
+                      change('depthAnchor', { ...draft.depthAnchor, offset });
+                      return true;
+                    }} />
+                </label>
+              </div>
+              <p className="text-xs text-gray-400">Where it sits front to back in a cabinet, from each section's own depth. Each placement can override it with In (from front).</p>
+            </div>
             <fieldset disabled={readOnly} className="space-y-3">
               <legend className="mb-2 text-sm font-medium text-gray-100">Drawing</legend>
               <div className="flex items-end gap-2">
@@ -195,25 +217,6 @@ export default function AccessoryEditor({ accessory, accessories, slides = [], s
                     if (!draft.shapeId) drawShape();
                     else if (pickedShape) setEditingShapeId(pickedShape.id);
                   }}>{draft.shapeId ? 'Edit shape' : 'Draw shape'}</Button>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-xs text-gray-400">
-                  Depth anchor
-                  <Select value={draft.depthAnchor.at} aria-label="Depth anchor" className="mt-1"
-                    onChange={(event) => change('depthAnchor', { ...draft.depthAnchor, at: event.target.value })}>
-                    {[['front', 'Front'], ['centre', 'Center'], ['back', 'Back']].map(([value, label]) =>
-                      <option key={value} value={value}>{label}</option>)}
-                  </Select>
-                </label>
-                <label className="block text-xs text-gray-400">
-                  Offset
-                  <InchInput value={draft.depthAnchor.offset} displayStep={1 / 64} aria-label="Depth anchor offset" className="mt-1"
-                    onCommit={(offset) => {
-                      if (!Number.isFinite(offset)) return false;
-                      change('depthAnchor', { ...draft.depthAnchor, offset });
-                      return true;
-                    }} />
-                </label>
               </div>
             </fieldset>
             <label className="flex items-center gap-2 text-sm text-gray-300">

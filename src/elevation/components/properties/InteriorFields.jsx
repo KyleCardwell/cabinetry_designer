@@ -91,6 +91,7 @@ function accessoryWarning(warning, accessory) {
     ).join('; ')}.`;
     case 'accessory-whole-section': return `${warning.name} takes the whole section; remove the roll-outs, typed shelves or other accessories.`;
     case 'accessory-outside': return `Placed outside the section (${formatInches(warning.sectionHeight)} tall here).`;
+    case 'accessory-overlap': return `${accessory.name} copies overlap; spacing is less than its width.`;
     case 'accessory-outside-depth': return `Sticks out the ${warning.side} of the section by ${formatInches(warning.by)}.`;
     case 'accessory-length': return `${accessory.name} is ordered at section width − ${formatInches(warning.deduction)} (${formatInches(warning.has)} wide here).`;
     default: return null;
@@ -148,7 +149,7 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
     const autoFlags = sectionShelves({ ...args,
       interior: { ...placed, tree: setSectionFlag(setSectionFlag(interior, flagPath, 'hinges', null), flagPath, 'lineBore', null) },
     }).get(path);
-    return { shelves, autoCount, autoBottom, rolloutBottom, autoFlags, rollouts, rollout, pairPath: pair?.path, autoItems, accessories: args.accessories.get(path), hasBoxes: boxes.length > 0 };
+    return { section, shelves, autoCount, autoBottom, rolloutBottom, autoFlags, rollouts, rollout, pairPath: pair?.path, autoItems, accessories: args.accessories.get(path), hasBoxes: boxes.length > 0 };
   }, [resolved, room, wall, run.id, settings, item, interior, path, flagPath]);
 
   useEffect(() => {
@@ -455,9 +456,28 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
         {interiorPath != null && shelf && (
           <div className="space-y-2">
             <h4 className="text-xs font-medium text-gray-300">Accessories</h4>
-            {shelfData.accessories?.items.map(({ index, accessoryId, accessory, qty, fromBottom, drawing, orderedLength, warnings }) => {
+            {shelfData.accessories?.items.map(({ index, accessoryId, accessory, qty, fromBottom, copies, spreads, defaults, orderedLength, warnings }) => {
               const name = accessory?.name ?? 'Missing';
               const key = `${path}.${index}`;
+              const placement = selected.accessories[index];
+              const from = placement.from ?? 'center';
+              const equal = qty >= 2 && placement.spacing === undefined;
+              const patch = (value) => commit(setSectionAccessory(interior, path, index, value));
+              const commitDistance = (field, value) => {
+                const signed = field === 'over' && !equal && from === 'center';
+                if (value !== null && (!Number.isFinite(value)
+                  || (field === 'spacing' ? value <= 0 : !signed && value < 0))) return false;
+                return patch({ [field]: value });
+              };
+              const changeFrom = (nextFrom) => {
+                if (placement.over === undefined) return patch({ from: nextFrom });
+                const first = copies[0].centerX - shelfData.section.x;
+                const last = copies[copies.length - 1].centerX - shelfData.section.x;
+                const over = nextFrom === 'left' ? first
+                  : nextFrom === 'right' ? shelfData.section.width - last
+                    : (first + last - shelfData.section.width) / 2;
+                return patch({ from: nextFrom, over });
+              };
               return (
                 <div key={key} aria-label={`Accessory ${key}`} className="space-y-2 rounded border border-gray-700 p-2">
                   <Select aria-label={`Accessory pick ${key}`} value={accessoryId}
@@ -477,7 +497,52 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                         onCommit={(value) => commit(setSectionAccessory(interior, path, index, { fromBottom: value }))} />
                     </Field>
                   )}
-                  {drawing && (
+                  {defaults && (
+                    <>
+                      <Field label="In (from front)">
+                        <InchInput aria-label={`Accessory in ${key}`} value={placement.in} allowBlank
+                          placeholder={`Default ${size(defaults.in)}`}
+                          onCommit={(value) => commitDistance('in', value)} />
+                      </Field>
+                      {spreads && (
+                        <>
+                          {qty >= 2 && (
+                            <Field label="Spacing">
+                              <Select aria-label={`Accessory spacing mode ${key}`} value={equal ? 'equal' : 'fixed'}
+                                onChange={(event) => patch({ spacing: event.target.value === 'equal'
+                                  ? null : Math.round(defaults.spacing * 16) / 16 })}>
+                                <option value="equal">Equal</option>
+                                <option value="fixed">Fixed</option>
+                              </Select>
+                            </Field>
+                          )}
+                          {qty >= 2 && !equal && (
+                            <Field label="Spacing (oc)">
+                              <InchInput aria-label={`Accessory spacing ${key}`} value={placement.spacing} allowBlank
+                                placeholder={`Default ${size(defaults.spacing)}`}
+                                onCommit={(value) => commitDistance('spacing', value)} />
+                            </Field>
+                          )}
+                          {!equal && (
+                            <Field label="From">
+                              <Select aria-label={`Accessory from ${key}`} value={from}
+                                onChange={(event) => changeFrom(event.target.value)}>
+                                <option value="left">Left</option>
+                                <option value="center">Center</option>
+                                <option value="right">Right</option>
+                              </Select>
+                            </Field>
+                          )}
+                          <Field label={equal ? 'From sides (oc)' : 'Over (oc)'}>
+                            <InchInput aria-label={`Accessory over ${key}`} value={placement.over} allowBlank
+                              placeholder={`Default ${size(defaults.over)}`}
+                              onCommit={(value) => commitDistance('over', value)} />
+                          </Field>
+                        </>
+                      )}
+                    </>
+                  )}
+                  {copies.some(({ drawing }) => drawing) && (
                     <label className="flex items-center gap-2 text-xs text-gray-300">
                       <input type="checkbox" aria-label={`Accessory mirror ${key}`}
                         checked={getInteriorNode(interior, path)?.accessories?.[index]?.mirror === true}
@@ -490,8 +555,8 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                   )}
                   <Button type="button" aria-label={`Remove ${name}`} size="sm"
                     onClick={() => commit(removeSectionAccessory(interior, path, index))}>Remove</Button>
-                  {warnings.map((warning) => (
-                    <p key={warning.code} className="text-xs text-amber-400">{accessoryWarning(warning, accessory)}</p>
+                  {warnings.map((warning, warningIndex) => (
+                    <p key={`${warning.code}.${warningIndex}`} className="text-xs text-amber-400">{accessoryWarning(warning, accessory)}</p>
                   ))}
                 </div>
               );
