@@ -176,6 +176,21 @@ export const itemReducers = {
     }
     syncRoomAt(state, location.roomIndex);
   },
+  /** A cabinet's roll-out setback at any grid depth; null restores flush by default. */
+  setCabinetRolloutSetback(state, action) {
+    const { itemIds = [], value } = action.payload;
+    if (value !== null && (!Number.isFinite(value) || value < 0)) return;
+    const location = runLocation(state, action.payload);
+    if (!location?.run.grid) return;
+    const targets = gridLeaves(location.run.grid)
+      .filter((leaf) => leaf.kind === 'cabinet' && itemIds.includes(leaf.id));
+    if (!targets.length) return;
+    for (const target of targets) {
+      if (value === null) delete target.rolloutSetback;
+      else target.rolloutSetback = value;
+    }
+    syncRoomAt(state, location.roomIndex);
+  },
   /** IN1b: manual box overrides at any grid depth; null restores auto for one key. */
   setCabinetBox(state, action) {
     const { itemIds = [], key, value } = action.payload;

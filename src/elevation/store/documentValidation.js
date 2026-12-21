@@ -255,6 +255,8 @@ function isItem(item) {
     && (item.purpose === undefined || (item.kind === 'cabinet' && CABINET_PURPOSE_IDS.has(item.purpose)))
     && (item.drawerSlideId === undefined || (item.kind === 'cabinet'
       && typeof item.drawerSlideId === 'string' && item.drawerSlideId.length > 0))
+    && (item.rolloutSetback === undefined || (item.kind === 'cabinet'
+      && isFiniteNumber(item.rolloutSetback) && item.rolloutSetback >= 0))
     && (item.box === undefined || (item.kind === 'cabinet' && isCabinetBox(item.box)))
     && (item.shelves === undefined || (item.kind === 'cabinet' && isShelfSettings(item.shelves)))
     && (item.interior === undefined || (item.kind === 'cabinet' && isStoredInterior(item.interior)));

@@ -63,8 +63,8 @@ export function patchShelfSettings(shelves, patch, allowCount = false) {
 
 function isRolloutItemValue(key, value) {
   if (key === 'slideId') return typeof value === 'string' && value.length > 0;
-  return ['height', 'depth', 'at'].includes(key) && Number.isFinite(value)
-    && (key === 'at' ? value >= 0 : value > 0);
+  return ['height', 'depth', 'at', 'setback'].includes(key) && Number.isFinite(value)
+    && (['at', 'setback'].includes(key) ? value >= 0 : value > 0);
 }
 
 function isRolloutItem(item) {
@@ -191,7 +191,7 @@ export function setRolloutItem(interior, path, index, patch) {
   const target = getInteriorNode(interior, path);
   if (!target || target.children || !target.rollouts || !Number.isInteger(index)
     || index < 0 || index >= target.rollouts.count || !isPlainObject(patch)
-    || !Reflect.ownKeys(patch).every((key) => ['height', 'depth', 'at', 'slideId'].includes(key)
+    || !Reflect.ownKeys(patch).every((key) => ['height', 'depth', 'at', 'slideId', 'setback'].includes(key)
       && (patch[key] === null || isRolloutItemValue(key, patch[key])))) return interior ?? {};
   const items = [...(target.rollouts.items ?? [])];
   while (items.length <= index) items.push({});

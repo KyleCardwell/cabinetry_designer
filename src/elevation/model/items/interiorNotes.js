@@ -69,12 +69,13 @@ function rolloutNotes(entry, roomSlideId) {
   const ordered = [...(entry?.rollouts ?? [])].sort((a, b) => b.z - a.z || a.x - b.x);
   for (const rollout of ordered) {
     const name = rollout.slideId === roomSlideId ? null : rollout.slide.name;
-    const key = JSON.stringify([rollout.depth, name]);
-    if (!groups.has(key)) groups.set(key, { depth: rollout.depth, name, count: 0 });
+    const setback = rollout.setback ?? 0;
+    const key = JSON.stringify([rollout.depth, name, setback]);
+    if (!groups.has(key)) groups.set(key, { depth: rollout.depth, name, setback, count: 0 });
     groups.get(key).count += 1;
   }
-  return [...groups.values()].map(({ count, depth, name }) =>
-    `${count} ro${depth == null ? '' : ` - ${formatInch(depth)}`}${name ? ` (${name})` : ''}`);
+  return [...groups.values()].map(({ count, depth, name, setback }) =>
+    `${count} ro${depth == null ? '' : ` - ${formatInch(depth)}`}${setback > 0 ? ` set back ${formatInch(setback)}` : ''}${name ? ` (${name})` : ''}`);
 }
 
 /** Format already-resolved interior data without changing or resolving the inputs. */

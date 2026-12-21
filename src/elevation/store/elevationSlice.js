@@ -266,6 +266,7 @@ export const {
   setCabinetPurpose,
   setCellSink,
   setCabinetSlide,
+  setCabinetRolloutSetback,
   setCabinetBox,
   setItemInterior,
   setItemShelves,

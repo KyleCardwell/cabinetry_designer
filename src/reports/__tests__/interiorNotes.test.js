@@ -50,6 +50,22 @@ function nestedInput() {
   return data;
 }
 
+it('prints roll-out setbacks and splits equal-depth groups by setback (IN16)', () => {
+  const settings = { ...DEFAULT_SETTINGS, slides: BUILT_IN_SLIDES, drawerSlideId: 'blum-562h' };
+  const tree = { direction: 'horizontal', children: [
+    { rollouts: { count: 1, items: [{ setback: 2 }] } }, {},
+  ], dividers: [{ kind: 'partition' }] };
+  const leaf = { ...auto('b2'), rolloutSetback: 1, interior: tree };
+  const box = { x: 24, z: 4, width: 48, height: 30.5, depth: 24 };
+  const interior = resolveInterior(tree, box, boxConstruction(leaf), settings);
+  const args = { interior, faces: [{ ...box, type: 'pair_door' }], leaf, settings };
+  const notes = () => interiorNotes({ ...args, rollouts: sectionRollouts(args), roomSlideId: 'blum-562h' }).sections;
+  expect(notes()).toEqual(['Left Sec (1 ro - 18" set back 2")']);
+  interior.tree.children[0].rollouts = { count: 3,
+    items: [{ setback: 2 }, { depth: 18, setback: 1 }, { setback: 2 }] };
+  expect(notes()).toEqual(['Left Sec (2 ro - 18" set back 2", 1 ro - 18" set back 1")']);
+});
+
 describe('physical-section notes (IN15b)', () => {
   const as = (count, extra = {}) => ({ shelves: { count, ...extra } });
   const ro = () => ({ shelves: { count: 0 }, rollouts: { count: 2, items: [{ depth: 18 }, { depth: 18 }] } });

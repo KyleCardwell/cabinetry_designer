@@ -5,7 +5,11 @@ import { cabinetDrawerBoxes } from '../drawerBoxes.js';
 import { cabinetFaces, faceArea } from '../faces.js';
 import { faceOpenings } from '../frames.js';
 import { gridFromItems } from '../grid.js';
-import { room as buildRoom, run as buildRun, wall as buildWall } from '../../../test/builders.js';
+import { findLeaf } from '../cellTree.js';
+import { fixed, room as buildRoom, run as buildRun, wall as buildWall } from '../../../test/builders.js';
+import { setRolloutItem } from '../interiorTree.js';
+import elevationReducer, { setCabinetRolloutSetback } from '../../store/elevationSlice.js';
+import { isElevationDocument, normalizeElevationDocument, toElevationDocument } from '../../store/persistence.js';
 import { sectionRollouts, wallRollouts, sectionShelves, wallShelves } from '../index.js';
 import { placeInterior, resolveInterior } from '../interiors.js';
 import { BUILT_IN_SLIDES } from '../slides.js';
@@ -34,6 +38,82 @@ function input({ width = 24, height = 30.5, depth = 24, x = 0, z = 0, rollouts =
 const root = (options) => sectionRollouts(input(options)).get('r');
 const codes = (entry) => entry.warnings.map(({ code }) => code);
 const shelves = (args) => sectionShelves({ ...args, rollouts: sectionRollouts(args) }).get('r');
+
+describe('roll-out setbacks (IN16)', () => {
+  it.each([
+    { behavior: 'defaults to flush', cabinet: undefined, item: {}, setback: 0, source: 'auto', depth: 21 },
+    { behavior: 'inherits the cabinet setback', cabinet: 1, item: {}, setback: 1, source: 'cabinet', depth: 21 },
+    { behavior: 'fits the individual setback', cabinet: 1, item: { setback: 2 }, setback: 2, source: 'manual', depth: 18 },
+    { behavior: 'reduces the fitted sink depth', cabinet: 1, item: { setback: 2 }, sink: true,
+      setback: 2, source: 'manual', depth: 15 },
+    { behavior: 'notches a typed depth that fits the setback', item: { setback: 2, depth: 21 },
+      setback: 2, source: 'manual', depth: 21, notch: 0.75 },
+    { behavior: 'warns when typed depth plus setback exceeds the interior', item: { setback: 3, depth: 21 },
+      setback: 3, source: 'manual', depth: 21, tooDeep: true },
+  ])('$behavior (IN16)', ({ cabinet, item, sink, setback, source, depth, notch, tooDeep = false }) => {
+    const interior = setRolloutItem({ direction: 'horizontal', children: [{ rollouts: { count: 1 } }, {}],
+      dividers: [{ kind: 'partition' }] }, 'r.0', 0, item);
+    const room = buildRoom({ walls: [buildWall({ thickness: 4.5, height: 96, runs: [
+      buildRun({ id: 'base', width: 72, autoCount: false,
+        ends: { left: { type: 'none' }, right: { type: 'none' } },
+        items: [fixed('b1', 24), { ...fixed('b2', 48), interior,
+          ...(cabinet === undefined ? {} : { rolloutSetback: cabinet }), ...(sink ? { purpose: 'sink' } : {}) }] }),
+      buildRun({ id: 'upper', cabinetTypeId: CABINET_TYPE_IDS.UPPER, width: 60, z: 54, height: 30, depth: 12,
+        ends: { left: { type: 'none' }, right: { type: 'none' } }, autoCount: false, items: [fixed('u1', 60)] }),
+    ] })] });
+    const rollout = wallRollouts(room, room.walls[0], 'front', settings).get('b2').get('r.0').rollouts[0];
+    expect(rollout).toMatchObject({ setback, setbackSource: source, interiorDepth: 23, depth,
+      depthSource: item.depth === undefined ? sink ? 'rule' : 'auto' : 'manual' });
+    expect(codes(rollout).includes('rollout-too-deep')).toBe(tooDeep);
+    if (notch !== undefined) expect(rollout.warnings)
+      .toContainEqual({ code: 'slide-notch', notch, backClearance: 0.75 });
+  });
+
+  it('stores, clears and validates cabinet and individual setbacks (IN16)', () => {
+    const run = buildRun({ autoCount: false, items: [fixed('c1', 24), fixed('c2', 24),
+      { id: 'p1', kind: 'panel', width: 1 }] });
+    run.grid.cells[1].node = gridFromItems('nested', [fixed('c2', 12), fixed('c3', 12)]);
+    const state = { ...elevationReducer(undefined, { type: '@@init' }),
+      rooms: [buildRoom({ walls: [buildWall({ runs: [run] })] })], activeRoomId: 'room-1', activeWallId: 'wall-1' };
+    const at = { roomId: 'room-1', wallId: 'wall-1', runId: 'run-1', itemIds: ['c1', 'c2', 'p1'] };
+    const picked = elevationReducer(state, setCabinetRolloutSetback({ ...at, value: 2 }));
+    const document = normalizeElevationDocument(toElevationDocument(picked));
+    const leaf = (value, id) => findLeaf(value.rooms[0].walls[0].runs[0].grid, id);
+    expect(isElevationDocument(document)).toBe(true);
+    expect(leaf(document, 'c1').rolloutSetback).toBe(2);
+    expect(leaf(document, 'c2').rolloutSetback).toBe(2);
+    expect(leaf(document, 'p1')).not.toHaveProperty('rolloutSetback');
+    const zero = elevationReducer(picked, setCabinetRolloutSetback({ ...at, value: 0 }));
+    expect(leaf(zero, 'c2').rolloutSetback).toBe(0);
+    expect(isElevationDocument(normalizeElevationDocument(toElevationDocument(zero)))).toBe(true);
+    const cleared = elevationReducer(zero, setCabinetRolloutSetback({ ...at, value: null }));
+    expect(leaf(cleared, 'c1')).not.toHaveProperty('rolloutSetback');
+    expect(leaf(cleared, 'c2')).not.toHaveProperty('rolloutSetback');
+    for (const value of [-1, NaN, Infinity, '2', undefined]) {
+      expect(elevationReducer(picked, setCabinetRolloutSetback({ ...at, value }))).toBe(picked);
+    }
+    for (const [id, value] of [['c1', -1], ['c1', Infinity], ['c1', null], ['p1', 0]]) {
+      const invalid = structuredClone(document);
+      leaf(invalid, id).rolloutSetback = value;
+      expect(isElevationDocument(invalid)).toBe(false);
+    }
+    const tree = { rollouts: { count: 1 } };
+    for (const setback of [0, 2]) {
+      const edited = setRolloutItem(tree, 'r', 0, { setback });
+      const valid = structuredClone(document);
+      leaf(valid, 'c1').interior = edited;
+      expect(isElevationDocument(valid)).toBe(true);
+      expect(edited.rollouts.items).toEqual([{ setback }]);
+      expect(setRolloutItem(edited, 'r', 0, { setback: null })).toEqual(tree);
+    }
+    for (const setback of [-1, NaN, Infinity, '2']) {
+      expect(setRolloutItem(tree, 'r', 0, { setback })).toBe(tree);
+      const invalid = structuredClone(document);
+      leaf(invalid, 'c1').interior = { rollouts: { count: 1, items: [{ setback }] } };
+      expect(isElevationDocument(invalid)).toBe(false);
+    }
+  });
+});
 
 describe('usable roll-out depth and cabinet back notches (IN4c)', () => {
   it('sizes from usable depth, preserves overrides and aggregates the notch warning', () => {

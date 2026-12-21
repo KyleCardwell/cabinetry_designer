@@ -74,19 +74,22 @@ export function sectionRollouts({ interior, faces, boxes = [], leaf, settings, i
       const { spacers, unknown } = columnSpacers(column, covering, setting('rolloutSpacer'));
       const mapleExtra = setting('prefinishedMapleExtra');
       const maple = prefinishedMaple && !inset && mapleExtra > 0;
-      const standard = fittingLength(slide, section.depth - slide.backClearance);
+      const setback = item.setback ?? leaf.rolloutSetback ?? 0;
+      const setbackSource = item.setback !== undefined ? 'manual' : leaf.rolloutSetback !== undefined ? 'cabinet' : 'auto';
+      const room = section.depth - setback;
+      const standard = fittingLength(slide, room - slide.backClearance);
       const sink = leaf.purpose === 'sink';
       const depthAuto = sink ? sinkDepth(slide, standard) : standard;
       const depth = item.depth ?? depthAuto;
       const slideLength = depth === null ? null : fittingLength(slide, depth);
-      const notch = slideNotch(slide, slideLength, section.depth);
+      const notch = slideNotch(slide, slideLength, room);
       const height = item.height ?? setting('rolloutHeight');
       const width = slideBoxWidth(slide, column.width - spacers.left - spacers.right) + (maple ? mapleExtra : 0);
       const rollout = {
         index, ...resolved, height, heightSource: item.height === undefined ? 'auto' : 'manual',
         width, depth, depthAuto, depthSource: item.depth !== undefined ? 'manual' : sink ? 'rule' : 'auto',
         depthRule: item.depth === undefined && sink ? 'DRW-006' : null,
-        slideLength, notch, interiorDepth: section.depth,
+        slideLength, notch, interiorDepth: section.depth, setback, setbackSource,
         spacers, maple, mapleExtra: maple ? mapleExtra : 0, clips: slide.clips === false ? null : 'standard',
         x: column.x + spacers.left + slide.sideClearance - (maple ? mapleExtra / 2 : 0),
         z: item.at === undefined ? zone.z + slide.minBelow : section.z + item.at,
@@ -94,7 +97,7 @@ export function sectionRollouts({ interior, faces, boxes = [], leaf, settings, i
       };
       if (unknown) rollout.warnings.push({ code: 'rollout-hinge-unknown' });
       if (depth === null || rollout.slideLength === null) rollout.warnings.push({ code: 'no-slide-length' });
-      if (depth !== null && depth > section.depth + EPSILON) rollout.warnings.push({ code: 'rollout-too-deep' });
+      if (depth !== null && depth + setback > section.depth + EPSILON) rollout.warnings.push({ code: 'rollout-too-deep' });
       if (notch !== null) rollout.warnings.push({ code: 'slide-notch', notch, backClearance: slide.backClearance });
       if (width <= 0) rollout.warnings.push({ code: 'rollout-too-narrow' });
       if (isTallDrawerBox(height, settings)) rollout.warnings.push({ code: 'drawer-box-tall' });
