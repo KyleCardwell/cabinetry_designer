@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { Button, Select } from '../../../ui/index.js';
+import { Button, Input, Select } from '../../../ui/index.js';
 import { wallLength } from '../../model/geometry.js';
 import { sectionColumns, sectionX } from '../../model/sections.js';
 import { wallSideOf } from '../../model/wallSides.js';
@@ -44,6 +44,12 @@ export default function SectionProperties({ room, section, settings }) {
           <option value="right">Right</option>
         </Select>
       </Field>
+      <label className="flex items-center justify-between gap-3 text-sm text-gray-300">
+        Show beyond the cut
+        <Input type="checkbox" aria-label="Show beyond the cut" checked={section.beyond !== false}
+          onChange={(event) => update({ beyond: event.target.checked })}
+          className="!h-4 !w-4 !p-0 rounded border-gray-600 bg-gray-900 text-blue-600 focus:ring-blue-500" />
+      </label>
       <Field label="Attached to">
         <Select aria-label="Section attached to" value={section.cell ? cellKey(section.cell) : ''}
           onChange={(event) => {

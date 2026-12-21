@@ -107,11 +107,11 @@ describe('stored sections', () => {
     expect(detached).not.toHaveProperty('cell');
   });
 
-  it('validates and saves only the stored section shape (EV6)', () => {
+  it('validates section settings and stores beyond only when off (EV8)', () => {
     const action = addSection({ wallId: 'wall-1', from: 'left', value: 40,
       cell: { runId: 'run-1', itemId: 'b2', at: 'center', offset: -8 },
     });
-    const state = elevationReducer(initial, action);
+    let state = elevationReducer(initial, action);
     const stored = toRoomDocument(state.rooms[0]);
     const section = stored.sections[0];
     expect(section).toEqual({ id: action.payload.id, wallId: 'wall-1', from: 'left', value: 40, look: 'left',
@@ -123,10 +123,19 @@ describe('stored sections', () => {
     const cloned = cloneRoom(stored);
     expect(cloned.sections[0]).not.toBe(section);
     expect(cloned.sections[0].cell).not.toBe(section.cell);
+    state = elevationReducer(state, updateSection({ sectionId: section.id, beyond: false }));
+    const off = findSection(state.rooms[0], section.id);
+    expect(off.beyond).toBe(false);
+    expect(isSection(off)).toBe(true);
+    expect(roomFromDocument(JSON.parse(JSON.stringify(toRoomDocument(state.rooms[0]))),
+      ELEVATION_SCHEMA_VERSION, settings)).toMatchObject({ ok: true, room: { sections: [off] } });
+    state = elevationReducer(state, updateSection({ sectionId: section.id, beyond: true }));
+    expect(findSection(state.rooms[0], section.id)).not.toHaveProperty('beyond');
     for (const invalid of [
       null, [], {}, { ...section, extra: true }, { ...section, wallSide: 'front' },
       { ...section, id: '' }, { ...section, wallId: '' }, { ...section, from: 'center' },
       { ...section, value: NaN }, { ...section, look: 'back' }, { ...section, cell: null },
+      { ...section, beyond: true }, { ...section, beyond: null }, { ...section, beyond: 0 },
       { ...section, cell: { ...section.cell, extra: true } },
       { ...section, cell: { ...section.cell, runId: '' } },
       { ...section, cell: { ...section.cell, itemId: '' } },

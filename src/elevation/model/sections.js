@@ -7,7 +7,7 @@ import { runScene } from './runScene.js';
 import { combinedGroups, elevationKey, elevationLeadKey, elevationLetters, faceKeyParts } from './topology.js';
 import { wallSideOf, wallViewForRun } from './wallSides.js';
 
-const SECTION_KEYS = new Set(['id', 'wallId', 'wallSide', 'from', 'value', 'look', 'cell']);
+const SECTION_KEYS = new Set(['id', 'wallId', 'wallSide', 'from', 'value', 'look', 'cell', 'beyond']);
 const CELL_KEYS = new Set(['runId', 'itemId', 'at', 'offset']);
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isId = (value) => typeof value === 'string' && value.length > 0;
@@ -19,6 +19,7 @@ export function isSection(value) {
     && (value.wallSide === undefined || value.wallSide === 'back')
     && LINE_FROM.includes(value.from) && Number.isFinite(value.value)
     && LINE_FROM.includes(value.look)
+    && (value.beyond === undefined || value.beyond === false)
     && (value.cell === undefined || (isObject(value.cell)
       && Object.keys(value.cell).every((key) => CELL_KEYS.has(key))
       && isId(value.cell.runId) && isId(value.cell.itemId)

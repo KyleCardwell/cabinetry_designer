@@ -46,6 +46,7 @@ export default function FacePainter({ entries, transform, after, doorsOff = fals
     <Group listening={false}>
       {entries.map(({ part, clip, doorDetail, pulls, swingMarks, shapeLoops }) => {
         const { hatch, ...style } = screenPartStyle(part);
+        const beyondStyle = part.beyond ? { stroke: style.stroke, strokeWidth: style.strokeWidth } : {};
         const { rect, geometry, clipFunc } = partGeometry(part, transform, doorsOff);
         const PartShape = part.outline || part.holes?.length ? Shape : Rect;
         const Slice = clip ? Group : Fragment;
@@ -80,7 +81,7 @@ export default function FacePainter({ entries, transform, after, doorsOff = fals
               const from = wallToScreen({ x: line.x1, z: line.z1 }, transform);
               const to = wallToScreen({ x: line.x2, z: line.z2 }, transform);
               return <Line key={`line:${index}`} points={[from.x, from.y, to.x, to.y]}
-                stroke={style.stroke} strokeWidth={0.5} />;
+                stroke={style.stroke} strokeWidth={part.beyond ? style.strokeWidth : 0.5} />;
             })}
             {after?.(part)}
             {doorDetail && (
@@ -90,8 +91,8 @@ export default function FacePainter({ entries, transform, after, doorsOff = fals
                 label: doorDetail.tag,
               }]} warnings={[]} transform={transform} showDetails showTags={Boolean(doorDetail.tag)} />
             )}
-            <SwingMarks marks={swingMarks} transform={transform} />
-            <Pulls pulls={pulls} transform={transform} />
+            <SwingMarks marks={swingMarks} transform={transform} {...beyondStyle} />
+            <Pulls pulls={pulls} transform={transform} {...beyondStyle} />
           </Slice>
         );
       })}

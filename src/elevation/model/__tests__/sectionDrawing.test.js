@@ -153,6 +153,30 @@ it.each([
 });
 
 it.each([
+  { behavior: 'hides run ends beyond a cut upper when switched off', value: 24, length: 20.375 },
+  { behavior: 'hides the side below a raised inset deck when beyond is switched off',
+    value: 12, inset: true, length: 33.0625 },
+])('$behavior (EV8)', ({ value, inset, length }) => {
+  const subject = syncRoom(room({ ...(inset ? { style: { cabinetStyleId: CABINET_STYLE_IDS.INSET } } : {}),
+    walls: [wall({ thickness: 4.5, height: 96, runs: [
+      inset ? run({ ...base, items: [{ ...fixed('b1', 24),
+        face: structuredClone(FACE_PRESETS.find(({ key }) => key === 'df_d').face) }, fixed('b2', 48)] }) : openBase,
+      openTall, upper,
+    ] })] }), settings);
+  const cut = { ...section, value, beyond: false };
+  const drawing = sectionDrawing(subject, cut, settings);
+  const payload = sectionPayload(subject, cut, 1, settings);
+  expect(drawing.length).toBe(length);
+  expect(drawing.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+  expect(payload.parts.every((part) => !Object.hasOwn(part, 'beyond'))).toBe(true);
+  expect(drawing.parts.some(({ id }) => id.includes('side_beyond'))).toBe(false);
+  expect(drawing.faces.front.beyond).toEqual([]);
+  expect(drawing.faces.back.beyond).toEqual([]);
+  expect(new Set(drawing.parts.map(({ runId }) => runId).filter(Boolean)))
+    .toEqual(new Set(inset ? ['base', 'upper'] : ['upper']));
+});
+
+it.each([
   { behavior: 'sees the far panel of a cut run looking left', look: 'left',
     name: 'base:beyond:end_panel', expected: [3.75, 28.625, 4, 34.5], back: -12, front: -11.1875 },
   { behavior: 'sees only the tall beyond a single cut cabinet looking right', look: 'right',

@@ -1,10 +1,13 @@
 import { Fragment } from 'react';
 import { Line, Rect, Text } from 'react-konva';
+import { screenPartStyle } from '../canvas/screenPartStyle.js';
 import { wallRectToScreen, wallToScreen } from '../canvas/transform.js';
 
 export default function DoorDetails({ parts, warnings, transform, showDetails, showTags }) {
   const labelScale = transform.text?.label ?? 1;
   return parts.map((part) => {
+    const { stroke, strokeWidth } = screenPartStyle(part);
+    const beyondStyle = part.beyond ? { stroke, strokeWidth } : {};
     const rect = wallRectToScreen(part, transform);
     const warned = warnings.some((warning) => warning.key === part.key
       || (warning.code === 'front-panel-over-taller'
@@ -20,6 +23,7 @@ export default function DoorDetails({ parts, warnings, transform, showDetails, s
               {...openingRect}
               stroke="#94a3b8"
               strokeWidth={1}
+              {...beyondStyle}
               fillEnabled={false}
               listening={false}
             />
@@ -34,6 +38,7 @@ export default function DoorDetails({ parts, warnings, transform, showDetails, s
               {...lineRect}
               stroke="#cbd5e1"
               strokeWidth={0.75}
+              {...beyondStyle}
               fillEnabled={false}
               listening={false}
             />
@@ -49,6 +54,7 @@ export default function DoorDetails({ parts, warnings, transform, showDetails, s
               points={[start.x, start.y, end.x, end.y]}
               stroke="#cbd5e1"
               strokeWidth={0.75}
+              {...beyondStyle}
               listening={false}
             />
           );

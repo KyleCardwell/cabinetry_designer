@@ -1,11 +1,13 @@
 import { Group, Shape } from 'react-konva';
-import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
+import { ELEVATION_BG } from '../model/constants.js';
+import { screenPartStyle } from '../canvas/screenPartStyle.js';
 import { polygonContainsPoint } from '../model/footprints.js';
 import { flattenOutline } from '../model/sectionProfileOutline.js';
 import { outlineGeometry } from './outlinePath.js';
 
 export default function LegShapes({ legs, transform, onSelect, listening = true, hitOnly = false, onMouseEnter, onMouseLeave }) {
   return legs.map(({ leg, outlines }) => {
+    const { stroke, strokeWidth } = screenPartStyle(leg);
     const polygons = outlines.map(({ closed, outline }) => closed
       ? flattenOutline(outline).map(([x, y]) => ({ x, y })) : null);
     const loops = outlines.map((loop, index) => ({
@@ -21,7 +23,7 @@ export default function LegShapes({ legs, transform, onSelect, listening = true,
         onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
         {loops.map(({ closed, outline, outer, index }) => (
           <Shape key={index} {...outlineGeometry(outline, transform, { closed })}
-            stroke={ELEVATION_LINE} strokeWidth={1} strokeEnabled={!hitOnly}
+            stroke={stroke} strokeWidth={strokeWidth} strokeEnabled={!hitOnly}
             fill={hitOnly ? 'rgba(0, 0, 0, 0.001)' : ELEVATION_BG} fillEnabled={outer}
             hitStrokeWidth={8} />
         ))}

@@ -275,7 +275,8 @@ export function sectionDrawing(room, section, settings) {
     && cuts(position(face), entry.run.x, entry.run.width, right(face)));
   const drawn = (face) => open(face) && (face === own || open(own) && !sides.top);
   const anyCut = !open('front') || !open('back');
-  const lookedAt = (face) => anyCut ? face === own || !sides.top : drawn(face);
+  const showBeyond = section.beyond !== false;
+  const lookedAt = (face) => anyCut && showBeyond ? face === own || !sides.top : drawn(face);
   const ahead = (face, edge) => right(face)
     ? edge >= position(face) - EPSILON : edge <= position(face) + EPSILON;
   const looked = runs.filter(({ face, pieces }) => lookedAt(face)
@@ -301,7 +302,7 @@ export function sectionDrawing(room, section, settings) {
   const beyond = looked.filter(({ face }) => !drawn(face));
   const lookedRuns = new Set(looked.map(({ run }) => run.id));
   const cutRuns = runs.filter(({ run }) => !lookedRuns.has(run.id));
-  if (section.beyond !== false) {
+  if (showBeyond) {
     const rest = cutRuns.filter(({ face, run, pieces }) => lookedAt(face) && pieces.length
       && cuts(position(face), run.x, run.width, right(face)))
       .map((entry) => cutRunRest(room, entry, settings, position(entry.face), right(entry.face),
@@ -333,7 +334,7 @@ export function sectionDrawing(room, section, settings) {
   const parts = cutRuns.flatMap(({ face, view, run, column, pieces }) => {
     const material = cabinetCut(room, wall, face, run, column, position(face), right(face), settings);
     const drawnPieces = material ? [...pieces.filter(({ piece }) => !BODY.has(piece)), ...material] : pieces;
-    return drawnPieces.map((piece) => {
+    return drawnPieces.filter((piece) => showBeyond || !piece.beyond).map((piece) => {
       const xOf = (d) => toX(depthOf(face, d));
       const xs = [piece.back, piece.front].map(xOf);
       return { ...endPiecePart({ room, settings, wallView: view, run, piece, xOf, min: 0, max: total,
@@ -353,7 +354,7 @@ export function sectionDrawing(room, section, settings) {
     const project = entry.how === 'rest' ? cutRunRestParts : seenRunParts;
     const added = project(room, wall, entry, settings,
       { key, xOf: (d) => toX(depthOf(entry.face, d)), sOf, fromLeft, total, panels });
-    if (anyCut) for (const part of [...added.parts, ...added.floorLegParts]) {
+    if (anyCut && showBeyond) for (const part of [...added.parts, ...added.floorLegParts]) {
       part.beyond = true;
       delete part.panelOf;
       delete part.numberKey;
@@ -367,7 +368,7 @@ export function sectionDrawing(room, section, settings) {
     const edges = cut ? [0, 0] : [s0, s1].map((value) => (fromLeft ? -1 : 1) * sOf(face, value));
     parts.push({ id: `${key}:${face}:${id}`, kind, x: Math.min(...xs), z,
       width: Math.abs(xs[1] - xs[0]), height, back: Math.min(...edges), front: Math.max(...edges),
-      coversBoxEdges: false, ...(anyCut && !cut ? { beyond: true } : {}) });
+      coversBoxEdges: false, ...(anyCut && showBeyond && !cut ? { beyond: true } : {}) });
   }
   for (const [i, loop] of walls.entries()) {
     const outline = loop.map(([d, z]) => [toX(d), z, 0]);

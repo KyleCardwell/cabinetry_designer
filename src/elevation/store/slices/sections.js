@@ -26,11 +26,11 @@ export const sectionReducers = {
   },
 
   updateSection(state, action) {
-    const { sectionId, from, value, look, cell } = action.payload;
+    const { sectionId, from, value, look, cell, beyond } = action.payload;
     const roomIndex = roomIndexFor(state, action.payload.roomId);
     const room = state.rooms[roomIndex];
     const stored = findSection(room, sectionId);
-    if (!stored || [from, value, look, cell].every((change) => change === undefined)) return;
+    if (!stored || [from, value, look, cell, beyond].every((change) => change === undefined)) return;
     const wall = room.walls.find((candidate) => candidate.id === stored.wallId);
     if (!wall) return;
     let section = { ...stored };
@@ -40,6 +40,8 @@ export const sectionReducers = {
     }
     if (value !== undefined) section.value = value;
     if (look !== undefined) section.look = look;
+    if (beyond === true) delete section.beyond;
+    else if (beyond !== undefined) section.beyond = beyond;
     if (cell === null) delete section.cell;
     else if (cell !== undefined) section.cell = { ...cell };
     const changedTarget = cell && (!stored.cell || ['runId', 'itemId', 'at']
