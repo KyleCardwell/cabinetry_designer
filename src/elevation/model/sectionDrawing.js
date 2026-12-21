@@ -204,6 +204,49 @@ function cutRunPieces(room, view, run, settings, bands, s, right,
   });
 }
 
+/** Columns, the far panel and placed items wholly past a cut in this run. */
+function cutRunRest(room, entry, settings, s, right, ahead) {
+  const { face, view, run, bands } = entry;
+  const farSide = right ? 'right' : 'left';
+  const end = seenRun(room, view, run, farSide, settings);
+  const scene = runScene(room, view, run, settings);
+  const columns = scene.cells.pieces.filter(({ kind, x, width }) => kind === 'cabinet'
+    && ahead(right ? x : x + width) && !cuts(s, x, width, right)).map((cabinet) => {
+    const edge = right ? cabinet.x : cabinet.x + cabinet.width;
+    const pieces = cutRunPieces(room, view, run, settings, bands, cabinet.x + cabinet.width / 2, right,
+      columnSection(scene, run, [cabinet])).map((piece) => ({ ...piece, behind: false }));
+    return { cabinetId: cabinet.id, pieces, run: { ...run,
+      x: right ? edge : run.x, width: right ? run.x + run.width - edge : edge - run.x } };
+  });
+  const endPieces = end.pieces.filter(({ piece }) => piece === 'end_panel');
+  const whollyAhead = ({ bounds }) => ahead(right ? bounds.x : bounds.x + bounds.width);
+  const legs = end.legs.filter(whollyAhead);
+  return { ...end, face, side: right ? 'left' : 'right', how: 'rest', farSide, columns, endPieces,
+    pieces: [...columns.flatMap(({ pieces }) => pieces), ...endPieces],
+    legs, fills: end.fills.filter(whollyAhead), fixtures: end.fixtures.filter(whollyAhead),
+    atEnd: end.atEnd.filter((leg) => legs.includes(leg)),
+    floorLegs: end.floorLegs.filter((leg) => legs.includes(leg)) };
+}
+
+/** Use the usual end projection at each column's near edge and at the far panel's own edges. */
+function cutRunRestParts(room, wall, entry, settings, options) {
+  const added = seenRunParts(room, wall, { ...entry, pieces: [] }, settings, options);
+  const groups = [
+    { run: entry.run, side: entry.farSide, pieces: entry.endPieces },
+    ...entry.columns.map((column) => ({ ...column, side: entry.side })),
+  ];
+  for (const group of groups) {
+    const projected = seenRunParts(room, wall, { ...entry, ...group,
+      legs: [], fills: [], fixtures: [], atEnd: [], floorLegs: [] }, settings, options);
+    const prefix = `${options.key}:${entry.run.id}:`;
+    for (const part of projected.parts) {
+      part.id = `${prefix}beyond:${group.cabinetId ? `${group.cabinetId}:` : ''}${part.id.slice(prefix.length)}`;
+    }
+    added.parts.push(...projected.parts);
+  }
+  return added;
+}
+
 /** One section through its wall, with looked-at run ends beyond anything cut (EV8). */
 export function sectionDrawing(room, section, settings) {
   const wall = room.walls.find(({ id }) => id === section.wallId);
@@ -258,6 +301,15 @@ export function sectionDrawing(room, section, settings) {
   const beyond = looked.filter(({ face }) => !drawn(face));
   const lookedRuns = new Set(looked.map(({ run }) => run.id));
   const cutRuns = runs.filter(({ run }) => !lookedRuns.has(run.id));
+  if (section.beyond !== false) {
+    const rest = cutRuns.filter(({ face, run, pieces }) => lookedAt(face) && pieces.length
+      && cuts(position(face), run.x, run.width, right(face)))
+      .map((entry) => cutRunRest(room, entry, settings, position(entry.face), right(entry.face),
+        (edge) => ahead(entry.face, edge)))
+      .filter(({ pieces, legs, fills, fixtures }) => pieces.length || legs.length || fills.length || fixtures.length);
+    looked.push(...rest);
+    beyond.push(...rest);
+  }
   const features = [...views].flatMap(([face, view]) => faceFeatures(view).flatMap((feature) => {
     const cut = cuts(position(face), feature.s0, feature.s1 - feature.s0, right(face));
     return cut || lookedAt(face) && ahead(face, right(face) ? feature.s0 : feature.s1)
@@ -298,7 +350,8 @@ export function sectionDrawing(room, section, settings) {
   const floorLegParts = [];
   const panels = wallEndPanels(room, wall, settings);
   for (const entry of looked) {
-    const added = seenRunParts(room, wall, entry, settings,
+    const project = entry.how === 'rest' ? cutRunRestParts : seenRunParts;
+    const added = project(room, wall, entry, settings,
       { key, xOf: (d) => toX(depthOf(entry.face, d)), sOf, fromLeft, total, panels });
     if (anyCut) for (const part of [...added.parts, ...added.floorLegParts]) {
       part.beyond = true;

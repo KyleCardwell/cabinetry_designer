@@ -119,8 +119,8 @@ export function sectionChains(room, section, drawing, settings) {
     .filter((span, index, spans) => !spans.slice(0, index).some((other) => sameSpan(span, other))));
   const below = combine('below');
   const upper = combine('above');
-  const drawnIds = new Set(faces.flatMap(({ entries }) => entries.map(({ run }) => run.id)));
-  const counters = drawing.parts.filter(({ kind, runId }) => kind === 'countertop' && drawnIds.has(runId));
+  const measuredIds = new Set(faces.flatMap(({ entries }) => entries.flatMap(({ parts }) => parts.map(({ id }) => id))));
+  const counters = drawing.parts.filter(({ kind, id }) => kind === 'countertop' && measuredIds.has(id));
   for (const counter of counters) {
     const span = spanChain([counter], 'countertop')[0];
     const depth = faces.find(({ depths }) => depths.has(counter.runId)).depths.get(counter.runId);

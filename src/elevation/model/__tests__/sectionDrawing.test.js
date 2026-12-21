@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
-import { fixed, opening, room, run, wall } from '../../../test/builders.js';
+import { auto, fixed, opening, room, run, wall } from '../../../test/builders.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { FACE_PRESETS } from '../facePresets.js';
 import { CABINET_STYLE_IDS } from '../styles.js';
 import { syncRoom } from '../room.js';
 import { sectionDrawing, sectionPayload } from '../sectionDrawing.js';
 import { S, legShape } from './fixtures/legs.js';
+import { handFixtureShapes } from './handFixtureShapes.js';
 import { sectionHost, sectionNumbers } from '../sections.js';
 import { roomPartList } from '../partList.js';
 import { toDrawingPayload } from '../drawingPayload.js';
@@ -152,6 +153,70 @@ it.each([
 });
 
 it.each([
+  { behavior: 'sees the far panel of a cut run looking left', look: 'left',
+    name: 'base:beyond:end_panel', expected: [3.75, 28.625, 4, 34.5], back: -12, front: -11.1875 },
+  { behavior: 'sees only the tall beyond a single cut cabinet looking right', look: 'right',
+    name: 'tall:box', expected: [4.5, 28.5, 4, 84], front: -48 },
+])('$behavior (EV8)', ({ look, name, expected, back, front }) => {
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96,
+    runs: [openBase, openTall],
+  })] }), settings);
+  const cut = { ...section, value: 60, look };
+  const drawing = sectionDrawing(subject, cut, settings);
+  const beyond = drawing.parts.filter(({ beyond }) => beyond);
+  expect(drawing.length).toBe(33.125);
+  expect(rect(part(drawing, name))).toEqual(expected);
+  expect(part(drawing, name)).toMatchObject({ front, beyond: true, ...(back === undefined ? {} : { back }) });
+  expect(drawing.doorDetails).toEqual(look === 'left' ? [expect.objectContaining({
+    partId: `section:cut:${name}`,
+  })] : []);
+  if (look === 'left') expect(beyond).toHaveLength(1);
+  else expect(beyond.every(({ runId }) => runId === 'tall')).toBe(true);
+  expect(drawing.faces.front.cut.flatMap(({ parts }) => parts).every(({ beyond }) => !beyond)).toBe(true);
+  const payload = sectionPayload(subject, cut, 1, settings);
+  expect(payload.partNumbers).toEqual([]);
+  for (const p of payload.parts.filter(({ beyond }) => beyond)) {
+    expect(p).not.toHaveProperty('panelOf');
+    expect(p).not.toHaveProperty('numberKey');
+  }
+});
+
+it.each([
+  { behavior: 'draws only the far legs and leg panels of a cut run', value: 48, fixtures: false },
+  { behavior: 'draws fixtures wholly ahead within the cut cabinet', value: 36, fixtures: true },
+  { behavior: 'omits fixtures that cross the cut line', value: 48, fixtures: true },
+])('$behavior (EV8)', ({ value, fixtures }) => {
+  const shapes = [legShape(), ...handFixtureShapes()];
+  const options = { ...settings, shapes };
+  const subject = syncRoom(room({ walls: [wall({ thickness: 4.5, height: 96, runs: [
+    run({ id: 'base', x: 30, width: 36, ends, autoCount: false,
+      items: [{ ...(fixtures ? auto('b1') : fixed('b1', 36)),
+        ...(fixtures ? { purpose: 'sink', sink: { shape: 'rectangle', width: 20, depth: 16,
+          radius: 2, mount: 'vessel', height: 5,
+          faucet: { shapeId: shapes.find(({ name }) => name === 'Bath faucet').id, mount: 'deck' } } } : {}),
+      }], endLegs: { left: { legs: 'both', front: S, back: S, fit: 'between' },
+        right: { legs: 'both', front: S, back: S, fit: 'between' } } }),
+  ] })] }), options);
+  const cut = { ...section, value };
+  const drawing = sectionDrawing(subject, cut, options);
+  const legs = drawing.parts.filter(({ kind }) => kind === 'leg');
+  expect(legs).toHaveLength(2);
+  expect(legs.every(({ id, beyond, front }) => beyond && front < 0 && id.includes(':right-'))).toBe(true);
+  const panels = drawing.parts.filter(({ kind }) => kind === 'end_panel');
+  expect(panels).toHaveLength(1);
+  expect(panels[0]).toMatchObject({ beyond: true, front: expect.any(Number) });
+  expect(panels[0].front).toBeLessThan(0);
+  const plumbing = drawing.parts.filter(({ kind }) => kind === 'fixture');
+  expect(plumbing).toHaveLength(fixtures && value === 36 ? 2 : 0);
+  expect(plumbing.every(({ beyond, front }) => beyond && front < 0)).toBe(true);
+  expect(drawing.shapes.map(({ partId }) => partId)).toEqual([...legs, ...plumbing].map(({ id }) => id));
+  const payload = sectionPayload(subject, cut, 1, options);
+  expect(payload.partNumbers).toEqual([]);
+  expect(payload.shapes).toEqual(drawing.shapes);
+  expect(payload.parts.filter(({ beyond }) => beyond).every((p) => !Object.hasOwn(p, 'numberKey'))).toBe(true);
+});
+
+it.each([
   { behavior: 'joins the two seen island countertops', island: true },
   { behavior: 'sees the next tall cabinet across an opening', gap: true },
   { behavior: 'draws legs and leg panels beyond the line', legs: true },
@@ -261,8 +326,8 @@ it.each([
   expect(rect(part(drawing, 'wall:wing_wall'))).toEqual(wallRect);
   expect(part(drawing, 'wall:wing_wall')).not.toHaveProperty('outline');
   expect(rect(part(drawing, 'base:countertop'))).toEqual(top);
-  const material = drawing.parts.filter(({ kind, runId }) => runId !== 'tall'
-    && ['profile', 'frame', 'face', 'shelf'].includes(kind));
+  const cutParts = drawing.parts.filter(({ id, runId }) => runId !== 'tall' && !id.includes(':beyond:'));
+  const material = cutParts.filter(({ kind }) => ['profile', 'frame', 'face', 'shelf'].includes(kind));
   expect(material).toHaveLength(inset ? 16 : 11);
   expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 9 : 6);
   expect(material.every(({ opaque }) => opaque !== false)).toBe(true);
@@ -282,16 +347,27 @@ it.each([
     expect(rect(part(drawing, 'base:b1:face'))).toEqual(drawer);
     expect(part(drawing, 'base:b1:face').kind).toBe('face');
     expect(rect(part(drawing, 'base:b1:face:2')).slice(2)).toEqual([4.125, 28.25]);
-    expect(drawing.parts.some(({ x, width }) => x === 4.5 && x + width === 29.375)).toBe(false);
+    expect(cutParts.some(({ x, width }) => x === 4.5 && x + width === 29.375)).toBe(false);
   }
-  expect(drawing.parts.filter(({ runId }) => runId !== 'tall')).toHaveLength(material.length + 3);
-  for (const p of drawing.parts.filter(({ runId }) => runId !== 'tall')) {
+  expect(cutParts).toHaveLength(material.length + 3);
+  for (const p of cutParts) {
     expect([p.back, p.front]).toEqual([0, 0]);
     if (p.runId && !material.includes(p)) expect(p.opaque).toBe(false);
   }
   const payload = sectionPayload(subject, cut, 1, settings);
   expect(payload.parts).toEqual(drawing.parts);
+  expect(payload.dimensions.filter(({ row }) => row === 'lower.outer')
+    .map(({ start, end }) => end - start)).toEqual([top[1] - top[0]]);
   if (inset) expect(part(payload, 'base:b1:side_beyond')).toMatchObject({ beyond: true });
+  if (look === 'right') {
+    const box = part(drawing, 'base:beyond:b2:box');
+    expect(rect(box)).toEqual([4.5, 28.5, 4, 34.5]);
+    expect(box).toMatchObject({ front: inset ? -12.75 : -12, beyond: true });
+    expect(part(drawing, 'tall:box')).toMatchObject({ front: -84, beyond: true });
+    expect(drawing.parts.filter(({ runId, beyond }) => runId === 'upper' && beyond)).toEqual([]);
+    expect(drawing.faces.front.beyond.filter(({ run }) => run.id === 'base')).toHaveLength(1);
+    expect(part(payload, 'base:beyond:b2:box')).toMatchObject({ beyond: true });
+  }
 });
 
 it.each([
@@ -397,7 +473,7 @@ it.each([
     const drawing = list.sections.find(({ key }) => key === `section:${id}`);
     expect(sectionHost(subject, cut)).toBe(drawing.endView.of ?? null);
     expect(drawing).toMatchObject({ letter: String(number), title: `Section ${number}`, wallId: cut.wallId,
-      side: cut.wallSide ?? 'front', marks: [], partNumbers: [], doorDetails: [],
+      side: cut.wallSide ?? 'front', marks: [], partNumbers: [],
       endView: { section: true, left: false, right: false } });
     expect(drawing.wallLabel).toMatch(/^Wall \d/);
     if (sectionHost(subject, cut) === null) expect(drawing.endView).not.toHaveProperty('of');
