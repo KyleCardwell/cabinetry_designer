@@ -40,7 +40,7 @@ import { sectionRollouts } from '../../model/rollouts.js';
 import { BUILT_IN_SLIDES, resolveBoxSlide, resolveSlide } from '../../model/slides.js';
 import { covers, sectionShelves } from '../../model/shelves.js';
 import { pairHalves, pairKey } from '../../model/split/seamLinks.js';
-import { setCabinetSlide, setInteriorPath, setItemInterior, setItemShelves } from '../../store/elevationSlice.js';
+import { setCabinetRolloutSetback, setCabinetSlide, setInteriorPath, setItemInterior, setItemShelves } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
 import { autoInchProps } from '../autoInchProps.js';
 import PanelSection from '../panel/PanelSection.jsx';
@@ -70,7 +70,7 @@ const WARNING_MESSAGES = {
 
 function rolloutWarning(code, rollout, settings) {
   switch (code) {
-    case 'rollout-too-deep': return `Deeper than the interior (${formatInches(rollout.interiorDepth)}).`;
+    case 'rollout-too-deep': return `Deeper than the interior${rollout.setback ? ' less its setback' : ''} (${formatInches(rollout.interiorDepth - (rollout.setback ?? 0))}).`;
     case 'slide-notch': return `${rollout.slide.name} needs ${formatInches(rollout.slide.backClearance)} behind the box; notch the cabinet back ${formatInches(rollout.notch)}.`;
     case 'slide-missing': return `A slide picked here isn't in the Library any more; using ${rollout.slide.name}.`;
     case 'no-slide-length': return `No ${rollout.slide.name} length fits ${formatInches(rollout.interiorDepth)} of depth.`;
@@ -212,6 +212,15 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                   onChange={(slideId) => dispatch(setCabinetSlide({
                     roomId: room.id, wallId: wall.id, runId: run.id, itemIds: [item.id], slideId,
                   }))} />
+              </Field>
+            )}
+            {shelfData.rollouts.size > 0 && (
+              <Field label="Roll-out setback">
+                <InchInput aria-label="Cabinet roll-out setback" value={item.rolloutSetback}
+                  {...autoInchProps({ auto: 0, min: 'nonNegative', step: 1 / 64,
+                    onCommit: (value) => dispatch(setCabinetRolloutSetback({
+                      roomId: room.id, wallId: wall.id, runId: run.id, itemIds: [item.id], value,
+                    })) })} />
               </Field>
             )}
             <h4 className="text-xs font-medium text-gray-300">Shelves</h4>
@@ -421,6 +430,7 @@ export default function InteriorFields({ room, wall, run, item, settings }) {
                         ['depth', 'Depth', { auto: automatic.depthAuto,
                           text: automatic.depthAuto === null ? 'no length fits' : undefined,
                           note: automatic.depthRule ? `, ${automatic.depthRule}` : '' }],
+                        ['setback', 'Setback', { auto: item.rolloutSetback ?? 0, min: 'nonNegative' }],
                         ['at', 'Up from section bottom', { auto: automatic.at }],
                       ].map(([field, label, options]) => (
                         <Field key={field} label={label}>
