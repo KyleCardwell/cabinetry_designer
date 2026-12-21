@@ -35,14 +35,15 @@ function byPartId(entries) {
 }
 
 /** Stable back-to-front paint order; each part carries the details it can cover or expose. */
-export function paintEntries(drawing, { doorsOff = false, runIds = null } = {}) {
+export function paintEntries(drawing, { doorsOff = false, runIds = null, accessoryShapes = false } = {}) {
   const parts = drawing.parts
     .filter((part) => runIds === null || runIds.has(part.runId))
     .filter((part) => !doorsOff || part.kind !== 'face');
   const details = new Map((drawing.doorDetails ?? []).map((entry) => [entry.partId, entry]));
   const pulls = byPartId(drawing.pulls);
   const swings = byPartId(drawing.swingMarks);
-  const shapes = byPartId((drawing.shapes ?? []).filter(({ kind }) => kind === 'leg' || kind === 'fixture'));
+  const shapes = byPartId((drawing.shapes ?? []).filter(({ kind }) => kind === 'leg' || kind === 'fixture'
+    || accessoryShapes && kind === 'accessory'));
   return parts.flatMap((part) => {
     const slices = part.strips?.length
       ? part.strips.map(({ z1, z2, front }) => ({ clip: { z1, z2 }, front }))

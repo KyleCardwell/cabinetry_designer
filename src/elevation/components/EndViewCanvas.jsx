@@ -24,7 +24,7 @@ const ignoreSelection = () => {};
 function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }, ref) {
   const drawing = useMemo(() => endView.section ? sectionDrawing(room, endView.section, settings)
     : endViewDrawing(room, endView.end, settings), [room, endView, settings]);
-  const entries = useMemo(() => drawing ? paintEntries(drawing) : [], [drawing]);
+  const entries = useMemo(() => drawing ? paintEntries(drawing, { accessoryShapes: true }) : [], [drawing]);
   const chains = useMemo(() => drawing ? (endView.section
     ? sectionChains(room, endView.section, drawing, settings)
     : endViewChains(room, endView.end, drawing, settings)) : null,

@@ -61,7 +61,8 @@ export default function FacePainter({ entries, transform, after, doorsOff = fals
         } : {};
         return (
           <Slice key={clip ? `${part.id}:${clip.z1}:${clip.z2}` : part.id} {...sliceProps}>
-            {part.kind === 'leg' || part.kind === 'fixture' ? (
+            {part.kind === 'leg' || part.kind === 'fixture'
+              || part.kind === 'accessory' && part.openEdges?.length === 4 ? (
               <LegShapes legs={[{ leg: part, outlines: shapeLoops.map(({ closed, points }) => ({
                 closed, outline: points,
               })) }]} transform={transform} listening={false} />
