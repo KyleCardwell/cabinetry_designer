@@ -299,6 +299,7 @@ export const INTERIOR_DIVIDER_LABELS = {
 export const STRETCHER_DEPTH = 4;
 export const DADO_BACK_SETBACK = 0.75;
 export const BACK_PANEL_THICKNESS = 0.25;
+export const BACK_DADO_DEPTH = 0.25;
 
 /** Display labels for derived piece kinds. */
 export const KIND_LABELS = {

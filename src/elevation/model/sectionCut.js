@@ -1,4 +1,4 @@
-import { BACK_PANEL_THICKNESS, DADO_BACK_SETBACK, DEFAULT_SETTINGS, STRETCHER_DEPTH } from './constants.js';
+import { BACK_DADO_DEPTH, BACK_PANEL_THICKNESS, DADO_BACK_SETBACK, DEFAULT_SETTINGS, STRETCHER_DEPTH } from './constants.js';
 import { frontDepth, runBackOffset, runFaceThickness } from './corners.js';
 import { sheetThickness } from './doorStyles.js';
 import { frameMembers, regionOpenings } from './frames.js';
@@ -13,6 +13,18 @@ const EPSILON = 1e-6;
 const cuts = (s, x, width, right) => right
   ? s >= x - EPSILON && s < x + width - EPSILON
   : s > x + EPSILON && s <= x + width + EPSILON;
+
+/** A back-panel groove in the bottom's top face or the top's underside. */
+function dadoOutline(part, z, height, back, front, from) {
+  const end = z + height;
+  const to = from + BACK_PANEL_THICKNESS;
+  const points = part === 'bottom'
+    ? [[back, z], [front, z], [front, end], [to, end], [to, end - BACK_DADO_DEPTH],
+      [from, end - BACK_DADO_DEPTH], [from, end], [back, end]]
+    : [[back, z], [from, z], [from, z + BACK_DADO_DEPTH], [to, z + BACK_DADO_DEPTH],
+      [to, z], [front, z], [front, end], [back, end]];
+  return points.map(([depth, z]) => [depth, z, 0]);
+}
 
 /** Real cabinet material at a wall-coordinate cut, in runSections' wall-face depths.
  * Null asks the caller to keep the solid column for the exceptions in EV7 rule 8.
@@ -30,8 +42,10 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
 
   const data = wallInteriorData(room, wall, face, settings);
   const pieces = [];
-  const add = (piece, kind, z, height, back, front) => {
-    if (height > EPSILON && front - back > EPSILON) pieces.push({ piece, kind, z, height, back, front });
+  const add = (piece, kind, z, height, back, front, outline) => {
+    if (height > EPSILON && front - back > EPSILON) {
+      pieces.push({ piece, kind, z, height, back, front, ...(outline ? { outline } : {}) });
+    }
   };
   const back = runBackOffset(run);
   const boxFront = back + run.depth;
@@ -42,6 +56,9 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
     const interior = data.interiors.get(id);
     const { box, construction, rect } = interior;
     const boxBack = back + (construction.back === 'applied' ? BACK_PANEL_THICKNESS : 0);
+    const atBack = at({ x: box.x + rect.x, width: rect.width });
+    const dado = construction.back === 'dado' && atBack;
+    const backFrom = back + (construction.back === 'dado' ? DADO_BACK_SETBACK : 0);
     for (const line of interior.partLines) {
       const { part, x, z, width, height } = line;
       if (part === 'left' || part === 'right') {
@@ -50,20 +67,21 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
         }
       } else if ((part === 'top' || part === 'bottom') && at({ x, width })) {
         const bottom = part === 'bottom' ? z - t : z;
+        const outline = (front) => dado ? dadoOutline(part, bottom, t, boxBack, front, backFrom) : undefined;
         if (construction[part] === 'spreaders') {
-          const innerBack = boxFront - interior.depth;
           add('spreader', 'profile', bottom, t, boxFront - STRETCHER_DEPTH, boxFront);
-          add('spreader', 'profile', bottom, t, innerBack, innerBack + STRETCHER_DEPTH);
-        } else add(part, 'profile', bottom, t, boxBack, boxFront);
+          add('spreader', 'profile', bottom, t, boxBack, boxBack + STRETCHER_DEPTH,
+            outline(boxBack + STRETCHER_DEPTH));
+        } else add(part, 'profile', bottom, t, boxBack, boxFront, outline(boxFront));
       }
     }
     if (construction.back === 'applied' && at(box)) {
       add('back', 'profile', box.z, box.height, back, back + BACK_PANEL_THICKNESS);
-    } else if (['dado', 'inset'].includes(construction.back)
-      && at({ x: box.x + rect.x, width: rect.width })) {
-      const from = back + (construction.back === 'dado' ? DADO_BACK_SETBACK : 0);
-      add('back', 'profile', box.z + rect.z, rect.height, from,
-        from + (construction.back === 'dado' ? BACK_PANEL_THICKNESS : t));
+    } else if (['dado', 'inset'].includes(construction.back) && atBack) {
+      const bottomDado = dado && construction.bottom !== 'none' ? BACK_DADO_DEPTH : 0;
+      const topDado = dado && construction.top !== 'none' ? BACK_DADO_DEPTH : 0;
+      add('back', 'profile', box.z + rect.z - bottomDado, rect.height + bottomDado + topDado, backFrom,
+        backFrom + (construction.back === 'dado' ? BACK_PANEL_THICKNESS : t));
     }
     for (const divider of interior.dividers) {
       if (divider.kind === 'zone') continue;
