@@ -53,6 +53,12 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
   const faceFront = frontDepth(run, settings);
   const t = sheetThickness(settings);
   const at = ({ x, width }) => cuts(s, x, width, right);
+  const addBox = (piece, box, section, front) => {
+    if (!(box.height > EPSILON && box.depth > EPSILON)) return;
+    const cut = at(box);
+    const beyond = !cut && at(section) && (right ? s < box.x : s > box.x + box.width);
+    if (cut || beyond) add(piece, 'profile', box.z, box.height, front - box.depth, front, { beyond });
+  };
   for (const { id } of cabinets) {
     const interior = data.interiors.get(id);
     const { box, construction, rect } = interior;
@@ -117,7 +123,16 @@ export function cutCabinetPieces(room, wall, face, run, cabinetIds, s, right, se
     }
     const faceBack = run._frame ? faceFront - runFaceThickness(run, settings)
       : runTFiller(run) ? boxFront : boxFront + (settings.bumperThickness ?? 0);
-    for (const face of scene.faceLayouts.get(id)?.faces ?? []) {
+    const faces = scene.faceLayouts.get(id)?.faces ?? [];
+    for (const box of data.boxes.get(id)?.boxes ?? []) {
+      if (faces.some((face) => face.path === box.path)) addBox('drawer_box', box, box.space, faceBack);
+    }
+    for (const { rollouts } of data.rollouts.get(id)?.values() ?? []) {
+      for (const rollout of rollouts) {
+        addBox('rollout', rollout, rollout.column, boxFront - (rollout.setback ?? 0));
+      }
+    }
+    for (const face of faces) {
       if (face.type !== 'open' && at(face)) add('face', 'face', face.z, face.height, faceBack, faceFront);
     }
   }

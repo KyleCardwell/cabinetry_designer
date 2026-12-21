@@ -6,6 +6,7 @@ import { FACE_PRESETS } from '../facePresets.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runScene } from '../runScene.js';
 import { cutCabinetPieces } from '../sectionCut.js';
+import { wallInteriorData } from '../shelves.js';
 
 const settings = { ...DEFAULT_SETTINGS, runFlex: 0 };
 const ends = { left: { type: 'none' }, right: { type: 'none' } };
@@ -34,6 +35,7 @@ const upperTop = ['top', 83.25, 84, 0, 12, [
   [1, 83.25, 0], [12, 83.25, 0], [12, 84, 0], [0, 84, 0],
 ]];
 const drawer = ['face', 28.375, 34.25, 24.0625, 24.875];
+const drawerBox = ['drawer_box', 28.875, 33.125, 3.0625, 24.0625];
 const door = ['face', 4.125, 28.25, 24.0625, 24.875];
 const upperParts = [
   upperTop, ['bottom', 54, 54.75, 0, 12, [
@@ -47,12 +49,53 @@ const insetParts = [top, ['bottom', 4.75, 5.5, 0, 24, [
   [1, 5.25, 0], [0.75, 5.25, 0], [0.75, 5.5, 0], [0, 5.5, 0],
 ]], ['side_beyond', 4, 4.75, 0, 24], ['back', 5.25, 34, 0.75, 1],
 ...[[4, 5.5], [26.5, 28], [33, 34.5]].map(([z, end]) => ['rail', z, end, 24, 24.8125]),
-['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125]];
+['face', 28, 33, 24, 24.8125], ['face', 5.5, 26.5, 24, 24.8125],
+['drawer_box', 28.5625, 31.8125, 3, 24]];
 const kinds = { shelf: 'shelf', nosing: 'shelf', stile: 'frame', rail: 'frame', mullion: 'frame', face: 'face' };
 
 it.each([
+  { behavior: 'cuts a drawer box against its Euro front', id: 'b1', s: 12, count: 7,
+    piece: 'drawer_box', expected: [28.875, 33.125, 3.0625, 24.0625] },
+  { behavior: 'sees a drawer box beside the cut looking toward it', id: 'b1', s: 0.875,
+    piece: 'drawer_box', expected: [28.875, 33.125, 3.0625, 24.0625], beyond: true },
+  { behavior: 'omits a drawer box beside the cut looking away', id: 'b1', s: 0.875,
+    right: false, piece: 'drawer_box' },
+  { behavior: 'cuts a drawer box against its inset front', id: 'b1', s: 12, inset: true,
+    piece: 'drawer_box', front: 24 },
+  { behavior: 'cuts a roll-out flush with the cabinet box front', id: 'b2', s: 36, rollout: true,
+    piece: 'rollout', expected: [5.3125, 9.5625, 3, 24] },
+  { behavior: 'cuts a shorter sink roll-out', id: 'b2', s: 36, rollout: true, sink: true,
+    piece: 'rollout', expected: [5.3125, 9.5625, 6, 24] },
+])('$behavior (EV9)', ({ id, s, count, right = true, inset, rollout, sink, piece, expected, beyond, front }) => {
+  const subject = structuredClone(source);
+  if (inset) subject.style = { cabinetStyleId: 14 };
+  const leaf = findLeaf(subject.walls[0].runs[0].grid, id);
+  if (rollout) leaf.interior = { direction: 'horizontal',
+    children: [{ rollouts: { count: 1 } }, {}], dividers: [{ kind: 'partition' }] };
+  if (sink) leaf.purpose = 'sink';
+  const synced = syncRoom(subject, settings);
+  const w = synced.walls[0];
+  const pieces = cutCabinetPieces(synced, w, 'front', resolveWall(synced, w).runs[0], [id], s, right, settings);
+  if (count) expect(pieces).toHaveLength(count);
+  const boxes = pieces.filter((entry) => entry.piece === piece);
+  if (!expected && front === undefined) expect(boxes).toEqual([]);
+  else {
+    expect(boxes).toHaveLength(1);
+    const [box] = boxes;
+    expect(box.kind).toBe('profile');
+    expect(box.beyond).toBe(beyond);
+    expect(box).not.toHaveProperty('numberKey');
+    if (expected) expect([box.z, box.z + box.height, box.back, box.front]).toEqual(expected);
+    else {
+      const data = wallInteriorData(synced, w, 'front', settings).boxes.get(id).boxes[0];
+      expect(box).toMatchObject({ z: data.z, height: data.height, back: front - data.depth, front });
+    }
+  }
+});
+
+it.each([
   { behavior: 'cuts the drawer-over-door base', id: 'b1', s: 12,
-    expected: [top, bottom, back, ['shelf', 16.15625, 16.90625, 1, 23.875], drawer, door] },
+    expected: [top, bottom, back, ['shelf', 16.15625, 16.90625, 1, 23.875], drawer, door, drawerBox] },
   { behavior: 'cuts the upper', id: 'u1', s: 12,
     expected: [...upperParts, ['face', 53.875, 83.875, 12.0625, 12.875]] },
   { behavior: 'cuts the base side', id: 'b1', s: 0.5,
@@ -73,11 +116,11 @@ it.each([
     expected: [['spreader', 33.75, 34.5, 20, 24], ['spreader', 33.75, 34.5, 0, 4, [
       [0, 33.75, 0], [0.75, 33.75, 0], [0.75, 34, 0], [1, 34, 0],
       [1, 33.75, 0], [4, 33.75, 0], [4, 34.5, 0], [0, 34.5, 0],
-    ]], bottom, back, drawer, door] },
+    ]], bottom, back, drawer, door, ['drawer_box', 28.875, 33.125, 6.0625, 24.0625]] },
   { behavior: 'splits the shelf board from its nosing', id: 'b2', s: 36,
     patch: { face: preset('df_pd'), shelves: { nosing: 'hardwood' } },
     expected: [top, bottom, back, ['shelf', 16.53125, 17.28125, 1, 23.0625],
-      ['nosing', 15.78125, 17.28125, 23.0625, 23.875], drawer, door] },
+      ['nosing', 15.78125, 17.28125, 23.0625, 23.875], drawer, door, drawerBox] },
   { behavior: 'cuts the inset rails and raised deck', id: 'b1', s: 12, inset: true,
     expected: insetParts },
   { behavior: 'cuts the inset rails and raised deck looking left', id: 'b1', s: 12, inset: true, right: false,
@@ -146,7 +189,7 @@ it.each([
 it.each([
   { behavior: 'notches overlay tops and bottoms for a dadoed back', s: 12,
     patch: { box: { top: 'overlay', bottom: 'overlay' } },
-    expected: [top, bottom, back, ['shelf', 16.15625, 16.90625, 1, 23.875], drawer, door] },
+    expected: [top, bottom, back, ['shelf', 16.15625, 16.90625, 1, 23.875], drawer, door, drawerBox] },
   { behavior: 'cuts overlay tops and bottoms over shortened sides with an applied back', s: 0.5,
     patch: { box: { top: 'overlay', bottom: 'overlay', back: 'applied' } }, expected: [
       ['side', 4.75, 33.75, 0.25, 24], ['top', 33.75, 34.5, 0.25, 24],
@@ -154,11 +197,11 @@ it.each([
     ] },
   { behavior: 'omits absent tops and bottoms and cuts the back over the full height', s: 12,
     patch: { box: { top: 'none', bottom: 'none' }, interior: { shelves: { count: 0 } } },
-    expected: [['back', 4, 34.5, 0, 0.75], drawer, door] },
+    expected: [['back', 4, 34.5, 0, 0.75], drawer, door, drawerBox] },
   { behavior: 'cuts double fixed shelves as separate parts at their typed depth', s: 12,
     patch: { interior: { direction: 'vertical', children: [{ shelves: { count: 0 } }, { shelves: { count: 0 } }],
       dividers: [{ kind: 'double_fixed', at: 12, depth: 6 }] } },
-    expected: [top, bottom, back, ['fixed', 15.25, 16, 18, 24], ['fixed', 16, 16.75, 18, 24], drawer, door] },
+    expected: [top, bottom, back, ['fixed', 15.25, 16, 18, 24], ['fixed', 16, 16.75, 18, 24], drawer, door, drawerBox] },
 ])('$behavior (EV7.1)', ({ s, patch, expected }) => {
   const subject = structuredClone(source);
   Object.assign(findLeaf(subject.walls[0].runs[0].grid, 'b1'), patch);

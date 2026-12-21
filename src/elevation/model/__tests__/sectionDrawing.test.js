@@ -351,8 +351,8 @@ it.each([
   expect(rect(part(drawing, 'base:countertop'))).toEqual(top);
   const cutParts = drawing.parts.filter(({ id, runId }) => runId !== 'tall' && !id.includes(':beyond:'));
   const material = cutParts.filter(({ kind }) => ['profile', 'frame', 'face', 'shelf'].includes(kind));
-  expect(material).toHaveLength(inset ? 16 : 11);
-  expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 9 : 6);
+  expect(material).toHaveLength(inset ? 17 : 12);
+  expect(material.filter(({ runId }) => runId === 'base')).toHaveLength(inset ? 10 : 7);
   expect(material.every(({ opaque }) => opaque !== false)).toBe(true);
   if (inset) {
     const beyond = part(drawing, 'base:b1:side_beyond');
@@ -365,6 +365,19 @@ it.each([
       [16.5, 17.3125, 53.25, 54.75], [16.5, 17.3125, 82.5, 84],
     ]);
   } else {
+    const box = part(drawing, 'base:b1:drawer_box');
+    expect(box).toMatchObject({ kind: 'profile', z: 28.875 });
+    expect(rect(box)).toEqual(look === 'right'
+      ? [7.5625, 28.5625, 28.875, 33.125] : [4.5625, 25.5625, 28.875, 33.125]);
+    expect(box).not.toHaveProperty('numberKey');
+    if (look === 'right') {
+      const beside = { ...cut, value: 0.875 };
+      expect(part(sectionDrawing(subject, beside, settings), 'base:b1:drawer_box'))
+        .toMatchObject({ kind: 'profile', beyond: true });
+      const hidden = { ...beside, beyond: false };
+      expect(part(sectionDrawing(subject, hidden, settings), 'base:b1:drawer_box')).toBeUndefined();
+      expect(part(sectionPayload(subject, hidden, 1, settings), 'base:b1:drawer_box')).toBeUndefined();
+    }
     expect(rect(part(drawing, 'base:b1:shelf'))).toEqual(shelf);
     expect(part(drawing, 'base:b1:shelf').kind).toBe('shelf');
     expect(rect(part(drawing, 'base:b1:face'))).toEqual(drawer);
