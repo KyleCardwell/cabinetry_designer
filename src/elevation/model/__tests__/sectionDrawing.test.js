@@ -191,9 +191,8 @@ it.each([
   expect(drawing.length).toBe(33.125);
   expect(rect(part(drawing, name))).toEqual(expected);
   expect(part(drawing, name)).toMatchObject({ front, beyond: true, ...(back === undefined ? {} : { back }) });
-  expect(drawing.doorDetails).toEqual(look === 'left' ? [expect.objectContaining({
-    partId: `section:cut:${name}`,
-  })] : []);
+  // The far panel is seen from inside the cabinet: no stiles or rails (EV8.1).
+  expect(drawing.doorDetails).toEqual([]);
   if (look === 'left') expect(beyond).toHaveLength(1);
   else expect(beyond.every(({ runId }) => runId === 'tall')).toBe(true);
   expect(drawing.faces.front.cut.flatMap(({ parts }) => parts).every(({ beyond }) => !beyond)).toBe(true);

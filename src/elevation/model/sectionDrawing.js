@@ -244,6 +244,8 @@ function cutRunRestParts(room, wall, entry, settings, options) {
     }
     added.parts.push(...projected.parts);
   }
+  // Seen from inside the cut cabinet: a panel's stiles and rails are on its far face (EV8.1).
+  for (const part of added.parts) delete part.doorDetail;
   return added;
 }
 
