@@ -161,7 +161,7 @@ function interiorRecord({ itemId, items }) {
     seen.add(key);
     return true;
   });
-  const labels = items.filter(({ kind, width, height }) => kind === 'accessory' && width > 0 && height > 0)
+  const labels = items.filter(({ kind, label, width, height }) => kind === 'accessory' && label && width > 0 && height > 0)
     .map(({ label, x, z, width, height }) => ({ text: label, x, z, width, height }));
   return { partId: itemId, lines, labels };
 }

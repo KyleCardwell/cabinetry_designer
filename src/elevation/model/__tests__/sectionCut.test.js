@@ -67,7 +67,7 @@ it.each([
     version: 1, archived: false, box: { x: 0, y: 0, z: 0, w: 20, d: 18, h: 10 },
     stretch: {}, views: { front: rectangle(0, 0, 20, 10, 'p', 'box') } };
   const accessory = { ...newAccessory([], 'accessory'), attachesTo: 'section',
-    size: { width: 20, height: 10, depth: 18 },
+    size: { width: 20, height: 10, depth: 18 }, depthAnchor: { at: 'front', offset: 0 },
     ...(shaped ? { shapeId: shape.id, depthAnchor: { at: 'front', offset: 1 } } : {}) };
   const effective = { ...settings, accessories: [accessory], shapes: [shape] };
   const subject = structuredClone(source);
@@ -260,4 +260,31 @@ it('requests a solid column for a blind cabinet (EV7)', () => {
   const r = view.runs[0];
   const cabinet = runScene(subject, view, r, settings).cells.pieces.find(({ id }) => id === 'blind-cabinet');
   expect(cutCabinetPieces(subject, w, 'front', r, [cabinet.id], cabinet.x + cabinet.width / 2, true, settings)).toBeNull();
+});
+
+it.each([
+  { behavior: 'cuts the middle of three equally spaced hooks', qty: 3, x: 15, at: 'front' },
+  { behavior: 'cuts a plain hook at its centered depth', qty: 1, x: 14.5, at: 'centre' },
+])('$behavior (EV9.2)', ({ qty, x, at }) => {
+  const accessory = { ...newAccessory([], 'hook'), name: 'Hook',
+    size: { width: 2, height: 4, depth: 3 }, depthAnchor: { at, offset: 0 } };
+  const effective = { ...settings, accessories: [accessory] };
+  const subject = syncRoom(room({ walls: [wall({ runs: [run({ width: 31.5, autoCount: false, ends,
+    items: [{ ...fixed('cabinet', 31.5),
+      interior: { accessories: [{ accessoryId: 'hook', qty, fromBottom: 20 }] } }],
+  })] })] }), effective);
+  const w = subject.walls[0];
+  const r = resolveWall(subject, w).runs[0];
+  const section = wallInteriorData(subject, w, 'front', effective).interiors.get('cabinet').sections[0];
+  expect(section.width).toBe(30);
+  const pieces = cutCabinetPieces(subject, w, 'front', r, ['cabinet'], section.x + x, true, effective)
+    .filter(({ piece }) => piece === 'accessory');
+  // EV9.1 also shows the third hook beyond the cut; only the middle hook is cut.
+  const cut = pieces.filter(({ beyond }) => !beyond);
+  expect(cut).toHaveLength(1);
+  expect(cut[0]).toMatchObject({ z: section.z + 18, height: 4 });
+  const front = r.depth;
+  const depths = [front - cut[0].front, front - cut[0].back];
+  expect(depths).toEqual(at === 'centre' ? [(section.depth - 3) / 2, (section.depth + 3) / 2] : [0, 3]);
+  expect(pieces.filter(({ beyond }) => beyond)).toHaveLength(qty === 3 ? 1 : 0);
 });

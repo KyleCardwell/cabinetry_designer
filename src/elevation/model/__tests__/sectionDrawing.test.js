@@ -39,7 +39,7 @@ it.each([
     version: 1, archived: false, box: { x: 0, y: 0, z: 0, w: 20, d: 18, h: 10 },
     stretch: {}, views: { front: rectangle(0, 0, 20, 10, 'p', 'box') } };
   const accessory = { ...newAccessory([], 'accessory'), attachesTo: 'section',
-    size: { width: 20, height: 10, depth: 18 },
+    size: { width: 20, height: 10, depth: 18 }, depthAnchor: { at: 'front', offset: 0 },
     ...(shaped ? { shapeId: shape.id, depthAnchor: { at: 'front', offset: 1 } } : {}) };
   const effective = { ...settings, accessories: [accessory], shapes: [shape] };
   const subject = structuredClone(source);

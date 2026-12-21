@@ -9,7 +9,7 @@ import { outlineGeometry } from './outlinePath.js';
 const SIZE_FONT = 10;
 const SIZE_INSET = 3;
 
-export function placedAccessoryShape({ shapeKey, box, line, rect, text, color, drawing, transform }) {
+export function placedAccessoryShape({ shapeKey, box, line, rect, text = '', color, drawing, transform }) {
   const labelScale = transform.text?.label ?? 1;
   const fontSize = SIZE_FONT * labelScale;
   if (drawing) box = wallRectToScreen(drawing.bounds, transform);
@@ -32,7 +32,7 @@ export function placedAccessoryShape({ shapeKey, box, line, rect, text, color, d
         <Line points={[line.x, line.y, line.x + line.width, line.y]}
           stroke={color} strokeWidth={1} listening={false} />
       )}
-      {inside ? (
+      {text && (inside ? (
         <Text {...box} text={text} fontSize={fontSize} fill={color}
           align="center" verticalAlign="middle" listening={false} />
       ) : beside ? (
@@ -42,7 +42,7 @@ export function placedAccessoryShape({ shapeKey, box, line, rect, text, color, d
       ) : above ? (
         <Text x={rect.x + SIZE_INSET} y={top.y - fontSize - SIZE_INSET}
           text={text} fontSize={fontSize} fill={color} listening={false} />
-      ) : null}
+      ) : null)}
     </Group>
   );
 }
@@ -145,18 +145,18 @@ export default function InteriorShapes({
                   fill={warnings.length || accessory.warnings.length ? '#f59e0b' : selected ? '#7dd3fc' : '#64748b'}
                   listening={false} />
               ))}
-              {items.filter(({ centerZ }) => centerZ != null).map((item) => {
+              {items.filter(({ centerZ }) => centerZ != null).flatMap((item) => item.copies.map((copy, k) => {
                 const color = item.warnings.length || accessory.warnings.length
                   ? '#f59e0b' : selected ? '#7dd3fc' : '#64748b';
-                const box = item.rect ? wallRectToScreen(item.rect, transform) : null;
+                const box = copy.rect ? wallRectToScreen(copy.rect, transform) : null;
                 const line = box ? null : wallRectToScreen({
                   x: section.x, z: item.centerZ, width: section.width, height: 0,
                 }, transform);
                 return placedAccessoryShape({
-                  shapeKey: `placed-accessory:${section.path}:${item.index}`,
-                  box, line, rect, text: item.text, color, drawing: item.drawing, transform,
+                  shapeKey: `placed-accessory:${section.path}:${item.index}${k ? `:${k}` : ''}`,
+                  box, line, rect, text: k === 0 ? item.text : '', color, drawing: copy.drawing, transform,
                 });
-              })}
+              }))}
               {showSize && (
                 <Text
                   x={rect.x + SIZE_INSET}

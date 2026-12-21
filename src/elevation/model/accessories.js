@@ -143,8 +143,6 @@ export function sectionAccessories({ interior, boxes = [], settings, rollouts = 
       let orderedLength = null;
       let fromBottom = null;
       let centerZ = null;
-      let rect = null;
-      let drawing;
       let depth = null;
       let copies = [];
       let spreads = false;
@@ -225,11 +223,9 @@ export function sectionAccessories({ interior, boxes = [], settings, rollouts = 
             }
             return { centerX, rect, ...(drawing ? { drawing } : {}) };
           });
-          ({ rect, drawing } = copies[0]);
         }
       }
-      return { index, accessoryId, accessory, qty, warnings, size, orderedLength, fromBottom, centerZ, rect, depth, copies, spreads, defaults,
-        ...(drawing ? { drawing } : {}) };
+      return { index, accessoryId, accessory, qty, warnings, size, orderedLength, fromBottom, centerZ, depth, copies, spreads, defaults };
     });
     const counted = items.filter(({ accessory }) => accessory?.attachesTo === 'section');
     const whole = counted.find(({ accessory }) => accessory.wholeSection) ?? null;

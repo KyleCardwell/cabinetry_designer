@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { auto, room, run, wall } from '../../../test/builders.js';
+import { roomWith } from './helpers/showThroughRoom.js';
 import { newAccessory } from '../accessories.js';
-import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
+import { DEFAULT_SETTINGS } from '../constants.js';
 import { DEFAULT_DOOR_STYLE } from '../doorStyles.js';
 import { elevationParts } from '../elevationParts.js';
 import { runFaceLayouts } from '../faceLayouts.js';
@@ -17,16 +19,6 @@ const settings = { ...DEFAULT_SETTINGS, slides: BUILT_IN_SLIDES, drawerSlideId: 
 const face = (type = 'door', extra = {}) => ({ type, size: null, ...extra });
 const stack = (...children) => ({ direction: 'vertical', size: null, children });
 
-function roomWith(leaves, { width = 24 * leaves.length, height = 30.5, depth = 24,
-  cabinetTypeId = CABINET_TYPE_IDS.BASE } = {}) {
-  const run = { id: 'run', cabinetTypeId, x: 24, width, z: 4, height, depth,
-    ends: { left: { type: 'none' }, right: { type: 'none' } }, autoCount: false, maxCabinetWidth: null,
-    heightMode: 'manual', overrides: {}, anchors: { left: false, right: false },
-    grid: gridFromItems('run', leaves.map((leaf) => ({ kind: 'cabinet', width: null, ...leaf }))) };
-  const wall = { id: 'wall', x1: 0, y1: 0, x2: 144, y2: 0, height: 96, thickness: 4.5, flipped: false,
-    connections: { start: null, end: null }, profile: {}, runs: [run], openings: [] };
-  return { id: 'room', profile: { ...DEFAULT_SETTINGS.defaultProfile }, walls: [wall], wallOrder: ['wall'] };
-}
 
 const rect = ({ x, z, width, height }) => ({ x, z, width, height });
 const show = (room, effective = settings, side = 'front') => wallShowThrough(room, room.walls[0], side, effective);
@@ -262,4 +254,24 @@ describe('show-through visibility and shared drawing rules', () => {
     expect(details).toHaveBeenCalledTimes(1);
     expect(room).toEqual(before);
   });
+});
+
+it('draws three equally spaced hooks with only the first labeled (EV9.2)', () => {
+  const accessory = { ...newAccessory([], 'hook'), name: 'Hook',
+    size: { width: 2, height: 4, depth: 3 }, depthAnchor: { at: 'front', offset: 0 } };
+  const effective = { ...settings, accessories: [accessory] };
+  const subject = room({ walls: [wall({ runs: [run({ width: 31.5, autoCount: false,
+    ends: { left: { type: 'none' }, right: { type: 'none' } },
+    items: [{ ...auto('cabinet'), face: face('open'),
+      interior: { accessories: [{ accessoryId: 'hook', qty: 3, fromBottom: 20 }] } }],
+  })] })] });
+  const section = shelvesModule.wallInteriorData(subject, subject.walls[0], 'front', effective)
+    .interiors.get('cabinet').sections[0];
+  expect(section.width).toBe(30);
+  const copies = show(subject, effective).get('cabinet').items.filter(({ kind }) => kind === 'accessory');
+  expect(copies).toEqual([6.5, 14, 21.5].map((x, k) => ({
+    key: `accessory:r:0${k ? `:${k}` : ''}`, kind: 'accessory',
+    x: section.x + x, z: section.z + 18, width: 2, height: 4,
+    ...(k === 0 ? { label: '3 × Hook' } : {}),
+  })));
 });

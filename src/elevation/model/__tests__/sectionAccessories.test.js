@@ -51,7 +51,7 @@ const susan = { ...newAccessory([], 'a'), name: 'Lazy susan 28', wholeSection: t
 const effective = { ...settings, accessories: [susan] };
 const resolve = (args) => sectionAccessories({ ...args, rollouts: rolloutsModule.sectionRollouts(args) });
 const warning = { code: 'accessory-whole-section', name: 'Lazy susan 28' };
-const unresolvedGeometry = { size: null, orderedLength: null, fromBottom: null, centerZ: null, rect: null,
+const unresolvedGeometry = { size: null, orderedLength: null, fromBottom: null, centerZ: null,
   depth: null, copies: [], spreads: false, defaults: null };
 
 describe('section accessories (IN12b)', () => {
@@ -298,7 +298,7 @@ describe('accessory size, ordered length and position (IN13a)', () => {
       const { data, section, entry } = closet([{ accessoryId: id, qty: 3, fromBottom }], library,
         { rollouts: { count: 1 } });
       expect(entry.items[0]).toMatchObject({ qty: 3, fromBottom, centerZ: section.z + fromBottom,
-        rect: { x: section.x + offsetX, z: section.z + offsetZ, width, height }, warnings: [] });
+        copies: expect.arrayContaining([expect.objectContaining({ rect: { x: section.x + offsetX, z: section.z + offsetZ, width, height } })]), warnings: [] });
       expect(entry.lineBoreRow).toBe(id === 'FR');
       expect(data.shelves).toEqual(before.data.shelves);
       expect(data.rollouts).toEqual(before.data.rollouts);
@@ -310,14 +310,14 @@ describe('accessory size, ordered length and position (IN13a)', () => {
     const { section } = closet([{ accessoryId: 'HK' }]);
     const { entry } = closet([{ accessoryId: 'HK', fromBottom: section.height - 0.5 }]);
     expect(entry.items[0].warnings).toEqual([{ code: 'accessory-outside', sectionHeight: section.height }]);
-    expect(entry.items[0].rect).toEqual({ x: section.x + 9.75,
+    expect(entry.items[0].copies[0].rect).toEqual({ x: section.x + 9.75,
       z: section.z + section.height - 1.5, width: 3, height: 2 });
   });
 
   it('resolves a placed unsized tray centre without a rectangle', () => {
     const { section, entry } = closet([{ accessoryId: 'TR', fromBottom: 30 }]);
     expect(entry.items[0]).toMatchObject({ size: { width: null, height: null, depth: null },
-      orderedLength: null, fromBottom: 30, centerZ: section.z + 30, rect: null, warnings: [] });
+      orderedLength: null, fromBottom: 30, centerZ: section.z + 30, copies: [{ centerX: section.x + section.width / 2, rect: null }], warnings: [] });
     expect(entry.lineBoreRow).toBe(false);
   });
 
@@ -363,7 +363,7 @@ describe('accessory size, ordered length and position (IN13a)', () => {
       const { entry } = closet([{ accessoryId: 'HK', fromBottom }], { ...library, accessories: [custom] });
       expect(entry.items[0].warnings).toEqual(outside
         ? [{ code: 'accessory-outside', sectionHeight: section.height }] : []);
-      expect(entry.items[0].rect !== null).toBe(size.width !== null && size.height !== null);
+      expect(entry.items[0].copies[0].rect !== null).toBe(size.width !== null && size.height !== null);
     }
     for (const length of [0, 5e-10, 2e-9, 22.5]) {
       const deduction = 22.5 - length;
