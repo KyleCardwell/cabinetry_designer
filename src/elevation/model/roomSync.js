@@ -1,4 +1,5 @@
 import { resolveLightRail } from './bottoms.js';
+import { isAssembly } from './assemblies.js';
 import { withBuildCache } from './buildCache.js';
 import { moldingMismatches } from './bandPaths.js';
 import { cellPieces } from './cells.js';
@@ -60,6 +61,15 @@ import { wallEndLegList } from './wallEndLegs.js';
 const PIN_EPSILON = 1e-6;
 
 const PICK_KEEPS_EXTEND = new Set(['end_panel', 'filler']);
+
+/** Assemblies use panel regions for end pieces, never run ends (AS3.1). */
+function withAssemblyEnds(run) {
+  if (!isAssembly(run)) return run;
+  return { ...run, ends: Object.fromEntries(['left', 'right'].map((side) => [side, {
+    type: 'none', width: null,
+    ...(isJointAnchor(run.anchors?.[side]) || isFollowAnchor(run.anchors?.[side]) ? { auto: true } : {}),
+  }])) };
+}
 
 function withPartPick(next, end) {
   return {
@@ -331,7 +341,9 @@ export function syncRoom(room, settings) {
   nextRoom.walls = nextRoom.walls.map((wall) => pruneStacks(pruneFollows(pruneJoints(pruneLines(dropWallPins(wall))))));
   nextRoom.walls = nextRoom.walls.map((wall) => ({
     ...wall,
-    runs: wall.runs.map((run) => {
+    // Clear stored assembly ends before placement or layout can reserve their widths.
+    runs: wall.runs.map((storedRun) => {
+      const run = withAssemblyEnds(storedRun);
       if ([CABINET_TYPE_IDS.UPPER, CABINET_TYPE_IDS.TALL].includes(run.cabinetTypeId)) {
         return { ...run, _crownTop: runCrownLine(nextRoom, wall, run, settings).height };
       }
@@ -432,7 +444,7 @@ export function syncRoom(room, settings) {
       const endTypes = jointEndTypes(wall);
       return {
         ...wall,
-        runs: wall.runs.map((run) => ({
+        runs: wall.runs.map((run) => isAssembly(run) ? withAssemblyEnds(run) : ({
           ...run,
           ends: Object.fromEntries(Object.entries(run.ends).map(([side, end]) => {
             const anchor = run.anchors?.[side];

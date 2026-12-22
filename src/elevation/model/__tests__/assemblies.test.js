@@ -11,6 +11,7 @@ import { frontDepth } from '../corners.js';
 import { layoutRun } from '../faceLayouts.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runTop } from '../tops.js';
+import { dissolveJoint, joinTouchingEdges } from '../runJoins.js';
 import { isRoom } from '../../store/documentValidation.js';
 import elevationReducer, { createInitialElevationState, setCellKind, setRegionFields } from '../../store/elevationSlice.js';
 
@@ -115,23 +116,32 @@ it.each([
   expect(regionFinished(leaf, wallSide)).toBe(expected);
 });
 
-const hoodAt = { id: 'hood', x: 0, width: 48, z: 72, height: 18 };
-
 it.each([
   ['fills a narrow gap and touches both uppers', [
     run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
     run({ id: 'b', cabinetTypeId: 2, x: 136, width: 104, z: 54, height: 36, depth: 12 }),
   ], 120,
     { x: 96, width: 40, anchors: { left: false, right: false } }],
-  ['stays 48 centered on the click in a wide gap', [
+  ['fills a wide gap between uppers', [
     run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
     run({ id: 'b', cabinetTypeId: 2, x: 168, width: 72, z: 54, height: 36, depth: 12 }),
   ], 120,
-    { x: 96, width: 48 }],
-  ['keeps a 48 hood inside a wide gap', [
-    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
-    run({ id: 'b', cabinetTypeId: 2, x: 168, width: 72, z: 54, height: 36, depth: 12 }),
-  ], 165, { x: 120, width: 48 }],
+    { x: 96, width: 72 }],
+  ['fills a fractional gap between uppers', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 76, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 140.5, width: 99.5, z: 54, height: 36, depth: 12 }),
+  ], 100, { x: 76, width: 64.5 }],
+  ['fills between uppers when clicked near one end', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 76, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 140.5, width: 99.5, z: 54, height: 36, depth: 12 }),
+  ], 80, { x: 76, width: 64.5 }],
+  ['fills between uppers without a size limit', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 76, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 180, width: 60, z: 54, height: 36, depth: 12 }),
+  ], 118, { x: 76, width: 104 }],
+  ['starts at 48 centered on the click beside a wall end', [
+    run({ id: 'b', cabinetTypeId: 2, x: 100, width: 140, z: 54, height: 36, depth: 12 }),
+  ], 60, { x: 36, width: 48 }],
   ['fills to the wall end and anchors there', [
     run({ id: 'b', cabinetTypeId: 2, x: 30, width: 210, z: 54, height: 36, depth: 12 }),
   ], 10,
@@ -149,10 +159,49 @@ it.each([
   ['refuses a click inside a run', [
     run({ id: 'a', cabinetTypeId: 2, x: 0, width: 240, z: 54, height: 36, depth: 12 }),
   ], 120, null],
-])('%s (AS1.2)', (_, runs, centerX, expected) => {
-  const fitted = fitAssemblyRun(hoodAt, centerX, { runs }, 240);
+])('%s (AS3.1)', (_, runs, centerX, expected) => {
+  const face = wall({ x2: 240, runs });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX },
+    { settings: DEFAULT_SETTINGS, room: drawing, wall: face });
+  const fitted = fitAssemblyRun(hood, centerX, face, 240);
   if (expected === null) expect(fitted).toBeNull();
   else expect(fitted).toMatchObject(expected);
+});
+
+it('joins the hood without end pieces and leaves none after unjoining (AS3.1)', () => {
+  const face = wall({ x2: 240, runs: [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 76, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 140.5, width: 99.5, z: 54, height: 36, depth: 12 }),
+  ] });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 100 },
+    { settings: DEFAULT_SETTINGS, room: drawing, wall: face });
+  face.runs.push(fitAssemblyRun(hood, 100, face, 240));
+  const joined = joinTouchingEdges(drawing, face.id, hood.id, DEFAULT_SETTINGS);
+  expect(joined.ok).toBe(true);
+  expect(joined.joined).toHaveLength(2);
+  const joinedFace = joined.room.walls[0];
+  expect(joinedFace.joints).toHaveLength(2);
+  const resolved = joinedFace.runs.find(({ id }) => id === hood.id);
+  expect(resolved.ends).toEqual({
+    left: { type: 'none', width: null, auto: true },
+    right: { type: 'none', width: null, auto: true },
+  });
+  expect(joinedFace.runs.find(({ id }) => id === 'a').ends.right.type).toBe('end_panel');
+  expect(joinedFace.runs.find(({ id }) => id === 'b').ends.left.type).toBe('end_panel');
+  const pieces = cellPieces(resolved, layoutRun(joined.room, joinedFace, resolved, DEFAULT_SETTINGS),
+    { room: joined.room, settings: DEFAULT_SETTINGS }).pieces;
+  expect(pieces.map(({ kind, x, width }) => ({ kind, x, width }))).toEqual([
+    { kind: 'apron', x: 76, width: 64.5 },
+    { kind: 'canopy', x: 76, width: 64.5 },
+  ]);
+  const dissolved = dissolveJoint(joined.room, face.id, joinedFace.joints[0].id, DEFAULT_SETTINGS);
+  expect(dissolved.ok).toBe(true);
+  expect(dissolved.room.walls[0].runs.find(({ id }) => id === hood.id).ends).toEqual({
+    left: { type: 'none', width: null },
+    right: { type: 'none', width: null, auto: true },
+  });
 });
 
 it.each([

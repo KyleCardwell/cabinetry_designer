@@ -51,9 +51,9 @@ const HOOD_MIN_WIDTH = 24;
 const FIT_EPSILON = 1e-6;
 
 /**
- * Fit a new hood into the space it was clicked in (AS1.2, Kyle 2026-12-22): the space runs from the nearest run
- * on each side (same face, heights overlapping the hood's) or the wall end. Narrower than 48 → the hood fills it
- * and touches both sides (the caller joins it to touching runs); wider → 48, centered on the click, kept inside.
+ * Fit a new hood between the nearest runs (same face, overlapping heights) or wall ends (AS3.1).
+ * Between two runs it fills the space; at a wall end it fills up to 48, otherwise starts at 48,
+ * centered on the click and kept inside. The caller joins it to touching runs.
  * Returns null when the space is under 24 (or the click is inside another run).
  */
 export function fitAssemblyRun(run, centerX, wall, wallLength) {
@@ -64,13 +64,15 @@ export function fitAssemblyRun(run, centerX, wall, wallLength) {
   if (blockers.some((other) => centerX > other.x + FIT_EPSILON && centerX < other.x + other.width - FIT_EPSILON)) {
     return null;
   }
-  const left = Math.max(0, ...blockers.filter((other) => other.x + other.width <= centerX + FIT_EPSILON)
+  const leftRunEdge = Math.max(-Infinity, ...blockers.filter((other) => other.x + other.width <= centerX + FIT_EPSILON)
     .map((other) => other.x + other.width));
-  const right = Math.min(wallLength, ...blockers.filter((other) => other.x >= centerX - FIT_EPSILON)
+  const rightRunEdge = Math.min(Infinity, ...blockers.filter((other) => other.x >= centerX - FIT_EPSILON)
     .map((other) => other.x));
+  const left = Math.max(0, leftRunEdge);
+  const right = Math.min(wallLength, rightRunEdge);
   const space = right - left;
   if (space < HOOD_MIN_WIDTH - FIT_EPSILON) return null;
-  if (space <= HOOD_WIDTH + FIT_EPSILON) {
+  if ((leftRunEdge >= 0 && rightRunEdge <= wallLength) || space <= HOOD_WIDTH + FIT_EPSILON) {
     return { ...run, x: left, width: space,
       anchors: { left: left <= FIT_EPSILON, right: right >= wallLength - FIT_EPSILON } };
   }

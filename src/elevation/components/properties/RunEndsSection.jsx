@@ -17,6 +17,7 @@ import {
   soffitsOn,
 } from '../../model/index.js';
 import { wallLabel } from '../../model/topology.js';
+import { isAssembly } from '../../model/assemblies.js';
 import {
   joinRunEdges,
   setRunAnchor,
@@ -104,7 +105,9 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                 key={side}
                 className="rounded border border-gray-700 bg-gray-900/45 p-3"
               >
-                <EndFields
+                {isAssembly(run) ? (
+                  <p className="mb-2 text-xs text-gray-500">{cornerLabel(corners[side], room)}</p>
+                ) : <EndFields
                   actionBase={actionBase}
                   room={room}
                   wall={wall}
@@ -112,8 +115,8 @@ export default function RunEndsSection({ room, wall, run, settings, actionBase }
                   side={side}
                   settings={settings}
                   note={cornerLabel(corners[side], room)}
-                />
-                {run.ends[side].type !== 'corner' && (
+                />}
+                {!isAssembly(run) && run.ends[side].type !== 'corner' && (
                   <EndLegsFields room={room} wall={wall} run={run} side={side}
                     settings={settings} actionBase={actionBase} />
                 )}
