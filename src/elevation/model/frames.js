@@ -1,3 +1,4 @@
+import { isAssembly } from './assemblies.js';
 import { gapReach, panelOrientation } from './cells.js';
 import { findLeaf } from './cellTree.js';
 import { DEFAULT_SETTINGS } from './constants.js';
@@ -169,7 +170,7 @@ function extendRegion(region, openings, ends) {
  * @returns {{regions: object[], fillerIds: Set<string>, freeSides: Map<string, {left: boolean, right: boolean}>, seamSides: Map<string, {left: boolean, right: boolean}>, overhangs: Map<string, {left?: number, right?: number}>, cornerLaps: object[], warnings: object[]}}
  */
 export function frameRegions(room, run, cells, settings, faceLayouts) {
-  const pieces = cells.pieces.filter((piece) => !piece.step);
+  const pieces = isAssembly(run) ? [] : cells.pieces.filter((piece) => !piece.step);
   const gaps = cells.gaps ?? [];
   const reach = gapReach(gaps);
   const regions = [];

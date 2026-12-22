@@ -8,6 +8,7 @@ import {
   Tag,
   Text,
 } from 'react-konva';
+import { isAssembly } from '../model/assemblies.js';
 import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
 import { cornerSquashes, squashDoorDetails, squashFaceLayouts, squashPulls } from '../model/cornerSquash.js';
 import { cornerAt, frontDepth } from '../model/corners.js';
@@ -425,7 +426,8 @@ function RunGroup({
         <PieceRect
           key={piece.id}
           piece={piece}
-          hitOnly={!preview}
+          hitOnly={!preview && !isAssembly(run)}
+          assemblyRegion={isAssembly(run)}
           transform={transform}
           warning={warningPieceIds.has(piece.id) || warningPieceIds.has(piece.columnId)}
           error={hasErrors}

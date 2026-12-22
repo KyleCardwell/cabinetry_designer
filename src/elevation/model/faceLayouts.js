@@ -1,3 +1,4 @@
+import { isAssembly } from './assemblies.js';
 import { captureSides } from './capture.js';
 import { cellCaptureSides, cellPieces, coveredSides, EPSILON, gapReach, hingeStops, openBelow, stackedSides } from './cells.js';
 import { findLeaf } from './cellTree.js';
@@ -89,6 +90,7 @@ function layoutCabinetFace({
  * A frame context reuses the exact cells and side rules while deriving notch opening spans.
  */
 export function layoutFaces(room, wall, run, settings, layout, frameContext) {
+  if (isAssembly(run)) return new Map();
   wall = wallViewForRun(wall, run);
   const otherPieces = wall.runs
     .filter((other) => other.id !== run.id)

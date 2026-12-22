@@ -1,3 +1,4 @@
+import { isAssembly } from './assemblies.js';
 import { blindEntries } from './blind.js';
 import { blindCellWidths, cellDepth, cellPieces, panelOrientation } from './cells.js';
 import { findLeaf } from './cellTree.js';
@@ -378,6 +379,17 @@ function planWaterfallLegs(room, wall, run, settings) {
 /** Return the boxes, faces, filler returns, waterfall legs, and overall plan span. */
 export function planRunPieces(room, wall, run, settings, layout, faceLayouts) {
   const outset = runBackOffset(run);
+  if (isAssembly(run)) {
+    const cells = cellPieces(run, layout, { room, settings });
+    const faces = cells.pieces.filter((piece) => piece.role === 'item' && piece.kind !== 'void').map((piece) => ({
+      key: piece.id, kind: 'panel', start: piece.x, end: piece.x + piece.width,
+      back: outset,
+      // Region panels use the box depth, without the door-face allowance of cabinet panels.
+      front: outset + cellDepth(piece, { depth: piece.depth ?? run.depth }, run.depth, settings),
+      top: piece.z + piece.height,
+    }));
+    return { span: { start: run.x, end: run.x + run.width }, boxes: [], faces, returns: [] };
+  }
   const offset = faceFrontOffset(run, settings);
   const faceBack = run.depth + offset - runFaceThickness(run, settings);
   const faceFront = frontDepth(run, settings) - outset;

@@ -1,3 +1,4 @@
+import { isAssembly } from './assemblies.js';
 import { buildCacheFor } from './buildCache.js';
 import { blindEntries } from './blind.js';
 import { blindCellWidths, cellPieces, floatingShelfLayout, panelOrientation, shelfParts } from './cells.js';
@@ -11,6 +12,9 @@ import { endPieceBottom, resolveStyle } from './styles.js';
 import { teeFillers } from './tees.js';
 import { formatInches } from './units.js';
 import { miteredSpan, panelRunMiters } from './wallEndPanels.js';
+
+const REGION_LABELS = { canopy: 'Canopy', apron: 'Apron', pilaster: 'Pilaster', corbel: 'Corbel',
+  panel: 'Panel', void: 'Open', cabinet: 'Cabinet' };
 
 const PANEL_LABELS = { side: 'Side', top: 'Top', back: 'Back' };
 
@@ -73,6 +77,17 @@ function buildRunScene(room, wall, run, settings) {
   ]));
   const blind = blindEntries(room, wall, run, settings, result);
   const subLabels = new Map();
+  if (isAssembly(run)) {
+    const regions = cells.pieces.filter((piece) => piece.role === 'item');
+    for (const piece of regions) subLabels.set(piece.id, REGION_LABELS[piece.kind]);
+    return {
+      result, cells, faceLayouts, frames, framedIds, hiddenIds, ghostIds, blind, subLabels,
+      panels: [], cornerPanels: [], cornerFrames, panelPieceIds: new Set(),
+      panelBySide: { left: null, right: null },
+      endBottom: endPieceBottom(run, resolveStyle(settings, room, run), settings),
+      shelves: [], tees: [], ells: [], drawnPieces: regions,
+    };
+  }
   for (const piece of cells.pieces) {
     if (piece.kind === 'void') subLabels.set(piece.id, 'Open');
     if (piece.kind === 'panel') subLabels.set(piece.id, `${PANEL_LABELS[panelOrientation(piece)]} panel`);

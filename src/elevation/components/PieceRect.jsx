@@ -13,6 +13,7 @@ export default function PieceRect({
   selected,
   subLabel = null,
   notes = [],
+  assemblyRegion = false,
   framed = false,
   ghost = false,
   hitOnly = false,
@@ -38,7 +39,7 @@ export default function PieceRect({
       : selected
         ? '#7dd3fc'
         : ELEVATION_LINE;
-  const fixedCabinet = piece.kind === 'cabinet' && !piece.auto;
+  const fixedCabinet = !assemblyRegion && piece.kind === 'cabinet' && !piece.auto;
   const hollow = piece.kind === 'void' || piece.kind === 'shelves';
   // A framed box never shows; a mitered end panel (ghost) shows while hovered or selected (SPEC-36.1).
   const quiet = framed || (ghost && !hovered && !selected);
