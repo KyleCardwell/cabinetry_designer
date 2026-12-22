@@ -1,3 +1,4 @@
+import { runTopFront } from './assemblyRegions.js';
 import { bandFronts } from './bandParts.js';
 import { buildCacheFor } from './buildCache.js';
 import { DEFAULT_SETTINGS } from './constants.js';
@@ -214,7 +215,8 @@ function endRule(room, settings, entries, entry, side, neighbors, profiles = tru
     const reach = wallReach(room, view, run, side, settings);
     // Molding/base past comes from the same predicate as today's free end.
     const front = kind === 'countertop' ? segment.front
-      : frontDepth(run, settings) + bandPast(room, view, run, side, kind, settings);
+      : (kind === 'crown' || kind === 'topMold' ? runTopFront(room, view, run, settings) : frontDepth(run, settings))
+        + bandPast(room, view, run, side, kind, settings);
     if (reach !== null && front > reach + 1 / 64) return rule('return', null, { returnLength: front - reach });
   }
   const anchor = run.anchors?.[side];

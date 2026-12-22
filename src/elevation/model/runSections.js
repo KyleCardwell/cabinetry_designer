@@ -1,5 +1,6 @@
 import { frontDepth, runBackOffset } from './corners.js';
 import { isAssembly } from './assemblies.js';
+import { runTopFront } from './assemblyRegions.js';
 import { resolveProfile } from './profile.js';
 import { moldingPast, moldingProfiles } from './moldingProfiles.js';
 import { nosingProjection, woodTopSection } from './nosing.js';
@@ -28,6 +29,7 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
   const back = runBackOffset(run);
   const boxFront = back + run.depth;
   const faces = frontDepth(run, settings);
+  const topFront = runTopFront(room, wall, run, settings);
   const boxTop = run.z + run.height;
   const crownZ = boxTop + profile.crownStackHeight - profile.crownHeight;
   const base = runBase(room, wall, run, settings);
@@ -36,13 +38,13 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
     if (height > EPSILON && to - from > EPSILON) pieces.push({ piece, z, height, back: from, front: to });
   };
   const addMolding = (piece, picked, reference, z, height, front,
-    { from = back, overhang = moldings.overhang } = {}) => {
+    { from = back, overhang = moldings.overhang, faceFront = faces } = {}) => {
     const loop = picked && sectionProfileOutline(picked.geometry);
     if (!loop) {
       add(piece, z, height, from, front);
       return;
     }
-    const outline = transformOutline(loop, ([x, y]) => [faces + overhang + x, reference + y]);
+    const outline = transformOutline(loop, ([x, y]) => [faceFront + overhang + x, reference + y]);
     const { minX, maxX, minY, maxY } = outlineBounds(outline);
     pieces.push({
       piece, z: minY, height: maxY - minY,
@@ -86,12 +88,12 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
       ? Math.min(profile.topMoldHeight, crownZ - boxTop)
       : profile.topMoldHeight;
     addMolding('top_mold', moldings.topMold, boxTop, boxTop, height,
-      faces + moldingPast(moldings, 'topMold', settings));
+      topFront + moldingPast(moldings, 'topMold', settings), { faceFront: topFront });
   }
   if (drawn.crown) addMolding('crown', moldings.crown,
     boxTop + profile.crownStackHeight, crownZ, profile.crownHeight,
-    faces + moldingPast(moldings, 'crown', settings),
-    { overhang: moldings.picked.topMold === 'none' ? 0 : moldings.overhang });
+    topFront + moldingPast(moldings, 'crown', settings),
+    { faceFront: topFront, overhang: moldings.picked.topMold === 'none' ? 0 : moldings.overhang });
   return pieces;
 }
 

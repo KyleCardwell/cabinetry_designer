@@ -2,6 +2,8 @@ import { bandDepths } from './bandDepths.js';
 import { resolveLightRail } from './bottoms.js';
 import { DEFAULT_SETTINGS } from './constants.js';
 import { frontDepth } from './corners.js';
+import { isAssembly } from './assemblies.js';
+import { runTopFront } from './assemblyRegions.js';
 import { runFaceLayouts } from './faceLayouts.js';
 import { runBaseProfile } from './furnitureBase.js';
 import { moldingProfiles } from './moldingProfiles.js';
@@ -312,6 +314,8 @@ function crownSection(room, wall, run, settings) {
   const box = sections.find(({ piece }) => piece === 'box');
   if (!box) return null;
   const fronts = frontSection(room, wall, run, settings, sections, box);
+  const B = isAssembly(run) ? runTopFront(room, wall, run, settings) : box.front;
+  if (isAssembly(run)) fronts.F = B;
   const { F } = fronts;
   const T = box.z + box.height;
   const top = T + profile.crownStackHeight;
@@ -330,7 +334,7 @@ function crownSection(room, wall, run, settings) {
   const soffit = governingSoffit(wall, run, profile);
   const ceiling = soffit ? soffit.bottom : wall.height;
   const verify = profile.crownVerify || (moldings.picked.topMold !== 'none' && profile.topMoldVerify);
-  return { box, ...fronts, B: box.front, T, top, crownZ, profile, moldings, verify,
+  return { box, ...fronts, B, T, top, crownZ, profile, moldings, verify,
     crownKnown, topMoldKnown, crownPart, topMoldPart, tmPoints,
     crownPoints: partPoints(crownPart), soffit, ceiling, reaches: Math.abs(top - ceiling) <= 1 / 16 };
 }

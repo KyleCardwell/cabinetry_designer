@@ -1,6 +1,7 @@
 import { bottomPartSections } from './bottoms.js';
 import { partStrips, stripsOf } from './bandStrips.js';
 import { frontDepth, runBackOffset } from './corners.js';
+import { runTopFront } from './assemblyRegions.js';
 import { furnitureBasePast, runBaseProfile } from './furnitureBase.js';
 import { bandDepths, runBands } from './runBands.js';
 import { moldingPast, moldingProfiles } from './moldingProfiles.js';
@@ -22,6 +23,7 @@ export function bandFronts(room, view, run, settings) {
   const top = runTop(view, run, profile);
   const drawn = runMoldings(view, run, profile, settings);
   const faces = frontDepth(run, settings);
+  const moldingFront = runTopFront(room, view, run, settings);
   const nosing = top.kind === 'wood'
     ? moldingProfiles(profile, settings, run).nosing : null;
   const overhangs = topOverhangs(room, view, run, settings);
@@ -30,8 +32,8 @@ export function bandFronts(room, view, run, settings) {
     toeKick: base.kind === 'toe_kick' ? faces - depths.toeKickSetback : null,
     furnitureBase: base.kind === 'furniture_base' ? faces + furnitureBasePast(base) : null,
     countertop: isCountertop(top.kind) ? topFront : null,
-    topMold: drawn.topMold ? faces + moldingPast(moldings, 'topMold', settings) : null,
-    crown: drawn.crown ? faces + moldingPast(moldings, 'crown', settings) : null,
+    topMold: drawn.topMold ? moldingFront + moldingPast(moldings, 'topMold', settings) : null,
+    crown: drawn.crown ? moldingFront + moldingPast(moldings, 'crown', settings) : null,
   };
 }
 

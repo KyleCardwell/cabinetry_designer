@@ -71,11 +71,11 @@ export function roomCabinetLeaves(room) {
   )));
 }
 
-/** The leaves touching a node's left or right edge, in (row, col) order. A leaf → [leaf]. */
+/** The leaves touching a node's left, right or top edge, in (row, col) order. A leaf → [leaf]. */
 export function edgeLeaves(node, side) {
   if (!isNestedGrid(node)) return [node];
   return orderedCells(node)
-    .filter((cell) => (side === 'left'
+    .filter((cell) => (side === 'top' ? cell.row === 0 : side === 'left'
       ? cell.col === 0
       : cell.col + cell.colSpan === node.cols.length))
     .flatMap((cell) => edgeLeaves(cell.node, side));

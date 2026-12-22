@@ -3,7 +3,8 @@ import { panelOrientation } from '../cells.js';
 import { bandFronts } from '../bandParts.js';
 import { bandPaths } from '../bandPaths.js';
 import { cornerLegBandParts } from '../bandSweep.js';
-import { frontDepth, runBackOffset } from '../corners.js';
+import { runBackOffset } from '../corners.js';
+import { runTopFront } from '../assemblyRegions.js';
 import { sheetThickness } from '../doorStyles.js';
 import { planPointToWallX } from '../geometry.js';
 import { moldingPast, moldingProfiles } from '../moldingProfiles.js';
@@ -133,7 +134,7 @@ export function shippingMoldings(room, settings, runIds = null) {
             const band = bands[kind];
             measured += band.width + band.ends.filter((end, index) => end.type === 'return'
               && !returned.some((segment) => segment.returnSide === (index === 0 ? 'left' : 'right'))).length
-              * (frontDepth(run, settings) - runBackOffset(run) + moldingPast(moldings, kind, settings));
+              * (runTopFront(room, wall, run, settings) - runBackOffset(run) + moldingPast(moldings, kind, settings));
             measured += insideMitreExtra(room, wall, run, settings, kind, band.ends.map(({ x }) => x), paths);
           }
           measured += returned.reduce((sum, segment) => sum

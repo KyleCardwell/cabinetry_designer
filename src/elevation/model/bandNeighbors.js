@@ -1,3 +1,4 @@
+import { runTopFront } from './assemblyRegions.js';
 import { bandOutline, frontContour } from './bandEnds.js';
 import { returnX, angledBandX, landedReturns } from './cornerParts.js';
 import { anchoredToCorner, cornerAt, crossingRuns, frontDepth, runBackOffset } from './corners.js';
@@ -157,7 +158,8 @@ export function pathNeighbors(room, settings, entries, resolveFirstPass) {
       let joint = null;
       if (profile) {
         const { other, farSide, part, faceBounds, front } = profile;
-        const ownFront = frontDepth(run, settings);
+        const ownFront = entry.kind === 'crown' || entry.kind === 'topMold'
+          ? runTopFront(room, view, run, settings) : frontDepth(run, settings);
         const relation = ownFront > front + 1 / 32 ? 'free' : Math.abs(ownFront - front) <= 1 / 32 ? 'through' : 'cope';
         const far = side === 'left' ? part.x : part.right;
         const face = side === 'left' ? faceBounds.x : faceBounds.right;
