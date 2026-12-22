@@ -1,36 +1,45 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Layer, Line, Rect, Stage } from 'react-konva';
+import { Layer, Line, Rect, Shape, Stage } from 'react-konva';
 import { elevationBaseCursor } from '../canvas/cursor.js';
 import { dimensionRowOffsets, layoutDimensionRow } from '../canvas/dimensionLayout.js';
 import { partBadgeWidth, PART_BADGE_HEIGHT } from '../canvas/partNumberLayout.js';
-import { wallLineToScreen } from '../canvas/transform.js';
+import { wallLineToScreen, wallRectToScreen } from '../canvas/transform.js';
+import { assemblySideChains, assemblySideDrawing } from '../model/assemblySideView.js';
 import { ELEVATION_BG, ELEVATION_LINE } from '../model/constants.js';
 import { endViewChains } from '../model/endViewDimensions.js';
 import { endViewPartNumbers } from '../model/endViewPartNumbers.js';
 import { endViewDrawing } from '../model/endViews.js';
 import { partNumbers } from '../model/partNumbers.js';
 import { paintEntries } from '../model/screenPaint.js';
+import { runScene } from '../model/runScene.js';
 import { sectionChains } from '../model/sectionDimensions.js';
 import { sectionDrawing } from '../model/sectionDrawing.js';
 import DimensionRow from './DimensionRow.jsx';
 import FacePainter from './FacePainter.jsx';
 import PartNumberBadges from './PartNumberBadges.jsx';
+import { outlineGeometry } from './outlinePath.js';
 import useCanvasPan from './canvas/useCanvasPan.js';
 import useCanvasView from './canvas/useCanvasView.js';
 
 // The shared pan gesture can clear selection on a click; this canvas has no selection.
 const ignoreSelection = () => {};
 
-function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }, ref) {
-  const drawing = useMemo(() => endView.section ? sectionDrawing(room, endView.section, settings)
+function EndViewCanvas({ room, endView, settings, selectedRegionId, fitRequest = 0, onZoomChange }, ref) {
+  const drawing = useMemo(() => endView.assembly
+    ? assemblySideDrawing(room, endView.assembly.wall, endView.assembly.run, settings)
+    : endView.section ? sectionDrawing(room, endView.section, settings)
     : endViewDrawing(room, endView.end, settings), [room, endView, settings]);
   const entries = useMemo(() => drawing ? paintEntries(drawing, { accessoryShapes: true }) : [], [drawing]);
-  const chains = useMemo(() => drawing ? (endView.section
+  const chains = useMemo(() => drawing ? (endView.assembly
+    ? assemblySideChains(endView.assembly.run,
+      runScene(room, endView.assembly.wall, endView.assembly.run, settings).regions, drawing)
+    : endView.section
     ? sectionChains(room, endView.section, drawing, settings)
     : endViewChains(room, endView.end, drawing, settings)) : null,
     [room, endView, drawing, settings]);
   const fitBounds = useMemo(() => {
     if (!drawing) return null;
+    if (drawing.bounds) return drawing.bounds;
     const bounds = { left: 0, right: drawing.length, bottom: 0, top: drawing.sides.top ? drawing.height : 0 };
     for (const { x, z, width, height } of drawing.parts) {
       bounds.left = Math.min(bounds.left, x);
@@ -115,11 +124,14 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
   }, []);
 
   const outline = drawing ? [
-    { x1: 0, z1: 0, x2: drawing.length, z2: 0 },
-    ...(drawing.sides.left ? [{ x1: 0, z1: 0, x2: 0, z2: drawing.height }] : []),
+    ...(!drawing.bounds ? [{ x1: 0, z1: 0, x2: drawing.length, z2: 0 }] : []),
+    ...(drawing.sides.left ? [{ x1: 0, z1: drawing.bounds?.bottom ?? 0, x2: 0, z2: drawing.height }] : []),
     ...(drawing.sides.right ? [{ x1: drawing.length, z1: 0, x2: drawing.length, z2: drawing.height }] : []),
     ...(drawing.sides.top ? [{ x1: 0, z1: drawing.height, x2: drawing.length, z2: drawing.height }] : []),
   ] : [];
+  const selectedPart = endView.assembly && selectedRegionId ? drawing?.parts.find(({ id, kind }) => (
+    kind === 'profile' && id.endsWith(`:${selectedRegionId}`)
+  )) : null;
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-gray-900"
@@ -140,6 +152,13 @@ function EndViewCanvas({ room, endView, settings, fitRequest = 0, onZoomChange }
             {numbering && (
               <PartNumberBadges badges={badges} overrideKeys={numbering.overrideKeys} transform={transform} />
             )}
+            {selectedPart && (selectedPart.outline ? (
+              <Shape {...outlineGeometry(selectedPart.outline, transform)}
+                fillEnabled={false} stroke="#38bdf8" strokeWidth={2.5} />
+            ) : (
+              <Rect {...wallRectToScreen(selectedPart, transform)}
+                fillEnabled={false} stroke="#38bdf8" strokeWidth={2.5} />
+            ))}
           </Layer>
         </Stage>
       )}

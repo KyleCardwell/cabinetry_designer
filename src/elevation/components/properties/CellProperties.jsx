@@ -209,7 +209,7 @@ export default function CellProperties({
                   </>
                 )}
 
-                <CellDepthSection wall={wall} run={run} piece={piece} item={item} settings={settings} />
+                <CellDepthSection room={room} wall={wall} run={run} piece={piece} item={item} settings={settings} />
                 {isCabinet && <InsideEndsSection room={room} wall={wall} run={run} item={item} cells={cells} settings={settings} />}
                 {isCabinet && <StepEndsSection room={room} wall={wall} run={run} item={item} cells={cells} settings={settings} />}
 

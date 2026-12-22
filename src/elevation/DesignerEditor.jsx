@@ -4,6 +4,7 @@ import { setActiveEndView, setTool } from './store/elevationSlice.js';
 import { selectSettings } from './store/selectors.js';
 import ElevationCanvas from './components/ElevationCanvas.jsx';
 import EndViewCanvas from './components/EndViewCanvas.jsx';
+import AssemblySideView from './components/AssemblySideView.jsx';
 import EndViewsPanel from './components/EndViewsPanel.jsx';
 import SectionsPanel from './components/SectionsPanel.jsx';
 import { endViewLetters, endViews } from './model/endViews.js';
@@ -33,6 +34,7 @@ import usePanelState from './components/panel/usePanelState.js';
 import WallList from './components/WallList.jsx';
 import PanelSection from './components/panel/PanelSection.jsx';
 import { resolveWall } from './model/room.js';
+import { isAssembly } from './model/assemblies.js';
 import PlanCanvas from './plan/PlanCanvas.jsx';
 
 export default function DesignerEditor({ mode = 'lab', header = null, banners = null, readOnly = false }) {
@@ -49,6 +51,7 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
     activeWallSide,
     activeEndView,
     view,
+    selection,
   } = useSelector((state) => state.elevation);
   const settings = useSelector(selectSettings);
   const activeRoom = rooms.find((room) => room.id === activeRoomId) ?? null;
@@ -68,6 +71,8 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
     activeRoom?.walls.find((wall) => wall.id === activeWallId) ?? null,
     activeWallSide,
   ), [activeRoom, activeWallId, activeWallSide]);
+  const selectedRun = selection.wallId === activeWall?.id
+    ? activeWall.runs.find(({ id }) => id === selection.runId) : null;
 
   useEffect(() => {
     if (readOnly) dispatch(setTool('select'));
@@ -187,6 +192,10 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
               fitRequest={fitRequest}
               onZoomChange={setElevationZoom}
             />
+          )}
+          {view !== 'plan' && !shownEndView && isAssembly(selectedRun) && (
+            <AssemblySideView room={activeRoom} wall={activeWall} run={selectedRun}
+              settings={settings} selectedRegionId={selection.pieceId} />
           )}
         </div>
       </section>
