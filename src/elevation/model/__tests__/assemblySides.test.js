@@ -9,6 +9,7 @@ import { endColumnSection } from '../returnColumn.js';
 import { resolveWall, syncRoom } from '../room.js';
 import { runEndView } from '../runSide.js';
 import { sectionDrawing } from '../sectionDrawing.js';
+import { pickedMoldings } from './helpers/pickedMoldings.js';
 
 it.each([
   ['draws each hood region in a side column', true],
@@ -57,6 +58,57 @@ it('places split canopy regions at their own nearness in a left side view (AS2)'
   const canopies = parts.filter(({ kind, z }) => kind === 'profile' && z === 78);
   expect(canopies.map(({ front, width }) => ({ front, width }))).toEqual([
     { front: -96, width: 10 }, { front: -112, width: 22 }, { front: -128, width: 22 },
+  ]);
+});
+
+it('draws each jogged hood top span at its own depth and nearness from the left (AS3.1)', () => {
+  const settings = pickedMoldings(DEFAULT_SETTINGS);
+  const face = wall({ x2: 240 });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 }, { settings, room: drawing, wall: face });
+  const canopy = gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy');
+  let nextId = 0;
+  hood.grid = splitGridCell(hood.grid, canopy.id, 'across', 3, () => `jog-${nextId++}`);
+  gridLeaves(hood.grid).filter(({ kind }) => kind === 'canopy').forEach((leaf, index) => {
+    if (index !== 1) delete leaf.shape;
+  });
+  face.runs = [hood];
+  const synced = syncRoom(drawing, settings);
+  const view = resolveWall(synced, synced.walls[0]);
+  const entry = seenRun(synced, view, view.runs[0], 'left', settings);
+  const crowns = entry.pieces.filter(({ piece }) => piece === 'crown');
+  expect(crowns.map(({ back, front, x, width }) => [back, front, x, width])).toEqual([
+    [0, 25, 96, 16], [13.125, 15.875, 112, 16], [22.25, 25, 128, 16],
+  ]);
+  const molds = entry.pieces.filter(({ piece }) => piece === 'top_mold');
+  expect(molds.map(({ x, width }) => [x, width])).toEqual([[96, 16], [112, 16], [128, 16]]);
+  const { parts } = seenRunParts(synced, synced.walls[0], entry, settings, {
+    key: 'side', xOf: (depth) => depth, sOf: (_, x) => x, fromLeft: true, total: 25, panels: [],
+  });
+  const projected = parts.filter(({ kind }) => kind === 'crown');
+  expect(projected.map(({ back, front }) => [back, front])).toEqual([
+    [-112, -96], [-128, -112], [-144, -128],
+  ]);
+  expect(new Set(projected.map(({ id }) => id)).size).toBe(3);
+});
+
+it('cuts the crossed hood crown span and sees the next span beyond (AS3.1)', () => {
+  const settings = pickedMoldings(DEFAULT_SETTINGS);
+  const face = wall({ x2: 240, thickness: 4.5 });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 }, { settings, room: drawing, wall: face });
+  const canopy = gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy');
+  let nextId = 0;
+  hood.grid = splitGridCell(hood.grid, canopy.id, 'across', 3, () => `jog-${nextId++}`);
+  gridLeaves(hood.grid).filter(({ kind }) => kind === 'canopy').forEach((leaf, index) => {
+    if (index !== 1) delete leaf.shape;
+  });
+  face.runs = [hood];
+  const synced = syncRoom(drawing, settings);
+  const section = { id: 'cut', wallId: face.id, from: 'left', value: 120, look: 'right' };
+  const crowns = sectionDrawing(synced, section, settings).parts.filter(({ kind }) => kind === 'crown');
+  expect(crowns.map(({ x, width, beyond }) => [x + width, !!beyond])).toEqual([
+    [20.375, false], [29.5, true],
   ]);
 });
 

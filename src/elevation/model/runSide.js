@@ -1,4 +1,5 @@
 import { frontDepth, runBackOffset } from './corners.js';
+import { assemblyBandContext } from './assemblyBands.js';
 import { bandOutline, clipEdgeBelow, endEdgeX, frontContour } from './bandEnds.js';
 import { runSections } from './runSections.js';
 import { bandPaths } from './bandPaths.js';
@@ -12,7 +13,14 @@ const EPSILON = 1e-6;
 
 /** A run's sections for side and end drawings. */
 export function runSide(room, wall, run, settings, options) {
-  return runSections(room, wall, run, settings, options);
+  const pieces = runSections(room, wall, run, settings, options);
+  const bands = assemblyBandContext(room, wall, run, settings);
+  if (!bands) return pieces;
+  const isTopBand = ({ piece }) => piece === 'crown' || piece === 'top_mold';
+  return [...pieces.filter((piece) => !isTopBand(piece)),
+    ...bands.spans.flatMap((span, index) => runSections(bands.room, bands.wall, span, settings)
+      .filter(isTopBand).map((piece) => ({ ...piece, x: span.x, width: span.width,
+        idSuffix: index ? `:${index + 1}` : '' })))];
 }
 
 /**
@@ -59,9 +67,10 @@ function wallEndPanelPiece(room, wall, run, end, settings, pieces) {
  * Where both return, the crown laps over the top mold's top: cut the top mold (and its lines) at the crown's
  * bottom, as the elevation along the run hides it behind the crown.
  */
-function lapUnderCrown(pieces, back) {
-  const crown = pieces.find(({ piece, back: from }) => piece === 'crown' && Math.abs(from - back) <= EPSILON);
-  const index = pieces.findIndex(({ piece, back: from }) => piece === 'top_mold' && Math.abs(from - back) <= EPSILON);
+function lapUnderCrown(pieces, back, idSuffix) {
+  const sameSpan = (piece) => piece.idSuffix === idSuffix && Math.abs(piece.back - back) <= EPSILON;
+  const crown = pieces.find((piece) => piece.piece === 'crown' && sameSpan(piece));
+  const index = pieces.findIndex((piece) => piece.piece === 'top_mold' && sameSpan(piece));
   const mold = pieces[index];
   if (!crown || !mold?.outline || crown.z >= mold.z + mold.height - EPSILON || crown.z <= mold.z + EPSILON) return;
   const edge = clipEdgeBelow(frontContour(mold.outline), crown.z);
@@ -82,6 +91,7 @@ export function runEndView(room, wall, run, end, settings, { returnEnd = false, 
   const scene = runScene(room, wall, run, settings);
   const back = runBackOffset(run);
   const { paths, ends } = bandPaths(room, settings);
+  const split = assemblyBandContext(room, wall, run, settings);
   const bands = {
     countertop: 'countertop', top_mold: 'topMold', crown: 'crown',
     ...(returnEnd ? { furniture_base: 'furnitureBase' } : {}),
@@ -89,24 +99,29 @@ export function runEndView(room, wall, run, end, settings, { returnEnd = false, 
   const pieces = runSide(room, wall, run, settings, { column }).map((piece) => {
     const band = bands[piece.piece];
     if (!band) return piece;
+    const span = split && piece.x != null
+      ? split.spans.find(({ x, width }) => x === piece.x && width === piece.width) : null;
+    const member = span ?? run;
+    const bandRoom = span ? split.room : room;
+    const bandWall = span ? split.wall : wall;
     // An insert with a different section reads the main top at the same surface height.
     const topPath = band === 'countertop' && paths.find((path) => path.kind === band
       && Math.abs(path.z + path.height - piece.z - piece.height) <= EPSILON
       && path.segments.some((member) => member.wallId === wall.id
         && member.face === (wall.side ?? 'front') && member.runId === run.id && !member.corner && !member.return));
-    const rule = ends.get(`${run.id}|${band}|${topPath ? topPath.z : piece.z}|${end}`);
+    const rule = ends.get(`${member.id}|${band}|${topPath ? topPath.z : piece.z}|${end}`);
     const path = rule && paths.find(({ id }) => id === rule.pathId);
-    const cap = path && memberCaps(room, path, wall, run, settings)[end === 'left' ? 0 : 1];
+    const cap = path && memberCaps(bandRoom, path, bandWall, member, settings)[end === 'left' ? 0 : 1];
     if (cap?.type !== 'return') return piece;
     return { ...piece, back,
       ...(piece.outline ? { outline: bandOutline(
         [[back, piece.z, 0], [back, piece.z + piece.height, 0]],
         frontContour(piece.outline), piece.z, piece.height,
       ) } : {}),
-      ...returnLines(room, wall, run, settings, piece, band, back),
+      ...returnLines(bandRoom, bandWall, member, settings, piece, band, back),
     };
   });
-  lapUnderCrown(pieces, back);
+  for (const suffix of new Set(pieces.map(({ idSuffix }) => idSuffix))) lapUnderCrown(pieces, back, suffix);
   if (run.ends?.[end]?.type === 'end_panel') {
     const panel = scene.drawnPieces.find(({ id, kind }) => id === `${run.id}:${end}` && kind === 'end_panel');
     if (panel) pieces.push({ piece: 'end_panel', z: panel.z, height: panel.height,

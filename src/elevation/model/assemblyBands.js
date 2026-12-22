@@ -7,6 +7,16 @@ import { wallSideOf } from './wallSides.js';
 const rooms = new WeakMap();
 const bandRooms = new WeakSet();
 
+/** The virtual top runs used by a split assembly's side and section drawings. */
+export function assemblyBandContext(room, wall, run, settings) {
+  if (!isAssembly(run) || run._bandOf) return null;
+  const bands = bandRoom(room, settings);
+  if (bands === room) return null;
+  const view = resolveWall(bands, bands.walls.find(({ id }) => id === wall.id), wallSideOf(run));
+  const spans = view.runs.filter(({ _bandOf }) => _bandOf === run.id);
+  return spans.length ? { room: bands, wall: view, spans } : null;
+}
+
 /** A band-only room: each distinct assembly top depth behaves as a neighboring run. No sync. */
 export function bandRoom(room, settings) {
   if (bandRooms.has(room)) return room;

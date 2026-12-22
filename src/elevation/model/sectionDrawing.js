@@ -194,7 +194,10 @@ function cutRunPieces(room, view, run, settings, bands, s, right,
   return runSide(room, view, run, settings, { column }).flatMap((piece) => {
     if (BODY.has(piece.piece)) return column ? [piece] : [];
     if (!column && BOTTOM_PART_KINDS.includes(piece.piece)) return [];
+    const ownSpan = piece.x != null && piece.width != null;
+    if (ownSpan && !cuts(s, piece.x, piece.width, right)) return [];
     const spans = bands.filter((band) => band.runId === run.id && band.kind === piece.piece)
+      .filter((band) => !ownSpan || band.id === `${run.id}:${piece.piece}${piece.idSuffix ?? ''}`)
       .flatMap((band) => bandSpans(band, s, right))
       .sort((a, b) => a[0] - b[0]);
     const merged = [];
@@ -214,16 +217,26 @@ function cutRunRest(room, entry, settings, s, right, ahead) {
   const { face, view, run, bands } = entry;
   const farSide = right ? 'right' : 'left';
   const end = seenRun(room, view, run, farSide, settings);
+  const splitBands = end.pieces.some(({ piece, x }) => x != null && (piece === 'crown' || piece === 'top_mold'));
   const scene = runScene(room, view, run, settings);
   const candidates = isAssembly(run) ? scene.regions : scene.cells.pieces.filter(({ kind }) => kind === 'cabinet');
   const columns = candidates.filter(({ x, width }) => ahead(right ? x : x + width)
     && !cuts(s, x, width, right)).map((cabinet) => {
     const edge = right ? cabinet.x : cabinet.x + cabinet.width;
     const pieces = cutRunPieces(room, view, run, settings, bands, cabinet.x + cabinet.width / 2, right,
-      columnSection(scene, run, [cabinet])).map((piece) => ({ ...piece, behind: false }));
+      columnSection(scene, run, [cabinet]))
+      .filter((piece) => !splitBands || piece.piece !== 'crown' && piece.piece !== 'top_mold')
+      .map((piece) => ({ ...piece, behind: false }));
     return { cabinetId: cabinet.id, pieces, run: { ...run,
       x: right ? edge : run.x, width: right ? run.x + run.width - edge : edge - run.x } };
   });
+  if (splitBands) {
+    const near = seenRun(room, view, run, right ? 'left' : 'right', settings);
+    const pieces = near.pieces.filter(({ piece, x, width }) => x != null
+      && (piece === 'crown' || piece === 'top_mold')
+      && ahead(right ? x : x + width) && !cuts(s, x, width, right));
+    if (pieces.length) columns.push({ run, pieces });
+  }
   const endPieces = end.pieces.filter(({ piece }) => piece === 'end_panel');
   const whollyAhead = ({ bounds }) => ahead(right ? bounds.x : bounds.x + bounds.width);
   const legs = end.legs.filter(whollyAhead);
