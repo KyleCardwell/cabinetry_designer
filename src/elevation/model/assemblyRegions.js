@@ -3,6 +3,10 @@ import { faceFrontOffset, frontDepth, runBackOffset } from './corners.js';
 import { findLeaf } from './cellTree.js';
 import { isAssembly } from './assemblies.js';
 import { edgeLeaves } from './grid.js';
+import { moldingPast, moldingProfiles } from './moldingProfiles.js';
+import { resolveProfile } from './profile.js';
+import { runScene } from './runScene.js';
+import { runMoldings } from './tops.js';
 import { wallSideOf } from './wallSides.js';
 
 const EPSILON = 1e-6;
@@ -51,4 +55,44 @@ export function assemblyRegions(room, wall, run, cells, settings) {
       ] } : {}),
     };
   });
+}
+
+/** Left-to-right finished top depths, with Open regions and narrow recesses resolved (AS3.1). */
+export function assemblyTopSpans(room, wall, run, settings) {
+  if (!isAssembly(run)) return [];
+  const leaves = edgeLeaves(run.grid, 'top');
+  const pieces = new Map(runScene(room, wall, run, settings).cells.pieces.map((piece) => [piece.id, piece]));
+  let spans = leaves.map((leaf) => {
+    const { x, width } = pieces.get(leaf.id);
+    return { x, width, topDepth: leaf.kind === 'void' ? null : regionDepths(room, wall, run, leaf, settings).topDepth };
+  }).sort((a, b) => a.x - b.x);
+  const depths = spans.map(({ topDepth }) => topDepth);
+  spans = spans.map((span, index) => {
+    if (span.topDepth !== null) return span;
+    const left = depths.slice(0, index).findLast((depth) => depth !== null);
+    const right = depths.slice(index + 1).find((depth) => depth !== null);
+    return { ...span, topDepth: left == null && right == null ? run.depth : Math.max(left ?? 0, right ?? 0) };
+  });
+  const merge = (values) => values.reduce((result, span) => {
+    const last = result.at(-1);
+    if (last && Math.abs(last.x + last.width - span.x) <= EPSILON
+      && Math.abs(last.topDepth - span.topDepth) <= EPSILON) last.width += span.width;
+    else result.push({ ...span });
+    return result;
+  }, []);
+  spans = merge(spans);
+  const profile = resolveProfile(settings, room, wall);
+  const drawn = runMoldings(wall, run, profile, settings);
+  const moldings = moldingProfiles(profile, settings, run);
+  const past = drawn.crown ? moldingPast(moldings, 'crown', settings)
+    : drawn.topMold ? moldingPast(moldings, 'topMold', settings) : 0;
+  // Each fill can expose a new narrow recess after equal-depth spans merge.
+  let index;
+  while ((index = spans.findIndex((span, i) => i > 0 && i < spans.length - 1
+    && span.topDepth < Math.min(spans[i - 1].topDepth, spans[i + 1].topDepth) - EPSILON
+    && span.width <= 2 * past + EPSILON)) >= 0) {
+    spans[index].topDepth = Math.min(spans[index - 1].topDepth, spans[index + 1].topDepth);
+    spans = merge(spans);
+  }
+  return spans;
 }

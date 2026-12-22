@@ -1,3 +1,4 @@
+import { bandRoom } from './assemblyBands.js';
 import { bandFronts } from './bandParts.js';
 import { bandPaths } from './bandPaths.js';
 import { partStrips } from './bandStrips.js';
@@ -196,6 +197,7 @@ function cornerSweep(room, path, settings, details = true) {
 
 /** Carry a section and its end rules along the path's wall faces and corner turns. */
 export function sweepBand(room, path, settings) {
+  room = bandRoom(room, settings);
   if (!path) return null;
   const cache = buildCacheFor(room);
   const build = () => whileBuildingPaths(() => sweepBandOf(room, path, settings));
@@ -232,6 +234,14 @@ function sweepBandOf(room, path, settings) {
 
 /** A member's public ends from its caps, without building cutouts or another member view. */
 export function memberCaps(room, path, view, run, settings, sweep) {
+  const bands = bandRoom(room, settings);
+  if (bands !== room) {
+    room = bands;
+    const wall = room.walls.find(({ id }) => id === view.id);
+    view = wallSideView(wall, view.side ?? 'front');
+    run = view.runs.find(({ id }) => id === run.id);
+    if (!run) return [];
+  }
   const index = path.segments.findIndex((segment) => segment.wallId === view.id
     && segment.face === (view.side ?? 'front') && segment.runId === run.id && !segment.corner && !segment.return);
   if (index < 0) return [];
@@ -555,6 +565,7 @@ function splitRunView(room, path, view, run, settings, scene, sweep, band, proje
 
 /** A member's wall view, split at top inserts or open floor spans. */
 export function viewRun(room, path, runId, settings) {
+  room = bandRoom(room, settings);
   if (!path) return null;
   const cache = buildCacheFor(room);
   const build = () => whileBuildingPaths(() => viewRunOf(room, path, runId, settings));

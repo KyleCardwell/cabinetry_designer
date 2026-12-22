@@ -1,15 +1,17 @@
 import { expect, it } from 'vitest';
 import { auto, room, run, wall } from '../../../test/builders.js';
 import { createAssemblyRun } from '../assemblies.js';
-import { runTopFront } from '../index.js';
+import { assemblyTopSpans, bandRoom, runTopFront } from '../index.js';
 import { bandParts } from '../bandParts.js';
 import { bandPaths } from '../bandPaths.js';
-import { setGridCellKind, splitGridCell } from '../cellTree.js';
+import { findCell, setGridCellKind, setGridTrackSize, splitGridCell } from '../cellTree.js';
 import { CABINET_TYPE_IDS, DEFAULT_SETTINGS } from '../constants.js';
 import { seenRun } from '../endViewParts.js';
 import { gridLeaves } from '../grid.js';
 import { shippingMoldings } from '../items/bandItems.js';
 import { resolveWall, syncRoom } from '../room.js';
+import { runBands } from '../runBands.js';
+import { runScene } from '../runScene.js';
 import { runSections } from '../runSections.js';
 import { crownDetail } from '../sheetDetails.js';
 import { pickedMoldings } from './helpers/pickedMoldings.js';
@@ -97,4 +99,78 @@ it('draws hood crown sections and the cabinet detail at the top front (AS3)', ()
   const detail = crownDetail(synced, view, resolved, settings);
   expect(detail.dims.at(-1)).toMatchObject({ p1: [12.875, 90], text: '3"' });
   expect(detail.parts[2].loop.points).toEqual([[0, 72], [12.875, 72], [12.875, 90], [0, 90]]);
+});
+
+it.each([
+  { label: 'jogs around a recessed hood center', depths: [22, 12.875, 22], uppers: false,
+    parts: [[93, 22, 25], [115, 10, 15.875], [125, 22, 25]], vertices: Array(4).fill('mitre'), crown: 128.25, topMold: 111.75 },
+  { label: 'jogs a recessed hood center into adjacent uppers', depths: [22, 12.875, 22], uppers: true,
+    parts: [[93, 22, 25], [115, 10, 15.875], [125, 22, 25]], vertices: Array(8).fill('mitre'), crown: 194.25, topMold: 172.25 },
+  { label: 'joins shallow hood ends and miters its deeper center', depths: [12.875, 22, 12.875], uppers: true,
+    parts: [[96, 13, 15.875], [109, 22, 25], [131, 13, 15.875]],
+    vertices: ['joined', ...Array(4).fill('mitre'), 'joined'], crown: 170, topMold: 153.5 },
+  { label: 'fills a hood recess too narrow for both crown returns', depths: [22, 12.875, 22], middleWidth: 4,
+    parts: [[93, 54, 25]], vertices: [], crown: 104, topMold: 93 },
+  { label: 'merges equal hood depths before jogging to a shallower end', depths: [14, 14, 12.875],
+    parts: [[93, 38, 17], [131, 16, 15.875]], vertices: Array(2).fill('mitre'), crown: 91, topMold: 77.25 },
+  { label: 'merges a uniform hood top into one crown span', depths: [12.875, 12.875, 12.875],
+    parts: [[93, 54, 15.875]], vertices: [], crown: 85.75, topMold: 74.75 },
+])('$label (AS3.1)', ({ depths, uppers, middleWidth, parts, vertices, crown, topMold }) => {
+  const face = wall({ x2: 240, runs: uppers ? [66, 144].map((x, index) => run({
+    id: `upper-${index}`, cabinetTypeId: CABINET_TYPE_IDS.UPPER, x, width: 30, z: 54, height: 36, depth: 12,
+    top: 'crown', autoCount: false, items: [auto(`cabinet-${index}`)],
+    ends: { left: { type: 'none' }, right: { type: 'none' } },
+  })) : [] });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 }, { settings, room: drawing, wall: face });
+  const canopy = gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy');
+  let nextId = 0;
+  hood.grid = splitGridCell(hood.grid, canopy.id, 'across', 3, () => `jog-${nextId++}`);
+  const canopies = gridLeaves(hood.grid).filter(({ kind }) => kind === 'canopy');
+  canopies.forEach((leaf, index) => {
+    if (depths[index] === 22) delete leaf.shape;
+    else leaf.shape = { ...leaf.shape, topDepth: depths[index] };
+  });
+  if (middleWidth) {
+    const { parent, cell } = findCell(hood.grid, canopies[1].id);
+    hood.grid = setGridTrackSize(hood.grid, parent.cols[cell.col].id, middleWidth);
+  }
+  face.runs.push(hood);
+  const synced = Object.freeze(syncRoom(drawing, settings));
+  const view = resolveWall(synced, synced.walls[0]);
+  const resolved = view.runs.find(({ id }) => id === hood.id);
+  const spans = assemblyTopSpans(synced, view, resolved, settings);
+  expect(spans).toHaveLength(parts.length);
+  const paths = bandPaths(synced, settings).paths.filter(({ kind }) => kind === 'crown');
+  expect(paths.flatMap(({ vertices }) => vertices.map(({ type }) => type))).toEqual(vertices);
+  const crowns = bandParts(synced, synced.walls[0], 'front', settings)
+    .filter(({ kind, runId }) => kind === 'crown' && runId === hood.id);
+  expect(crowns.map(({ x, width, front }) => [x, width, front])).toEqual(parts);
+  expect(crowns.map(({ id }) => id)).toEqual(parts.map((_, i) => `${hood.id}:crown${i ? `:${i + 1}` : ''}`));
+  const footage = shippingMoldings(synced, settings);
+  expect(footage.crown.measured).toBe(crown);
+  expect(footage.topMold.measured).toBe(topMold);
+  const hoodOnly = shippingMoldings(synced, settings, new Set([hood.id]));
+  const uppersOnly = shippingMoldings(synced, settings, new Set(['upper-0', 'upper-1']));
+  expect(hoodOnly.crown.measured + uppersOnly.crown.measured).toBe(crown);
+  expect(hoodOnly.topMold.measured + uppersOnly.topMold.measured).toBe(topMold);
+  expect(hoodOnly.crown.measured).toBeGreaterThan(0);
+  const preview = runBands(synced, view, resolved, settings, runScene(synced, view, resolved, settings));
+  const moldings = bandParts(synced, synced.walls[0], 'front', settings).filter(({ runId }) => runId === hood.id);
+  for (const [kind, partKind] of [['crown', 'crown'], ['topMold', 'top_mold']]) {
+    const members = moldings.filter(({ kind }) => kind === partKind);
+    const x = Math.min(...members.map(({ x }) => x));
+    expect(preview[kind]).toMatchObject({ x,
+      width: Math.max(...members.map(({ x, width }) => x + width)) - x });
+  }
+  const bands = bandRoom(synced, settings);
+  expect(bandRoom(synced, settings)).toBe(bands);
+  expect(bandRoom(bands, settings)).toBe(bands);
+  expect(Object.isFrozen(bands)).toBe(true);
+  for (const span of bands.walls[0].runs.filter(({ _bandOf }) => _bandOf === hood.id)) {
+    expect(Object.isFrozen(span)).toBe(true);
+    expect(span).toMatchObject({ z: resolved.z, height: resolved.height, depth: resolved.depth,
+      wallSide: resolved.wallSide, overrides: resolved.overrides });
+  }
+  expect(bands === synced).toBe(parts.length === 1);
 });

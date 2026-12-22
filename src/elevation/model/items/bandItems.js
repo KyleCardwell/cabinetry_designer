@@ -1,3 +1,4 @@
+import { bandRoom } from '../assemblyBands.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { panelOrientation } from '../cells.js';
 import { bandFronts } from '../bandParts.js';
@@ -78,6 +79,7 @@ function insideMitreExtra(room, wall, run, settings, kind, drawnEnds, paths) {
 }
 
 export function shippingMoldings(room, settings, runIds = null) {
+  room = bandRoom(room, settings);
   const result = Object.fromEntries(Object.keys(MOLDINGS).map((kind) => [kind,
     { measured: 0, dimensions: new Map(), sizes: new Map() }]));
   const shelfDepths = new Map();
@@ -86,7 +88,7 @@ export function shippingMoldings(room, settings, runIds = null) {
       const wall = resolveWall(room, stored, side);
       const profile = resolveProfile(settings, room, wall);
       for (const run of wall.runs) {
-        if (runIds !== null && !runIds.has(run.id)) continue;
+        if (runIds !== null && !runIds.has(run._bandOf ?? run.id)) continue;
         const kinds = Object.keys(MOLDINGS).filter((kind) => carriesMolding(wall, run, profile, kind, settings));
         if (!kinds.length) continue;
         const scene = runScene(room, wall, run, settings);

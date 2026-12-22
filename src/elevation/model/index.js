@@ -373,4 +373,6 @@ export {
 } from './elevationCallouts.js';
 
 export { ASSEMBLY_PRESETS, ASSEMBLY_REGION_KINDS, REGION_SHAPES, regionFinished, regionBuiltBy, isAssembly, createAssemblyRun } from './assemblies.js';
-export { assemblyRegions, autoTopDepth, runTopFront } from './assemblyRegions.js';
+export { assemblyRegions, assemblyTopSpans, autoTopDepth, runTopFront } from './assemblyRegions.js';
+
+export { bandRoom } from './assemblyBands.js';

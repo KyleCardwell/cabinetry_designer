@@ -1,3 +1,4 @@
+import { bandRoom } from './assemblyBands.js';
 import { runTopFront } from './assemblyRegions.js';
 import { bandFronts } from './bandParts.js';
 import { buildCacheFor } from './buildCache.js';
@@ -363,6 +364,7 @@ function addCornerEntries(room, settings, entries, rules, sources) {
 
 /** Front-line plan paths. Stored runs and all drawing geometry remain untouched. */
 export function bandPaths(room, settings) {
+  room = bandRoom(room, settings);
   const cache = buildCacheFor(room);
   const build = () => whileBuildingPaths(() => buildBandPaths(room, settings));
   if (!cache) return build();
@@ -414,8 +416,10 @@ function findMoldingMismatches(room, settings, entries, neighbors) {
     if (a.entry.kind !== b.entry.kind || a.entry.run.id === b.entry.run.id
       || !same(a.crownTop, b.crownTop) || a.profileId === b.profileId
       || !(meets(a.entry, b.entry) || meets(b.entry, a.entry))) continue;
-    result.push({ runId: a.entry.run.id, otherRunId: b.entry.run.id, band: a.entry.kind },
-      { runId: b.entry.run.id, otherRunId: a.entry.run.id, band: a.entry.kind });
+    result.push({ runId: a.entry.run._bandOf ?? a.entry.run.id,
+      otherRunId: b.entry.run._bandOf ?? b.entry.run.id, band: a.entry.kind },
+    { runId: b.entry.run._bandOf ?? b.entry.run.id,
+      otherRunId: a.entry.run._bandOf ?? a.entry.run.id, band: a.entry.kind });
   }
   return result;
 }

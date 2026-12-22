@@ -1,3 +1,4 @@
+import { bandRoom } from './assemblyBands.js';
 import { bandPaths } from './bandPaths.js';
 import { attachStrips } from './bandStrips.js';
 import { memberCaps, viewRun } from './bandSweep.js';
@@ -10,6 +11,7 @@ import { furnitureBaseBand, furnitureBasePast, runBase, runBaseProfile } from '.
 import { wallFrame } from './geometry.js';
 import { landingProjection } from './landings.js';
 import { legRoom } from './legRoom.js';
+import { resolveWall } from './room.js';
 import { runScene } from './runScene.js';
 import { moldingPast, moldingProfiles } from './moldingProfiles.js';
 import { nosingProjection, woodTopSection } from './nosing.js';
@@ -310,6 +312,24 @@ export function runChipLines(scene) {
  * `topSegments`, which remove the inserts' column spans from the main top.
  */
 export function runBands(room, wall, run, settings, scene) {
+  const bandsRoom = bandRoom(room, settings);
+  const bandWall = bandsRoom === room ? null : bandsRoom.walls.find(({ id }) => id === wall.id);
+  const spans = (bandWall?.runs ?? []).filter(({ _bandOf }) => _bandOf === run.id);
+  let spanBands;
+  const combinedMolding = (kind) => {
+    if (!spanBands) {
+      const view = resolveWall(bandsRoom, bandWall, wall.side ?? 'front');
+      spanBands = spans.map((span) => runBands(bandsRoom, view, span, settings,
+        runScene(bandsRoom, view, span, settings)));
+    }
+    const members = spanBands.map((bands) => bands[kind]).filter(Boolean);
+    if (!members.length) return null;
+    const x = Math.min(...members.map((band) => band.x));
+    const end = Math.max(...members.map((band) => band.x + band.width));
+    return { x, z: members[0].z, width: end - x, height: members[0].height,
+      lines: members.flatMap((band) => band.lines ?? []),
+      ends: [members[0].ends[0], members.at(-1).ends[1]] };
+  };
   const { drawnPieces, panelBySide, endBottom } = scene;
   const runEnd = run.x + run.width;
   const panelStart = panelBySide.left ? Math.min(panelBySide.left.x, run.x) : null;
@@ -317,6 +337,7 @@ export function runBands(room, wall, run, settings, scene) {
   let paths;
   const sweptPieces = new Map();
   const sweptBand = (kind, z, height, profiled = false) => {
+    if (spans.length && (kind === 'crown' || kind === 'topMold')) return combinedMolding(kind);
     const missing = (reason) => {
       let reported = missingBandPaths.get(room);
       if (!reported) missingBandPaths.set(room, reported = new Set());

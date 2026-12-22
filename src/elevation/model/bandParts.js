@@ -1,3 +1,4 @@
+import { bandRoom } from './assemblyBands.js';
 import { bottomPartSections } from './bottoms.js';
 import { partStrips, stripsOf } from './bandStrips.js';
 import { frontDepth, runBackOffset } from './corners.js';
@@ -44,12 +45,17 @@ export function bandFronts(room, view, run, settings) {
  * setback; a top runs from the run's back to past its faces by its overhang or projection.
  */
 export function bandParts(room, wall, side, settings) {
+  room = bandRoom(room, settings);
+  wall = room.walls.find(({ id }) => id === wall.id);
   const view = resolveWall(room, wall, side);
   const parts = [];
 
   for (const run of view.runs) {
     const bands = runBands(room, view, run, settings, runScene(room, view, run, settings));
     const fronts = bandFronts(room, view, run, settings);
+    const sourceId = run._bandOf ?? run.id;
+    const spanIndex = run._bandOf ? view.runs.filter((other) => other._bandOf === sourceId).indexOf(run) : 0;
+    const moldingId = (kind) => `${sourceId}:${kind}${spanIndex ? `:${spanIndex + 1}` : ''}`;
     const back = runBackOffset(run);
     const topBack = back - topOverhangs(room, view, run, settings).back;
     const boxFront = back + run.depth;
@@ -58,7 +64,7 @@ export function bandParts(room, wall, side, settings) {
       const { x, z, width, height } = rect;
       const strips = partStrips(stripsOf(rect), { z, height, front });
       parts.push({
-        id, kind, runId: run.id, x, z, width, height, back: partBack, front, coversBoxEdges: false,
+        id, kind, runId: sourceId, x, z, width, height, back: partBack, front, coversBoxEdges: false,
         ...(rect.lines?.length ? { lines: rect.lines } : {}),
         ...(rect.outline ? { outline: rect.outline } : {}),
         ...(strips ? { strips } : {}),
@@ -83,8 +89,8 @@ export function bandParts(room, wall, side, settings) {
       addPart(band, `${run.id}:countertop${index ? `:${index + 1}` : ''}`, 'countertop', fronts.countertop, topBack);
     });
     bands.topSegments.forEach((band) => addPart(band, band.id, 'countertop', fronts.countertop, topBack));
-    addPart(bands.topMold, `${run.id}:top_mold`, 'top_mold', fronts.topMold);
-    addPart(bands.crown, `${run.id}:crown`, 'crown', fronts.crown);
+    addPart(bands.topMold, moldingId('top_mold'), 'top_mold', fronts.topMold);
+    addPart(bands.crown, moldingId('crown'), 'crown', fronts.crown);
   }
 
   return parts;
