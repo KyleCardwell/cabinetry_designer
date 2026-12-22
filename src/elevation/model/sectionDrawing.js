@@ -4,7 +4,7 @@ import { BOTTOM_PART_KINDS } from './bottoms.js';
 import { endPiecePart } from './endPieceParts.js';
 import { faceFeatures, joinIslandBands } from './endViewExtras.js';
 import { END_VIEW_PAD, endViewPayloadPartNumbers } from './endViews.js';
-import { seenRun, seenRunParts, takeDoorDetails } from './endViewParts.js';
+import { hoodBackPieces, seenRun, seenRunParts, takeDoorDetails } from './endViewParts.js';
 import { placeEndShape, recessJoinedBases } from './endViewShapes.js';
 import { openingGeometry } from './openings.js';
 import { partNumbers } from './partNumbers.js';
@@ -191,14 +191,19 @@ function cutWall(views, position, right, own, thickness, settings) {
 /** The existing cut through one run, also used to see the next cabinet across an opening. */
 function cutRunPieces(room, view, run, settings, bands, s, right,
   column = cutColumn(runScene(room, view, run, settings), run, s, right)) {
-  return runSide(room, view, run, settings, { column }).flatMap((piece) => {
+  const backPieces = hoodBackPieces(room, view, run, settings);
+  const backBands = backPieces.length ? bandParts(room, view.sideSource ?? view,
+    view.side === 'back' ? 'front' : 'back', settings) : [];
+  return [...runSide(room, view, run, settings, { column }), ...backPieces].flatMap((piece) => {
     if (BODY.has(piece.piece)) return column ? [piece] : [];
     if (!column && BOTTOM_PART_KINDS.includes(piece.piece)) return [];
     const ownSpan = piece.x != null && piece.width != null;
     if (ownSpan && !cuts(s, piece.x, piece.width, right)) return [];
-    const spans = bands.filter((band) => band.runId === run.id && band.kind === piece.piece)
-      .filter((band) => !ownSpan || band.id === `${run.id}:${piece.piece}${piece.idSuffix ?? ''}`)
-      .flatMap((band) => bandSpans(band, s, right))
+    const spans = (piece.hoodBack ? backBands : bands)
+      .filter((band) => band.runId === run.id && band.kind === piece.piece)
+      .filter((band) => !ownSpan || band.id === (piece.hoodBack
+        ? `${run.id}${piece.idSuffix}:${piece.piece}` : `${run.id}:${piece.piece}${piece.idSuffix ?? ''}`))
+      .flatMap((band) => bandSpans(band, piece.hoodBack ? view.length - s : s, piece.hoodBack ? !right : right))
       .sort((a, b) => a[0] - b[0]);
     const merged = [];
     for (const [bottom, top] of spans) {

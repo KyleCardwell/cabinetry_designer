@@ -88,7 +88,8 @@ export function endViewDrawing(room, end, settings) {
     shift = fromLeft ? END_VIEW_PAD - low : END_VIEW_PAD + high;
     total = high - low + 2 * END_VIEW_PAD;
   } else {
-    const itemBack = Math.min(0, ...itemDepths);
+    const itemBack = Math.min(0, ...itemDepths, ...runs.flatMap(({ face, pieces }) => pieces
+      .filter(({ hoodBack }) => hoodBack).flatMap(({ back, front }) => [back, front].map(depthOf(face)))));
     total = Math.max(0, high) - itemBack + END_VIEW_PAD;
     shift = fromLeft ? -itemBack : total + itemBack;
   }

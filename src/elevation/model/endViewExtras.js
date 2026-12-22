@@ -4,6 +4,7 @@ import { soffitsOn } from './soffits.js';
 
 const EPSILON = 1e-6;
 const JOINED = new Set(['countertop', 'furniture_base']);
+const HOOD_BANDS = new Set(['crown', 'top_mold']);
 
 /** The wall's projections and soffits on one face, as `{ id, kind, s0, s1, depth, z, height }` (EV3.1). */
 export function faceFeatures(view) {
@@ -25,13 +26,17 @@ export function faceFeatures(view) {
  * At a free wall end, the front and back faces' countertop and furniture base of one `z` and height become one
  * part across the wall (EV3.1): the front piece's id and run, the outline joined front contour to front contour,
  * and the profile lines of both running straight across. Its near edge is `nearest`, no farther back than either.
+ * A hood's own front and back crown and top mold join the same way (AS3.2).
  */
 export function joinIslandBands(parts, { nearest }) {
   const used = new Set();
   const joined = new Map();
   for (const part of parts) {
-    if (!JOINED.has(part.kind) || used.has(part.id) || part.face !== 'front') continue;
-    const other = parts.find((candidate) => candidate.face === 'back' && candidate.kind === part.kind
+    const hood = HOOD_BANDS.has(part.kind) && !part.hoodBack;
+    if ((!hood && (!JOINED.has(part.kind) || part.face !== 'front')) || used.has(part.id)) continue;
+    const other = parts.find((candidate) => (hood
+      ? candidate.hoodBack && candidate.runId === part.runId && Math.abs(candidate.front - part.front) <= EPSILON
+      : candidate.face === 'back') && candidate.kind === part.kind
       && !used.has(candidate.id) && Math.abs(candidate.z - part.z) <= EPSILON
       && Math.abs(candidate.height - part.height) <= EPSILON);
     if (!other) continue;
@@ -50,5 +55,9 @@ export function joinIslandBands(parts, { nearest }) {
         .map((z) => ({ x1: x, z1: z, x2: x + width, z2: z })) } : {}),
     });
   }
-  return parts.filter(({ id }) => !used.has(id) || joined.has(id)).map((part) => joined.get(part.id) ?? part);
+  return parts.filter(({ id }) => !used.has(id) || joined.has(id)).map((part) => {
+    const result = joined.get(part.id) ?? part;
+    delete result.hoodBack;
+    return result;
+  });
 }

@@ -10,9 +10,10 @@ export function assemblySideDrawing(room, wall, run, settings) {
   const back = runBackOffset(run);
   const entry = seenRun(room, wall, run, 'left', settings);
   entry.pieces = entry.pieces.filter((piece) => !piece.wallEndpoint);
+  const min = Math.min(0, ...entry.pieces.map(({ back: depth }) => depth - back));
   const length = Math.max(run.depth, ...entry.pieces.map(({ front }) => front - back));
   const { parts, shapes } = seenRunParts(room, wall.sideSource ?? wall, entry, settings, {
-    key, xOf: (depth) => depth - back, sOf: (_, x) => x, fromLeft: true, total: length, panels: [],
+    key, xOf: (depth) => depth - back, sOf: (_, x) => x, fromLeft: true, min, total: length, panels: [],
   });
   const bounds = { left: 0, right: run.depth, bottom: run.z, top: run.z + run.height };
   for (const { x, z, width, height } of parts) {
