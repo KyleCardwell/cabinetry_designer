@@ -1,7 +1,7 @@
 import { Select } from '../../../ui/index.js';
 import { useMemo } from 'react';
 import { useDispatch } from 'react-redux';
-import { boxInsets, frameRegions } from '../../model/index.js';
+import { boxInsets, frameRegions, isAssembly } from '../../model/index.js';
 import { furnitureBaseGroups } from '../../model/furnitureBaseGroups.js';
 import { finishGroupLevels, finishGroupOptions } from '../../model/finishGroups.js';
 import { partNumbers } from '../../model/partNumbers.js';
@@ -96,6 +96,7 @@ export default function RunProperties({
 }) {
   const dispatch = useDispatch();
   const actionBase = { wallId: wall.id, runId: run.id };
+  const assembly = isAssembly(run);
   const frames = useMemo(() => frameRegions(room, run, layout, settings), [room, run, layout, settings]);
   const insets = useMemo(() => boxInsets(frames, layout, settings), [frames, layout, settings]);
   const finishOptions = finishGroupOptions(settings, 'run', { levels: finishGroupLevels({ room }) });
@@ -125,18 +126,26 @@ export default function RunProperties({
 
   const tabs = [
     { id: 'layout', label: 'Layout', sections: [
-      <PanelSection key="run" id="run.type" title="Run">
-        <Field label="Type">
-          <Select
-            value={run.cabinetTypeId}
-            onChange={(event) => changeType(Number(event.target.value))}
-          >
-            {RUN_TYPES.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </Select>
-        </Field>
-      </PanelSection>,
+      assembly ? (
+        <PanelSection key="assembly" id="run.assembly" title="Assembly">
+          <Field label="Preset">
+            <span className="text-sm text-gray-300">{run.assembly.preset === 'hood' ? 'Hood' : run.assembly.preset}</span>
+          </Field>
+        </PanelSection>
+      ) : (
+        <PanelSection key="run" id="run.type" title="Run">
+          <Field label="Type">
+            <Select
+              value={run.cabinetTypeId}
+              onChange={(event) => changeType(Number(event.target.value))}
+            >
+              {RUN_TYPES.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </Select>
+          </Field>
+        </PanelSection>
+      ),
       <RunGeometrySection
         key="geometry"
         room={room}
@@ -156,7 +165,7 @@ export default function RunProperties({
         settings={settings}
         actionBase={actionBase}
       />,
-      <RunCabinetsSection key="cabinets" run={run} actionBase={actionBase} />,
+      !assembly && <RunCabinetsSection key="cabinets" run={run} actionBase={actionBase} />,
       <RunPiecesSection key="pieces" run={run} layout={layout} insets={insets} />,
     ] },
     { id: 'heights', label: 'Heights & base', sections: [
@@ -169,10 +178,10 @@ export default function RunProperties({
         actionBase={actionBase}
         validateAndDispatch={validateAndDispatch}
       />,
-      <RunFurnitureBaseSection key="furnitureBase" room={room} wall={wall} run={run} settings={settings} />,
-      <RunBaseCutoutsSection key="baseCutouts" room={room} wall={wall} run={run} settings={settings} />,
-      <RunLegsSection key="legs" room={room} wall={wall} run={run} settings={settings} />,
-      <RunTopSegmentsSection key="topSegments" room={room} wall={wall} run={run} settings={settings} />,
+      !assembly && <RunFurnitureBaseSection key="furnitureBase" room={room} wall={wall} run={run} settings={settings} />,
+      !assembly && <RunBaseCutoutsSection key="baseCutouts" room={room} wall={wall} run={run} settings={settings} />,
+      !assembly && <RunLegsSection key="legs" room={room} wall={wall} run={run} settings={settings} />,
+      !assembly && <RunTopSegmentsSection key="topSegments" room={room} wall={wall} run={run} settings={settings} />,
       <RunBottomSection key="bottom" room={room} run={run} settings={settings} actionBase={actionBase} />,
     ] },
     { id: 'style', label: 'Style', sections: [

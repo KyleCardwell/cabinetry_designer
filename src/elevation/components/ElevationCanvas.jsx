@@ -96,7 +96,7 @@ function ElevationCanvas({
   const [alignmentGuides, setAlignmentGuides] = useState([]);
   const [entryPointer, setEntryPointer] = useState(null);
   const { style: cursorStyle, controller: cursor } = useCanvasCursor(
-    elevationBaseCursor(['roomLine', 'section'].includes(tool) ? 'line' : tool, pointerMode),
+    elevationBaseCursor(['roomLine', 'section', 'hood'].includes(tool) ? 'line' : tool, pointerMode),
   );
   const liveGestureRef = useRef(null);
   const moveOriginRef = useRef(null);
@@ -272,7 +272,7 @@ function ElevationCanvas({
     }, 0);
   }, []);
 
-  const { dragPreview, handleMouseDown, handleMouseMove, handleMouseUp } = useDrawGestures({
+  const { dragPreview, handleMouseDown, handleMouseMove, handleMouseUp, handleHoodClick } = useDrawGestures({
     room,
     wall,
     settings,
@@ -298,6 +298,8 @@ function ElevationCanvas({
     showMessage,
     messageTimeoutRef,
     suppressNextClick,
+    suppressClickRef,
+    readOnly,
     measure,
   });
 
@@ -528,7 +530,7 @@ function ElevationCanvas({
           onPointerDown={handlePanPointerDown}
           onPointerCancel={stopPanning}
           onWheel={handleWheel}
-          onClick={handleStageClick}
+          onClick={tool === 'hood' ? handleHoodClick : handleStageClick}
           onContextMenu={handleContextMenu}
         >
           <Layer listening={false}>

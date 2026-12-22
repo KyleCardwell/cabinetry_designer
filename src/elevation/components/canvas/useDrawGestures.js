@@ -3,6 +3,7 @@ import { panExceedsThreshold } from '../../canvas/panGesture.js';
 import { screenToWall } from '../../canvas/transform.js';
 import { dragPointsToRunInput, screenPointToWallSnapped } from '../../canvas/drag.js';
 import { createRun } from '../../model/runDefaults.js';
+import { createAssemblyRun } from '../../model/assemblies.js';
 import {
   createSoffit,
   resolveSoffitSpan,
@@ -19,6 +20,7 @@ import {
   replaceWallLayout,
   setMessage,
   setSelection,
+  setTool,
 } from '../../store/elevationSlice.js';
 import { runDrawBounds, runWidthForEdgeX } from './runEdges.js';
 
@@ -48,6 +50,8 @@ export default function useDrawGestures({
   showMessage,
   messageTimeoutRef,
   suppressNextClick,
+  suppressClickRef,
+  readOnly = false,
   measure,
 }) {
   const dragBounds = useMemo(() => {
@@ -109,6 +113,48 @@ export default function useDrawGestures({
     };
   };
 
+  const commitRun = useCallback((run) => {
+    const placement = tryPlaceRun(room, wall.id, run, settings);
+    if (!placement.ok) {
+      showMessage(placement.reason);
+      return false;
+    }
+
+    if (messageTimeoutRef.current !== null) {
+      globalThis.clearTimeout(messageTimeoutRef.current);
+      messageTimeoutRef.current = null;
+    }
+    dispatch(setMessage(null));
+    const joinedPlacement = joinTouchingEdges(placement.room, wall.id, run.id, settings);
+    const stackedPlacement = joinTouchingStack(joinedPlacement.room, wall.id, run.id, settings);
+    if (joinedPlacement.joined.length > 0 || stackedPlacement.joined.length > 0) {
+      const resolvedWall = stackedPlacement.room.walls.find(
+        (candidate) => candidate.id === wall.id,
+      );
+      dispatch(replaceWallLayout({
+        wallId: wall.id,
+        runs: resolvedWall.runs,
+        joints: resolvedWall.joints,
+      }));
+    } else {
+      dispatch(addRun({ wallId: wall.id, run }));
+    }
+    dispatch(setSelection({ runId: run.id, pieceId: null }));
+    return true;
+  }, [dispatch, messageTimeoutRef, room, settings, showMessage, wall]);
+
+  const handleHoodClick = (event) => {
+    if (readOnly || entry || !room || !wall || !transform || event.evt.button !== 0
+      || panRef.current || spacePressedRef.current || suppressClickRef.current
+      || event.target !== event.target.getStage()) return;
+    const pointer = stageRef.current?.getPointerPosition();
+    if (!pointer) return;
+    const point = screenToWall(pointer, transform);
+    if (point.x < 0 || point.x > wall.length || point.z < 0 || point.z > wall.height) return;
+    const run = createAssemblyRun({ preset: 'hood', centerX: point.x }, { settings, room, wall });
+    if (commitRun(run)) dispatch(setTool('select'));
+  };
+
   const commitRunDraw = useCallback((width) => {
     const gesture = liveGestureRef.current;
     if (gesture?.kind !== 'run-draw' || !room || !wall) return;
@@ -133,33 +179,8 @@ export default function useDrawGestures({
     setAlignmentGuides([]);
 
     const run = createRun(bounds, { settings, room, wall, exactEdges });
-    const placement = tryPlaceRun(room, wall.id, run, settings);
-    if (!placement.ok) {
-      showMessage(placement.reason);
-      return;
-    }
-
-    if (messageTimeoutRef.current !== null) {
-      globalThis.clearTimeout(messageTimeoutRef.current);
-      messageTimeoutRef.current = null;
-    }
-    dispatch(setMessage(null));
-    const joinedPlacement = joinTouchingEdges(placement.room, wall.id, run.id, settings);
-    const stackedPlacement = joinTouchingStack(joinedPlacement.room, wall.id, run.id, settings);
-    if (joinedPlacement.joined.length > 0 || stackedPlacement.joined.length > 0) {
-      const resolvedWall = stackedPlacement.room.walls.find(
-        (candidate) => candidate.id === wall.id,
-      );
-      dispatch(replaceWallLayout({
-        wallId: wall.id,
-        runs: resolvedWall.runs,
-        joints: resolvedWall.joints,
-      }));
-    } else {
-      dispatch(addRun({ wallId: wall.id, run }));
-    }
-    dispatch(setSelection({ runId: run.id, pieceId: null }));
-  }, [cancelDrag, dispatch, room, settings, showMessage, wall]);
+    commitRun(run);
+  }, [cancelDrag, commitRun, room, settings, wall]);
 
   const commitSoffitDraw = useCallback((width) => {
     const gesture = liveGestureRef.current;
@@ -304,5 +325,5 @@ export default function useDrawGestures({
     if (!entryRef.current || entryRef.current.typed === null) commitEntry();
   };
 
-  return { dragPreview, handleMouseDown, handleMouseMove, handleMouseUp };
+  return { dragPreview, handleMouseDown, handleMouseMove, handleMouseUp, handleHoodClick };
 }

@@ -6,6 +6,7 @@ import {
   cellBlindSides,
   findCell,
   formatInches,
+  isAssembly,
   MAX_SHELVES,
   panelOrientation,
   runItems,
@@ -28,6 +29,7 @@ import CellDepthSection from './CellDepthSection.jsx';
 import InsideEndsSection from './InsideEndsSection.jsx';
 import StepEndsSection from './StepEndsSection.jsx';
 import CellKindSection from './CellKindSection.jsx';
+import RegionSection from './RegionSection.jsx';
 import CellSplitSection from './CellSplitSection.jsx';
 import CellWrapSection from './CellWrapSection.jsx';
 import ColumnStepFields from './ColumnStepFields.jsx';
@@ -61,9 +63,10 @@ export default function CellProperties({
   const columnItem = runItems(run).find((candidate) => candidate.id === piece.columnId);
   const columnLocked = columnItem?.width != null;
   const cellBase = { ...actionBase, cellId: item.id };
-  const isCabinet = item.kind === 'cabinet';
+  const assembly = isAssembly(run);
+  const isCabinet = !assembly && item.kind === 'cabinet';
   const orientation = panelOrientation(piece);
-  const splitDirections = orientation === 'side' ? ['down']
+  const splitDirections = assembly ? undefined : orientation === 'side' ? ['down']
     : orientation === 'top' ? ['across'] : undefined;
   const blindSides = isCabinet
     ? cellBlindSides(run.grid, item.id).filter((side) => run.ends[side].type === 'blind')
@@ -112,6 +115,7 @@ export default function CellProperties({
   return (
     <div className="space-y-5">
       <CellKindSection wall={wall} run={run} piece={piece} item={item} />
+      {assembly && <RegionSection wall={wall} run={run} item={item} />}
       <PanelTabs id="piece" tabs={tabs}>
         {(active) => (
           <div className="mt-4 space-y-5">
@@ -233,13 +237,13 @@ export default function CellProperties({
                   cellId={item.id}
                   nested={context.depth > 0}
                   removable={context.depth > 0}
-                  canSplit={isCabinet || item.kind === 'panel'}
+                  canSplit={assembly || isCabinet || item.kind === 'panel'}
                   directions={splitDirections}
                 />
                 {isCabinet && <CellWrapSection wall={wall} run={run} cellId={item.id} />}
                 <ColumnActionsSection wall={wall} run={run} cellId={piece.columnId ?? item.id} />
-                <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />
-                {item.kind === 'void' && (
+                {!assembly && <RunBaseCutoutsSection room={room} wall={wall} run={run} piece={piece} settings={settings} numbers={numbers} />}
+                {!assembly && item.kind === 'void' && (
                   <Field label="Purpose">
                     <Select
                       value={item.purpose ?? ''}
@@ -253,7 +257,7 @@ export default function CellProperties({
                     </Select>
                   </Field>
                 )}
-                <CellSinkSection room={room} wall={wall} run={run} piece={piece} item={item} settings={settings} />
+                {!assembly && <CellSinkSection room={room} wall={wall} run={run} piece={piece} item={item} settings={settings} />}
               </>
             )}
             {active === 'style' && (

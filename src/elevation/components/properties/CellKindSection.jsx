@@ -5,6 +5,7 @@ import { selectSettings } from '../../store/selectors.js';
 import {
   extendDirections, panelOrientation, panelTypes, wallSideOf,
 } from '../../model/index.js';
+import { ASSEMBLY_REGION_KINDS, isAssembly } from '../../model/assemblies.js';
 import { panelLevels } from '../../model/doorStyleResolve.js';
 import { isSheetCell } from '../../model/panelThickness.js';
 import { floorOpenings } from '../../model/floorOpenings.js';
@@ -27,6 +28,10 @@ const KIND_OPTIONS = [
   ['void', 'Open (nothing)'],
   ['shelves', 'Floating shelves'],
 ];
+const ASSEMBLY_KIND_LABELS = {
+  canopy: 'Canopy', apron: 'Apron', pilaster: 'Pilaster', corbel: 'Corbel',
+  panel: 'Panel', void: 'Open', cabinet: 'Cabinet',
+};
 const PANEL_TYPE_LABELS = {
   side: 'Side',
   top: 'Top / bottom',
@@ -45,6 +50,9 @@ export default function CellKindSection({ wall, run, piece, item }) {
     (candidate) => candidate.id === state.elevation.activeRoomId,
   ));
   const settings = useSelector(selectSettings);
+  const assembly = isAssembly(run);
+  const kindOptions = assembly
+    ? ASSEMBLY_REGION_KINDS.map((kind) => [kind, ASSEMBLY_KIND_LABELS[kind]]) : KIND_OPTIONS;
   const actionBase = { wallId: wall.id, runId: run.id, cellId: item.id };
   const where = { ...actionBase, part: 'panelCell' };
   const orientation = panelOrientation(piece);
@@ -66,12 +74,12 @@ export default function CellKindSection({ wall, run, piece, item }) {
             }))}
             aria-label="Cell kind"
           >
-            {KIND_OPTIONS.map(([value, label]) => (
+            {kindOptions.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </Select>
         </Field>
-        {isFloorOpening && (
+        {!assembly && isFloorOpening && (
           <label className="flex items-center gap-2 text-xs text-gray-300">
             <input
               type="checkbox"
@@ -84,7 +92,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
             Base runs under the opening
           </label>
         )}
-        {item.kind === 'panel' && (
+        {!assembly && item.kind === 'panel' && (
           <Field label="Panel type">
             <Select
               value={orientation}
@@ -100,7 +108,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
             </Select>
           </Field>
         )}
-        {item.kind === 'panel' && (orientation === 'side' || orientation === 'top') && (
+        {!assembly && item.kind === 'panel' && (orientation === 'side' || orientation === 'top') && (
           <Field label="Doors">
             <Select
               value={item.doors ?? 'flush'}
@@ -115,7 +123,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
             </Select>
           </Field>
         )}
-        {item.kind === 'panel' && extendDirections(piece).length > 0 && (
+        {!assembly && item.kind === 'panel' && extendDirections(piece).length > 0 && (
           <ExtendFields
             directions={extendDirections(piece)}
             extend={item.extend}
@@ -126,7 +134,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
             }))}
           />
         )}
-        {item.kind === 'panel' && (
+        {!assembly && item.kind === 'panel' && (
           <PartStyleFields
             room={room}
             settings={settings}
@@ -139,7 +147,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
             onChange={(patch) => dispatch(setPartStyle({ ...where, ...patch }))}
           />
         )}
-        <div>
+        {!assembly && <div>
           <p className="mb-1 text-xs text-gray-400">Add panel</p>
           <div className="grid grid-cols-4 gap-2">
             {PANEL_SIDES.map(([side, label]) => (
@@ -153,7 +161,7 @@ export default function CellKindSection({ wall, run, piece, item }) {
               </Button>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
     </PanelSection>
   );

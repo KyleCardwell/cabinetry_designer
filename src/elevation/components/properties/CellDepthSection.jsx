@@ -1,7 +1,7 @@
 import { Select } from '../../../ui/index.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import { useDispatch } from 'react-redux';
-import { cellDepth } from '../../model/index.js';
+import { cellDepth, isAssembly } from '../../model/index.js';
 import { faceFrontOffset, runFaceThickness } from '../../model/corners.js';
 import { setCellDepth } from '../../store/elevationSlice.js';
 import InchInput from '../InchInput.jsx';
@@ -10,7 +10,8 @@ import Field from './Field.jsx';
 
 export default function CellDepthSection({ wall, run, piece, item, settings }) {
   const dispatch = useDispatch();
-  if (item.kind === 'void') return null;
+  const assembly = isAssembly(run);
+  if (!assembly && item.kind === 'void') return null;
 
   const cellBase = { wallId: wall.id, runId: run.id, cellId: item.id };
 
@@ -22,7 +23,7 @@ export default function CellDepthSection({ wall, run, piece, item, settings }) {
             <InchInput
               value={item.depth ?? null}
               {...autoInchProps({
-                auto: cellDepth(piece, item, run.depth, settings, runFaceThickness(run, settings), faceFrontOffset(run, settings)),
+                auto: assembly ? run.depth : cellDepth(piece, item, run.depth, settings, runFaceThickness(run, settings), faceFrontOffset(run, settings)),
                 onCommit: (depth) => dispatch(setCellDepth({ ...cellBase, depth })) })}
               aria-label="Cell depth"
             />

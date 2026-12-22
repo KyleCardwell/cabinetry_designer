@@ -138,7 +138,7 @@ export const uiReducers = {
       clearTransientSelection(state);
     },
     setTool(state, action) {
-      if (!['select', 'draw', 'measure', 'soffit', 'recess', 'wall', 'door', 'window', 'line', 'roomLine', 'section'].includes(action.payload)) return;
+      if (!['select', 'draw', 'measure', 'hood', 'soffit', 'recess', 'wall', 'door', 'window', 'line', 'roomLine', 'section'].includes(action.payload)) return;
       state.tool = action.payload;
       state.itemShapeId = null;
     },
