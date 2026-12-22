@@ -204,13 +204,14 @@ function buildCornerShapes(room, wall, side, settings,
   /** A neighbour return: `xOf(offset)` maps its wall depth to x here; end is away from the corner. */
   const cut = (key, neighbor, neighborView, neighborFrame, run, end, endXOf,
     { section = false, bandXOf = () => null } = {}) => {
-    const ends = [run.x, run.x + run.width];
     const asEnd = !section && (endView || jogs.has(neighbor.id));
     const column = section ? null : endColumnSection(room, neighborView, run,
       asEnd ? end : (end === 'left' ? 'right' : 'left'), settings);
     const pieces = asEnd ? runEndView(room, neighborView, run, end, settings, { returnEnd: true, column })
       : runSide(room, neighborView, run, settings, { column });
     const parts = pieces.flatMap((piece) => {
+      const ends = piece.x != null && piece.width != null
+        ? [piece.x, piece.x + piece.width] : [run.x, run.x + run.width];
       const xOf = bandXOf(piece) ?? endXOf;
       const xs = [xOf(piece.back), xOf(piece.front)].map((x) => Math.min(length, Math.max(0, x)));
       const depths = ends.flatMap((x) => [piece.back, piece.front]
@@ -290,8 +291,12 @@ function buildCornerShapes(room, wall, side, settings,
       const neighborFrame = wallSideFrame(room, neighbor, neighborSide);
       // A run in the neighbour's recess sits behind its face: this face never sees it.
       for (const run of neighborView.runs.filter((candidate) => !candidate.recessId)) {
-        const project = (piece) => [run.x, run.x + run.width].flatMap((x) => [piece.back, piece.front]
-          .map((offset) => elevationToPlan(neighborFrame, x, offset)));
+        const project = (piece) => {
+          const ends = piece.x != null && piece.width != null
+            ? [piece.x, piece.x + piece.width] : [run.x, run.x + run.width];
+          return ends.flatMap((x) => [piece.back, piece.front]
+            .map((offset) => elevationToPlan(neighborFrame, x, offset)));
+        };
         const body = runSide(room, neighborView, run, settings).filter((piece) => BODY.has(piece.piece)).flatMap(project);
         if (body.length === 0 || Math.max(...body.map(depthOf)) <= EPSILON) continue;
         const end = depthOf(elevationToPlan(neighborFrame, run.x, 0))

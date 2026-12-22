@@ -1,4 +1,5 @@
 import { frontDepth, runBackOffset } from './corners.js';
+import { isAssembly } from './assemblies.js';
 import { resolveProfile } from './profile.js';
 import { moldingPast, moldingProfiles } from './moldingProfiles.js';
 import { nosingProjection, woodTopSection } from './nosing.js';
@@ -55,8 +56,15 @@ export function runSections(room, wall, run, settings, { column = null } = {}) {
     addMolding('furniture_base', base.picked, base.height, 0, base.height, faces + base.proud,
       { from: faces, overhang: base.proud });
   }
-  add('box', column ? column.box.z : run.z, column ? column.box.height : run.height, back, boxFront);
-  addFaces(room, run, settings, add, boxFront, faces, column);
+  if (column?.regions) {
+    pieces.push(...column.regions.map(({ id, z, height, back, front, x, width, outline }) => ({
+      piece: 'box', idSuffix: `:${id}`, z, height, back, front, x, width,
+      ...(outline ? { outline } : {}),
+    })));
+  } else {
+    add('box', column ? column.box.z : run.z, column ? column.box.height : run.height, back, boxFront);
+    if (!isAssembly(run)) addFaces(room, run, settings, add, boxFront, faces, column);
+  }
   pieces.push(...bottomPartSections(run, { back, boxFront, faceFront: faces }, settings)
     .filter((piece) => piece.height > EPSILON && piece.front - piece.back > EPSILON));
   if (isCountertop(top.kind)) {

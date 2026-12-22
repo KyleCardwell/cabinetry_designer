@@ -35,8 +35,11 @@ export function seenRunParts(room, wall, entry, settings, { key, xOf, sOf, fromL
     const width = Math.max(...xs) - x;
     if (width <= EPSILON) continue;
     // The piece's near and far edges along the wall: larger front = nearer the viewer.
-    let edges = [run.x, run.x + run.width];
-    if (piece.piece === 'end_panel') {
+    const ownSpan = piece.x != null && piece.width != null;
+    let edges = ownSpan ? [piece.x, piece.x + piece.width] : [run.x, run.x + run.width];
+    if (ownSpan) {
+      edges = edges.map((s) => sOf(face, s));
+    } else if (piece.piece === 'end_panel') {
       const panel = piece.wallEndpoint
         ? panels.find(({ endpoint }) => endpoint === piece.wallEndpoint)
         : null;
