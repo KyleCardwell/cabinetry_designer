@@ -1,4 +1,5 @@
 import { wallSideOf } from './wallSides.js';
+import { openBackSpans } from './assemblies.js';
 
 const AREA_EPSILON = 1e-6;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -239,7 +240,8 @@ export function elevationKey(wallId, side) {
 
 /** A wall counts as "with cabinets" for elevation lettering on the requested side. */
 export function wallHasCabinets(wall, side = 'front') {
-  return (wall?.runs ?? []).some((run) => wallSideOf(run) === side);
+  const source = wall?.sideSource ?? wall;
+  return (source?.runs ?? []).some((run) => wallSideOf(run) === side || openBackSpans(source, run).length > 0);
 }
 
 /** Every face's elevation key in lettering order: each wall's front in wall order, then each back. */

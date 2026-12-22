@@ -55,7 +55,8 @@ export function bandParts(room, wall, side, settings) {
     const fronts = bandFronts(room, view, run, settings);
     const sourceId = run._bandOf ?? run.id;
     const spanIndex = run._bandOf ? view.runs.filter((other) => other._bandOf === sourceId).indexOf(run) : 0;
-    const moldingId = (kind) => `${sourceId}:${kind}${spanIndex ? `:${spanIndex + 1}` : ''}`;
+    const moldingId = (kind) => run._bandOf && run.id.startsWith(`${sourceId}:back`)
+      ? `${run.id}:${kind}` : `${sourceId}:${kind}${spanIndex ? `:${spanIndex + 1}` : ''}`;
     const back = runBackOffset(run);
     const topBack = back - topOverhangs(room, view, run, settings).back;
     const boxFront = back + run.depth;

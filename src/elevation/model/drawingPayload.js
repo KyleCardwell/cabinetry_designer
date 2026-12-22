@@ -166,9 +166,24 @@ function interiorRecord({ itemId, items }) {
   return { partId: itemId, lines, labels };
 }
 
+/** Flat hood backs belong to drawings only; reports keep reading elevationParts (AS3.2). */
+function assemblyBackParts(room, wall, side, settings) {
+  const source = wall.sideSource ?? wall;
+  if (source.thickness !== 0) return [];
+  const view = resolveWall(room, source, side === 'back' ? 'front' : 'back');
+  return view.runs.filter((run) => run.assembly?.preset === 'hood').flatMap((run) =>
+    runScene(room, view, run, settings).regions.map((region) => {
+      const front = 0 - region.back;
+      return { id: `${region.id}:back`, kind: 'panel', runId: run.id,
+        x: view.length - region.x - region.width, width: region.width, z: region.z, height: region.height,
+        front, back: front - Math.max(region.bottomDepth, region.topDepth), coversBoxEdges: false };
+    }));
+}
+
 export function faceParts(room, wall, side, settings, options) {
   return [
     ...elevationParts(room, wall, side, settings),
+    ...assemblyBackParts(room, wall, side, settings),
     ...bandParts(room, wall, side, settings),
     ...wallParts(room, wall, side, settings, { soffitJoins: options?.soffitJoins }),
     ...(options?.cornerShapes?.flatMap((shape) => shape.parts) ?? cornerParts(room, wall, side, settings)),

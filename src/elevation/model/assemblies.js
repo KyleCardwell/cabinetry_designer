@@ -5,6 +5,7 @@ import { gridFromItems } from './grid.js';
 import { setGridCellKind, setGridRegionFields, setGridTrackSize, splitGridCell } from './cellTree.js';
 import { resolveProfile } from './profile.js';
 import { defaultsForType } from './runDefaults.js';
+import { wallLength } from './geometry.js';
 import { roundTo } from './units.js';
 import { wallSideOf } from './wallSides.js';
 
@@ -20,6 +21,26 @@ export function regionFinished(leaf, wall) {
 }
 export function regionBuiltBy(leaf) { return leaf?.builtBy ?? 'shop'; }
 export function isAssembly(run) { return run?.assembly != null; }
+
+/** Uncovered island-hood back spans, measured from the opposite face's left end (AS3.2). */
+export function openBackSpans(wall, run) {
+  const source = wall?.sideSource ?? wall;
+  if (source?.thickness !== 0 || run?.assembly?.preset !== 'hood') return [];
+  let spans = [{ x: wallLength(source) - run.x - run.width, width: run.width }];
+  for (const other of source.runs ?? []) {
+    if (wallSideOf(other) === wallSideOf(run)
+      || Math.min(run.z + run.height, other.z + other.height) - Math.max(run.z, other.z) <= FIT_EPSILON) continue;
+    spans = spans.flatMap(({ x, width }) => {
+      const end = x + width;
+      if (other.x >= end || other.x + other.width <= x) return [{ x, width }];
+      return [
+        { x, width: Math.min(end, other.x) - x },
+        { x: Math.max(x, other.x + other.width), width: end - Math.max(x, other.x + other.width) },
+      ].filter(({ width }) => width > FIT_EPSILON);
+    });
+  }
+  return spans;
+}
 
 /** Build a preset; placement and joining are handled by the caller. */
 export function createAssemblyRun({ preset, centerX }, { settings, room, wall }) {

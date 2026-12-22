@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { auto, room, run, wall } from '../../../test/builders.js';
-import { createAssemblyRun } from '../assemblies.js';
+import { createAssemblyRun, openBackSpans } from '../assemblies.js';
 import { assemblyTopSpans, bandRoom, runTopFront } from '../index.js';
 import { bandParts } from '../bandParts.js';
 import { bandPaths } from '../bandPaths.js';
@@ -14,9 +14,74 @@ import { runBands } from '../runBands.js';
 import { runScene } from '../runScene.js';
 import { runSections } from '../runSections.js';
 import { crownDetail } from '../sheetDetails.js';
+import { faceParts } from '../drawingPayload.js';
+import { elevationKey, elevationLetters } from '../topology.js';
 import { pickedMoldings } from './helpers/pickedMoldings.js';
 
 const settings = pickedMoldings(DEFAULT_SETTINGS);
+
+it.each([
+  { label: 'wraps a centered island hood crown around its back', centerX: 120, x: 93, crown: 145.75, topMold: 123.75 },
+  { label: 'mirrors an offset island hood crown onto its back', centerX: 84, x: 129, crown: 145.75, topMold: 123.75 },
+  { label: 'ends hood crown at a thick wall', thickness: 4.5, crown: 85.75, topMold: 74.75 },
+  { label: 'ends hood crown at a canopy finished on three sides', finished: 'three', crown: 85.75, topMold: 74.75 },
+  { label: 'ends hood crown where a back upper covers it', covered: true, crown: 85.75, topMold: 74.75 },
+])('$label (AS3.2)', ({ centerX = 120, x, thickness = 0, finished, covered, crown, topMold }) => {
+  const face = wall({ x2: 240, thickness, thicknessOverride: thickness, runs: covered ? [run({
+    id: 'back-upper', wallSide: 'back', cabinetTypeId: CABINET_TYPE_IDS.UPPER,
+    x: 90, width: 60, z: 54, height: 36, depth: 12, top: 'none',
+    autoCount: false, items: [auto('back-cabinet')],
+  })] : [] });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX }, { settings, room: drawing, wall: face });
+  if (finished) gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy').finished = finished;
+  face.runs.push(hood);
+  const synced = Object.freeze(syncRoom(drawing, settings));
+  const stored = synced.walls[0];
+  const resolved = stored.runs.find(({ id }) => id === hood.id);
+  expect(openBackSpans(stored, resolved)).toEqual(thickness || covered ? []
+    : [{ x: 240 - resolved.x - resolved.width, width: 48 }]);
+  const backBands = bandParts(synced, stored, 'back', settings).filter(({ runId }) => runId === hood.id);
+  if (x === undefined) expect(backBands).toEqual([]);
+  else {
+    expect(backBands.find(({ kind }) => kind === 'crown')).toMatchObject({
+      id: `${hood.id}:back:crown`, runId: hood.id, x, width: 54, front: 3,
+    });
+    expect(backBands.find(({ kind }) => kind === 'top_mold').id).toBe(`${hood.id}:back:top_mold`);
+    const backRun = bandRoom(synced, settings).walls[0].runs.find(({ id }) => id === `${hood.id}:back`);
+    expect(backRun).toMatchObject({ _bandOf: hood.id, x: x + 3, width: 48,
+      z: resolved.z, height: resolved.height, overrides: resolved.overrides, outset: 0,
+      anchors: { left: false, right: false } });
+    expect(gridLeaves(backRun.grid)).toEqual([expect.objectContaining({ depth: 0 })]);
+  }
+  const footage = shippingMoldings(synced, settings, new Set([hood.id]));
+  expect(footage.crown.measured).toBe(crown);
+  expect(footage.topMold.measured).toBe(topMold);
+});
+
+it('draws and letters flat island hood backs regardless of finished sides (AS3.2)', () => {
+  for (const { thickness = 0, finished } of [{}, { thickness: 4.5 }, { finished: 'three' }]) {
+    const face = wall({ x2: 240, thickness, thicknessOverride: thickness });
+    const drawing = room({ walls: [face] });
+    const hood = createAssemblyRun({ preset: 'hood', centerX: 84 }, { settings, room: drawing, wall: face });
+    if (finished) gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy').finished = finished;
+    face.runs.push(hood);
+    const synced = syncRoom(drawing, settings);
+    const parts = faceParts(synced, synced.walls[0], 'back', settings);
+    const panels = parts.filter(({ kind }) => kind === 'panel').sort((a, b) => a.z - b.z);
+    expect(elevationLetters(synced).has(elevationKey(face.id, 'back'))).toBe(thickness === 0);
+    if (thickness) expect(panels).toEqual([]);
+    else {
+      const regions = gridLeaves(hood.grid);
+      expect(panels).toEqual([6, 12].map((height, index) => ({
+        id: `${regions.find(({ kind }) => kind === (index ? 'canopy' : 'apron')).id}:back`,
+        kind: 'panel', runId: hood.id, x: 132, width: 48, z: index ? 78 : 72, height,
+        front: 0, back: -22, coversBoxEdges: false,
+      })));
+    }
+    expect(parts.some(({ kind }) => kind === 'crown')).toBe(thickness === 0 && !finished);
+  }
+});
 
 it.each([
   { label: 'returns a lone hood crown to the wall', uppers: false, topFront: 12.875,
