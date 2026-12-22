@@ -5,6 +5,7 @@ import { makeWallCorner, setMessage } from '../store/elevationSlice.js';
 
 const MESSAGE_TEXT = {
   conflict: 'That overlaps another run.',
+  'no-hood-room': 'No room for a hood here (24" minimum).',
   'out-of-bounds': 'That goes outside the wall.',
   'stack-cycle': "Can't stack those: it would loop back on itself.",
   'stack-no-overlap': "Those runs don't overlap side to side, so one can't sit on the other.",

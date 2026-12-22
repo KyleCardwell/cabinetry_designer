@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { auto, room, run, wall } from '../../../test/builders.js';
-import { ASSEMBLY_REGION_KINDS, createAssemblyRun, isAssembly, regionBuiltBy, regionFinished } from '../assemblies.js';
+import { ASSEMBLY_REGION_KINDS, createAssemblyRun, fitAssemblyRun, isAssembly, regionBuiltBy, regionFinished } from '../assemblies.js';
 import { DEFAULT_SETTINGS } from '../constants.js';
 import { gridLeaves } from '../grid.js';
 import { resolveProfile, resolveVertical } from '../profile.js';
@@ -98,4 +98,33 @@ it('sets and clears region picks and changes assembly kinds (AS1)', () => {
   expect(leaf()).not.toHaveProperty('finished');
   expect(leaf()).not.toHaveProperty('builtBy');
   expect([regionFinished(leaf()), regionBuiltBy(leaf())]).toEqual(['three', 'shop']);
+});
+
+it.each([
+  [{}, { thickness: 0 }, 'four'],
+  [{}, { thickness: 4.5 }, 'three'],
+  [{ finished: 'front' }, { thickness: 0 }, 'front'],
+])('defaults finished sides to four on an island wall (AS1.1)', (leaf, wallSide, expected) => {
+  expect(regionFinished(leaf, wallSide)).toBe(expected);
+});
+
+const upper = (id, x, width) => run({ id, cabinetTypeId: 2, x, width, z: 54, height: 36, depth: 12 });
+const hoodAt = { id: 'hood', x: 0, width: 48, z: 72, height: 18 };
+
+it.each([
+  ['fills a narrow gap and touches both uppers', [upper('a', 0, 96), upper('b', 136, 104)], 120,
+    { x: 96, width: 40, anchors: { left: false, right: false } }],
+  ['stays 48 centered on the click in a wide gap', [upper('a', 0, 96), upper('b', 168, 72)], 120,
+    { x: 96, width: 48 }],
+  ['keeps a 48 hood inside a wide gap', [upper('a', 0, 96), upper('b', 168, 72)], 165, { x: 120, width: 48 }],
+  ['fills to the wall end and anchors there', [upper('b', 30, 210)], 10,
+    { x: 0, width: 30, anchors: { left: true, right: false } }],
+  ['ignores runs below the hood', [run({ id: 'base', x: 0, width: 240 }), upper('a', 0, 96), upper('b', 136, 104)], 120,
+    { x: 96, width: 40 }],
+  ['refuses a gap under 24', [upper('a', 0, 110), upper('b', 130, 110)], 120, null],
+  ['refuses a click inside a run', [upper('a', 0, 240)], 120, null],
+])('%s (AS1.2)', (_, runs, centerX, expected) => {
+  const fitted = fitAssemblyRun(hoodAt, centerX, { runs }, 240);
+  if (expected === null) expect(fitted).toBeNull();
+  else expect(fitted).toMatchObject(expected);
 });

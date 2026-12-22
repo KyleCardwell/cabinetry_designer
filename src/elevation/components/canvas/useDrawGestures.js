@@ -3,7 +3,7 @@ import { panExceedsThreshold } from '../../canvas/panGesture.js';
 import { screenToWall } from '../../canvas/transform.js';
 import { dragPointsToRunInput, screenPointToWallSnapped } from '../../canvas/drag.js';
 import { createRun } from '../../model/runDefaults.js';
-import { createAssemblyRun } from '../../model/assemblies.js';
+import { createAssemblyRun, fitAssemblyRun } from '../../model/assemblies.js';
 import {
   createSoffit,
   resolveSoffitSpan,
@@ -151,7 +151,12 @@ export default function useDrawGestures({
     if (!pointer) return;
     const point = screenToWall(pointer, transform);
     if (point.x < 0 || point.x > wall.length || point.z < 0 || point.z > wall.height) return;
-    const run = createAssemblyRun({ preset: 'hood', centerX: point.x }, { settings, room, wall });
+    const preset = createAssemblyRun({ preset: 'hood', centerX: point.x }, { settings, room, wall });
+    const run = preset && fitAssemblyRun(preset, point.x, wall, wall.length);
+    if (!run) {
+      showMessage('no-hood-room');
+      return;
+    }
     if (commitRun(run)) dispatch(setTool('select'));
   };
 

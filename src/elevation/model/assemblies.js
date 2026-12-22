@@ -6,13 +6,17 @@ import { setGridCellKind, setGridTrackSize, splitGridCell } from './cellTree.js'
 import { resolveProfile } from './profile.js';
 import { defaultsForType } from './runDefaults.js';
 import { roundTo } from './units.js';
+import { wallSideOf } from './wallSides.js';
 
 export const ASSEMBLY_PRESETS = ['hood'];
 export const ASSEMBLY_REGION_KINDS = ['canopy', 'apron', 'pilaster', 'corbel', 'panel', 'void', 'cabinet'];
 export const REGION_FINISHED = ['front', 'three', 'four'];
 export const REGION_BUILT_BY = ['shop', 'stone', 'others', 'drawing'];
 
-export function regionFinished(leaf) { return leaf?.finished ?? 'three'; }
+/** Blank finished sides: four on an island (zero-thickness) wall, three elsewhere (AS1.1). */
+export function regionFinished(leaf, wall) {
+  return leaf?.finished ?? (wall?.thickness === 0 ? 'four' : 'three');
+}
 export function regionBuiltBy(leaf) { return leaf?.builtBy ?? 'shop'; }
 export function isAssembly(run) { return run?.assembly != null; }
 
@@ -38,4 +42,36 @@ export function createAssemblyRun({ preset, centerX }, { settings, room, wall })
     ends: { left: { type: 'none', width: null }, right: { type: 'none', width: null } },
     anchors: { left: false, right: false }, wallSide: wall?.side ?? 'front', grid,
   };
+}
+
+const HOOD_WIDTH = 48;
+const HOOD_MIN_WIDTH = 24;
+const FIT_EPSILON = 1e-6;
+
+/**
+ * Fit a new hood into the space it was clicked in (AS1.2, Kyle 2026-12-22): the space runs from the nearest run
+ * on each side (same face, heights overlapping the hood's) or the wall end. Narrower than 48 → the hood fills it
+ * and touches both sides (the caller joins it to touching runs); wider → 48, centered on the click, kept inside.
+ * Returns null when the space is under 24 (or the click is inside another run).
+ */
+export function fitAssemblyRun(run, centerX, wall, wallLength) {
+  const top = run.z + run.height;
+  const side = wallSideOf(run);
+  const blockers = (wall?.runs ?? []).filter((other) => other.id !== run.id && wallSideOf(other) === side
+    && Math.min(top, other.z + other.height) - Math.max(run.z, other.z) > FIT_EPSILON);
+  if (blockers.some((other) => centerX > other.x + FIT_EPSILON && centerX < other.x + other.width - FIT_EPSILON)) {
+    return null;
+  }
+  const left = Math.max(0, ...blockers.filter((other) => other.x + other.width <= centerX + FIT_EPSILON)
+    .map((other) => other.x + other.width));
+  const right = Math.min(wallLength, ...blockers.filter((other) => other.x >= centerX - FIT_EPSILON)
+    .map((other) => other.x));
+  const space = right - left;
+  if (space < HOOD_MIN_WIDTH - FIT_EPSILON) return null;
+  if (space <= HOOD_WIDTH + FIT_EPSILON) {
+    return { ...run, x: left, width: space,
+      anchors: { left: left <= FIT_EPSILON, right: right >= wallLength - FIT_EPSILON } };
+  }
+  const x = Math.min(Math.max(roundTo(centerX, 0.5) - HOOD_WIDTH / 2, left), right - HOOD_WIDTH);
+  return { ...run, x, width: HOOD_WIDTH, anchors: { left: false, right: false } };
 }

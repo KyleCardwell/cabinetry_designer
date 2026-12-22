@@ -1,5 +1,6 @@
 import { useDispatch } from 'react-redux';
 import { Select } from '../../../ui/index.js';
+import { regionFinished } from '../../model/assemblies.js';
 import { setRegionFields } from '../../store/elevationSlice.js';
 import PanelSection from '../panel/PanelSection.jsx';
 import Field from './Field.jsx';
@@ -19,7 +20,9 @@ export default function RegionSection({ wall, run, item }) {
             }))}
             aria-label="Region finished sides"
           >
-            <option value="">Auto (3 sides)</option>
+            <option value="">
+              {`Auto (${regionFinished(null, wall) === 'four' ? '4 sides' : '3 sides'})`}
+            </option>
             <option value="front">Front only</option>
             <option value="three">3 sides</option>
             <option value="four">4 sides</option>
