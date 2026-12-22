@@ -49,6 +49,7 @@ export function faceFrontOffset(run, settings) {
  */
 export function frontDepth(run, settings) {
   const back = runBackOffset(run);
+  if (run.assembly) return back + run.depth;
   const leaves = run.grid ? gridLeaves(run.grid) : [];
   if (isShelvesOnlyRun(run)
     || (leaves.length > 0 && leaves.every((leaf) => leaf.kind === 'panel'))) return back + run.depth;

@@ -1,4 +1,5 @@
 import { isAssembly } from './assemblies.js';
+import { assemblyRegions } from './assemblyRegions.js';
 import { blindEntries } from './blind.js';
 import { blindCellWidths, cellDepth, cellPieces, panelOrientation } from './cells.js';
 import { findLeaf } from './cellTree.js';
@@ -381,13 +382,13 @@ export function planRunPieces(room, wall, run, settings, layout, faceLayouts) {
   const outset = runBackOffset(run);
   if (isAssembly(run)) {
     const cells = cellPieces(run, layout, { room, settings });
-    const faces = cells.pieces.filter((piece) => piece.role === 'item' && piece.kind !== 'void').map((piece) => ({
-      key: piece.id, kind: 'panel', start: piece.x, end: piece.x + piece.width,
-      back: outset,
-      // Region panels use the box depth, without the door-face allowance of cabinet panels.
-      front: outset + cellDepth(piece, { depth: piece.depth ?? run.depth }, run.depth, settings),
-      top: piece.z + piece.height,
-    }));
+    const faces = assemblyRegions(room, wall, run, cells, settings).flatMap((region) => {
+      const footprint = { key: region.id, kind: 'panel', start: region.x, end: region.x + region.width,
+        back: region.back, front: region.front, top: region.z + region.height };
+      if (region.topDepth >= region.bottomDepth) return [footprint];
+      const slopeBack = region.back + region.topDepth;
+      return [{ ...footprint, front: slopeBack }, { ...footprint, key: `${region.id}:slope`, back: slopeBack }];
+    });
     return { span: { start: run.x, end: run.x + run.width }, boxes: [], faces, returns: [] };
   }
   const offset = faceFrontOffset(run, settings);

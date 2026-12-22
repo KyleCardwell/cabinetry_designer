@@ -1,4 +1,4 @@
-import { ASSEMBLY_REGION_KINDS, REGION_FINISHED, REGION_BUILT_BY } from './assemblies.js';
+import { ASSEMBLY_REGION_KINDS, REGION_FINISHED, REGION_BUILT_BY, REGION_SHAPES } from './assemblies.js';
 import { insertRootColumn, isNestedGrid, rehomeBlind, removeRootColumn, replaceRootItems,
   rootItems, updateRootItem } from './grid.js';
 import { EXTEND_DIRECTIONS, isExtendTarget } from './extensions.js';
@@ -81,12 +81,12 @@ function replaceNestedGrid(root, target, replacement) {
 
 function copiedStyle(leaf) {
   if (ASSEMBLY_REGION_KINDS.includes(leaf.kind) && leaf.kind !== 'cabinet') {
-    return Object.fromEntries(['depth', 'align', 'styleId', 'baseUnder', 'finished', 'builtBy']
+    return Object.fromEntries(['depth', 'align', 'styleId', 'baseUnder', 'finished', 'builtBy', 'shape']
       .filter((key) => Object.hasOwn(leaf, key))
       .map((key) => [key, leaf[key]]));
   }
   return {
-    ...Object.fromEntries(['finished', 'builtBy'].filter((key) => Object.hasOwn(leaf, key)).map((key) => [key, leaf[key]])),
+    ...Object.fromEntries(['finished', 'builtBy', 'shape'].filter((key) => Object.hasOwn(leaf, key)).map((key) => [key, leaf[key]])),
     ...(Object.hasOwn(leaf, 'style') ? { style: leaf.style } : {}),
     ...(Object.hasOwn(leaf, 'blind') ? { blind: leaf.blind } : {}),
   };
@@ -298,7 +298,7 @@ function cellLeaf(grid, leafId) {
 }
 
 /**
- * Changes a cell's kind, keeping id, depth and align. A void keeps neither; neither does a former
+ * Changes a cell's kind, keeping id, depth, align and assembly shape. A void drops these; so does a former
  * panel, whose track also goes back to auto.
  */
 export function setGridCellKind(grid, leafId, kind, assembly = false) {
@@ -316,6 +316,7 @@ export function setGridCellKind(grid, leafId, kind, assembly = false) {
   if (kind !== 'void' && !wasPanel) {
     if (Object.hasOwn(leaf, 'depth')) next.depth = leaf.depth;
     if (Object.hasOwn(leaf, 'align')) next.align = leaf.align;
+    if (assembly && Object.hasOwn(leaf, 'shape')) next.shape = leaf.shape;
   }
   if (kind === 'shelves') next.shelves = { ...DEFAULT_SHELVES };
   const replaced = replaceLeaf(grid, found, next);
@@ -334,6 +335,16 @@ export function setGridRegionFields(grid, leafId, patch) {
     if (patch[key] === null) delete next[key];
     else if (values.includes(patch[key])) next[key] = patch[key];
     else return grid;
+  }
+  if (Object.hasOwn(patch, 'shape')) {
+    const { shape } = patch;
+    if (shape === null) delete next.shape;
+    else if (next.kind !== 'void' && shape && typeof shape === 'object' && !Array.isArray(shape)
+      && REGION_SHAPES.includes(shape.type)
+      && Object.keys(shape).every((key) => ['type', 'topDepth'].includes(key))
+      && (shape.topDepth === undefined || (Number.isFinite(shape.topDepth) && shape.topDepth > 0))) {
+      next.shape = { ...shape };
+    } else return grid;
   }
   return replaceLeaf(grid, found, next);
 }

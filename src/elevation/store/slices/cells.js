@@ -255,13 +255,14 @@ export const cellReducers = {
   setRegionFields(state, action) {
     const location = runLocation(state, action.payload);
     if (!location || !isAssembly(location.run)) return;
+    if (action.payload.shape?.topDepth > location.run.depth + 1e-6) return;
     location.run.grid = setGridRegionFields(location.run.grid, action.payload.cellId, action.payload);
   },
   setCellDepth(state, action) {
     const location = runLocation(state, action.payload);
     if (!location) return;
     const { cellId } = action.payload;
-    const panelOnly = isPanelOnlyRun(location.run);
+    const panelOnly = !isAssembly(location.run) && isPanelOnlyRun(location.run);
     const patch = {};
     if (Object.hasOwn(action.payload, 'depth')) {
       const depth = action.payload.depth ?? null;

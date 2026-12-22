@@ -16,7 +16,7 @@ it.each([
   ['draws hood regions as elevation panels', 'elevation'],
   ['uses each region depth', 'depth'],
   ['draws hood footprints at region tops', 'plan'],
-])('%s (AS1)', (_, mode) => {
+])('%s (AS2)', (_, mode) => {
   const face = wall({ x2: 240 });
   const drawing = room({ walls: [face] });
   const hood = createAssemblyRun({ preset: 'hood', centerX: 120 },
@@ -31,14 +31,16 @@ it.each([
     const plan = planRunPieces(synced, view, resolved, DEFAULT_SETTINGS, scene.result, scene.faceLayouts);
     expect(plan.boxes).toEqual([]);
     expect(plan.returns).toEqual([]);
-    expect(plan.faces.map(({ kind, start, end, back, front, top }) =>
-      ({ kind, start, end, back, front, top }))).toEqual([
-      { kind: 'panel', start: 96, end: 144, back: 0, front: 22, top: 78 },
-      { kind: 'panel', start: 96, end: 144, back: 0, front: 22, top: 90 },
+    const apron = gridLeaves(resolved.grid).find(({ kind }) => kind === 'apron');
+    const canopy = gridLeaves(resolved.grid).find(({ kind }) => kind === 'canopy');
+    expect(plan.faces).toEqual([
+      { key: apron.id, kind: 'panel', start: 96, end: 144, back: 0, front: 22, top: 78 },
+      { key: canopy.id, kind: 'panel', start: 96, end: 144, back: 0, front: 12.875, top: 90 },
+      { key: `${canopy.id}:slope`, kind: 'panel', start: 96, end: 144, back: 12.875, front: 22, top: 90 },
     ]);
     expect(planSolidParts(synced, DEFAULT_SETTINGS).filter(({ runId }) => runId === hood.id)
       .map(({ kind, top }) => ({ kind, top }))).toEqual([
-      { kind: 'panel', top: 78 }, { kind: 'panel', top: 90 },
+      { kind: 'panel', top: 78 }, { kind: 'panel', top: 90 }, { kind: 'panel', top: 90 },
     ]);
   } else {
     const parts = elevationParts(synced, synced.walls[0], 'front', DEFAULT_SETTINGS);

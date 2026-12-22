@@ -59,17 +59,15 @@ export function elevationParts(room, wall, side, settings, { withDecks = false }
 
   for (const run of view.runs) {
     const scene = runScene(room, view, run, settings);
-    const plan = planRunPieces(room, view, run, settings, scene.result, scene.faceLayouts);
     if (isAssembly(run)) {
-      const cells = new Map(scene.cells.pieces.map((piece) => [piece.id, piece]));
-      for (const region of plan.faces) {
-        const piece = cells.get(region.key);
-        emit({ id: piece.id, kind: 'panel', runId: run.id,
-          x: piece.x, z: piece.z, width: piece.width, height: piece.height,
+      for (const region of scene.regions) {
+        emit({ id: region.id, kind: 'panel', runId: run.id,
+          x: region.x, z: region.z, width: region.width, height: region.height,
           back: region.back, front: region.front, coversBoxEdges: false });
       }
       continue;
     }
+    const plan = planRunPieces(room, view, run, settings, scene.result, scene.faceLayouts);
     const boxes = new Map(plan.boxes.map((entry) => [entry.key, entry]));
     const faces = new Map(plan.faces.map((entry) => [entry.key, entry]));
     const cells = new Map(scene.cells.pieces.map((piece) => [piece.id, piece]));

@@ -5,7 +5,11 @@ import { DEFAULT_SETTINGS } from '../constants.js';
 import { gridLeaves } from '../grid.js';
 import { resolveProfile, resolveVertical } from '../profile.js';
 import { cellPieces } from '../cells.js';
+import { assemblyRegions } from '../assemblyRegions.js';
+import { setGridCellKind, setGridRegionFields } from '../cellTree.js';
+import { frontDepth } from '../corners.js';
 import { layoutRun } from '../faceLayouts.js';
+import { resolveWall, syncRoom } from '../room.js';
 import { runTop } from '../tops.js';
 import { isRoom } from '../../store/documentValidation.js';
 import elevationReducer, { createInitialElevationState, setCellKind, setRegionFields } from '../../store/elevationSlice.js';
@@ -36,6 +40,8 @@ it.each([
     const stack = hood.grid.cells[0].node;
     expect(stack.rows.map(({ size, sizeMode }) => [size, sizeMode])).toEqual([[null, 'auto'], [6, 'manual']]);
     expect(stack.cells.map(({ node }) => node.kind)).toEqual(['canopy', 'apron']);
+    expect(stack.cells[0].node.shape).toEqual({ type: 'sloped' });
+    expect(stack.cells[1].node.shape).toBeUndefined();
     expect(runTop(face, hood, profile).kind).toBe('crown');
     expect(regionFinished(gridLeaves(hood.grid)[0])).toBe('three');
     expect(regionBuiltBy(gridLeaves(hood.grid)[0])).toBe('shop');
@@ -53,6 +59,7 @@ it.each([
   } else {
     expect(isRoom(drawing)).toBe(true);
     const leaf = gridLeaves(hood.grid)[0];
+    delete leaf.shape;
     for (const kind of ASSEMBLY_REGION_KINDS) {
       leaf.kind = kind;
       leaf.finished = 'four';
@@ -108,23 +115,129 @@ it.each([
   expect(regionFinished(leaf, wallSide)).toBe(expected);
 });
 
-const upper = (id, x, width) => run({ id, cabinetTypeId: 2, x, width, z: 54, height: 36, depth: 12 });
 const hoodAt = { id: 'hood', x: 0, width: 48, z: 72, height: 18 };
 
 it.each([
-  ['fills a narrow gap and touches both uppers', [upper('a', 0, 96), upper('b', 136, 104)], 120,
+  ['fills a narrow gap and touches both uppers', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 136, width: 104, z: 54, height: 36, depth: 12 }),
+  ], 120,
     { x: 96, width: 40, anchors: { left: false, right: false } }],
-  ['stays 48 centered on the click in a wide gap', [upper('a', 0, 96), upper('b', 168, 72)], 120,
+  ['stays 48 centered on the click in a wide gap', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 168, width: 72, z: 54, height: 36, depth: 12 }),
+  ], 120,
     { x: 96, width: 48 }],
-  ['keeps a 48 hood inside a wide gap', [upper('a', 0, 96), upper('b', 168, 72)], 165, { x: 120, width: 48 }],
-  ['fills to the wall end and anchors there', [upper('b', 30, 210)], 10,
+  ['keeps a 48 hood inside a wide gap', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 168, width: 72, z: 54, height: 36, depth: 12 }),
+  ], 165, { x: 120, width: 48 }],
+  ['fills to the wall end and anchors there', [
+    run({ id: 'b', cabinetTypeId: 2, x: 30, width: 210, z: 54, height: 36, depth: 12 }),
+  ], 10,
     { x: 0, width: 30, anchors: { left: true, right: false } }],
-  ['ignores runs below the hood', [run({ id: 'base', x: 0, width: 240 }), upper('a', 0, 96), upper('b', 136, 104)], 120,
+  ['ignores runs below the hood', [
+    run({ id: 'base', x: 0, width: 240 }),
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 96, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 136, width: 104, z: 54, height: 36, depth: 12 }),
+  ], 120,
     { x: 96, width: 40 }],
-  ['refuses a gap under 24', [upper('a', 0, 110), upper('b', 130, 110)], 120, null],
-  ['refuses a click inside a run', [upper('a', 0, 240)], 120, null],
+  ['refuses a gap under 24', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 110, z: 54, height: 36, depth: 12 }),
+    run({ id: 'b', cabinetTypeId: 2, x: 130, width: 110, z: 54, height: 36, depth: 12 }),
+  ], 120, null],
+  ['refuses a click inside a run', [
+    run({ id: 'a', cabinetTypeId: 2, x: 0, width: 240, z: 54, height: 36, depth: 12 }),
+  ], 120, null],
 ])('%s (AS1.2)', (_, runs, centerX, expected) => {
   const fitted = fitAssemblyRun(hoodAt, centerX, { runs }, 240);
   if (expected === null) expect(fitted).toBeNull();
   else expect(fitted).toMatchObject(expected);
+});
+
+it.each([
+  ['uses the default upper front when alone', [], {}, 22, 22, 12.875],
+  ['uses the deeper beside upper front', [
+    run({ id: 'left', cabinetTypeId: 2, x: 66, width: 30, z: 54, height: 36, depth: 12 }),
+    run({ id: 'right', cabinetTypeId: 2, x: 144, width: 30, z: 54, height: 36, depth: 15 }),
+  ], {}, 22, 22, 15.875],
+  ['ignores an upper beyond the adjacent gap', [
+    run({ id: 'left', cabinetTypeId: 2, x: 64, width: 30, z: 54, height: 36, depth: 15 }),
+  ], {}, 22, 22, 12.875],
+  ['caps the auto top at the region bottom', [], { depth: 10 }, 22, 10, 10],
+  ['uses the explicit top depth', [], { shape: { type: 'sloped', topDepth: 14 } }, 22, 22, 14],
+  ['caps both depths after the run is reduced', [], { shape: { type: 'sloped', topDepth: 20 } }, 18, 18, 18],
+])('%s (AS2)', (_, neighbors, fields, runDepth, bottomDepth, topDepth) => {
+  const face = wall({ x2: 240, runs: neighbors });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 },
+    { settings: DEFAULT_SETTINGS, room: drawing, wall: face });
+  Object.assign(gridLeaves(hood.grid).find(({ kind }) => kind === 'canopy'), fields);
+  hood.depth = runDepth;
+  face.runs.push(hood);
+  const synced = syncRoom(drawing, DEFAULT_SETTINGS);
+  const view = resolveWall(synced, synced.walls[0]);
+  const resolved = view.runs.find(({ id }) => id === hood.id);
+  const cells = cellPieces(resolved, layoutRun(synced, view, resolved, DEFAULT_SETTINGS),
+    { room: synced, settings: DEFAULT_SETTINGS });
+  const regions = assemblyRegions(synced, view, resolved, cells, DEFAULT_SETTINGS);
+  expect(regions.map(({ kind }) => kind)).toEqual(['apron', 'canopy']);
+  expect(regions[0]).toMatchObject({ bottomDepth: runDepth, topDepth: runDepth });
+  expect(regions[0]).not.toHaveProperty('outline');
+  expect(regions[1]).toMatchObject({ x: 96, z: 78, width: 48, height: 12,
+    back: 0, front: Math.max(bottomDepth, topDepth), bottomDepth, topDepth });
+  if (bottomDepth === topDepth) expect(regions[1]).not.toHaveProperty('outline');
+  else expect(regions[1].outline).toEqual([[0, 78, 0], [bottomDepth, 78, 0], [topDepth, 90, 0], [0, 90, 0]]);
+});
+
+it('uses the hood run depth as its finished front (AS2)', () => {
+  const face = wall({ x2: 240 });
+  const drawing = room({ walls: [face] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 },
+    { settings: DEFAULT_SETTINGS, room: drawing, wall: face });
+  expect(frontDepth(hood, DEFAULT_SETTINGS)).toBe(22);
+});
+
+it('validates region shapes and refuses top depths beyond the run (AS2)', () => {
+  const face = wall({ x2: 240 });
+  const drawing = room({ walls: [face], wallOrder: [face.id] });
+  const hood = createAssemblyRun({ preset: 'hood', centerX: 120 },
+    { settings: DEFAULT_SETTINGS, room: drawing, wall: face });
+  face.runs = [hood];
+  const canopy = gridLeaves(hood.grid)[0];
+  for (const shape of [{ type: 'sloped' }, { type: 'sloped', topDepth: 14 }]) {
+    canopy.shape = shape;
+    expect(isRoom(drawing)).toBe(true);
+  }
+  for (const shape of [null, { type: 'curved' }, { type: 'sloped', extra: true },
+    { type: 'sloped', topDepth: 0 }, { type: 'sloped', topDepth: Infinity }, { type: 'sloped', topDepth: '14' }]) {
+    canopy.shape = shape;
+    expect(isRoom(drawing)).toBe(false);
+  }
+  canopy.shape = { type: 'sloped', topDepth: 14 };
+  canopy.kind = 'void';
+  expect(isRoom(drawing)).toBe(false);
+  canopy.kind = 'cabinet';
+  expect(isRoom(drawing)).toBe(true);
+  delete hood.assembly;
+  expect(isRoom(drawing)).toBe(false);
+  hood.assembly = { preset: 'hood' };
+  const payload = { wallId: face.id, runId: hood.id, cellId: canopy.id };
+  let state = createInitialElevationState({ rooms: [drawing], settings: DEFAULT_SETTINGS, activeRoomId: drawing.id });
+  const leaf = () => gridLeaves(state.rooms[0].walls[0].runs[0].grid)[0];
+  state = elevationReducer(state, setRegionFields({ ...payload, shape: { type: 'sloped', topDepth: 23 } }));
+  expect(leaf().shape).toEqual({ type: 'sloped', topDepth: 14 });
+  state = elevationReducer(state, setRegionFields({ ...payload, shape: { type: 'sloped', topDepth: 16 } }));
+  expect(leaf().shape).toEqual({ type: 'sloped', topDepth: 16 });
+  state = elevationReducer(state, setCellKind({ ...payload, kind: 'corbel' }));
+  expect(leaf()).toMatchObject({ kind: 'corbel', shape: { type: 'sloped', topDepth: 16 } });
+  state = elevationReducer(state, setRegionFields({ ...payload, shape: null }));
+  expect(leaf()).not.toHaveProperty('shape');
+  state = elevationReducer(state, setRegionFields({ ...payload, shape: { type: 'sloped' } }));
+  state = elevationReducer(state, setCellKind({ ...payload, kind: 'void' }));
+  expect(leaf()).not.toHaveProperty('shape');
+  const grid = state.rooms[0].walls[0].runs[0].grid;
+  expect(setGridRegionFields(grid, canopy.id, { shape: { type: 'sloped' } })).toBe(grid);
+  const square = setGridCellKind(grid, canopy.id, 'canopy', true);
+  expect(gridLeaves(square)[0]).not.toHaveProperty('shape');
 });

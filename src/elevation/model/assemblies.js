@@ -2,7 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { CABINET_TYPE_IDS } from './constants.js';
 import { wallCrownLine } from './crownLines.js';
 import { gridFromItems } from './grid.js';
-import { setGridCellKind, setGridTrackSize, splitGridCell } from './cellTree.js';
+import { setGridCellKind, setGridRegionFields, setGridTrackSize, splitGridCell } from './cellTree.js';
 import { resolveProfile } from './profile.js';
 import { defaultsForType } from './runDefaults.js';
 import { roundTo } from './units.js';
@@ -12,6 +12,7 @@ export const ASSEMBLY_PRESETS = ['hood'];
 export const ASSEMBLY_REGION_KINDS = ['canopy', 'apron', 'pilaster', 'corbel', 'panel', 'void', 'cabinet'];
 export const REGION_FINISHED = ['front', 'three', 'four'];
 export const REGION_BUILT_BY = ['shop', 'stone', 'others', 'drawing'];
+export const REGION_SHAPES = ['sloped'];
 
 /** Blank finished sides: four on an island (zero-thickness) wall, three elsewhere (AS1.1). */
 export function regionFinished(leaf, wall) {
@@ -29,6 +30,7 @@ export function createAssemblyRun({ preset, centerX }, { settings, room, wall })
   grid = splitGridCell(grid, leafId, 'down', 2, uuid);
   const stack = grid.cells[0].node;
   grid = setGridCellKind(grid, leafId, 'canopy', true);
+  grid = setGridRegionFields(grid, leafId, { shape: { type: 'sloped' } });
   grid = setGridCellKind(grid, stack.cells[1].node.id, 'apron', true);
   grid = setGridTrackSize(grid, stack.rows[1].id, 6);
   const profile = { ...resolveProfile(settings, room, wall),

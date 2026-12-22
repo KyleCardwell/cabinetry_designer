@@ -1,4 +1,5 @@
 import { isAssembly } from './assemblies.js';
+import { assemblyRegions } from './assemblyRegions.js';
 import { buildCacheFor } from './buildCache.js';
 import { blindEntries } from './blind.js';
 import { blindCellWidths, cellPieces, floatingShelfLayout, panelOrientation, shelfParts } from './cells.js';
@@ -78,14 +79,15 @@ function buildRunScene(room, wall, run, settings) {
   const blind = blindEntries(room, wall, run, settings, result);
   const subLabels = new Map();
   if (isAssembly(run)) {
-    const regions = cells.pieces.filter((piece) => piece.role === 'item');
-    for (const piece of regions) subLabels.set(piece.id, REGION_LABELS[piece.kind]);
+    const drawnPieces = cells.pieces.filter((piece) => piece.role === 'item');
+    const regions = assemblyRegions(room, wall, run, cells, settings);
+    for (const piece of drawnPieces) subLabels.set(piece.id, REGION_LABELS[piece.kind]);
     return {
       result, cells, faceLayouts, frames, framedIds, hiddenIds, ghostIds, blind, subLabels,
       panels: [], cornerPanels: [], cornerFrames, panelPieceIds: new Set(),
       panelBySide: { left: null, right: null },
       endBottom: endPieceBottom(run, resolveStyle(settings, room, run), settings),
-      shelves: [], tees: [], ells: [], drawnPieces: regions,
+      shelves: [], tees: [], ells: [], drawnPieces, regions,
     };
   }
   for (const piece of cells.pieces) {

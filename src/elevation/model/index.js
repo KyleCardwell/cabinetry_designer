@@ -372,4 +372,5 @@ export {
   calloutAt, runCallouts, runBandCallouts, elevationCallouts,
 } from './elevationCallouts.js';
 
-export { ASSEMBLY_PRESETS, ASSEMBLY_REGION_KINDS, regionFinished, regionBuiltBy, isAssembly, createAssemblyRun } from './assemblies.js';
+export { ASSEMBLY_PRESETS, ASSEMBLY_REGION_KINDS, REGION_SHAPES, regionFinished, regionBuiltBy, isAssembly, createAssemblyRun } from './assemblies.js';
+export { assemblyRegions, autoTopDepth } from './assemblyRegions.js';
