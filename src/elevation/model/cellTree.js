@@ -1,3 +1,4 @@
+import { ASSEMBLY_REGION_KINDS, REGION_FINISHED, REGION_BUILT_BY } from './assemblies.js';
 import { insertRootColumn, isNestedGrid, rehomeBlind, removeRootColumn, replaceRootItems,
   rootItems, updateRootItem } from './grid.js';
 import { EXTEND_DIRECTIONS, isExtendTarget } from './extensions.js';
@@ -79,12 +80,13 @@ function replaceNestedGrid(root, target, replacement) {
 }
 
 function copiedStyle(leaf) {
-  if (leaf.kind === 'panel') {
-    return Object.fromEntries(['depth', 'align', 'styleId', 'baseUnder']
+  if (ASSEMBLY_REGION_KINDS.includes(leaf.kind) && leaf.kind !== 'cabinet') {
+    return Object.fromEntries(['depth', 'align', 'styleId', 'baseUnder', 'finished', 'builtBy']
       .filter((key) => Object.hasOwn(leaf, key))
       .map((key) => [key, leaf[key]]));
   }
   return {
+    ...Object.fromEntries(['finished', 'builtBy'].filter((key) => Object.hasOwn(leaf, key)).map((key) => [key, leaf[key]])),
     ...(Object.hasOwn(leaf, 'style') ? { style: leaf.style } : {}),
     ...(Object.hasOwn(leaf, 'blind') ? { blind: leaf.blind } : {}),
   };
@@ -187,12 +189,13 @@ export function pasteColumnLayout(grid, targetCellId, layout, makeId) {
   return rehomeBlind(grid, next);
 }
 
-/** Splits a cabinet or panel leaf across or down without mutating the tree. */
+/** Splits a cabinet, panel or assembly region across or down without mutating the tree. */
 export function splitGridCell(grid, leafId, direction, count, makeId) {
   if (!CELL_DIRECTIONS.includes(direction) || !Number.isFinite(count)) return grid;
   const found = locate(grid, leafId);
   if (!found || isNestedGrid(found.cell.node)
-    || !['cabinet', 'panel'].includes(found.cell.node.kind)) return grid;
+    || found.cell.node.kind === 'void'
+    || !ASSEMBLY_REGION_KINDS.includes(found.cell.node.kind)) return grid;
   const total = clampCount(count, 2);
   if (found.depth === 0 && direction === 'across') {
     const items = rootItems(grid);
@@ -291,19 +294,24 @@ function replaceLeaf(grid, found, leaf) {
 function cellLeaf(grid, leafId) {
   const found = locate(grid, leafId);
   if (!found || isNestedGrid(found.cell.node)) return null;
-  return CELL_KINDS.includes(found.cell.node.kind) ? found : null;
+  return (CELL_KINDS.includes(found.cell.node.kind) || ASSEMBLY_REGION_KINDS.includes(found.cell.node.kind)) ? found : null;
 }
 
 /**
  * Changes a cell's kind, keeping id, depth and align. A void keeps neither; neither does a former
  * panel, whose track also goes back to auto.
  */
-export function setGridCellKind(grid, leafId, kind) {
+export function setGridCellKind(grid, leafId, kind, assembly = false) {
   const found = cellLeaf(grid, leafId);
-  if (!found || !CELL_KINDS.includes(kind) || found.cell.node.kind === kind) return grid;
+  if (!found || !(assembly ? ASSEMBLY_REGION_KINDS : CELL_KINDS).includes(kind) || found.cell.node.kind === kind) return grid;
   const leaf = found.cell.node;
-  const wasPanel = leaf.kind === 'panel';
+  const wasPanel = !assembly && leaf.kind === 'panel';
   const next = { id: leaf.id, kind };
+  if (assembly) {
+    for (const key of ['finished', 'builtBy']) {
+      if (Object.hasOwn(leaf, key)) next[key] = leaf[key];
+    }
+  }
   if ((kind === 'void' || kind === 'panel') && leaf.baseUnder === true) next.baseUnder = true;
   if (kind !== 'void' && !wasPanel) {
     if (Object.hasOwn(leaf, 'depth')) next.depth = leaf.depth;
@@ -314,6 +322,20 @@ export function setGridCellKind(grid, leafId, kind) {
   return wasPanel && found.track.size !== null
     ? setGridTrackSize(replaced, found.track.id, null)
     : replaced;
+}
+
+/** Region picks; null restores the default. */
+export function setGridRegionFields(grid, leafId, patch) {
+  const found = cellLeaf(grid, leafId);
+  if (!found || !ASSEMBLY_REGION_KINDS.includes(found.cell.node.kind)) return grid;
+  const next = { ...found.cell.node };
+  for (const [key, values] of [['finished', REGION_FINISHED], ['builtBy', REGION_BUILT_BY]]) {
+    if (!Object.hasOwn(patch, key)) continue;
+    if (patch[key] === null) delete next[key];
+    else if (values.includes(patch[key])) next[key] = patch[key];
+    else return grid;
+  }
+  return replaceLeaf(grid, found, next);
 }
 
 /** Sets a cell's depth (null = the run's) and align ('back', or 'face'/null = default). */

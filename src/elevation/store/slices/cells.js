@@ -1,3 +1,4 @@
+import { isAssembly } from '../../model/assemblies.js';
 import { v4 as uuid } from 'uuid';
 import { isExtendTarget } from '../../model/extensions.js';
 import { removeRootColumn, replaceRootItems, rootItems, runItems, setGridCellBlind, updateRootItem } from '../../model/grid.js';
@@ -17,6 +18,7 @@ import {
   setGridCellDepth,
   setGridCellBaseUnder,
   setGridCellKind,
+  setGridRegionFields,
   setGridLeafExtend,
   setGridPanelDoors,
   setGridPanelType,
@@ -209,7 +211,7 @@ export const cellReducers = {
     const wasShelvesOnly = isShelvesOnlyRun(location.run);
     const before = location.run.grid;
     const found = findCell(before, cellId);
-    let grid = setGridCellKind(before, cellId, kind);
+    let grid = setGridCellKind(before, cellId, kind, isAssembly(location.run));
     if (grid === before) return;
     if (found.depth === 0 && kind !== 'cabinet') {
       grid = updateRootItem(grid, cellId, { autoAdded: undefined });
@@ -223,12 +225,12 @@ export const cellReducers = {
         grid = replaceRootItems(grid, runItems({ grid }).filter((item) => item.id === cellId));
       }
     }
-    if (kind === 'panel') {
+    if (kind === 'panel' && !isAssembly(location.run)) {
       grid = setGridPanelType(grid, cellId, found.axis === 'row' ? 'top' : 'side',
         panelThickness(location.room, location.wall, location.run, findLeaf(grid, cellId), settingsFor(state, location.room), { sheet: isSheetCell(findLeaf(grid, cellId)) }));
     }
     location.run.grid = grid;
-    if (wasPanelOnly && !isPanelOnlyRun(location.run)
+    if (!isAssembly(location.run) && wasPanelOnly && !isPanelOnlyRun(location.run)
       && (kind === 'cabinet' || kind === 'shelves')) {
       const settings = settingsFor(state, location.room);
       const profile = resolveProfile(settings, location.room, location.wall);
@@ -249,6 +251,11 @@ export const cellReducers = {
       state.interiorDivider = null;
     }
     syncRoomAt(state, location.roomIndex);
+  },
+  setRegionFields(state, action) {
+    const location = runLocation(state, action.payload);
+    if (!location || !isAssembly(location.run)) return;
+    location.run.grid = setGridRegionFields(location.run.grid, action.payload.cellId, action.payload);
   },
   setCellDepth(state, action) {
     const location = runLocation(state, action.payload);

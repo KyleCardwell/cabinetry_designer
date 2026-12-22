@@ -1,3 +1,4 @@
+import { ASSEMBLY_PRESETS, ASSEMBLY_REGION_KINDS, REGION_FINISHED, REGION_BUILT_BY, isAssembly } from '../model/assemblies.js';
 import { isPlainObject } from '@reduxjs/toolkit';
 import {
   BOX_BACKS,
@@ -516,7 +517,10 @@ function isRun(run) {
     && run.sinks === undefined
     && run.items === undefined
     && run.blind === undefined
-    && isRunGrid(run.grid);
+    && (run.assembly === undefined || (isPlainObject(run.assembly)
+      && Object.keys(run.assembly).every((key) => key === 'preset')
+      && ASSEMBLY_PRESETS.includes(run.assembly.preset)))
+    && isRunGrid(run.grid, isAssembly(run));
 }
 
 function isLeafBlind(blind) {
@@ -528,9 +532,12 @@ function isLeafBlind(blind) {
     )));
 }
 
-function isLeaf(leaf) {
+function isLeaf(leaf, assembly = false) {
   return Boolean(leaf) && typeof leaf.id === 'string'
-    && LEAF_KIND_SET.has(leaf.kind) && isLeafBlind(leaf.blind)
+    && (assembly ? ASSEMBLY_REGION_KINDS.includes(leaf.kind) : LEAF_KIND_SET.has(leaf.kind))
+    && (leaf.finished === undefined || (assembly && REGION_FINISHED.includes(leaf.finished)))
+    && (leaf.builtBy === undefined || (assembly && REGION_BUILT_BY.includes(leaf.builtBy)))
+    && isLeafBlind(leaf.blind)
     && (leaf.purpose === undefined
       || (leaf.kind === 'cabinet' && CABINET_PURPOSE_IDS.has(leaf.purpose))
       || (leaf.kind === 'void' && leaf.purpose === 'sink'))
@@ -555,10 +562,20 @@ function isCellDepth(leaf) {
 }
 
 /** SPEC-34 cells: cabinets as before, plus panel, void and shelves; depth and align on any but a void. */
-function isCellLeaf(leaf) {
+function isCellLeaf(leaf, assembly = false) {
+  if (assembly) {
+    if (!isLeaf(leaf, true)) return false;
+    const { finished, builtBy, ...rest } = leaf;
+    void finished;
+    void builtBy;
+    leaf = rest;
+    if (!LEAF_KIND_SET.has(leaf.kind)) return isCellDepth(leaf)
+      && Object.keys(leaf).every((key) => ['id', 'kind', 'depth', 'align'].includes(key));
+  }
   if (!isCellDepth(leaf)) return false;
   if (leaf.kind === 'cabinet') return isItem({ ...leaf, width: null });
-  const keys = CELL_KIND_KEYS[leaf.kind];
+  const keys = assembly && leaf.kind === 'void'
+    ? [...CELL_KIND_KEYS.void, 'depth', 'align'] : CELL_KIND_KEYS[leaf.kind];
   return Boolean(keys)
     && Object.keys(leaf).every((key) => keys.includes(key))
     && (leaf.kind !== 'panel'
@@ -571,17 +588,23 @@ function isCellLeaf(leaf) {
 }
 
 /** SPEC-33 nested grids: one column of 2+ rows or one row of 2+ columns, no spans. */
-function isCellGrid(grid) {
+function isCellGrid(grid, assembly = false) {
   const stack = grid.cols.length === 1 && grid.rows.length >= 2;
   const row = grid.rows.length === 1 && grid.cols.length >= 2;
   return (stack || row) && grid.cells.every((cell) => (
     cell.colSpan === 1 && cell.rowSpan === 1
-    && ('cols' in cell.node ? isCellGrid(cell.node) : isCellLeaf(cell.node))
+    && ('cols' in cell.node ? isCellGrid(cell.node, assembly) : isCellLeaf(cell.node, assembly))
   ));
 }
 
 /** SPEC-34.1: a top-level column may be a cabinet, a filler, or any cell kind. */
-function isRootItem(item) {
+function isRootItem(item, assembly = false) {
+  if (assembly) {
+    const { finished, builtBy, ...rest } = item;
+    void finished;
+    void builtBy;
+    item = rest;
+  }
   if (item.kind === 'filler') {
     return isItem(item) && item.depth === undefined && item.align === undefined && isExtend(item.extend);
   }
@@ -595,18 +618,18 @@ function isRootItem(item) {
     // A root open cell may carry a pin like a cabinet (pins on opens, 2026-10-28).
     && (pin === undefined || pin === null || (PINNABLE_KINDS.has(item.kind) && isItemPin(pin)))
     && isColumnAttach(item)
-    && isCellLeaf(leaf);
+    && isCellLeaf(leaf, assembly);
 }
 
 /** Round 34.1: the root is one row with no spans; a root cell may be any kind. */
-function isRunGrid(grid) {
-  return isGridShape(grid, isLeaf)
+function isRunGrid(grid, assembly = false) {
+  return isGridShape(grid, (leaf) => isLeaf(leaf, assembly))
     && grid.rows.length === 1
     && grid.cells.every((cell) => (
       cell.colSpan === 1 && cell.rowSpan === 1
-      && (!('cols' in cell.node) || isCellGrid(cell.node))
+      && (!('cols' in cell.node) || isCellGrid(cell.node, assembly))
     ))
-    && rootItems(grid).every(isRootItem);
+    && rootItems(grid).every((item) => isRootItem(item, assembly));
 }
 
 function isConnection(connection) {

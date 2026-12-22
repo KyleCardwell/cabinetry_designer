@@ -286,6 +286,7 @@ export const {
   setTrackGap,
   setCellBlind,
   setCellKind,
+  setRegionFields,
   setCellDepth,
   setInsideEnd,
   setStepEnd,

@@ -371,3 +371,5 @@ export {
   CALLOUT_GAP, CALLOUT_STEP, CALLOUT_TEXT, CALLOUT_LEAD,
   calloutAt, runCallouts, runBandCallouts, elevationCallouts,
 } from './elevationCallouts.js';
+
+export { ASSEMBLY_PRESETS, ASSEMBLY_REGION_KINDS, regionFinished, regionBuiltBy, isAssembly, createAssemblyRun } from './assemblies.js';
