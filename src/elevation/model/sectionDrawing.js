@@ -1,3 +1,4 @@
+import { isAssembly } from './assemblies.js';
 import { bandParts } from './bandParts.js';
 import { BOTTOM_PART_KINDS } from './bottoms.js';
 import { endPiecePart } from './endPieceParts.js';
@@ -52,6 +53,10 @@ const cuts = (s, x, width, right) => right
 
 function cutColumn(scene, run, s, right) {
   if (!cuts(s, run.x, run.width, right)) return null;
+  if (isAssembly(run)) {
+    const regions = scene.regions.filter((region) => cuts(s, region.x, region.width, right));
+    return regions.length ? columnSection(scene, run, regions) : null;
+  }
   const at = scene.cells.pieces.filter((piece) => cuts(s, piece.x, piece.width, right));
   let cabinets = at.filter(({ kind }) => kind === 'cabinet');
   if (!cabinets.length) {
@@ -69,7 +74,7 @@ function cutColumn(scene, run, s, right) {
 
 /** Replace a whole column only when every cabinet supports a real cut. */
 function cabinetCut(room, wall, face, run, column, s, right, settings) {
-  if (!column) return null;
+  if (!column || column.regions) return null;
   const result = [];
   const frames = new Set();
   for (const cabinetId of column.cabinetIds) {
@@ -210,8 +215,9 @@ function cutRunRest(room, entry, settings, s, right, ahead) {
   const farSide = right ? 'right' : 'left';
   const end = seenRun(room, view, run, farSide, settings);
   const scene = runScene(room, view, run, settings);
-  const columns = scene.cells.pieces.filter(({ kind, x, width }) => kind === 'cabinet'
-    && ahead(right ? x : x + width) && !cuts(s, x, width, right)).map((cabinet) => {
+  const candidates = isAssembly(run) ? scene.regions : scene.cells.pieces.filter(({ kind }) => kind === 'cabinet');
+  const columns = candidates.filter(({ x, width }) => ahead(right ? x : x + width)
+    && !cuts(s, x, width, right)).map((cabinet) => {
     const edge = right ? cabinet.x : cabinet.x + cabinet.width;
     const pieces = cutRunPieces(room, view, run, settings, bands, cabinet.x + cabinet.width / 2, right,
       columnSection(scene, run, [cabinet])).map((piece) => ({ ...piece, behind: false }));
@@ -287,6 +293,12 @@ export function sectionDrawing(room, section, settings) {
     const near = right(face) ? run.x : run.x + run.width;
     if (ahead(face, near)) return [{ ...seenRun(room, view, run, side, settings), how: 'end' }];
     if (!cuts(position(face), run.x, run.width, right(face))) return [];
+    // Inside an empty assembly column, see each region ahead at its own near edge.
+    if (isAssembly(run)) {
+      const rest = cutRunRest(room, { face, view, run, bands }, settings, position(face), right(face),
+        (edge) => ahead(face, edge));
+      return rest.columns.length ? [rest] : [];
+    }
     // Inside an empty opening, see the nearest cabinet's section rather than the run's outer end.
     const scene = runScene(room, view, run, settings);
     const next = scene.cells.pieces.filter(({ kind, x, width }) => kind === 'cabinet'
