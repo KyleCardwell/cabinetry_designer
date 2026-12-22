@@ -14,6 +14,7 @@ import ShowThroughInteriors from './ShowThroughInteriors.jsx';
 import SoffitShapes from './SoffitShapes.jsx';
 import RecessShapes from './RecessShapes.jsx';
 import WallEndPanelShapes from './WallEndPanelShapes.jsx';
+import IslandHoodBacks from './IslandHoodBacks.jsx';
 
 export default function WallContentLayer({
   wall,
@@ -95,6 +96,8 @@ export default function WallContentLayer({
               />
             ))}
             <FacePainter entries={entries} transform={transform} after={showThroughSlot} doorsOff={doorsOff} />
+            <IslandHoodBacks room={room} wall={wall} settings={settings} transform={transform}
+              selection={selection} onSelect={tool === 'select' ? pick : undefined} cursor={cursor} />
             <WallItemShapes
               room={room}
               wall={wall}

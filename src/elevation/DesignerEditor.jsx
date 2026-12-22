@@ -35,6 +35,7 @@ import WallList from './components/WallList.jsx';
 import PanelSection from './components/panel/PanelSection.jsx';
 import { resolveWall } from './model/room.js';
 import { isAssembly } from './model/assemblies.js';
+import { wallViewForRun } from './model/wallSides.js';
 import PlanCanvas from './plan/PlanCanvas.jsx';
 
 export default function DesignerEditor({ mode = 'lab', header = null, banners = null, readOnly = false }) {
@@ -71,8 +72,15 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
     activeRoom?.walls.find((wall) => wall.id === activeWallId) ?? null,
     activeWallSide,
   ), [activeRoom, activeWallId, activeWallSide]);
-  const selectedRun = selection.wallId === activeWall?.id
-    ? activeWall.runs.find(({ id }) => id === selection.runId) : null;
+  const selectedRunWall = useMemo(() => {
+    if (!activeWall || selection.wallId !== activeWall.id || activeWall.thickness !== 0
+      || activeWall.runs.some(({ id }) => id === selection.runId)) return activeWall;
+    const hood = activeWall.sideSource.runs.find((run) => run.id === selection.runId
+      && run.assembly?.preset === 'hood');
+    return hood ? { ...wallViewForRun(activeWall, hood), length: activeWall.length } : activeWall;
+  }, [activeWall, selection.wallId, selection.runId]);
+  const selectedRun = selection.wallId === selectedRunWall?.id
+    ? selectedRunWall.runs.find(({ id }) => id === selection.runId) : null;
 
   useEffect(() => {
     if (readOnly) dispatch(setTool('select'));
@@ -194,7 +202,7 @@ export default function DesignerEditor({ mode = 'lab', header = null, banners = 
             />
           )}
           {view !== 'plan' && !shownEndView && isAssembly(selectedRun) && (
-            <AssemblySideView room={activeRoom} wall={activeWall} run={selectedRun}
+            <AssemblySideView room={activeRoom} wall={selectedRunWall} run={selectedRun}
               settings={settings} selectedRegionId={selection.pieceId} />
           )}
         </div>

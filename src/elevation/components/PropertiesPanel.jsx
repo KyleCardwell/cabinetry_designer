@@ -23,6 +23,7 @@ import {
 } from '../model/room.js';
 import { resolveSelectedPiece } from '../properties/helpers.js';
 import { cornerReturnPoint } from '../model/corners.js';
+import { wallViewForRun } from '../model/wallSides.js';
 import {
   clearSelection,
   setMessage,
@@ -63,7 +64,13 @@ export default function PropertiesPanel({ readOnly = false }) {
   const storedWall = room?.walls.find(
     (candidate) => candidate.id === selection.wallId,
   ) ?? null;
-  const wall = useMemo(() => resolveWall(room, storedWall, storedWall?.id === activeWallId ? activeWallSide : 'front'), [room, storedWall, activeWallId, activeWallSide]);
+  const shownWall = useMemo(() => resolveWall(room, storedWall, storedWall?.id === activeWallId ? activeWallSide : 'front'), [room, storedWall, activeWallId, activeWallSide]);
+  const selectedHood = storedWall?.thickness === 0
+    ? storedWall.runs.find((run) => run.id === selection.runId && run.assembly?.preset === 'hood') : null;
+  const hoodFromBack = Boolean(selectedHood && !shownWall.runs.some(({ id }) => id === selectedHood.id));
+  const wall = useMemo(() => hoodFromBack
+    ? { ...wallViewForRun(shownWall, selectedHood), length: shownWall.length } : shownWall,
+  [hoodFromBack, shownWall, selectedHood]);
   const cornerOwner = useMemo(() => {
     if (!selection.cornerOf || !room || !wall) return null;
     const { wallId, runId, side } = selection.cornerOf;
@@ -197,6 +204,9 @@ export default function PropertiesPanel({ readOnly = false }) {
         layout={displayLayout}
       />
 
+      {hoodFromBack && view !== 'plan' && (
+        <p className="mt-4 text-sm text-gray-400">Seen from the back. Left and right are the hood's own.</p>
+      )}
       {section && activeEndView !== `section:${section.id}` && (
         <Button size="sm" className="mt-4" onClick={() => dispatch(setActiveEndView(`section:${section.id}`))}>
           Open

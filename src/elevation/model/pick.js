@@ -10,6 +10,7 @@ import { runScene } from './runScene.js';
 import { wallLabel } from './topology.js';
 import { formatDimension, formatInches } from './units.js';
 import { wallEndPanelReturns, wallEndPanels } from './wallEndPanels.js';
+import { wallSideOf, wallViewForRun } from './wallSides.js';
 
 const PICK_EPSILON = 1e-6;
 export const RUN_LABELS = {
@@ -29,6 +30,23 @@ function contains(rect, point) {
 
 function size(rect) {
   return `${formatInches(rect.width)} × ${formatInches(rect.height)}`;
+}
+
+/** Island hood backs in this face's coordinates, retaining their owner's region ids. */
+export function hoodBacks(room, wall, settings) {
+  const source = wall.sideSource ?? wall;
+  if (source.thickness !== 0) return [];
+  const mirror = (rect) => ({
+    x: wall.length - rect.x - rect.width, z: rect.z, width: rect.width, height: rect.height,
+  });
+  return source.runs.filter((run) => run.assembly?.preset === 'hood'
+    && wallSideOf(run) !== (wall.side ?? 'front')).map((run) => {
+    const scene = runScene(room, wallViewForRun(wall, run), run, settings);
+    return {
+      run, rect: mirror(run), subLabels: scene.subLabels,
+      regions: scene.regions.map((region) => ({ ...region, ...mirror(region) })),
+    };
+  });
 }
 
 /**
@@ -134,6 +152,19 @@ export function pickStack(room, wall, settings, point, { doorsOff = false, scale
       });
     }
   }
+  const backs = hoodBacks(room, wall, settings).flatMap(({ run, rect, regions, subLabels }) => [
+    ...[...regions].reverse().filter((region) => contains(region, point)).map((region) => ({
+      kind: 'piece', key: `piece:${run.id}:${region.id}`,
+      label: `${subLabels.get(region.id)} ${size(region)}`,
+      rect: { x: region.x, z: region.z, width: region.width, height: region.height },
+      selection: { runId: run.id, pieceId: region.id }, facePath: null,
+    })),
+    ...(contains(rect, point) ? [{
+      kind: 'run', key: `run:${run.id}`,
+      label: `${RUN_LABELS[run.cabinetTypeId] ?? 'Run'} ${formatInches(run.width)}`,
+      rect, selection: { runId: run.id }, facePath: null,
+    }] : []),
+  ]);
   const corners = [];
   for (const leg of cornerReturnLegs(room, wall, settings)) {
     const selection = { cornerOf: { wallId: leg.ownerWallId, runId: leg.runId, side: leg.side } };
@@ -229,6 +260,7 @@ export function pickStack(room, wall, settings, point, { doorsOff = false, scale
     ...pieces,
     ...corners,
     ...runs,
+    ...backs,
     ...endPanels,
     ...items,
     ...features,
